@@ -23,6 +23,7 @@ import {
   CreditCard,
   FileText,
   FlaskConical,
+  ImagePlus,
   Key,
   LayoutDashboard,
   ListTodo,
@@ -40,6 +41,8 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import type { SidebarData } from '@/components/layout/types'
+import { useStatus } from '@/hooks/use-status'
+import { parseHeaderNavModulesFromStatus } from '@/lib/nav-modules'
 import { ROLE } from '@/lib/roles'
 
 /**
@@ -50,6 +53,13 @@ import { ROLE } from '@/lib/roles'
  */
 export function useSidebarData(): SidebarData {
   const { t } = useTranslation()
+  const { status } = useStatus()
+
+  // 与顶栏导航一致：后端启用图像工场且导航模块未关闭时才显示
+  const imagePlaygroundEnabled = Boolean(status?.image_playground_enabled)
+  const imagePlaygroundModule = parseHeaderNavModulesFromStatus(
+    status as Record<string, unknown> | null
+  ).imagePlayground
 
   return {
     navGroups: [
@@ -62,6 +72,15 @@ export function useSidebarData(): SidebarData {
             url: '/playground',
             icon: FlaskConical,
           },
+          ...(imagePlaygroundEnabled && imagePlaygroundModule?.enabled
+            ? [
+                {
+                  title: t('Image Playground'),
+                  url: '/playground-image',
+                  icon: ImagePlus,
+                },
+              ]
+            : []),
           {
             title: t('Chat'),
             icon: MessageSquare,

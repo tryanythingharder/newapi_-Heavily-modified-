@@ -24,6 +24,9 @@ services:
     restart: unless-stopped
     ports:
       - "3000:3000"
+    extra_hosts:
+      # Resolve host.docker.internal on Linux hosts too (Docker Desktop provides it natively).
+      - "host.docker.internal:host-gateway"
     volumes:
       - dev_data:/data
     environment:
@@ -31,6 +34,9 @@ services:
       - REDIS_CONN_STRING=redis://redis
       - TZ=Asia/Shanghai
       - BATCH_UPDATE_ENABLED=true
+      # Embedded image playground (gpt_image_playground container on the host, port 8090).
+      # Unset IMAGE_PLAYGROUND_UPSTREAM to hide the header nav section.
+      - IMAGE_PLAYGROUND_UPSTREAM=http://host.docker.internal:8090
       # Local HTTP dev mode: keep Secure=false and leave TRUSTED_URL unset. This disables the refresh/logout OriginGuard so the :5173 -> :3000 dev proxy works.
       - SESSION_COOKIE_SECURE=false
       # For HTTPS only: set Secure=true and list every exact trusted HTTPS browser Origin. This does not configure relay CORS.

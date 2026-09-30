@@ -55,6 +55,8 @@ const headerNavSchema = z.object({
   pricingRequireAuth: z.boolean(),
   rankingsEnabled: z.boolean(),
   rankingsRequireAuth: z.boolean(),
+  imagePlaygroundEnabled: z.boolean(),
+  imagePlaygroundRequireAuth: z.boolean(),
   docs: z.boolean(),
   about: z.boolean(),
 })
@@ -89,6 +91,14 @@ const toFormValues = (config: HeaderNavModulesConfig): HeaderNavFormValues => ({
     config.rankings?.requireAuth === undefined
       ? HEADER_NAV_DEFAULT.rankings.requireAuth
       : Boolean(config.rankings.requireAuth),
+  imagePlaygroundEnabled:
+    config.imagePlayground?.enabled === undefined
+      ? HEADER_NAV_DEFAULT.imagePlayground.enabled
+      : Boolean(config.imagePlayground.enabled),
+  imagePlaygroundRequireAuth:
+    config.imagePlayground?.requireAuth === undefined
+      ? HEADER_NAV_DEFAULT.imagePlayground.requireAuth
+      : Boolean(config.imagePlayground.requireAuth),
   docs:
     config.docs === undefined ? HEADER_NAV_DEFAULT.docs : Boolean(config.docs),
   about:
@@ -130,6 +140,11 @@ export function HeaderNavigationSection({
         ...(config.rankings ?? HEADER_NAV_DEFAULT.rankings),
         enabled: values.rankingsEnabled,
         requireAuth: values.rankingsRequireAuth,
+      },
+      imagePlayground: {
+        ...(config.imagePlayground ?? HEADER_NAV_DEFAULT.imagePlayground),
+        enabled: values.imagePlaygroundEnabled,
+        requireAuth: values.imagePlaygroundRequireAuth,
       },
     }
 
@@ -178,7 +193,10 @@ export function HeaderNavigationSection({
   const accessModules: Array<{
     enabledKey: keyof HeaderNavFormValues
     requireAuthKey: keyof HeaderNavFormValues
-    requireAuthDependsOn: 'pricingEnabled' | 'rankingsEnabled'
+    requireAuthDependsOn:
+      | 'pricingEnabled'
+      | 'rankingsEnabled'
+      | 'imagePlaygroundEnabled'
     title: string
     description: string
     requireAuthTitle: string
@@ -204,6 +222,17 @@ export function HeaderNavigationSection({
       requireAuthTitle: t('Require login to view rankings'),
       requireAuthDescription: t(
         'Visitors must authenticate before accessing the rankings page.'
+      ),
+    },
+    {
+      enabledKey: 'imagePlaygroundEnabled',
+      requireAuthKey: 'imagePlaygroundRequireAuth',
+      requireAuthDependsOn: 'imagePlaygroundEnabled',
+      title: t('Image Playground'),
+      description: t('Embedded image generation and editing playground.'),
+      requireAuthTitle: t('Require login to use the image playground'),
+      requireAuthDescription: t(
+        'Visitors must authenticate before accessing the image playground.'
       ),
     },
   ]

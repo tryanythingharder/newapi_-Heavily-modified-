@@ -24,6 +24,7 @@ func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.Han
 
 	router.NoRoute(
 		pluginDispatcher,
+		imagePlaygroundProxyHandler(),
 		middleware.RouteTag("web"),
 		gzip.Gzip(gzip.DefaultCompression),
 		middleware.AccessTokenAudit(),

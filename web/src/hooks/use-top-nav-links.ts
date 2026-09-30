@@ -86,6 +86,22 @@ export function useTopNavLinks(): TopNavLink[] {
     links.push({ title: t('Rankings'), href: '/rankings', requiresAuth })
   }
 
+  // Image playground (embedded; hidden until the backend has an upstream)
+  const imagePlayground = modules?.imagePlayground
+  if (
+    Boolean(status?.image_playground_enabled) &&
+    imagePlayground &&
+    typeof imagePlayground === 'object' &&
+    imagePlayground.enabled
+  ) {
+    const requiresAuth = imagePlayground.requireAuth && !isAuthed
+    links.push({
+      title: t('Image Playground'),
+      href: '/image-playground',
+      requiresAuth,
+    })
+  }
+
   // Docs (supports external links)
   if (modules?.docs !== false) {
     if (docsLink) {
