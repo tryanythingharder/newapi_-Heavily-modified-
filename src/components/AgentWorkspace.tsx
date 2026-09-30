@@ -56,7 +56,7 @@ function ChatImageThumb({ imageId, imageIndex, maskImageId }: { imageId: string;
     >
       {src ? <img src={src} className="h-full w-full object-cover" alt="" /> : <div className="h-full w-full bg-gray-100 dark:bg-white/[0.04]" />}
       {maskImageId && (
-        <span className="absolute left-1 top-1 z-10 rounded bg-blue-500/90 px-1.5 py-0.5 text-[8px] font-bold leading-none tracking-wider text-white backdrop-blur-sm pointer-events-none">
+        <span className="absolute left-1 top-1 z-10 rounded bg-blue-500/90 px-1.5 py-0.5 text-[8px] font-bold leading-none tracking-wider text-gray-900 backdrop-blur-sm pointer-events-none">
           MASK
         </span>
       )}
@@ -752,7 +752,7 @@ export default function AgentWorkspace() {
           {!conversation ? (
             <div className="py-20 text-center text-gray-400">
               <p className="mb-3">还没有 Agent 对话</p>
-              <button type="button" onClick={createConversation} className="rounded-lg bg-blue-500 px-4 py-2 text-white hover:bg-blue-600 transition-colors">创建对话</button>
+              <button type="button" onClick={createConversation} className="rounded-lg bg-blue-500 px-4 py-2 text-gray-900 hover:bg-blue-600 transition-colors">创建对话</button>
             </div>
           ) : (
             (() => {

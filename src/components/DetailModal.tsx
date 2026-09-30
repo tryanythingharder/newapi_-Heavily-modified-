@@ -667,7 +667,7 @@ export default function DetailModal() {
                     </svg>
                   )}
                   {streamPreviewLoaded && (
-                    <span className="absolute top-4 right-4 flex items-center gap-1 rounded bg-blue-500 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm">
+                    <span className="absolute top-4 right-4 flex items-center gap-1 rounded bg-blue-500 px-2 py-0.5 text-xs font-medium text-gray-900 backdrop-blur-sm">
                       流式预览
                     </span>
                   )}
@@ -933,7 +933,7 @@ export default function DetailModal() {
                               />
                             )}
                             {isMaskTarget && (
-                              <span className="absolute left-1 top-1 rounded bg-blue-500/90 px-1.5 py-0.5 text-[8px] leading-none text-white font-bold tracking-wider backdrop-blur-sm z-10 pointer-events-none">
+                              <span className="absolute left-1 top-1 rounded bg-blue-500/90 px-1.5 py-0.5 text-[8px] leading-none text-gray-900 font-bold tracking-wider backdrop-blur-sm z-10 pointer-events-none">
                                 MASK
                               </span>
                             )}
@@ -1092,7 +1092,7 @@ export default function DetailModal() {
         >
           <div ref={rawUrlsModalRef} className="flex w-full max-w-2xl max-h-[90vh] flex-col overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-[#1c1c1e]" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-white/[0.08] shrink-0">
-              <h3 className="text-base font-semibold text-gray-900 dark:text-white">原始图片链接 ({rawImageUrls.length})</h3>
+              <h3 className="text-base font-semibold text-gray-800 dark:text-gray-100 font-display">原始图片链接 ({rawImageUrls.length})</h3>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -1175,7 +1175,7 @@ export default function DetailModal() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-white/[0.08] shrink-0">
-              <h3 className="text-base font-semibold text-gray-900 dark:text-white">原始响应数据</h3>
+              <h3 className="text-base font-semibold text-gray-800 dark:text-gray-100 font-display">原始响应数据</h3>
               <div className="flex items-center gap-2">
                 <button
                   type="button"

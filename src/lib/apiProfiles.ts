@@ -1116,6 +1116,24 @@ function getPresetDeploymentFields(input: unknown, id: string, source: object) {
   return new Set(input[id].filter((key): key is string => typeof key === 'string'))
 }
 
+// 锁定预置参数时仍由用户自选的使用偏好（apiKey/model 单独处理，不在其中）。
+// 用户未设置过的可选字段保持 undefined，沿用部署值。
+const USER_PREFERENCE_PROFILE_KEYS = [
+  'streamImages',
+  'streamPartialImages',
+  'responseFormatB64Json',
+  'codexCli',
+  'transparentBackgroundMethod',
+] as const
+
+export function pickUserProfilePreferences(profile: ApiProfile): Partial<ApiProfile> {
+  const patch: Partial<ApiProfile> = {}
+  for (const key of USER_PREFERENCE_PROFILE_KEYS) {
+    if (profile[key] !== undefined) Object.assign(patch, { [key]: profile[key] })
+  }
+  return patch
+}
+
 function mergePresetProfileSnapshot(previous: ApiProfile, imported: ApiProfile, fields: Set<string>) {
   if (previous.provider !== imported.provider) return imported
 
@@ -1196,7 +1214,8 @@ export function mergePresetImportedSettings(
       ? mergePresetProfileSnapshot(previous, normalizedProfile, fields)
       : normalizedProfile
     if (!matched) return importedProfile
-    if (options.lockPresetParams) return { ...importedProfile, apiKey: matched.apiKey }
+    // 与 enforcePresetConfigPolicy 一致：锁定时 apiKey/model 与使用偏好由用户自选，不回退为预置值
+    if (options.lockPresetParams) return { ...importedProfile, apiKey: matched.apiKey, model: matched.model, ...pickUserProfilePreferences(matched) }
     if (!previous) return { ...matched, baseUrl: importedProfile.baseUrl, isDefault: importedProfile.isDefault }
 
     const changed: Partial<ApiProfile> = {}

@@ -767,7 +767,7 @@ function LightboxInner({ src, imageId, maskPreviewSrc, onClose, showNav, current
             <button
               type="button"
               disabled={editDisabled}
-              className={`flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 py-2.5 text-sm font-medium shadow-md transition active:scale-95 ${editDisabled ? 'cursor-not-allowed bg-gray-100 text-gray-400 dark:bg-white/10 dark:text-white/40 shadow-none' : 'bg-blue-500 text-white hover:bg-blue-600 hover:shadow-blue-500/25'}`}
+              className={`flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 py-2.5 text-sm font-medium shadow-md transition active:scale-95 ${editDisabled ? 'cursor-not-allowed bg-gray-100 text-gray-400 dark:bg-white/10 dark:text-white/40 shadow-none' : 'bg-blue-500 text-gray-900 hover:bg-blue-600 hover:shadow-blue-500/25'}`}
               onClick={onEdit}
             >
               <EditIcon className="w-4 h-4" />

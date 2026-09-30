@@ -660,13 +660,14 @@ describe('mergePresetImportedSettings', () => {
     })
   })
 
-  it('updates matching preset parameters when parameters are locked', () => {
+  it('keeps the local model while updating other locked preset parameters', () => {
     const current = mergeDefaultImportedSettings(DEFAULT_SETTINGS, createConfig('model-v1', 'old/generate')).settings
     const merged = mergeDefaultImportedSettings(current, createConfig('model-v2', 'v2/generate'), {
       lockPresetParams: true,
     }).settings
 
-    expect(merged.profiles[0]).toMatchObject({ id: 'source-profile', model: 'model-v2' })
+    // 锁定只保护部署参数；model 由用户自选，保留本地值
+    expect(merged.profiles[0]).toMatchObject({ id: 'source-profile', model: 'model-v1' })
     expect(merged.customProviders[0]).toMatchObject({ id: 'source-provider', submit: { path: 'v2/generate' } })
   })
 
@@ -683,7 +684,7 @@ describe('mergePresetImportedSettings', () => {
     nextConfig.profiles[0].apiKey = ''
     const cleared = mergeDefaultImportedSettings(updated, nextConfig, { lockPresetParams: true }).settings
 
-    expect(updated.profiles[0]).toMatchObject({ apiKey: 'user-key', model: 'model-v2' })
+    expect(updated.profiles[0]).toMatchObject({ apiKey: 'user-key', model: 'model-v1' })
     expect(cleared.profiles[0].apiKey).toBe('user-key')
   })
 
@@ -712,8 +713,9 @@ describe('mergePresetImportedSettings', () => {
     const merged = mergeDefaultImportedSettings(current, nextConfig, { lockPresetParams: true }).settings
 
     expect(merged.profiles.map((profile) => profile.id)).toEqual(['preset-a', 'user-profile', 'preset-b'])
-    expect(merged.profiles.find((profile) => profile.id === 'preset-a')?.model).toBe('model-a-v2')
-    expect(merged.profiles.find((profile) => profile.id === 'preset-b')?.model).toBe('model-b-v2')
+    // 锁定时 model 由用户自选，保持部署前的本地值
+    expect(merged.profiles.find((profile) => profile.id === 'preset-a')?.model).toBe('model-a')
+    expect(merged.profiles.find((profile) => profile.id === 'preset-b')?.model).toBe('model-b')
   })
 
   it('keeps a user API key without duplicating an unchanged deployed config', () => {
@@ -845,9 +847,10 @@ describe('mergePresetImportedSettings', () => {
 
     const merged = mergeDefaultImportedSettings(current, nextConfig, { lockPresetParams: true }).settings
 
+    // 锁定下 model 由用户自选保持本地值，部署参数（timeout 等）仍按 ID 全量更新
     expect(merged.profiles.map((profile) => ({ id: profile.id, model: profile.model, timeout: profile.timeout }))).toEqual([
-      { id: 'profile-a', model: 'model-a-v2', timeout: 444 },
-      { id: 'profile-b', model: 'model-b-v2', timeout: 333 },
+      { id: 'profile-a', model: 'model-a', timeout: 444 },
+      { id: 'profile-b', model: 'model-b', timeout: 333 },
     ])
     expect(merged.customProviders.map((provider) => ({ id: provider.id, name: provider.name }))).toEqual([
       { id: 'provider-b', name: 'Provider B2' },
@@ -990,7 +993,8 @@ describe('mergePresetImportedSettings', () => {
       ],
     }, { lockPresetParams: true }).settings
 
-    expect(restored.profiles[1]).toMatchObject({ id: 'profile-b', model: 'model-b-v2' })
+    // 锁定下 model 由用户自选：回归的 profile-b 保留本地 model，部署参数仍更新
+    expect(restored.profiles[1]).toMatchObject({ id: 'profile-b', model: 'model-b' })
     expect(restored.customProviders[1]).toMatchObject({ id: 'provider-b', submit: { path: 'b-v2' } })
   })
 

@@ -148,7 +148,7 @@ export default function CustomProviderModal({
           <button
             type="button"
             onClick={onSave}
-            className="rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600"
+            className="rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-gray-900 transition hover:bg-blue-600"
           >
             {editing ? '保存修改' : '创建并使用'}
           </button>

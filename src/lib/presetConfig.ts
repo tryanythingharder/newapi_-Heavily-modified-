@@ -1,5 +1,5 @@
 import type { ApiProfile, AppSettings, CustomProviderDefinition, PresetAgentConfig, PresetConfig } from '../types'
-import { getPresetAgentSettings, normalizeSettings } from './apiProfiles'
+import { getPresetAgentSettings, normalizeSettings, pickUserProfilePreferences } from './apiProfiles'
 import { readRuntimeEnv } from './runtimeEnv'
 
 const RAW_SHOW_PRESET_CONFIG_ONLY = readRuntimeEnv(import.meta.env.VITE_SHOW_PRESET_CONFIG_ONLY)
@@ -112,7 +112,10 @@ export function enforcePresetConfigPolicy(
     if (!preset) return profile.isDefault ? { ...profile, isDefault: undefined } : profile
     return {
       ...(paramsLocked ? preset : profile),
+      // 部署方约定：apiKey/model 与使用偏好由用户自选，锁定时不重置这些字段
       apiKey: profile.apiKey,
+      model: profile.model,
+      ...pickUserProfilePreferences(profile),
       provider: paramsLocked || presetConfigOnly ? preset.provider : profile.provider,
       isDefault: profile.id === defaultPresetProfileId ? true : undefined,
     }

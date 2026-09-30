@@ -1,7 +1,7 @@
 {
-  "name": "GPT Image Playground",
-  "short_name": "GPT Image",
-  "description": "GPT Image Playground 图像生成工作台",
+  "name": "鍥惧儚宸ュ満",
+  "short_name": "鍥惧儚宸ュ満",
+  "description": "鍥惧儚鐢熸垚宸ヤ綔鍙?,
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

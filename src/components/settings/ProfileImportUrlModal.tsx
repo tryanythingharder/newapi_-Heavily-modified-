@@ -82,7 +82,7 @@ export default function ProfileImportUrlModal({
           </button>
           <button
             onClick={() => onCopy(true)}
-            className="flex-1 py-2 rounded-xl bg-blue-500 text-white text-sm font-medium hover:bg-blue-600 transition shadow-sm shadow-blue-500/20"
+            className="flex-1 py-2 rounded-xl bg-blue-500 text-gray-900 text-sm font-medium hover:bg-blue-600 transition shadow-sm shadow-blue-500/20"
           >
             包含 API Key
           </button>

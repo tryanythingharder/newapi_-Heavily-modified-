@@ -44,7 +44,7 @@ describe('preset config policy', () => {
     expect(policy.isPresetConfigOnlyEnabled()).toBe(true)
   })
 
-  it('locks preset parameters and providers except API keys without preventing profile deletion', async () => {
+  it('locks preset parameters and providers except API keys and models without preventing profile deletion', async () => {
     vi.stubEnv('VITE_LOCK_PRESET_CONFIG_PARAMS', 'true')
     const { createDefaultFalProfile, createDefaultOpenAIProfile, normalizeSettings } = await import('./apiProfiles')
     const policy = await import('./presetConfig')
@@ -71,7 +71,7 @@ describe('preset config policy', () => {
       id: source.id,
       baseUrl: 'https://preset.example.com/v1',
       apiKey: 'user-key',
-      model: 'preset-model',
+      model: 'local-model',
     })
     expect(enforced.profiles[1]).toMatchObject({ id: user.id, model: 'user-model' })
     expect(enforced.profiles.some((profile) => profile.id === removed.id)).toBe(false)
@@ -190,7 +190,8 @@ describe('preset config policy', () => {
     }))
 
     expect(enforced.profiles.map((profile) => profile.id)).toEqual(['preset-a', 'user-profile', 'preset-b'])
-    expect(enforced.profiles[2].model).toBe('preset-b-model')
+    // 锁定只保护部署参数；model 由用户自选，保持本地值
+    expect(enforced.profiles[2].model).toBe('local-model')
   })
 
   it('restores a dismissed provider while a current locked preset profile references it', async () => {
@@ -217,7 +218,7 @@ describe('preset config policy', () => {
     expect(enforced.profiles[0]).toMatchObject({
       id: source.id,
       provider: provider.id,
-      model: 'preset-model',
+      model: 'local-openai-model',
     })
   })
 
