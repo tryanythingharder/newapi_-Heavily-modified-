@@ -1,0 +1,99 @@
+# NewAPI 二开版 — 一体化部署（new-api + 图像工场绘图应用 + Redis + PostgreSQL）
+#
+# Quick Start:
+#   1. git clone -b main https://github.com/tryanythingharder/newapi_-Heavily-modified-.git newapi && cd newapi
+#   2. git clone -b image-playground https://github.com/tryanythingharder/newapi_-Heavily-modified-.git gpt_image_playground
+#   3. docker compose -f docker-compose.full.yml up -d --build
+#   4. Open http://localhost:3000  (图像工场入口在顶部导航)
+#
+# Stop:
+#   docker compose -f docker-compose.full.yml down
+#
+# 说明:
+#   - gpt_image_playground 服务以构建上下文 ../gpt_image_playground 构建镜像，
+#     因此两个仓库需并列存放（第 1、2 步的目录结构已保证）。
+#   - new-api 通过服务名 http://gpt-image-playground:80 反代绘图应用，
+#     无需 host.docker.internal。
+
+services:
+  new-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: newapi-custom:local
+    container_name: newapi
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/data
+      - ./logs:/app/logs
+    environment:
+      - SQL_DSN=postgresql://root:123456@postgres:5432/new-api # ⚠️ 生产环境务必修改密码！
+      - REDIS_CONN_STRING=redis://:123456@redis:6379
+      - TZ=Asia/Shanghai
+      - BATCH_UPDATE_ENABLED=true
+      # 图像工场：指向本 compose 内的绘图应用服务（未设置则隐藏顶部导航入口）
+      - IMAGE_PLAYGROUND_UPSTREAM=http://gpt-image-playground:80
+      # 本地 HTTP 部署保持 false；HTTPS 部署改 true 并配置 SESSION_COOKIE_TRUSTED_URL
+      - SESSION_COOKIE_SECURE=false
+      # - SESSION_COOKIE_TRUSTED_URL=https://example.com
+    depends_on:
+      redis:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      gpt-image-playground:
+        condition: service_started
+    networks:
+      - newapi-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:3000/api/status | grep -o '\"success\":\\s*true' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # 图像工场绘图应用（image-playground 分支的代码，需与 main 仓库并列克隆）
+  gpt-image-playground:
+    build:
+      context: ../gpt_image_playground
+      dockerfile: deploy/Dockerfile
+    image: gpt-image-playground:newapi
+    container_name: gpt-image-playground
+    restart: unless-stopped
+    environment:
+      # 预置配置由 new-api 动态下发（指向本站 ServerAddress），此处留空即可
+      - DEFAULT_API_URL=
+      - LOCK_PRESET_CONFIG_PARAMS=true
+      - SHOW_PRESET_CONFIG_ONLY=true
+      - ENABLE_API_PROXY=false
+    networks:
+      - newapi-network
+
+  redis:
+    image: redis:latest
+    container_name: newapi-redis
+    restart: always
+    command: ["redis-server", "--requirepass", "123456"] # ⚠️ 生产环境务必修改密码！
+    networks:
+      - newapi-network
+
+  postgres:
+    image: postgres:15
+    container_name: newapi-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: 123456 # ⚠️ 生产环境务必修改密码！
+      POSTGRES_DB: new-api
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - newapi-network
+
+volumes:
+  pg_data:
+
+networks:
+  newapi-network:
+    driver: bridge

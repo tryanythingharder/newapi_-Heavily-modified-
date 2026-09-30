@@ -42,7 +42,24 @@
 
 ## 部署
 
-### 1. 部署绘图应用（image-playground 分支）
+### 一体化部署（推荐，一个命令全起）
+
+两个仓库并列克隆，然后用整合 compose 一次启动全部四个服务（new-api + 图像工场 + PostgreSQL + Redis）：
+
+```bash
+git clone -b main https://github.com/tryanythingharder/newapi_-Heavily-modified-.git newapi
+git clone -b image-playground https://github.com/tryanythingharder/newapi_-Heavily-modified-.git gpt_image_playground
+cd newapi
+docker compose -f docker-compose.full.yml up -d --build
+```
+
+打开 `http://localhost:3000`，图像工场入口在顶部导航。容器间通过服务名 `http://gpt-image-playground:80` 互访，无需额外配置。
+
+### 分开部署（各容器独立运行）
+
+也可以两个项目分开跑（如调试时绘图应用单独热更新）：
+
+**1. 部署绘图应用（image-playground 分支）**
 
 ```bash
 git clone -b image-playground https://github.com/tryanythingharder/newapi_-Heavily-modified-.git gpt_image_playground
@@ -62,17 +79,17 @@ docker run -d --name gpt-image-playground --restart unless-stopped -p 8090:80 \
 ```bash
 git clone -b main https://github.com/tryanythingharder/newapi_-Heavily-modified-.git newapi
 cd newapi
-# 开发栈（前端 :5173 / 后端 :3000）
+# 开发栈（前端 :5173 / 后端 :3000，绘图应用需另按上节单独跑在 8090）
 docker compose -f docker-compose.dev.yml up -d
 # 或生产构建
 docker build -t newapi-custom .
 ```
 
-关键环境变量（docker-compose.dev.yml 已内置）：
+关键环境变量说明：
 
 | 变量 | 说明 |
 | --- | --- |
-| `IMAGE_PLAYGROUND_UPSTREAM` | 绘图应用容器地址，如 `http://host.docker.internal:8090` |
+| `IMAGE_PLAYGROUND_UPSTREAM` | 绘图应用地址。一体化 compose 用 `http://gpt-image-playground:80`；分开部署用 `http://host.docker.internal:8090`。不设则隐藏导航入口 |
 | `SESSION_COOKIE_SECURE` | HTTPS 部署时设 `true`（登录 Cookie 安全策略） |
 
 ### 3. 启用板块
