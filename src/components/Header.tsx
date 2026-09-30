@@ -33,7 +33,7 @@ export default function Header() {
                   </span>
                 </>
               ) : (
-                <span className="text-[17px] sm:text-lg font-bold tracking-tight text-gray-800 dark:text-gray-100 font-display">
+                <span className="text-[17px] sm:text-lg font-bold tracking-tight text-gray-800 dark:text-gray-100">
                   图像工场
                 </span>
               )}

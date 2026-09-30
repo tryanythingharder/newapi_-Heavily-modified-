@@ -53,7 +53,7 @@ export default function SupportPromptModal() {
           </div>
         </div>
 
-        <h3 className="mb-3 text-center text-xl font-bold text-gray-800 dark:text-gray-100 font-display">
+        <h3 className="mb-3 text-center text-xl font-bold text-gray-800 dark:text-gray-100">
           感谢使用 🎉
         </h3>
 

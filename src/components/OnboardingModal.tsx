@@ -155,7 +155,7 @@ export default function OnboardingModal() {
           </button>
         </div>
 
-        <h3 className="mb-2 mt-3 text-center text-xl font-bold text-gray-800 dark:text-gray-100 font-display">
+        <h3 className="mb-2 mt-3 text-center text-xl font-bold text-gray-800 dark:text-gray-100">
           欢迎使用图像工场 🎨
         </h3>
 
