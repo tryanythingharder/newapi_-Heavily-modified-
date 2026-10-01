@@ -234,6 +234,9 @@ func validateOptionValue(key string, value string) error {
 	if err := setting.ValidateLiandongOption(key, value); err != nil {
 		return err
 	}
+	if key == legacyAccessTokenRetireAtKey {
+		return errLegacyRetireAtReadOnly
+	}
 	if err := operation_setting.ValidateQuotaOption(key, value); err != nil {
 		return err
 	}
@@ -346,7 +349,7 @@ func UpdateOptionsBulk(values map[string]string) error {
 }
 
 func updateOptionMap(key string, value string) (err error) {
-	if key == retiredThemeOptionKey || key == "LiandongProductLinks" || key == "LiandongFallbackUrl" {
+	if key == retiredThemeOptionKey || key == "LiandongProductLinks" || key == "LiandongFallbackUrl" || key == legacyAccessTokenRetireAtKey {
 		// Retired options remain in the database, but are not live configuration.
 		common.OptionMapRWMutex.Lock()
 		delete(common.OptionMap, key)
