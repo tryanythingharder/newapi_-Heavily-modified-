@@ -17,12 +17,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute } from '@tanstack/react-router'
+import { useCallback, useEffect } from 'react'
 import { z } from 'zod'
 
 import { Wallet } from '@/features/wallet'
 
 const walletSearchSchema = z.object({
   show_history: z.boolean().optional(),
+  ldxp_code: z.unknown().optional(),
 })
 
 export const Route = createFileRoute('/_authenticated/wallet/')({
@@ -31,6 +33,36 @@ export const Route = createFileRoute('/_authenticated/wallet/')({
 })
 
 function RouteComponent() {
-  const { show_history } = Route.useSearch()
-  return <Wallet initialShowHistory={show_history} />
+  const { show_history, ldxp_code } = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const clearPaymentReturn = useCallback(async () => {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('ldxp_code')
+    url.searchParams.delete('show_history')
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${url.pathname}${url.search}${url.hash}`
+    )
+    await navigate({
+      replace: true,
+      search: (previous) => ({
+        ...previous,
+        ldxp_code: undefined,
+        show_history: undefined,
+      }),
+    })
+  }, [navigate])
+
+  useEffect(() => {
+    // Retired return links may still carry bearer codes; never redeem or retain them.
+    if (ldxp_code !== undefined) void clearPaymentReturn()
+  }, [ldxp_code, clearPaymentReturn])
+
+  return (
+    <Wallet
+      initialShowHistory={show_history}
+      clearPaymentReturn={clearPaymentReturn}
+    />
+  )
 }

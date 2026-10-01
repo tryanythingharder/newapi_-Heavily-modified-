@@ -29,6 +29,7 @@ import { BillingHistoryDialog } from './components/dialogs/billing-history-dialo
 import { CreemConfirmDialog } from './components/dialogs/creem-confirm-dialog'
 import { PaymentConfirmDialog } from './components/dialogs/payment-confirm-dialog'
 import { TransferDialog } from './components/dialogs/transfer-dialog'
+import { LiandongShopCard } from './components/liandong-shop-card'
 import { RechargeFormCard } from './components/recharge-form-card'
 import { SubscriptionPlansCard } from './components/subscription-plans-card'
 import { WalletStatsCard } from './components/wallet-stats-card'
@@ -57,10 +58,12 @@ import type {
 
 interface WalletProps {
   initialShowHistory?: boolean
+  clearPaymentReturn: () => Promise<void>
 }
 
 export function Wallet(props: WalletProps) {
   const { t } = useTranslation()
+  const { initialShowHistory, clearPaymentReturn } = props
   const [user, setUser] = useState<UserWalletData | null>(null)
   const [userLoading, setUserLoading] = useState(true)
   const [topupAmount, setTopupAmount] = useState(0)
@@ -130,11 +133,11 @@ export function Wallet(props: WalletProps) {
   }, [fetchUser])
 
   useEffect(() => {
-    if (props.initialShowHistory) {
+    if (initialShowHistory) {
       setBillingDialogOpen(true)
-      window.history.replaceState({}, '', window.location.pathname)
+      void clearPaymentReturn()
     }
-  }, [props.initialShowHistory])
+  }, [initialShowHistory, clearPaymentReturn])
 
   // Initialize topup amount when topup info is loaded
   const topupAmountInitializedRef = useRef(false)
@@ -146,7 +149,14 @@ export function Wallet(props: WalletProps) {
 
       // Calculate initial payment amount with default payment type
       const defaultPaymentType = getDefaultPaymentType(topupInfo)
-      calculatePaymentAmount(minTopup, defaultPaymentType)
+      if (
+        topupInfo.enable_online_topup ||
+        topupInfo.enable_stripe_topup ||
+        topupInfo.enable_waffo_topup ||
+        topupInfo.enable_waffo_pancake_topup
+      ) {
+        calculatePaymentAmount(minTopup, defaultPaymentType)
+      }
     }
   }, [topupInfo, calculatePaymentAmount])
 
@@ -289,6 +299,7 @@ export function Wallet(props: WalletProps) {
         <SectionPageLayout.Content>
           <div className='mx-auto flex w-full max-w-7xl flex-col gap-4 sm:gap-5'>
             <WalletStatsCard user={user} loading={userLoading} />
+            <LiandongShopCard topupInfo={topupInfo} />
 
             <div
               className={

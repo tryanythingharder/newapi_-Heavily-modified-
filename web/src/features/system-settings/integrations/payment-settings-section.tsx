@@ -20,7 +20,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Code2, Eye, ShieldAlert } from 'lucide-react'
 import * as React from 'react'
-import { useForm, type Resolver } from 'react-hook-form'
+import { useForm, type FieldErrors, type Resolver } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import * as z from 'zod'
@@ -50,6 +50,7 @@ import { handleServerError } from '@/lib/handle-server-error'
 import { cn } from '@/lib/utils'
 
 import { confirmPaymentCompliance } from '../api'
+import { FormDirtyIndicator } from '../components/form-dirty-indicator'
 import {
   SettingsForm,
   SettingsSwitchContent,
@@ -58,10 +59,15 @@ import {
 import { SettingsPageFormActions } from '../components/settings-page-context'
 import { SettingsSection } from '../components/settings-section'
 import { useUpdateOption } from '../hooks/use-update-option'
+import {
+  createLiandongSettingsSchema,
+  type LiandongSettingsValues,
+} from '../lib/liandong-settings'
 import { safeNumberFieldProps } from '../utils/numeric-field'
 import { AmountDiscountVisualEditor } from './amount-discount-visual-editor'
 import { AmountOptionsVisualEditor } from './amount-options-visual-editor'
 import { CreemProductsVisualEditor } from './creem-products-visual-editor'
+import { LiandongSettingsSection } from './liandong-settings-section'
 import { PaymentMethodsVisualEditor } from './payment-methods-visual-editor'
 import {
   formatJsonForEditor,
@@ -179,11 +185,13 @@ const paymentSchema = z.object({
   WaffoPancakeReturnURL: z.string(),
 })
 
-type PaymentFormValues = z.infer<typeof paymentSchema>
+type PaymentFormValues = z.infer<typeof paymentSchema> & LiandongSettingsValues
 type WaffoFormFieldValues = Omit<WaffoSettingsValues, 'WaffoPayMethods'>
 type PaymentBaseFormValues = Omit<
   PaymentFormValues,
-  keyof WaffoFormFieldValues | keyof WaffoPancakeSettingsValues
+  | keyof WaffoFormFieldValues
+  | keyof WaffoPancakeSettingsValues
+  | keyof LiandongSettingsValues
 >
 
 const CURRENT_COMPLIANCE_TERMS_VERSION = 'v1'
@@ -202,6 +210,7 @@ type PaymentSettingsSectionProps = {
   waffoPancakeDefaultValues: WaffoPancakeSettingsValues
   waffoPancakeProvisionedStoreID?: string
   waffoPancakeProvisionedProductID?: string
+  liandongDefaultValues: LiandongSettingsValues
   complianceDefaults: PaymentComplianceDefaults
 }
 
@@ -220,18 +229,34 @@ export function PaymentSettingsSection({
   waffoPancakeDefaultValues,
   waffoPancakeProvisionedStoreID,
   waffoPancakeProvisionedProductID,
+  liandongDefaultValues,
   complianceDefaults,
 }: PaymentSettingsSectionProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const updateOption = useUpdateOption()
+  const updateOption = useUpdateOption({
+    notifySuccess: false,
+    invalidateOptions: false,
+  })
+  const schema = React.useMemo(
+    () => z.intersection(paymentSchema, createLiandongSettingsSchema(t)),
+    [t]
+  )
+  const [activeTab, setActiveTab] = React.useState('general')
+  const submitInFlightRef = React.useRef(false)
   const initialFormValues = React.useMemo<PaymentFormValues>(
     () => ({
       ...defaultValues,
       ...waffoDefaultValues,
       ...waffoPancakeDefaultValues,
+      ...liandongDefaultValues,
     }),
-    [defaultValues, waffoDefaultValues, waffoPancakeDefaultValues]
+    [
+      defaultValues,
+      waffoDefaultValues,
+      waffoPancakeDefaultValues,
+      liandongDefaultValues,
+    ]
   )
   const initialRef = React.useRef(initialFormValues)
   const defaultsSignature = React.useMemo(
@@ -349,7 +374,7 @@ export function PaymentSettingsSection({
   })
 
   const form = useForm<PaymentFormValues>({
-    resolver: zodResolver(paymentSchema) as Resolver<PaymentFormValues>,
+    resolver: zodResolver(schema) as Resolver<PaymentFormValues>,
     mode: 'onChange', // Enable real-time validation
     defaultValues: {
       ...initialFormValues,
@@ -360,7 +385,9 @@ export function PaymentSettingsSection({
     },
   })
 
-  const { isSubmitting } = form.formState
+  // Subscribe to dirtyFields so option refreshes retain incomplete edits too.
+  const { isSubmitting, dirtyFields } = form.formState
+  const hasUnsavedFields = Object.keys(dirtyFields).length > 0
 
   const setPaymentValue = React.useCallback(
     (
@@ -408,17 +435,24 @@ export function PaymentSettingsSection({
   React.useEffect(() => {
     const parsedDefaults = JSON.parse(defaultsSignature) as PaymentFormValues
     initialRef.current = parsedDefaults
-    form.reset({
-      ...parsedDefaults,
-      PayMethods: formatJsonForEditor(parsedDefaults.PayMethods),
-      AmountOptions: formatJsonForEditor(parsedDefaults.AmountOptions),
-      AmountDiscount: formatJsonForEditor(parsedDefaults.AmountDiscount),
-      CreemProducts: formatJsonForEditor(parsedDefaults.CreemProducts),
-    })
+    form.reset(
+      {
+        ...parsedDefaults,
+        PayMethods: formatJsonForEditor(parsedDefaults.PayMethods),
+        AmountOptions: formatJsonForEditor(parsedDefaults.AmountOptions),
+        AmountDiscount: formatJsonForEditor(parsedDefaults.AmountDiscount),
+        CreemProducts: formatJsonForEditor(parsedDefaults.CreemProducts),
+      },
+      { keepDirtyValues: true, keepErrors: true }
+    )
   }, [defaultsSignature, form])
 
   const onSubmit = async (values: PaymentFormValues) => {
+    if (!complianceConfirmed) return
     const sanitized = {
+      LiandongEnabled: values.LiandongEnabled,
+      LiandongDisplayName: values.LiandongDisplayName.trim(),
+      LiandongShopUrl: values.LiandongShopUrl.trim(),
       PayAddress: removeTrailingSlash(values.PayAddress),
       EpayId: values.EpayId.trim(),
       EpayKey: values.EpayKey.trim(),
@@ -461,6 +495,9 @@ export function PaymentSettingsSection({
     }
 
     const initial = {
+      LiandongEnabled: initialRef.current.LiandongEnabled,
+      LiandongDisplayName: initialRef.current.LiandongDisplayName.trim(),
+      LiandongShopUrl: initialRef.current.LiandongShopUrl.trim(),
       PayAddress: removeTrailingSlash(initialRef.current.PayAddress),
       EpayId: initialRef.current.EpayId.trim(),
       EpayKey: initialRef.current.EpayKey.trim(),
@@ -508,6 +545,28 @@ export function PaymentSettingsSection({
     }
 
     const updates: Array<{ key: string; value: string | number | boolean }> = []
+
+    if (sanitized.LiandongDisplayName !== initial.LiandongDisplayName) {
+      updates.push({
+        key: 'LiandongDisplayName',
+        value: sanitized.LiandongDisplayName,
+      })
+    }
+    if (sanitized.LiandongShopUrl !== initial.LiandongShopUrl) {
+      updates.push({
+        key: 'LiandongShopUrl',
+        value: sanitized.LiandongShopUrl,
+      })
+    }
+    // Save the shop URL before enabling; disable first before clearing it.
+    if (sanitized.LiandongEnabled !== initial.LiandongEnabled) {
+      const update = {
+        key: 'LiandongEnabled',
+        value: sanitized.LiandongEnabled,
+      }
+      if (sanitized.LiandongEnabled) updates.push(update)
+      else updates.unshift(update)
+    }
 
     if (sanitized.PayAddress !== initial.PayAddress) {
       updates.push({ key: 'PayAddress', value: sanitized.PayAddress })
@@ -714,38 +773,46 @@ export function PaymentSettingsSection({
       return
     }
 
-    for (const update of updates) {
-      await updateOption.mutateAsync(update)
-    }
-
-    if (!hasWaffoPancakeChanges) {
-      return
-    }
-
-    if (!sanitized.WaffoPancakeMerchantID) {
+    if (hasWaffoPancakeChanges && !sanitized.WaffoPancakeMerchantID) {
+      setActiveTab('waffo-pancake')
       toast.error(t('Merchant ID is required'))
       return
     }
-
-    if (!waffoPancakeSelection.storeID || !waffoPancakeSelection.productID) {
+    if (
+      hasWaffoPancakeChanges &&
+      (!waffoPancakeSelection.storeID || !waffoPancakeSelection.productID)
+    ) {
+      setActiveTab('waffo-pancake')
       toast.error(t('Pick or create both a store and a product before saving.'))
       return
     }
 
     try {
-      const body = await saveWaffoPancakeConfig({
-        merchantID: sanitized.WaffoPancakeMerchantID,
-        privateKey: sanitized.WaffoPancakePrivateKey,
-        returnURL: sanitized.WaffoPancakeReturnURL,
-        storeID: waffoPancakeSelection.storeID,
-        productID: waffoPancakeSelection.productID,
-      })
+      for (const update of updates) {
+        await updateOption.mutateAsync(update)
+      }
 
-      if (
-        body?.message === 'success' &&
-        typeof body.data === 'object' &&
-        body.data
-      ) {
+      if (hasWaffoPancakeChanges) {
+        const body = await saveWaffoPancakeConfig({
+          merchantID: sanitized.WaffoPancakeMerchantID,
+          privateKey: sanitized.WaffoPancakePrivateKey,
+          returnURL: sanitized.WaffoPancakeReturnURL,
+          storeID: waffoPancakeSelection.storeID,
+          productID: waffoPancakeSelection.productID,
+        })
+        if (
+          body?.message !== 'success' ||
+          typeof body.data !== 'object' ||
+          !body.data
+        ) {
+          const reason = typeof body?.data === 'string' ? body.data : undefined
+          handleServerError(body, undefined, {
+            title: reason
+              ? `${t('Waffo Pancake save failed')}: ${reason}`
+              : t('Waffo Pancake save failed'),
+          })
+          return
+        }
         const saved = body.data as { product_id: string; store_id: string }
         const savedBinding = {
           storeID: saved.store_id,
@@ -753,24 +820,60 @@ export function PaymentSettingsSection({
         }
         setWaffoPancakeSavedBinding(savedBinding)
         setWaffoPancakeSelection(savedBinding)
-        queryClient.invalidateQueries({ queryKey: ['system-options'] })
-        toast.success(t('Waffo Pancake settings saved'))
-        return
       }
 
-      const reason = typeof body?.data === 'string' ? body.data : undefined
-      handleServerError(body, undefined, {
-        title: reason
-          ? `${t('Waffo Pancake save failed')}: ${reason}`
-          : t('Waffo Pancake save failed'),
-      })
+      const savedValues: PaymentFormValues = { ...values, ...sanitized }
+      const currentValues = form.getValues()
+      initialRef.current = savedValues
+      // Reset the baseline, not edits made while the request was in flight.
+      form.reset(savedValues, { keepValues: true })
+      for (const key of Object.keys(savedValues) as Array<
+        keyof PaymentFormValues
+      >) {
+        const nextValue =
+          currentValues[key] === values[key]
+            ? savedValues[key]
+            : currentValues[key]
+        form.setValue(key, nextValue, { shouldDirty: true })
+      }
+      toast.success(t('Settings updated successfully'))
     } catch (error) {
-      handleServerError(
-        error,
-        `${t('Waffo Pancake save failed')}: ${
-          error instanceof Error ? error.message : String(error)
-        }`
-      )
+      handleServerError(error, t('Failed to update setting'))
+    } finally {
+      // A batch uses the existing per-option endpoint, which is not atomic.
+      // Refresh once after success or partial failure; dirty drafts survive it.
+      void queryClient.invalidateQueries({ queryKey: ['system-options'] })
+    }
+  }
+
+  const onInvalid = (errors: FieldErrors<PaymentFormValues>) => {
+    const key = Object.keys(errors)[0] ?? ''
+    if (key.startsWith('Liandong')) {
+      setActiveTab('liandong')
+    } else if (key.startsWith('Stripe')) {
+      setActiveTab('stripe')
+    } else if (key.startsWith('Creem')) {
+      setActiveTab('creem')
+    } else if (key.startsWith('WaffoPancake')) {
+      setActiveTab('waffo-pancake')
+    } else if (key.startsWith('Waffo')) {
+      setActiveTab('waffo')
+    } else if (
+      ['PayAddress', 'EpayId', 'EpayKey', 'CustomCallbackAddress'].includes(key)
+    ) {
+      setActiveTab('epay')
+    } else {
+      setActiveTab('general')
+    }
+  }
+  const submit = async (event?: React.BaseSyntheticEvent) => {
+    event?.preventDefault()
+    if (submitInFlightRef.current || !complianceConfirmed) return
+    submitInFlightRef.current = true
+    try {
+      await form.handleSubmit(onSubmit, onInvalid)(event)
+    } finally {
+      submitInFlightRef.current = false
     }
   }
 
@@ -865,7 +968,9 @@ export function PaymentSettingsSection({
 
       <Form {...form}>
         <SettingsForm
-          onSubmit={form.handleSubmit(onSubmit)}
+          onSubmit={submit}
+          aria-label={t('Payment Gateway')}
+          noValidate
           className={cn(
             'gap-y-8',
             !complianceConfirmed && 'pointer-events-none opacity-40'
@@ -873,19 +978,26 @@ export function PaymentSettingsSection({
           data-no-autosubmit='true'
         >
           <SettingsPageFormActions
-            onSave={form.handleSubmit(onSubmit)}
+            onSave={submit}
             isSaving={updateOption.isPending || isSubmitting}
+            isSaveDisabled={!complianceConfirmed}
             saveLabel='Save all settings'
           />
-          <Tabs defaultValue='general' className='min-w-0'>
+          <FormDirtyIndicator isDirty={hasUnsavedFields} />
+          <Tabs
+            value={activeTab}
+            onValueChange={setActiveTab}
+            className='min-w-0'
+          >
             <div className='overflow-x-auto pb-1'>
-              <TabsList className='grid min-w-[44rem] grid-cols-6'>
+              <TabsList className='grid min-w-[44rem] grid-cols-7'>
                 <TabsTrigger value='general'>{t('General')}</TabsTrigger>
                 <TabsTrigger value='epay'>Epay</TabsTrigger>
                 <TabsTrigger value='stripe'>{t('Stripe')}</TabsTrigger>
                 <TabsTrigger value='creem'>Creem</TabsTrigger>
                 <TabsTrigger value='waffo-pancake'>Waffo Pancake</TabsTrigger>
                 <TabsTrigger value='waffo'>Waffo</TabsTrigger>
+                <TabsTrigger value='liandong'>{t('Liandong Shop')}</TabsTrigger>
               </TabsList>
             </div>
 
@@ -1627,6 +1739,13 @@ export function PaymentSettingsSection({
                 payMethods={waffoPayMethods}
                 onPayMethodsChange={setWaffoPayMethods}
               />
+            </TabsContent>
+
+            <TabsContent
+              value='liandong'
+              className={paymentTabContentClassName}
+            >
+              <LiandongSettingsSection />
             </TabsContent>
           </Tabs>
         </SettingsForm>

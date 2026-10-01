@@ -35,6 +35,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { formatNumber } from '@/lib/format'
+import { getLiandongShopUrl } from '@/lib/liandong-shop'
 import { cn } from '@/lib/utils'
 
 import {
@@ -136,12 +137,19 @@ export function RechargeFormCard({
     enableWaffoTopup ||
     enableWaffoPancakeTopup
   const hasAnyTopup = hasConfigurableTopup || enableCreemTopup
-  const hasStandardPaymentMethods =
-    Array.isArray(topupInfo?.pay_methods) && topupInfo.pay_methods.length > 0
+  const paymentMethods = Array.isArray(topupInfo?.pay_methods)
+    ? topupInfo.pay_methods.filter((method) => method.type !== 'liandong')
+    : []
+  const hasStandardPaymentMethods = paymentMethods.length > 0
   const hasWaffoPaymentMethods =
     Array.isArray(waffoPayMethods) && waffoPayMethods.length > 0
   const minTopup = getMinTopupAmount(topupInfo)
   const redemptionEnabled = topupInfo?.enable_redemption !== false
+  const hasShop =
+    topupInfo?.enable_liandong_shop === true &&
+    topupInfo.payment_compliance_confirmed === true &&
+    topupInfo.enable_redemption === true &&
+    !!getLiandongShopUrl(topupInfo.liandong_shop_url)
 
   if (loading) {
     return (
@@ -197,7 +205,11 @@ export function RechargeFormCard({
   return (
     <TitledCard
       title={t('Add Funds')}
-      description={t('Choose an amount and payment method')}
+      description={
+        hasAnyTopup
+          ? t('Choose an amount and payment method')
+          : t('Enter a code purchased from the shop to add balance.')
+      }
       icon={<WalletCards className='h-4 w-4' />}
       iconTone='success'
       disableHoverEffect
@@ -319,20 +331,20 @@ export function RechargeFormCard({
                 </Label>
                 {hasStandardPaymentMethods ? (
                   <div className='grid grid-cols-2 gap-1.5 sm:gap-3 lg:grid-cols-3'>
-                    {topupInfo?.pay_methods?.map((method) => {
+                    {paymentMethods.map((method) => {
                       const minTopup = Math.max(
                         method.min_topup || 0,
                         getMinTopupAmount(topupInfo)
                       )
-                      const disabled = minTopup > topupAmount
-                      const disabledReason = disabled
-                        ? t('Minimum topup amount: {{amount}}', {
-                            amount: minTopup,
-                          })
-                        : undefined
-                      const disabledLabel = disabled
-                        ? `${t('Minimum:')} ${minTopup}`
-                        : undefined
+                      let disabledReason: string | undefined
+                      let disabledLabel: string | undefined
+                      if (minTopup > topupAmount) {
+                        disabledReason = t('Minimum topup amount: {{amount}}', {
+                          amount: minTopup,
+                        })
+                        disabledLabel = `${t('Minimum:')} ${minTopup}`
+                      }
+                      const disabled = !!disabledReason
 
                       const button = (
                         <Button
@@ -477,7 +489,8 @@ export function RechargeFormCard({
             </>
           )}
         </div>
-      ) : (
+      ) : null}
+      {!hasAnyTopup && !hasShop && (
         <Alert>
           <AlertDescription>
             {t(

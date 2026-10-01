@@ -47,7 +47,12 @@ const STATUS_RELATED_KEYS = new Set([
   'passkey.origins',
 ])
 
-export function useUpdateOption() {
+type UpdateOptionOptions = {
+  notifySuccess?: boolean
+  invalidateOptions?: boolean
+}
+
+export function useUpdateOption(options: UpdateOptionOptions = {}) {
   const queryClient = useQueryClient()
 
   return useMutation({
@@ -55,8 +60,10 @@ export function useUpdateOption() {
       requireServerSuccess(await updateSystemOption(request)),
     onSuccess: (data, variables) => {
       if (data.success) {
-        // Always refresh system-options
-        queryClient.invalidateQueries({ queryKey: ['system-options'] })
+        // Batch callers refresh once after the complete save attempt.
+        if (options.invalidateOptions !== false) {
+          queryClient.invalidateQueries({ queryKey: ['system-options'] })
+        }
 
         // If updating frontend-display-related config, also refresh status
         if (STATUS_RELATED_KEYS.has(variables.key)) {
@@ -68,7 +75,9 @@ export function useUpdateOption() {
           }
         }
 
-        toast.success(i18next.t('Setting updated successfully'))
+        if (options.notifySuccess !== false) {
+          toast.success(i18next.t('Setting updated successfully'))
+        }
       } else {
         handleServerError(data, i18next.t('Failed to update setting'))
       }

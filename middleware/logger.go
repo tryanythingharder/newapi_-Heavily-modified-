@@ -29,10 +29,12 @@ func SetUpLogger(server *gin.Engine) {
 			tag = "web"
 		}
 		path := param.Path
-		// OAuth callbacks carry one-time codes and state in the query string.
-		// Redact the log value only; the handler still needs the original query.
-		if strings.HasPrefix(path, "/api/oauth/") || strings.HasPrefix(path, "/oauth/") {
-			path, _, _ = strings.Cut(path, "?")
+		requestPath, _, _ := strings.Cut(path, "?")
+		// Callback and sign-in redirects can carry redeemable codes in the query.
+		// Redact only the log value; handlers still receive the original request.
+		if strings.HasPrefix(requestPath, "/api/oauth/") || strings.HasPrefix(requestPath, "/oauth/") ||
+			strings.TrimSuffix(requestPath, "/") == "/wallet" || strings.TrimSuffix(requestPath, "/") == "/sign-in" {
+			path = requestPath
 		}
 		return fmt.Sprintf("[GIN] %s | %s | %s | %3d | %13v | %15s | %7s %s\n",
 			param.TimeStamp.Format("2006/01/02 - 15:04:05"),

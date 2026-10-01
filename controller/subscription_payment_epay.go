@@ -31,6 +31,10 @@ func SubscriptionRequestEpay(c *gin.Context) {
 		common.ApiErrorMsg(c, "参数错误")
 		return
 	}
+	if req.PaymentMethod == "liandong" {
+		common.ApiErrorMsg(c, "链动小铺不支持订阅支付")
+		return
+	}
 
 	plan, err := model.GetSubscriptionPlanById(req.PlanId)
 	if err != nil {

@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { useState, useEffect, useCallback } from 'react'
 
 import { handleServerError } from '@/lib/handle-server-error'
+import { getLiandongShopUrl } from '@/lib/liandong-shop'
 
 import { getTopupInfo } from '../api'
 import {
@@ -80,7 +81,13 @@ function parsePaymentMethods(
             : normalizedMinTopup,
       }
     })
-    .filter((item) => item.name && item.type && item.type !== 'waffo')
+    .filter(
+      (item) =>
+        item.name &&
+        item.type &&
+        item.type !== 'waffo' &&
+        item.type !== 'liandong'
+    )
 }
 
 function parseWaffoPayMethods(data: unknown): WaffoPayMethod[] {
@@ -193,6 +200,12 @@ export function useTopupInfo() {
         waffo_pay_methods: parseWaffoPayMethods(
           response.data.waffo_pay_methods
         ),
+        liandong_shop_url:
+          getLiandongShopUrl(response.data.liandong_shop_url) ?? '',
+        liandong_display_name:
+          typeof response.data.liandong_display_name === 'string'
+            ? response.data.liandong_display_name.trim()
+            : '',
       }
 
       setTopupInfo(processedData)

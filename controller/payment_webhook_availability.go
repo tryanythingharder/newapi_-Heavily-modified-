@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/QuantumNous/new-api/setting"
@@ -96,7 +97,9 @@ func isEpayTopUpEnabled() bool {
 	if !isPaymentComplianceConfirmed() {
 		return false
 	}
-	return isEpayWebhookConfigured() && len(operation_setting.PayMethods) > 0
+	return isEpayWebhookConfigured() && slices.ContainsFunc(operation_setting.PayMethods, func(method map[string]string) bool {
+		return method["type"] != "liandong"
+	})
 }
 
 func isEpayWebhookConfigured() bool {

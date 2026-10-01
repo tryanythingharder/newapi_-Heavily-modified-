@@ -150,6 +150,12 @@ export interface TopupInfo {
   enable_waffo_pancake_topup?: boolean
   /** Minimum topup amount for Waffo Pancake */
   waffo_pancake_min_topup?: number
+  /** Whether the separate card-shop section is available */
+  enable_liandong_shop?: boolean
+  /** Public storefront URL, independent of wallet recharge amounts */
+  liandong_shop_url?: string
+  /** Card-shop section title */
+  liandong_display_name?: string
   /** Whether redemption code usage is enabled */
   enable_redemption?: boolean
   /** Whether compliance confirmation has been completed */

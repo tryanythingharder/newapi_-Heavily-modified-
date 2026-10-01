@@ -68,7 +68,9 @@ export default defineConfig(({ envMode }) => {
     },
     server: {
       host: '0.0.0.0',
-      strictPort: false,
+      // 固定 5173：后端容器占用宿主 3000，dev server 不能再漂移到该端口
+      port: 5173,
+      strictPort: true,
       proxy: devProxy,
     },
     output: {

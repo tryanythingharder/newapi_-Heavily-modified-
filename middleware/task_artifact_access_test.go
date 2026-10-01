@@ -152,6 +152,47 @@ func TestSetUpLoggerNeverWritesTaskArtifactAccess(t *testing.T) {
 	assert.False(t, strings.Contains(output.String(), "never-log-this"))
 }
 
+func TestSetUpLoggerRedactsLiandongReturnsWithoutChangingRequests(t *testing.T) {
+	previousMode := gin.Mode()
+	gin.SetMode(gin.TestMode)
+	t.Cleanup(func() { gin.SetMode(previousMode) })
+
+	const code = "0123456789abcdef0123456789abcdef"
+	for _, tc := range []struct {
+		name       string
+		requestURL string
+		loggedPath string
+	}{
+		{"wallet return", "/wallet?ldxp_code=" + code, "/wallet"},
+		{"wallet trailing slash", "/wallet/?ldxp_code=" + code, "/wallet/"},
+		{"sign-in return", "/sign-in?redirect=%2Fwallet%3Fldxp_code%3D" + code, "/sign-in"},
+		{"sign-in trailing slash", "/sign-in/?redirect=%2Fwallet%3Fldxp_code%3D" + code, "/sign-in/"},
+		{"existing OAuth redaction", "/api/oauth/github?code=" + code, "/api/oauth/github"},
+		{"ordinary query retained", "/api/user/topup/self?p=1&page_size=10", "/api/user/topup/self?p=1&page_size=10"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			previousWriter := gin.DefaultWriter
+			var output bytes.Buffer
+			gin.DefaultWriter = &output
+			t.Cleanup(func() { gin.DefaultWriter = previousWriter })
+
+			request := httptest.NewRequest(http.MethodGet, tc.requestURL, nil)
+			router := gin.New()
+			SetUpLogger(router)
+			router.GET(request.URL.Path, func(c *gin.Context) {
+				c.String(http.StatusOK, "%s", c.Request.RequestURI)
+			})
+			recorder := httptest.NewRecorder()
+			router.ServeHTTP(recorder, request)
+
+			require.Equal(t, http.StatusOK, recorder.Code)
+			assert.Equal(t, tc.requestURL, recorder.Body.String())
+			assert.NotContains(t, output.String(), code)
+			assert.Contains(t, output.String(), "GET "+tc.loggedPath+"\n")
+		})
+	}
+}
+
 func urlQueryEscape(value string) string {
 	replacer := strings.NewReplacer("+", "%2B", "=", "%3D")
 	return replacer.Replace(value)

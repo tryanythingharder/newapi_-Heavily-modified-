@@ -178,6 +178,11 @@ const BILLING_SECTIONS = [
         }}
         waffoPancakeProvisionedStoreID={settings.WaffoPancakeStoreID ?? ''}
         waffoPancakeProvisionedProductID={settings.WaffoPancakeProductID ?? ''}
+        liandongDefaultValues={{
+          LiandongEnabled: settings.LiandongEnabled ?? false,
+          LiandongDisplayName: settings.LiandongDisplayName ?? '链动小铺',
+          LiandongShopUrl: settings.LiandongShopUrl ?? '',
+        }}
         complianceDefaults={{
           confirmed: settings['payment_setting.compliance_confirmed'] ?? false,
           termsVersion:

@@ -116,6 +116,8 @@ export async function dispatchSelectedPayment(
     return processors.waffoPancake(topupAmount)
   }
 
+  if (paymentMethod.type === 'liandong') return false
+
   return processors.regular(topupAmount, paymentMethod.type)
 }
 
@@ -127,10 +129,11 @@ export function getDefaultPaymentType(topupInfo: TopupInfo | null): string {
     return DEFAULT_PAYMENT_TYPE
   }
 
-  // Return first available payment method or default
-  if (topupInfo.pay_methods?.length > 0) {
-    return topupInfo.pay_methods[0].type
-  }
+  // Old configurations may still contain the retired shop payment type.
+  const firstPaymentMethod = topupInfo.pay_methods?.find(
+    (method) => method.type !== 'liandong'
+  )
+  if (firstPaymentMethod) return firstPaymentMethod.type
 
   if (topupInfo.enable_stripe_topup) {
     return PAYMENT_TYPES.STRIPE

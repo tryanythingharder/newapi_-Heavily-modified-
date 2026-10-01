@@ -3,6 +3,7 @@ package controller
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -24,15 +25,38 @@ import (
 
 func GetTopUpInfo(c *gin.Context) {
 	complianceConfirmed := operation_setting.IsPaymentComplianceConfirmed()
+	enableEpay := isEpayTopUpEnabled()
+	enableStripe := isStripeTopUpEnabled()
+	enableCreem := isCreemTopUpEnabled()
+	enableWaffoPancake := isWaffoPancakeTopUpEnabled()
+	enableWaffo := isWaffoTopUpEnabled()
 
-	// 获取支付方式
-	payMethods := operation_setting.PayMethods
-	if !complianceConfirmed {
-		payMethods = []map[string]string{}
+	// Copy available methods without changing the shared slice or its maps.
+	// Liandong is a separate shop section, never a payment gateway.
+	payMethods := make([]map[string]string, 0, len(operation_setting.PayMethods))
+	if complianceConfirmed {
+		for _, method := range operation_setting.PayMethods {
+			enabled := enableEpay
+			switch method["type"] {
+			case "liandong":
+				continue
+			case model.PaymentMethodStripe:
+				enabled = enableStripe
+			case model.PaymentMethodCreem:
+				enabled = enableCreem
+			case model.PaymentMethodWaffoPancake:
+				enabled = enableWaffoPancake
+			case model.PaymentMethodWaffo:
+				enabled = enableWaffo
+			}
+			if enabled {
+				payMethods = append(payMethods, maps.Clone(method))
+			}
+		}
 	}
 
 	// 如果启用了 Stripe 支付，添加到支付方法列表
-	if isStripeTopUpEnabled() {
+	if enableStripe {
 		// 检查是否已经包含 Stripe
 		hasStripe := false
 		for _, method := range payMethods {
@@ -54,7 +78,6 @@ func GetTopUpInfo(c *gin.Context) {
 	}
 
 	// Waffo Pancake is displayed above the standard Waffo gateway.
-	enableWaffoPancake := isWaffoPancakeTopUpEnabled()
 	if enableWaffoPancake {
 		hasWaffoPancake := false
 		for _, method := range payMethods {
@@ -75,7 +98,6 @@ func GetTopUpInfo(c *gin.Context) {
 	}
 
 	// 如果启用了 Waffo 支付，添加到支付方法列表
-	enableWaffo := isWaffoTopUpEnabled()
 	if enableWaffo {
 		hasWaffo := false
 		for _, method := range payMethods {
@@ -96,12 +118,22 @@ func GetTopUpInfo(c *gin.Context) {
 		}
 	}
 
+	// The shop is independent of gateway methods and amount presets. Purchased
+	// codes are manually redeemed through the existing POST /api/user/topup API.
+	liandongShopURL := ""
+	if complianceConfirmed && setting.LiandongEnabled {
+		liandongShopURL = setting.GetLiandongShopURL()
+	}
+
 	data := gin.H{
-		"enable_online_topup":              isEpayTopUpEnabled(),
-		"enable_stripe_topup":              isStripeTopUpEnabled(),
-		"enable_creem_topup":               isCreemTopUpEnabled(),
+		"enable_online_topup":              enableEpay,
+		"enable_stripe_topup":              enableStripe,
+		"enable_creem_topup":               enableCreem,
 		"enable_waffo_topup":               enableWaffo,
 		"enable_waffo_pancake_topup":       enableWaffoPancake,
+		"enable_liandong_shop":             liandongShopURL != "",
+		"liandong_shop_url":                liandongShopURL,
+		"liandong_display_name":            setting.GetLiandongDisplayName(),
 		"enable_redemption":                complianceConfirmed,
 		"payment_compliance_confirmed":     complianceConfirmed,
 		"payment_compliance_terms_version": operation_setting.CurrentComplianceTermsVersion,
@@ -111,6 +143,10 @@ func GetTopUpInfo(c *gin.Context) {
 			}
 			return nil
 		}(),
+		// Explicitly disable the retired amount-mapping flow for stale clients.
+		"enable_liandong_topup":   false,
+		"liandong_links":          []any{},
+		"liandong_fallback_url":   "",
 		"creem_products":          setting.CreemProducts,
 		"pay_methods":             payMethods,
 		"min_topup":               operation_setting.MinTopUp,
@@ -272,6 +308,10 @@ func RequestEpay(c *gin.Context) {
 	err := c.ShouldBindJSON(&req)
 	if err != nil {
 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "参数错误"})
+		return
+	}
+	if req.PaymentMethod == "liandong" {
+		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "链动小铺请在商城购买后手动粘贴兑换码充值"})
 		return
 	}
 	if req.Amount < getMinTopup() {
