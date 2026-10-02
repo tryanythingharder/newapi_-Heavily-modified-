@@ -23,13 +23,13 @@ import { SectionPageLayout } from '@/components/layout'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { getSelf } from '@/lib/api'
+import { getLiandongShopUrl } from '@/lib/liandong-shop'
 
 import { AffiliateRewardsCard } from './components/affiliate-rewards-card'
 import { BillingHistoryDialog } from './components/dialogs/billing-history-dialog'
 import { CreemConfirmDialog } from './components/dialogs/creem-confirm-dialog'
 import { PaymentConfirmDialog } from './components/dialogs/payment-confirm-dialog'
 import { TransferDialog } from './components/dialogs/transfer-dialog'
-import { LiandongShopCard } from './components/liandong-shop-card'
 import { RechargeFormCard } from './components/recharge-form-card'
 import { SubscriptionPlansCard } from './components/subscription-plans-card'
 import { WalletStatsCard } from './components/wallet-stats-card'
@@ -292,6 +292,18 @@ export function Wallet(props: WalletProps) {
     []
   )
 
+  const liandongShopUrl = getLiandongShopUrl(topupInfo?.liandong_shop_url)
+  const liandongShop =
+    topupInfo?.enable_liandong_shop &&
+    topupInfo.payment_compliance_confirmed === true &&
+    topupInfo.enable_redemption === true &&
+    liandongShopUrl
+      ? {
+          url: liandongShopUrl,
+          name: topupInfo.liandong_display_name?.trim() || t('Liandong Shop'),
+        }
+      : null
+
   return (
     <>
       <SectionPageLayout>
@@ -299,7 +311,6 @@ export function Wallet(props: WalletProps) {
         <SectionPageLayout.Content>
           <div className='mx-auto flex w-full max-w-7xl flex-col gap-4 sm:gap-5'>
             <WalletStatsCard user={user} loading={userLoading} />
-            <LiandongShopCard topupInfo={topupInfo} />
 
             <div
               className={
@@ -339,6 +350,7 @@ export function Wallet(props: WalletProps) {
                   enableWaffoPancakeTopup={
                     topupInfo?.enable_waffo_pancake_topup
                   }
+                  liandongShop={liandongShop}
                 />
               </div>
 

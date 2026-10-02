@@ -10,7 +10,6 @@
     "Use a fixed, reusable shop home URL, not a cashier link for a single order or a URL containing payOrderId.": "請填寫固定、可重複存取的卡網首頁連結，不要填寫單筆訂單的收銀台連結或帶 payOrderId 的網址。",
     "Enter a shop URL before enabling Liandong Shop.": "啟用鏈動小鋪前，請先填寫卡網連結。",
     "Enter a valid, reusable http:// or https:// shop URL without credentials or payOrderId.": "請輸入可重複存取的 http:// 或 https:// 卡網連結，不得包含使用者名稱、密碼或 payOrderId。",
-    "Choose products in the shop, then paste the purchased redemption code below.": "在卡網選擇商品並購買，然後將取得的兌換碼貼到下方兌換。",
     "Open shop in new tab": "在新分頁開啟卡網",
     "If the shop cannot be displayed or checkout does not work here, open it in a new tab. Payment does not automatically add wallet balance.": "若卡網無法顯示或無法在此付款，請在新分頁開啟。付款後不會自動增加錢包餘額，需手動兌換。",
     "Card shop: {{name}}": "卡網：{{name}}",
@@ -6888,7 +6887,7 @@
     "Zhipu GLM": "智譜GLM",
     "Zhipu V4": "智譜 V4",
     "Zoom": "縮放",
-    "Browse the card shop": "瀏覽卡網",
-    "To open a specific category directly, paste the category link copied from your shop provider backend.": "如需直達某個分類，可填寫卡網後台提供的分類專屬連結。"
+    "To open a specific category directly, paste the category link copied from your shop provider backend.": "如需直達某個分類，可填寫卡網後台提供的分類專屬連結。",
+    "Buy redemption codes": "兌換碼購買"
   }
 }

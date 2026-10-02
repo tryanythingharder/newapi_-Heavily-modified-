@@ -153,7 +153,7 @@ describe('wallet manual-only shop flow', () => {
     renderWallet()
     const user = userEvent.setup()
     await user.click(
-      await screen.findByRole('button', { name: 'Browse the card shop' })
+      await screen.findByRole('button', { name: 'Buy redemption codes' })
     )
     const frame = screen.getByTitle('Card shop: My card shop')
     expect(await screen.findByLabelText('Have a Code?')).toHaveValue('')
@@ -181,7 +181,7 @@ describe('wallet manual-only shop flow', () => {
     const user = userEvent.setup()
     renderWallet()
     const input = await screen.findByLabelText('Have a Code?')
-    await screen.findByRole('button', { name: 'Browse the card shop' })
+    await screen.findByRole('button', { name: 'Buy redemption codes' })
     const readsBefore = selfReads
     await user.type(input, ` ${code} `)
     expect(post).not.toHaveBeenCalled()

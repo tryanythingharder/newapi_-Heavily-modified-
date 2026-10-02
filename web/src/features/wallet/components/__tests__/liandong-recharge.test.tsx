@@ -21,6 +21,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, test, vi } from 'vitest'
 
 import type { TopupInfo } from '../../types'
+import type { LiandongShop } from '../liandong-shop-dialog'
 import { RechargeFormCard } from '../recharge-form-card'
 
 const info: TopupInfo = {
@@ -37,7 +38,10 @@ const info: TopupInfo = {
   discount: {},
 }
 
-function renderCard(topupInfo = info) {
+function renderCard(
+  topupInfo = info,
+  liandongShop: LiandongShop | null = null
+) {
   const onPaymentMethodSelect = vi.fn()
   const onRedeem = vi.fn()
   const onSelectPreset = vi.fn()
@@ -58,6 +62,7 @@ function renderCard(topupInfo = info) {
       onRedeem={onRedeem}
       redeeming={false}
       priceRatio={7.3}
+      liandongShop={liandongShop}
     />
   )
   return { ...view, onPaymentMethodSelect, onSelectPreset, onRedeem }
@@ -66,7 +71,10 @@ function renderCard(topupInfo = info) {
 describe('manual shop redemption without a payment gateway', () => {
   test('keeps manual redemption without amount or payment selection on a shop-only site', async () => {
     const user = userEvent.setup()
-    const { onRedeem, onPaymentMethodSelect } = renderCard()
+    const { onRedeem, onPaymentMethodSelect } = renderCard(info, {
+      url: 'https://shop.example/store',
+      name: 'My card shop',
+    })
     expect(
       screen.getByText('Enter a code purchased from the shop to add balance.')
     ).toBeInTheDocument()
@@ -109,6 +117,32 @@ describe('manual shop redemption without a payment gateway', () => {
       name: 'Alipay',
       type: 'alipay',
     })
+  })
+
+  test('offers the redemption-code purchase entry in the header without loading the shop first', async () => {
+    const user = userEvent.setup()
+    renderCard(info, {
+      url: 'https://shop.example/store',
+      name: 'My card shop',
+    })
+    expect(
+      screen.queryByTitle('Card shop: My card shop')
+    ).not.toBeInTheDocument()
+    await user.click(
+      screen.getByRole('button', { name: 'Buy redemption codes' })
+    )
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByTitle('Card shop: My card shop')).toHaveAttribute(
+      'src',
+      'https://shop.example/store'
+    )
+  })
+
+  test('hides the redemption-code purchase entry without a configured shop', () => {
+    renderCard()
+    expect(
+      screen.queryByRole('button', { name: 'Buy redemption codes' })
+    ).not.toBeInTheDocument()
   })
 
   test('does not show redemption controls before compliance is confirmed', () => {
