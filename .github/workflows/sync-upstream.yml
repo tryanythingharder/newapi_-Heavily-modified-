@@ -1,0 +1,142 @@
+name: 同步上游并发布镜像
+
+# 每天自动合并上游 QuantumNous/new-api 的 main，跑完整测试后
+# 构建带二开功能的镜像发布到 ghcr.io；也可以在 Actions 页面手动触发。
+
+on:
+  schedule:
+    # UTC 21:00 = 北京时间每天早上 05:00
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+  issues: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_REPO: https://github.com/QuantumNous/new-api.git
+
+jobs:
+  sync:
+    name: 合并上游、测试并发布镜像
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 合并上游 main
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream "$UPSTREAM_REPO"
+          git fetch upstream main --tags
+          behind=$(git rev-list --count HEAD..upstream/main)
+          echo "upstream commits waiting: $behind"
+          if [ "$behind" -eq 0 ]; then
+            echo "updated=skipped" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git merge upstream/main --no-edit; then
+            echo "updated=merged" >> "$GITHUB_OUTPUT"
+          else
+            echo "updated=conflict" >> "$GITHUB_OUTPUT"
+            git merge --abort
+            exit 1
+          fi
+
+      - name: 合并冲突时创建处理提醒
+        if: failure() && steps.merge.outputs.updated == 'conflict'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title="上游自动合并失败，需要手动处理"
+          body="定时同步上游 QuantumNous/new-api 时出现合并冲突，本次未发布新镜像。需要手动解决冲突并跑完测试后重新推送；也可以在处理完成后到 Actions 页面手动触发本工作流。失败时间：$(date -u '+%Y-%m-%d %H:%M UTC')。"
+          existing=$(gh issue list --state open --search "上游自动合并失败 in:title" --json number --jq '.[0].number' || true)
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
+
+      - name: Set up Go
+        if: steps.merge.outputs.updated == 'merged'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            relaykit/go.sum
+
+      - name: 后端构建与测试
+        if: steps.merge.outputs.updated == 'merged'
+        env:
+          GOWORK: 'off'
+        run: |
+          go vet ./...
+          go build ./...
+          (cd relaykit && GOWORK=off go vet ./... && GOWORK=off go build ./...)
+          make test
+
+      - name: Set up Bun
+        if: steps.merge.outputs.updated == 'merged'
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.0'
+
+      - name: 前端类型检查与测试
+        if: steps.merge.outputs.updated == 'merged'
+        working-directory: web
+        run: |
+          bun install --frozen-lockfile
+          bun run typecheck
+          bun run test
+
+      - name: 写入镜像版本号
+        if: steps.merge.outputs.updated == 'merged'
+        id: image
+        run: |
+          tag=$(git tag --sort=-v:refname | grep -E '^v[0-9]+\.' | head -1)
+          # ghcr.io 镜像名必须全小写
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "version=${tag}+ldxp" >> "$GITHUB_OUTPUT"
+          echo "image=${image}" >> "$GITHUB_OUTPUT"
+          echo "镜像版本: ${tag}+ldxp, 镜像: ${image}"
+          printf '%s+ldxp\n' "$tag" > VERSION
+
+      - name: 推送合并结果
+        if: steps.merge.outputs.updated == 'merged'
+        run: |
+          git push origin HEAD:main
+          git push origin HEAD:heavily-modified
+
+      - name: 登录 ghcr.io
+        if: steps.merge.outputs.updated == 'merged'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 构建并发布镜像
+        if: steps.merge.outputs.updated == 'merged'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ steps.image.outputs.image }}:latest
+            ${{ steps.image.outputs.image }}:${{ steps.image.outputs.version }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
