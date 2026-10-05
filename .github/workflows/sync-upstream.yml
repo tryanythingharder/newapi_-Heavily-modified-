@@ -81,6 +81,9 @@ jobs:
         env:
           GOWORK: 'off'
         run: |
+          # main.go 通过 //go:embed web/dist 嵌入前端产物；CI 检出后该目录
+          # 不存在（由镜像构建时生成），先用占位文件让 vet/构建/测试通过。
+          mkdir -p web/dist && touch web/dist/index.html
           go vet ./...
           go build ./...
           (cd relaykit && GOWORK=off go vet ./... && GOWORK=off go build ./...)
