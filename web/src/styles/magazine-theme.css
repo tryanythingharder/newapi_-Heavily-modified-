@@ -1,0 +1,412 @@
+/* ============================================================
+   MAGAZINE THEME — P0 主题变量层（换皮不换骨）
+   来源：prototypes/type-magazine（KINETIC TYPE MAGAZINE）
+   纸白 #F4F2EC · 墨黑 #141312 · 正红 #E0281A · 4px 锐角
+   ============================================================
+   用法：在 src/main.tsx 于 `import './styles/index.css'` 之后加
+        import './styles/magazine-theme.css'
+   只覆盖 CSS 变量 / 字体 / 视觉皮肤；不触碰任何组件逻辑。
+   回滚：删除本文件 + 删除那一行 import，100% 复原。
+   ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap');
+
+:root {
+  /* —— 色板：纸白 + 墨黑 + 正红 —— */
+  --background: #F4F2EC;
+  --foreground: #141312;
+  --card: #FFFFFF;
+  --card-foreground: #141312;
+  --popover: #FFFFFF;
+  --popover-foreground: #141312;
+  --primary: #E0281A;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EAE7DE;
+  --secondary-foreground: #141312;
+  --muted: #EAE7DE;
+  --muted-foreground: #55524B;
+  --accent: #EAE7DE;
+  --accent-foreground: #141312;
+  --destructive: #B41D12;
+  --destructive-foreground: #FFFFFF;
+  --border: #D9D5C8;
+  --input: #141312;
+  --ring: #E0281A;
+
+  /* —— 形状：锐利，几乎无圆角（杂志卡片） —— */
+  --radius: 0.25rem;
+
+  /* —— 图表序列：黑白灰 + 正红（避开蓝紫） —— */
+  --chart-1: #141312;
+  --chart-2: #E0281A;
+  --chart-3: #B8B3A6;
+  --chart-4: #8F8B80;
+  --chart-5: #55524B;
+
+  /* —— 语义状态色：杂志油墨（去蓝紫，对齐原型 --ok/--warn/--err） —— */
+  --info: #55524B;
+  --success: #1F7A44;
+  --warning: #A67200;
+  --neutral: #8F8B80;
+
+  /* —— 侧栏：白卡 + 墨线 —— */
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #141312;
+  --sidebar-primary: #E0281A;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #EAE7DE;
+  --sidebar-accent-foreground: #141312;
+  --sidebar-border: #141312;
+  --sidebar-ring: #E0281A;
+
+  /* —— 字体：杂志三件套 —— */
+  --font-sans: 'Space Grotesk', 'Noto Sans SC', 'PingFang SC', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Noto Sans SC', monospace;
+  --font-display: 'Archivo', 'Noto Sans SC', sans-serif;
+}
+
+/* 杂志只有一种光照 —— 深色开关同样锁定为纸面（符合“无暗黑风格”约束） */
+.dark {
+  --background: #F4F2EC;
+  --foreground: #141312;
+  --card: #FFFFFF;
+  --card-foreground: #141312;
+  --popover: #FFFFFF;
+  --popover-foreground: #141312;
+  --primary: #E0281A;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EAE7DE;
+  --secondary-foreground: #141312;
+  --muted: #EAE7DE;
+  --muted-foreground: #55524B;
+  --accent: #EAE7DE;
+  --accent-foreground: #141312;
+  --border: #D9D5C8;
+  --input: #141312;
+  --ring: #E0281A;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #141312;
+  --sidebar-border: #141312;
+  --info: #55524B;
+  --success: #1F7A44;
+  --warning: #A67200;
+  --neutral: #8F8B80;
+}
+
+/* —— 全局质感 —— */
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  letter-spacing: -0.005em;
+}
+::selection { background: #E0281A; color: #fff; }
+
+/* 标题统一压缩展示体（:where 零特异性，不干扰组件样式） */
+:where(h1, h2, h3) {
+  font-family: var(--font-display);
+  font-weight: 900;
+  letter-spacing: -0.025em;
+}
+
+/* 数字 / 代码等宽 */
+code, kbd, pre, samp {
+  font-family: var(--font-mono);
+}
+
+/* 输入聚焦：正红硬投影（杂志签章感） */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 3px 3px 0 var(--primary);
+}
+
+/* 滚动条：方形墨块 */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #EAE7DE; }
+::-webkit-scrollbar-thumb { background: #8F8B80; border-radius: 0; }
+::-webkit-scrollbar-thumb:hover { background: #141312; }
+
+/* ============================================================
+   P1 — 组件皮肤（杂志化细节，纯视觉）
+   ============================================================ */
+
+/* 表格：mono 大写表头 + 发丝行线（杂志数据表） */
+table th {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+table tbody tr { transition: background 0.1s; }
+
+/* 卡片：细边 + 硬偏移阴影（错位签章感，无扩散模糊） */
+[data-slot="card"] {
+  border: 1.5px solid var(--border);
+  box-shadow: 3px 3px 0 rgba(20, 19, 18, 0.06);
+}
+[data-slot="card"]:hover { box-shadow: 4px 4px 0 rgba(20, 19, 18, 0.1); }
+
+/* 徽章：方角 + mono（标签即铅字） */
+[data-slot="badge"] {
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* 对话框 / 弹层：硬投影 */
+[data-slot="dialog-content"],
+[data-slot="sheet-content"],
+[data-slot="popover-content"] {
+  box-shadow: 8px 8px 0 rgba(20, 19, 18, 0.16);
+}
+
+/* 侧栏激活项：红色左线（杂志目录当前页） */
+[data-sidebar="menu-button"][data-active="true"] {
+  box-shadow: inset 3px 0 0 var(--primary);
+  font-weight: 700;
+}
+
+/* ============================================================
+   P2 — 界面骨架（侧栏 / 顶栏杂志化，纯视觉）
+   侧栏用 shadcn 标准 data-sidebar 属性，零结构改动
+   ============================================================ */
+
+/* 侧栏容器：白卡 + 2px 墨色右脊线 */
+[data-sidebar="sidebar"] {
+  background: var(--card);
+  border-right: 2px solid var(--ink, #141312);
+}
+
+/* 分组标题：mono 大写小字（目录眉线） */
+[data-sidebar="group-label"] {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* 菜单项：方角 + 纸面 hover */
+[data-sidebar="menu-button"] {
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+[data-sidebar="menu-button"]:hover {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+
+/* 侧栏头部品牌区：下压 2px 墨线 */
+[data-sidebar="header"] {
+  border-bottom: 2px solid var(--ink, #141312);
+  padding-bottom: 14px;
+  margin-bottom: 12px;
+}
+/* 侧栏底部用户区：上压发丝线 */
+[data-sidebar="footer"] {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+/* 顶栏：2px 墨色底脊线（报头规则） */
+:where(header) {
+  border-bottom: 2px solid var(--ink, #141312);
+}
+
+/* 页头底部：2px 墨色分隔（章节线） */
+:where(main) > div:first-child {
+  border-bottom: 2px solid var(--ink, #141312);
+}
+
+/* ============================================================
+   P3.1 — 首页点睛（只命中带 landing 动画的首页区块）
+   ============================================================ */
+
+/* ① 清除蓝紫渐变背景与网格 —— 回归干净纸面（禁蓝紫约束） */
+section:has(.landing-animate-fade-up) [aria-hidden].pointer-events-none {
+  background: none !important;
+}
+
+/* ② 主标题：压缩 900 展示体 + keep-all 防拆词 */
+section:has(.landing-animate-fade-up) h1 {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(2.5rem, 3.8vw, 3.25rem);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+/* 标题渐变字 → 正红实色（禁蓝紫约束） */
+section:has(.landing-animate-fade-up) h1 span[class*='bg-gradient-to-r'] {
+  background: none !important;
+  color: var(--primary);
+  -webkit-text-fill-color: var(--primary);
+}
+
+/* ③ 顶部徽章 pill：蓝签 → 正红签章（描边+浅红底，红字可见） */
+section:has(.landing-animate-fade-up) [class*='border-blue-500'] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
+}
+section:has(.landing-animate-fade-up) [class*='text-blue-600'] {
+  color: var(--primary);
+}
+/* 仅命中徽章内的 ping 圆点（size-1.5），不命中徽章自身底色 */
+section:has(.landing-animate-fade-up) [class*='rounded-full'][class*='bg-blue-4'] {
+  background: var(--primary) !important;
+}
+
+/* ④ 数据带：2px 墨线 + 巨号展示体数字 + mono 眉线标签 */
+[class*='bg-muted/10'][class*='border-y'] {
+  border-color: var(--ink, #141312) !important;
+  border-width: 2px 0;
+  background: var(--card);
+}
+[class*='bg-muted/10'][class*='border-y'] .text-2xl {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 2.75rem;
+  letter-spacing: -0.02em;
+}
+[class*='bg-muted/10'][class*='border-y'] .text-xs {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ============================================================
+   P3.2 — 模型广场点睛（筛选侧栏 / 分组倍率 / 工具栏，纯视觉）
+   同款页头装饰渐变层也存在于排行榜页，一并回归纸面
+   ============================================================ */
+
+/* ① 清除页头蓝紫径向渐变（pricing / rankings 装饰层，禁蓝紫约束） */
+div[aria-hidden][class*='600px'][class*='pointer-events-none'] {
+  background: none !important;
+}
+
+/* ② 筛选侧栏：杂志目录卡（1.5px 边 + 硬阴影 + 锐角） */
+aside[class*='rounded-xl'] {
+  border: 1.5px solid var(--border) !important;
+  border-radius: var(--radius);
+  box-shadow: 3px 3px 0 rgba(20, 19, 18, 0.06);
+}
+
+/* 分组标题：mono 大写眉线（目录小节名） */
+aside[class*='rounded-xl']
+  [data-slot='collapsible-trigger']
+  > span:first-child {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* ③ 筛选 chips：方角铅字块，激活 = 正红签章（含分组倍率选择） */
+aside[class*='rounded-xl'] button[aria-pressed] {
+  border-radius: 3px;
+  border: 1.5px solid var(--border);
+  font-weight: 600;
+  transition: all 0.12s;
+}
+aside[class*='rounded-xl'] button[aria-pressed]:hover {
+  background: var(--foreground);
+  border-color: var(--foreground);
+  color: var(--background);
+}
+aside[class*='rounded-xl'] button[aria-pressed='true'] {
+  background: var(--primary) !important;
+  border-color: var(--primary) !important;
+  color: var(--primary-foreground) !important;
+}
+/* 倍率 / 计数小签：mono 铅字 */
+aside[class*='rounded-xl'] button[aria-pressed] span[class*='rounded-md'] {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  border-radius: 2px;
+}
+aside[class*='rounded-xl']
+  button[aria-pressed='true']
+  span[class*='rounded-md'] {
+  background: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
+}
+
+/* ④ 工具栏切换组（标准/充值 · /1M /1K）：激活 = 正红签章（base-ui 用 aria-pressed） */
+div[class*='rounded-xl'] [data-slot='toggle-group-item'][aria-pressed='true'] {
+  background: var(--primary) !important;
+  border-color: var(--primary) !important;
+  color: var(--primary-foreground) !important;
+}
+
+/* ============================================================
+   P3.3 — 使用日志点睛（杂志表头 / 统计签，纯视觉）
+   ============================================================ */
+
+/* ① 表头：2px 墨色章节线（报头规则，全局数据表统一） */
+[data-slot='table-header'] tr {
+  border-bottom: 2px solid var(--ink, #141312);
+}
+[data-slot='table-header'] th {
+  color: var(--foreground);
+}
+
+/* ② 日志统计签装饰条：蓝天 → 正红铅条（禁蓝紫约束） */
+span[class*='h-3.5'][class*='w-0.5'] {
+  background: var(--primary) !important;
+  border-radius: 0;
+}
+
+/* ③ 退款行蓝底 → 墨色纸面（禁蓝紫约束；错误行保留玫红警示） */
+tr[class*='bg-blue-50'] {
+  background: color-mix(in srgb, var(--foreground) 4%, var(--background)) !important;
+}
+
+/* ============================================================
+   P3.4 — 钱包点睛（充值档位签章，纯视觉）
+   ============================================================ */
+
+/* 选中充值档位：正红签章（原型 tier-seg active） */
+button[class*='bg-foreground/5'] {
+  border-color: var(--primary) !important;
+  background: color-mix(in srgb, var(--primary) 5%, transparent) !important;
+  box-shadow: 2px 2px 0 var(--primary);
+}
+
+/* ============================================================
+   P4 — 首页跑马灯 + 页脚（杂志头版收尾，纯视觉）
+   ============================================================ */
+
+/* 跑马灯：无缝循环（内容渲染两遍 + -50% 位移） */
+@keyframes magazine-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.magazine-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: magazine-marquee 32s linear infinite;
+}
+.magazine-marquee-track:hover {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .magazine-marquee-track { animation: none; }
+}
+
+/* 页脚：墨色底 + 纸面文字（原型 footer 墨色页脚） */
+footer[data-slot*='footer'],
+body > div > footer {
+  background: var(--foreground);
+  color: #F4F2EC;
+}
+footer a { color: inherit; }
+footer a:hover { color: var(--primary); }

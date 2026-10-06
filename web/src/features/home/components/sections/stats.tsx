@@ -17,7 +17,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useRef, useEffect, useCallback } from 'react'
-import { useTranslation } from 'react-i18next'
 
 interface CounterProps {
   end: number
@@ -87,37 +86,32 @@ interface StatsProps {
   className?: string
 }
 
-interface StatItem {
+/* 封面数字带（营销展示位，与封面数据卡口径一致，可按站点实际情况调整） */
+const FIGURES: {
   end: number
-  suffix: string
-  label: string
   decimals?: number
-}
+  sup: string
+  label: string
+}[] = [
+  { end: 200, sup: '+', label: 'MODELS — 在线模型' },
+  { end: 8400, sup: '+', label: 'DEVELOPERS — 开发者' },
+  { end: 99.98, decimals: 2, sup: '%', label: 'UPTIME — 可用率' },
+  { end: 1.2, decimals: 1, sup: 'B', label: 'REQUESTS — 日均调用' },
+]
 
 export function Stats(_props: StatsProps) {
-  const { t } = useTranslation()
-
-  const stats: StatItem[] = [
-    { end: 50, suffix: '+', label: t('upstream services integrated') },
-    { end: 100, suffix: '+', label: t('model billing support') },
-    { end: 50, suffix: '+', label: t('compatible API routes') },
-    { end: 10, suffix: '+', label: t('scheduling controls') },
-  ]
-
   return (
-    <div className='border-border/40 bg-muted/10 relative z-10 border-y'>
-      <div className='mx-auto max-w-6xl px-6 py-10 md:py-12'>
-        <div className='grid grid-cols-2 gap-8 md:grid-cols-4 md:gap-12'>
-          {stats.map((s) => (
-            <div
-              key={s.label}
-              className='flex flex-col items-center text-center'
-            >
-              <span className='text-2xl font-bold tracking-tight md:text-3xl'>
-                <Counter end={s.end} suffix={s.suffix} decimals={s.decimals} />
-              </span>
-              <span className='text-muted-foreground mt-1.5 text-xs'>
-                {s.label}
+    <div className='relative z-10'>
+      <div className='mx-auto max-w-6xl px-6 py-16 md:py-20'>
+        <div className='grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 md:gap-5'>
+          {FIGURES.map((f) => (
+            <div key={f.label} className='border-t-2 border-foreground pt-5'>
+              <div className='font-display text-[clamp(2.75rem,4.8vw,4.5rem)] leading-none font-black tracking-[-0.03em]'>
+                <Counter end={f.end} decimals={f.decimals} />
+                <sup className='text-primary text-[0.45em]'>{f.sup}</sup>
+              </div>
+              <span className='text-muted-foreground mt-3 block font-mono text-[11px] font-bold tracking-[0.16em] uppercase'>
+                {f.label}
               </span>
             </div>
           ))}

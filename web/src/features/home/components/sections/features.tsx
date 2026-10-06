@@ -17,223 +17,117 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import {
-  Zap,
-  Shield,
-  Globe,
-  Code,
+  Coins,
   Gauge,
-  DollarSign,
-  Users,
-  HeartHandshake,
+  Globe,
+  KeyRound,
+  Layers,
+  MessageSquare,
 } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
-
-import { AnimateInView } from '@/components/animate-in-view'
 
 interface FeaturesProps {
   className?: string
 }
 
-export function Features(_props: FeaturesProps) {
-  const { t } = useTranslation()
+/* 能力特稿（营销展示位文案，对齐 prototypes/type-magazine 首版） */
+const ARTICLES = [
+  {
+    no: 'F.01',
+    title: '统一接口',
+    desc: 'OpenAI 格式通吃 200+ 模型。文本、图像、语音、Embedding，一个 SDK 全搞定，换模型只改一个字符串。',
+    icon: Layers,
+    dark: false,
+  },
+  {
+    no: 'F.02',
+    title: '透明计费',
+    desc: '每一次调用的 token 用量与费用逐条可查，倍率公开，日志精确到分钟。看不见的加价，在这里不存在。',
+    icon: Coins,
+    dark: true,
+  },
+  {
+    no: 'F.03',
+    title: '智能路由',
+    desc: '同模型多渠道自动择优，渠道故障秒级切换，重试策略可自定义。SLA 99.98%，写进合同的那种。',
+    icon: Gauge,
+    dark: false,
+  },
+  {
+    no: 'F.04',
+    title: '令牌管控',
+    desc: '额度、有效期、模型白名单、IP 限制，每个令牌都是一枚可控的钥匙。',
+    icon: KeyRound,
+    dark: false,
+  },
+  {
+    no: 'F.05',
+    title: 'Playground',
+    desc: '先试后买。网页里直接对比模型输出与价格，调好参数再上线。',
+    icon: MessageSquare,
+    dark: false,
+  },
+  {
+    no: 'F.06',
+    title: '开放生态',
+    desc: '兼容 LobeChat、NextChat、沉浸式翻译等主流应用，填入令牌即用。',
+    icon: Globe,
+    dark: false,
+  },
+]
 
-  const features = [
-    {
-      id: 'fast',
-      num: '01',
-      title: t('Lightning Fast'),
-      desc: t(
-        'Optimized network architecture ensures millisecond response times'
-      ),
-      span: 'md:col-span-2',
-      icon: <Zap className='size-4 text-blue-400' />,
-      visual: (
-        <div className='mt-4 grid grid-cols-3 gap-2'>
-          {['OpenAI', 'Claude', 'Gemini', 'DeepSeek', 'Qwen', 'Llama'].map(
-            (name) => (
-              <div
-                key={name}
-                className='border-border/30 bg-muted/20 text-muted-foreground flex items-center justify-center rounded-lg border px-3 py-2 text-xs transition-colors duration-300 hover:border-blue-500/30 hover:bg-blue-500/5'
-              >
-                {name}
-              </div>
-            )
-          )}
+export function Features(_props: FeaturesProps) {
+  return (
+    <section className='relative z-10 px-6 py-20 md:py-24'>
+      <div className='mx-auto max-w-6xl'>
+        {/* 小节头：mono 眉线 + 墨色规则线 + 页码 */}
+        <div className='mb-11 grid grid-cols-[auto_1fr_auto] items-end gap-7'>
+          <span className='font-mono text-[11px] font-bold tracking-[0.16em] uppercase'>
+            <span className='text-primary'>§01</span> FEATURES — 能力特稿
+          </span>
+          <div aria-hidden className='mb-2 border-t-2 border-foreground' />
+          <span className='text-muted-foreground/60 font-mono text-[11px] font-bold tracking-[0.16em] uppercase'>
+            P.02 — P.04
+          </span>
         </div>
-      ),
-    },
-    {
-      id: 'secure',
-      num: '02',
-      title: t('Secure & Reliable'),
-      desc: t(
-        'Enterprise-grade security with comprehensive permission management'
-      ),
-      span: 'md:col-span-1',
-      icon: <Shield className='size-4 text-emerald-400' />,
-      visual: (
-        <div className='mt-4 flex items-center justify-center'>
-          <div className='relative'>
-            <div className='flex size-16 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/5'>
-              <Shield
-                className='size-7 text-emerald-500/70'
-                strokeWidth={1.5}
-              />
-            </div>
-            <div className='absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-emerald-500'>
-              <svg
-                className='size-2.5 text-white'
-                fill='none'
-                viewBox='0 0 24 24'
-                stroke='currentColor'
-                strokeWidth={3}
+
+        <div className='grid grid-cols-1 gap-x-5 gap-y-8 md:grid-cols-3'>
+          {ARTICLES.map((a) => {
+            const Icon = a.icon
+            return (
+              <article
+                key={a.no}
+                className={`border-t-2 px-1 pt-6 pb-8 transition-colors duration-150 ${
+                  a.dark
+                    ? 'hover:bg-primary border-foreground bg-foreground text-background px-5'
+                    : 'hover:bg-card border-foreground'
+                }`}
               >
-                <path
-                  strokeLinecap='round'
-                  strokeLinejoin='round'
-                  d='m4.5 12.75 6 6 9-13.5'
-                />
-              </svg>
-            </div>
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: 'global',
-      num: '03',
-      title: t('Global Coverage'),
-      desc: t('Multi-region deployment for stable global access'),
-      span: 'md:col-span-1',
-      icon: <Globe className='size-4 text-violet-400' />,
-      visual: (
-        <div className='mt-4 space-y-2'>
-          {[t('Load Balancing'), t('Rate Limiting'), t('Cost Tracking')].map(
-            (step, i) => (
-              <div key={step} className='flex items-center gap-2'>
-                <div
-                  className={`flex size-6 items-center justify-center rounded-full text-[10px] font-bold ${
-                    i === 1
-                      ? 'border border-blue-500/30 bg-blue-500/20 text-blue-500'
-                      : 'border-border/40 bg-muted text-muted-foreground border'
+                <span
+                  className={`font-mono text-[13px] font-extrabold tracking-[0.1em] ${
+                    a.dark ? 'text-background' : 'text-primary'
                   }`}
                 >
-                  {i + 1}
-                </div>
-                <div className='bg-border/40 h-px flex-1' />
-                <span className='text-muted-foreground text-xs'>{step}</span>
-              </div>
-            )
-          )}
-        </div>
-      ),
-    },
-    {
-      id: 'developer',
-      num: '04',
-      title: t('Developer Friendly'),
-      desc: t('Compatible API routes for common AI application workflows'),
-      span: 'md:col-span-2',
-      icon: <Code className='size-4 text-amber-400' />,
-      visual: (
-        <div className='mt-4 flex items-center gap-3'>
-          <div className='flex -space-x-2'>
-            {['API', 'SDK', 'CLI', 'Docs'].map((n) => (
-              <div
-                key={n}
-                className='border-background from-muted to-muted/60 text-muted-foreground flex size-8 items-center justify-center rounded-full border-2 bg-gradient-to-br text-[9px] font-bold'
-              >
-                {n}
-              </div>
-            ))}
-          </div>
-          <div className='text-muted-foreground flex items-center gap-1.5 text-xs'>
-            <Code className='size-3.5 text-blue-500' />
-            {t('Multi-protocol Compatible')}
-          </div>
-        </div>
-      ),
-    },
-  ]
-
-  const additionalFeatures = [
-    {
-      icon: <Gauge className='size-5' strokeWidth={1.5} />,
-      title: t('High Performance'),
-      desc: t('Support for high concurrency with automatic load balancing'),
-    },
-    {
-      icon: <DollarSign className='size-5' strokeWidth={1.5} />,
-      title: t('Transparent Billing'),
-      desc: t('Pay-as-you-go with real-time usage monitoring'),
-    },
-    {
-      icon: <Users className='size-5' strokeWidth={1.5} />,
-      title: t('Team Collaboration'),
-      desc: t('Multi-user management with flexible permission allocation'),
-    },
-    {
-      icon: <HeartHandshake className='size-5' strokeWidth={1.5} />,
-      title: t('Open Source'),
-      desc: t('Community driven, self-hosted, and extensible'),
-    },
-  ]
-
-  return (
-    <section className='relative z-10 px-6 py-24 md:py-32'>
-      <div className='mx-auto max-w-6xl'>
-        <AnimateInView className='mb-16 max-w-lg'>
-          <p className='text-muted-foreground mb-3 text-xs font-medium tracking-widest uppercase'>
-            {t('Core Features')}
-          </p>
-          <h2 className='text-2xl leading-tight font-bold tracking-tight md:text-3xl'>
-            {t('Built for developers,')}
-            <br />
-            {t('designed for scale')}
-          </h2>
-        </AnimateInView>
-
-        {/* Bento grid */}
-        <div className='border-border/40 bg-border/40 grid gap-px overflow-hidden rounded-xl border md:grid-cols-3'>
-          {features.map((f, i) => (
-            <AnimateInView
-              key={f.id}
-              delay={i * 100}
-              animation='scale-in'
-              className={`bg-background group hover:bg-muted/20 p-7 transition-colors duration-300 md:p-8 ${f.span}`}
-            >
-              <div className='mb-3 flex items-center gap-3'>
-                <span className='border-border/40 bg-muted text-muted-foreground flex size-7 items-center justify-center rounded-md border text-[10px] font-semibold tabular-nums'>
-                  {f.num}
+                  {a.no}
                 </span>
-                <h3 className='text-sm font-semibold'>{f.title}</h3>
-              </div>
-              <p className='text-muted-foreground text-sm leading-relaxed'>
-                {f.desc}
-              </p>
-              {f.visual}
-            </AnimateInView>
-          ))}
-        </div>
-
-        {/* Additional features row */}
-        <div className='mt-12 grid grid-cols-2 gap-8 md:grid-cols-4 md:gap-12'>
-          {additionalFeatures.map((f, i) => (
-            <AnimateInView
-              key={f.title}
-              delay={i * 100}
-              animation='fade-up'
-              className='flex flex-col items-center text-center'
-            >
-              <div className='text-muted-foreground border-border/50 bg-muted/30 group-hover:text-foreground mb-3 flex size-12 items-center justify-center rounded-xl border transition-colors'>
-                {f.icon}
-              </div>
-              <h3 className='mb-1.5 text-sm font-semibold'>{f.title}</h3>
-              <p className='text-muted-foreground max-w-[200px] text-xs leading-relaxed'>
-                {f.desc}
-              </p>
-            </AnimateInView>
-          ))}
+                <h3 className='mt-4 mb-3 text-2xl font-black tracking-[-0.015em]'>
+                  {a.title}
+                </h3>
+                <p
+                  className={`max-w-[40ch] text-sm leading-[1.8] ${
+                    a.dark ? 'text-white/70' : 'text-muted-foreground'
+                  }`}
+                >
+                  {a.desc}
+                </p>
+                <div className='mt-6'>
+                  <Icon
+                    className={`size-5 ${a.dark ? 'text-background' : 'text-primary'}`}
+                    strokeWidth={1.75}
+                  />
+                </div>
+              </article>
+            )
+          })}
         </div>
       </div>
     </section>
