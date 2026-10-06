@@ -34,7 +34,7 @@ const ARTICLES = [
   {
     no: 'F.01',
     title: '统一接口',
-    desc: 'OpenAI 格式通吃 200+ 模型。文本、图像、语音、Embedding，一个 SDK 全搞定，换模型只改一个字符串。',
+    desc: 'OpenAI 格式通吃全部上架模型。文本、图像、语音、Embedding，一个 SDK 全搞定，换模型只改一个字符串。',
     icon: Layers,
     dark: false,
   },
@@ -48,7 +48,7 @@ const ARTICLES = [
   {
     no: 'F.03',
     title: '智能路由',
-    desc: '同模型多渠道自动择优，渠道故障秒级切换，重试策略可自定义。SLA 99.98%，写进合同的那种。',
+    desc: '同模型多渠道自动择优，渠道故障秒级切换，重试策略可自定义。可用率实时可查，不靠口头承诺。',
     icon: Gauge,
     dark: false,
   },

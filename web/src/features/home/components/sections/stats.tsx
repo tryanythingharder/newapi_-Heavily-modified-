@@ -17,6 +17,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useRef, useEffect, useCallback } from 'react'
+import { useQuery } from '@tanstack/react-query'
+
+import { getPricing } from '@/features/pricing/api'
+import { useStatus } from '@/hooks/use-status'
 
 interface CounterProps {
   end: number
@@ -86,29 +90,53 @@ interface StatsProps {
   className?: string
 }
 
-/* 封面数字带（营销展示位，与封面数据卡口径一致，可按站点实际情况调整） */
-const FIGURES: {
-  end: number
-  decimals?: number
-  sup: string
-  label: string
-}[] = [
-  { end: 200, sup: '+', label: 'MODELS — 在线模型' },
-  { end: 8400, sup: '+', label: 'DEVELOPERS — 开发者' },
-  { end: 99.98, decimals: 2, sup: '%', label: 'UPTIME — 可用率' },
-  { end: 1.2, decimals: 1, sup: 'B', label: 'REQUESTS — 日均调用' },
-]
-
 export function Stats(_props: StatsProps) {
+  // 数字带：全部为系统真实数据（/api/pricing + /api/status）
+  const { data: pricing } = useQuery({
+    queryKey: ['home-ticker-pricing'],
+    queryFn: getPricing,
+    staleTime: 5 * 60 * 1000,
+  })
+  const { status } = useStatus()
+
+  const modelCount = pricing?.data?.length ?? 0
+  const endpointCount = Object.keys(pricing?.supported_endpoint ?? {}).length
+  const groupCount = Object.keys(pricing?.usable_group ?? {}).length
+  const startTime = Number(status?.start_time ?? 0)
+  const daysOnline =
+    startTime > 0
+      ? Math.max(1, Math.floor((Date.now() - startTime * 1000) / 86400000))
+      : 0
+
+  const figures: {
+    end: number
+    decimals?: number
+    sup: string
+    label: string
+  }[] = [
+    { end: modelCount, sup: '', label: 'MODELS — 在线模型' },
+    { end: endpointCount, sup: '', label: 'ENDPOINTS — API 端点' },
+    { end: groupCount, sup: '', label: 'GROUPS — 可用分组' },
+    { end: daysOnline, sup: '', label: 'DAYS ONLINE — 稳定运行' },
+  ]
+
   return (
     <div className='relative z-10'>
       <div className='mx-auto max-w-6xl px-6 py-16 md:py-20'>
         <div className='grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 md:gap-5'>
-          {FIGURES.map((f) => (
+          {figures.map((f) => (
             <div key={f.label} className='border-t-2 border-foreground pt-5'>
               <div className='font-display text-[clamp(2.75rem,4.8vw,4.5rem)] leading-none font-black tracking-[-0.03em]'>
-                <Counter end={f.end} decimals={f.decimals} />
-                <sup className='text-primary text-[0.45em]'>{f.sup}</sup>
+                {f.end > 0 ? (
+                  <>
+                    <Counter end={f.end} decimals={f.decimals} />
+                    {f.sup && (
+                      <sup className='text-primary text-[0.45em]'>{f.sup}</sup>
+                    )}
+                  </>
+                ) : (
+                  <span className='text-muted-foreground/40'>—</span>
+                )}
               </div>
               <span className='text-muted-foreground mt-3 block font-mono text-[11px] font-bold tracking-[0.16em] uppercase'>
                 {f.label}

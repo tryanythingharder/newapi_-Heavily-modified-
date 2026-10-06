@@ -17,20 +17,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { CherryStudio } from '@lobehub/icons'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, BookOpen } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { useStatus } from '@/hooks/use-status'
-
-/* —— 封面数据卡内容（营销展示位，可按站点实际情况调整） —— */
-const COVER_STATS = [
-  { value: '200+', label: 'MODELS' },
-  { value: '8.4K+', label: 'DEVELOPERS' },
-  { value: '99.98%', label: 'UPTIME' },
-  { value: '280ms', label: 'P50 LATENCY' },
-]
+import { getPricing } from '@/features/pricing/api'
 
 // Stylized three-dots indicator representing "More"
 const MoreIcon = () => (
@@ -51,6 +45,31 @@ export function Hero(props: HeroProps) {
   const { status } = useStatus()
   const docsUrl =
     (status?.docs_link as string | undefined) || 'https://docs.newapi.pro'
+
+  // 封面数据卡：模型数为真实 /api/pricing 数量，其余为系统真实状态
+  const { data: pricing } = useQuery({
+    queryKey: ['hero-cover-pricing'],
+    queryFn: getPricing,
+    staleTime: 5 * 60 * 1000,
+  })
+  const modelCount = pricing?.data?.length ?? 0
+  const coverStats = [
+    { value: modelCount > 0 ? `${modelCount}` : '—', label: 'MODELS' },
+    {
+      value: status?.version ? `v${status.version}` : '—',
+      label: 'VERSION',
+    },
+    {
+      value:
+        (status?.start_time as number | undefined) != null
+          ? new Date(Number(status.start_time) * 1000)
+              .toISOString()
+              .slice(0, 10)
+              .replaceAll('-', '.')
+          : '—',
+      label: 'SINCE',
+    },
+  ]
 
   const renderDocsButton = () => {
     const isExternal = docsUrl.startsWith('http')
@@ -81,19 +100,29 @@ export function Hero(props: HeroProps) {
   }
 
   return (
-    <section className='relative z-10 overflow-hidden px-6 pt-6 pb-16 md:pb-20'>
+    <section className='relative z-10 overflow-hidden px-6 pt-24 pb-16 md:pb-20'>
       {/* 网格底纹（墨色发丝，杂志纸面） */}
       <div
         aria-hidden
         className='pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_30%,black_20%,transparent_100%)] bg-[size:4rem_4rem] opacity-[0.35]'
       />
 
-      {/* 报头 meta 行：期号 — 系统状态 — 卷号 */}
+      {/* 报头 meta 行：期号 — 服务状态 — 卷号 */}
       <div className='mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 border-b border-border py-2.5 font-mono text-[10.5px] font-bold tracking-[0.12em] text-muted-foreground uppercase'>
         <span>ISSUE 02 — LLM GATEWAY</span>
         <span className='flex items-center gap-1.5 text-primary'>
           <span aria-hidden className='inline-block size-1.5 rounded-full bg-primary' />
-          ALL SYSTEMS OPERATIONAL 99.98%
+          {(() => {
+            const days = (() => {
+              const st = Number(status?.start_time ?? 0)
+              return st > 0
+                ? Math.max(1, Math.floor((Date.now() - st * 1000) / 86400000))
+                : 0
+            })()
+            return days > 0
+              ? `SERVICE RUNNING — DAY ${days}`
+              : 'SERVICE RUNNING'
+          })()}
         </span>
         <span className='hidden md:inline'>2026 — VOL.2</span>
       </div>
@@ -249,12 +278,12 @@ export function Hero(props: HeroProps) {
                 02
               </div>
               <h2 className='mt-5 text-2xl font-black tracking-tight md:text-3xl'>
-                200+ 模型
+                {modelCount > 0 ? `${modelCount} 模型` : '在线模型'}
                 <br />
                 在线目录
               </h2>
               <div className='mt-6 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-dashed pt-6'>
-                {COVER_STATS.map((s) => (
+                {coverStats.map((s) => (
                   <div key={s.label}>
                     <div className='font-mono text-xl font-extrabold tracking-tight'>
                       {s.value}

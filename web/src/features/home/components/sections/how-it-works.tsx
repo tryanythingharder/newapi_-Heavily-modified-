@@ -23,8 +23,8 @@ import { ArrowRight } from 'lucide-react'
 const STEPS = [
   {
     num: '01',
-    title: '注册领取体验金',
-    desc: '邮箱即注册，送 ¥5.00 体验额度，无需绑卡。',
+    title: '注册账号',
+    desc: '邮箱即注册，注册即送体验额度（以站点公告为准）。',
   },
   {
     num: '02',
@@ -68,7 +68,7 @@ export function HowItWorks() {
               {'\n\n'}
               resp = client.chat.completions.create({'\n'}
               {'    '}model=
-              <span className='text-[#F0C29A]'>&quot;gpt-5&quot;</span>,
+              <span className='text-[#F0C29A]'>&quot;gpt-4o&quot;</span>,
               {'\n'}
               {'    '}messages=[{'{'}
               <span className='text-[#F0C29A]'>&quot;role&quot;</span>:{' '}
