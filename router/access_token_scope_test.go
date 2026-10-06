@@ -70,6 +70,10 @@ var accessTokenExemptRoutes = []string{
 	// API key authentication (TokenAuthReadOnly).
 	"GET /api/usage/token/",
 	"GET /api/log/token",
+
+	// Fork additions: the image playground preset is public configuration
+	// served without dashboard authentication.
+	"GET /api/image_playground/preset.json",
 }
 
 // accessTokenHelperRoutes are declared through handlePermissionRoute outside
