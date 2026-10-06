@@ -8,6 +8,11 @@ on:
     # UTC 21:00 = 北京时间每天早上 05:00
     - cron: '0 21 * * *'
   workflow_dispatch:
+    inputs:
+      force_build:
+        description: '上游没有新提交时也重新构建镜像'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -34,6 +39,8 @@ jobs:
 
       - name: 合并上游 main
         id: merge
+        env:
+          FORCE_BUILD: ${{ inputs.force_build }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -41,16 +48,20 @@ jobs:
           git fetch upstream main --tags
           behind=$(git rev-list --count HEAD..upstream/main)
           echo "upstream commits waiting: $behind"
-          if [ "$behind" -eq 0 ]; then
+          if [ "$behind" -eq 0 ] && [ "$FORCE_BUILD" != "true" ]; then
             echo "updated=skipped" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if git merge upstream/main --no-edit; then
-            echo "updated=merged" >> "$GITHUB_OUTPUT"
+          if [ "$behind" -gt 0 ]; then
+            if git merge upstream/main --no-edit; then
+              echo "updated=merged" >> "$GITHUB_OUTPUT"
+            else
+              echo "updated=conflict" >> "$GITHUB_OUTPUT"
+              git merge --abort
+              exit 1
+            fi
           else
-            echo "updated=conflict" >> "$GITHUB_OUTPUT"
-            git merge --abort
-            exit 1
+            echo "updated=merged" >> "$GITHUB_OUTPUT"
           fi
 
       - name: 合并冲突时创建处理提醒
