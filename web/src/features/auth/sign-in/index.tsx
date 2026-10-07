@@ -29,35 +29,56 @@ export function SignIn() {
   const { t } = useTranslation()
   const { redirect } = useSearch({ from: '/(auth)/sign-in' })
   const { status } = useStatus()
+  const showRegister =
+    !status?.self_use_mode_enabled && status?.register_enabled !== false
 
   return (
-    <AuthLayout>
-      <div className='w-full space-y-8'>
-        <div className='space-y-2'>
-          <h2 className='text-center text-2xl font-semibold tracking-tight sm:text-left'>
-            {t('Sign in')}
-          </h2>
-          {!status?.self_use_mode_enabled &&
-            status?.register_enabled !== false && (
-              <p className='text-muted-foreground text-left text-sm sm:text-base'>
-                {t("Don't have an account?")}{' '}
-                <Link
-                  to='/sign-up'
-                  className='hover:text-primary font-medium underline underline-offset-4'
-                >
-                  {t('Sign up')}
-                </Link>
-                .
-              </p>
-            )}
-        </div>
+    <AuthLayout
+      metaLabel='ISSUE 02 — WELCOME BACK'
+      quoteLabel='欢迎回来 — WELCOME BACK'
+      quoteTitle={
+        <>
+          一个 Key，
+          <br />
+          <span className='text-primary'>所有模型</span>
+          <br />
+          <span
+            className='text-transparent'
+            style={{ WebkitTextStroke: '2px var(--background)' }}
+          >
+            随取随用。
+          </span>
+        </>
+      }
+      quoteText='登录后创建令牌、监控用量、管理余额。全部上架模型已就位，价格与倍率公开可查。'
+    >
+      <div className='w-full'>
+        <span className='mb-4 inline-block font-mono text-[10.5px] font-bold tracking-[0.14em] text-muted-foreground uppercase'>
+          SIGN IN — 登录
+        </span>
+        <h1 className='font-display text-4xl font-black tracking-[-0.02em]'>
+          {t('Sign in')}
+        </h1>
+        {showRegister && (
+          <p className='text-muted-foreground mt-2.5 text-sm'>
+            {t("Don't have an account?")}{' '}
+            <Link
+              to='/sign-up'
+              className='text-primary font-bold underline underline-offset-4 hover:opacity-80'
+            >
+              {t('Sign up')}
+            </Link>
+          </p>
+        )}
 
-        <UserAuthForm redirectTo={redirect} />
+        <div className='mt-8'>
+          <UserAuthForm redirectTo={redirect} />
+        </div>
 
         <TermsFooter
           variant='sign-in'
           status={status}
-          className='text-center'
+          className='mt-6 text-center'
         />
       </div>
     </AuthLayout>

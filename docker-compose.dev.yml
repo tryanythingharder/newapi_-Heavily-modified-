@@ -39,6 +39,13 @@ services:
       - IMAGE_PLAYGROUND_UPSTREAM=http://host.docker.internal:8090
       # Local HTTP dev mode: keep Secure=false and leave TRUSTED_URL unset. This disables the refresh/logout OriginGuard so the :5173 -> :3000 dev proxy works.
       - SESSION_COOKIE_SECURE=false
+      # Pin the cookie-signing secret so backend restarts don't invalidate every
+      # logged-in session. Regenerate only if you want to force global logout.
+      - SESSION_SECRET=9245bb38043a81f9c98e16689ca0ed6d5874006e84a9df416c63d61db1c9b3f6
+      # Dev-only: raise the critical (login / auth-refresh) rate limit. HMR reloads
+      # and auth-refresh bursts from stale sessions exhaust the 20/20min per-IP
+      # bucket and then block sign-in with 429. Production keeps the default.
+      - CRITICAL_RATE_LIMIT=100
       # For HTTPS only: set Secure=true and list every exact trusted HTTPS browser Origin. This does not configure relay CORS.
       # - SESSION_COOKIE_SECURE=true
       # - SESSION_COOKIE_TRUSTED_URL=https://example.com,https://admin.example.com

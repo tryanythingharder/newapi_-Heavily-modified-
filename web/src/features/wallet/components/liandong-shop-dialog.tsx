@@ -57,7 +57,7 @@ export function LiandongShopDialog(props: LiandongShopDialogProps) {
       description={t(
         'If the shop cannot be displayed or checkout does not work here, open it in a new tab. Payment does not automatically add wallet balance.'
       )}
-      contentClassName='max-sm:w-[calc(100vw-1.5rem)] sm:max-w-5xl'
+      contentClassName='max-sm:w-[calc(100vw-1.5rem)] sm:w-[90vw] sm:max-w-[90vw]'
       footer={
         <Button
           variant='outline'

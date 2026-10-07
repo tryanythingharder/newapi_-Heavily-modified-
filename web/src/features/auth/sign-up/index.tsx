@@ -30,30 +30,50 @@ export function SignUp() {
   const { status } = useStatus()
 
   return (
-    <AuthLayout>
-      <div className='w-full space-y-8'>
-        <div className='space-y-2'>
-          <h2 className='text-center text-2xl font-semibold tracking-tight sm:text-left'>
-            {t('Create an account')}
-          </h2>
-          <p className='text-muted-foreground text-left text-sm sm:text-base'>
-            {t('Already have an account?')}{' '}
-            <Link
-              to='/sign-in'
-              className='hover:text-primary font-medium underline underline-offset-4'
-            >
-              {t('Sign in')}
-            </Link>
-            .
-          </p>
-        </div>
+    <AuthLayout
+      metaLabel='ISSUE 02 — GET STARTED'
+      quoteLabel='开启使用 — GET STARTED'
+      quoteTitle={
+        <>
+          一个账号，
+          <br />
+          <span className='text-primary'>即刻</span>
+          <br />
+          <span
+            className='text-transparent'
+            style={{ WebkitTextStroke: '2px var(--background)' }}
+          >
+            开工。
+          </span>
+        </>
+      }
+      quoteText='注册后即可创建 API 令牌，调用全部上架模型。按量计费，价格与倍率公开可查。'
+    >
+      <div className='w-full'>
+        <span className='mb-4 inline-block font-mono text-[10.5px] font-bold tracking-[0.14em] text-muted-foreground uppercase'>
+          SIGN UP — 注册
+        </span>
+        <h1 className='font-display text-4xl font-black tracking-[-0.02em]'>
+          {t('Create an account')}
+        </h1>
+        <p className='text-muted-foreground mt-2.5 text-sm'>
+          {t('Already have an account?')}{' '}
+          <Link
+            to='/sign-in'
+            className='text-primary font-bold underline underline-offset-4 hover:opacity-80'
+          >
+            {t('Sign in')}
+          </Link>
+        </p>
 
-        <SignUpForm />
+        <div className='mt-8'>
+          <SignUpForm />
+        </div>
 
         <TermsFooter
           variant='sign-up'
           status={status}
-          className='text-center'
+          className='mt-6 text-center'
         />
       </div>
     </AuthLayout>

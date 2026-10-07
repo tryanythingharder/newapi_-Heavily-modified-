@@ -17,7 +17,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useRef, useEffect, useCallback } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useQuery } from '@tanstack/react-query'
+
+import { getPricing } from '@/features/pricing/api'
+import { useStatus } from '@/hooks/use-status'
 
 interface CounterProps {
   end: number
@@ -87,37 +90,56 @@ interface StatsProps {
   className?: string
 }
 
-interface StatItem {
-  end: number
-  suffix: string
-  label: string
-  decimals?: number
-}
-
 export function Stats(_props: StatsProps) {
-  const { t } = useTranslation()
+  // 数字带：全部为系统真实数据（/api/pricing + /api/status）
+  const { data: pricing } = useQuery({
+    queryKey: ['home-ticker-pricing'],
+    queryFn: getPricing,
+    staleTime: 5 * 60 * 1000,
+  })
+  const { status } = useStatus()
 
-  const stats: StatItem[] = [
-    { end: 50, suffix: '+', label: t('upstream services integrated') },
-    { end: 100, suffix: '+', label: t('model billing support') },
-    { end: 50, suffix: '+', label: t('compatible API routes') },
-    { end: 10, suffix: '+', label: t('scheduling controls') },
+  const modelCount = pricing?.data?.length ?? 0
+  const endpointCount = Object.keys(pricing?.supported_endpoint ?? {}).length
+  const groupCount = Object.keys(pricing?.usable_group ?? {}).length
+  const startTime = Number(status?.start_time ?? 0)
+  const daysOnline =
+    startTime > 0
+      ? Math.max(1, Math.floor((Date.now() - startTime * 1000) / 86400000))
+      : 0
+
+  const figures: {
+    end: number
+    decimals?: number
+    sup: string
+    label: string
+  }[] = [
+    { end: modelCount, sup: '', label: 'MODELS — 在线模型' },
+    { end: endpointCount, sup: '', label: 'ENDPOINTS — API 端点' },
+    { end: groupCount, sup: '', label: 'GROUPS — 可用分组' },
+    { end: daysOnline, sup: '', label: 'DAYS ONLINE — 稳定运行' },
   ]
 
   return (
-    <div className='border-border/40 bg-muted/10 relative z-10 border-y'>
-      <div className='mx-auto max-w-6xl px-6 py-10 md:py-12'>
-        <div className='grid grid-cols-2 gap-8 md:grid-cols-4 md:gap-12'>
-          {stats.map((s) => (
-            <div
-              key={s.label}
-              className='flex flex-col items-center text-center'
-            >
-              <span className='text-2xl font-bold tracking-tight md:text-3xl'>
-                <Counter end={s.end} suffix={s.suffix} decimals={s.decimals} />
-              </span>
-              <span className='text-muted-foreground mt-1.5 text-xs'>
-                {s.label}
+    <div className='relative z-10'>
+      <div className='mx-auto max-w-6xl px-6 py-16 md:py-20'>
+        <div className='grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 md:gap-5'>
+          {figures.map((f) => (
+            <div key={f.label} className='border-t-2 border-foreground pt-5'>
+              <div className='font-display text-[clamp(2.75rem,4.8vw,4.5rem)] leading-none font-black tracking-[-0.03em]'>
+                {f.end > 0 ? (
+                  <>
+                    <Counter end={f.end} decimals={f.decimals} />
+                    {f.sup && (
+                      <sup className='text-primary text-[0.45em]'>{f.sup}</sup>
+                    )}
+                  </>
+                ) : (
+                  <span className='text-muted-foreground/40'>—</span>
+                )}
+              </div>
+              <span className='text-muted-foreground mt-3 block font-mono text-[11px] font-bold tracking-[0.16em] uppercase'>
+                {f.label}
               </span>
             </div>
           ))}
