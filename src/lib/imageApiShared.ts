@@ -204,7 +204,18 @@ export async function getApiErrorMessage(response: Response): Promise<string> {
     else if (errJson.message) errorMsg = errJson.message
   } catch {
     try {
-      errorMsg = await textResponse.text()
+      const text = await textResponse.text()
+      // 网关/CDN 拦截页（WAF、限流、Cloudflare 等）返回 HTML 而非 JSON：
+      // 直接展示 HTML 会刷屏且毫无信息量，压缩为一行可读提示。
+      const trimmed = text.trim()
+      if (/^<!doctype html|^<html[\s>]/i.test(trimmed)) {
+        const title = trimmed.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim()
+        errorMsg = title
+          ? `上游返回了拦截页（HTTP ${response.status}）：${title}。通常是并发触发上游限流/风控，建议减少数量或稍后重试`
+          : `上游返回了 HTML 拦截页而非 API 响应（HTTP ${response.status}）。通常是并发触发上游限流/风控，建议减少数量或稍后重试`
+      } else {
+        errorMsg = text || errorMsg
+      }
     } catch {
       /* ignore */
     }
