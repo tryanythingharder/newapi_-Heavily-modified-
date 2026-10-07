@@ -52,6 +52,7 @@ import { fetchTokenKey, getApiKeys } from '@/features/keys/api'
 import type { ApiKey } from '@/features/keys/types'
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
 import { getUserModels } from '@/lib/api'
+import { formatQuota } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
 import { MOTION_TRANSITION } from '@/lib/motion'
 import { ROLE } from '@/lib/roles'
@@ -627,26 +628,53 @@ export function OverviewDashboard() {
     }
   }
 
+  const greeting = useMemo(() => {
+    const hour = new Date().getHours()
+    if (hour >= 5 && hour < 11) return t('Good morning')
+    if (hour >= 11 && hour < 13) return t('Good afternoon')
+    if (hour >= 13 && hour < 18) return t('Good afternoon')
+    return t('Good evening')
+  }, [t])
+
   return (
     <SectionPageLayout>
-      <SectionPageLayout.Title>{t('Overview')}</SectionPageLayout.Title>
-      <SectionPageLayout.Actions>
-        {setupStatusReady && setupComplete && (
-          <Button
-            ref={setupGuideToggleRef}
-            variant='ghost'
-            size='sm'
-            className='text-muted-foreground hover:text-foreground h-auto min-h-7 max-w-[60vw] whitespace-normal'
-            aria-expanded={setupGuideExpanded}
-            aria-controls={setupGuideId}
-            onClick={handleSetupGuideToggle}
-          >
-            {t('Setup guide')}
-          </Button>
-        )}
-      </SectionPageLayout.Actions>
       <SectionPageLayout.Content>
-        <div className='flex flex-col gap-4'>
+        <div className='mg-page flex flex-col gap-4'>
+          <div className='mg-page-head'>
+            <div>
+              <span className='mg-eyebrow'>
+                <span className='mg-idx'>03</span>OVERVIEW — 总览
+              </span>
+              <h1 className='mg-title'>
+                {greeting}，{user?.display_name?.trim() || user?.username}
+                <span className='mg-dot'>。</span>
+              </h1>
+              <p className='mg-sub'>
+                {t('Your API has handled')}{' '}
+                <b>{requestCount.toLocaleString()}</b> {t('requests in total')}{' '}
+                · {t('Balance')} <b>{formatQuota(remainQuota)}</b>
+              </p>
+            </div>
+            <div className='mg-actions'>
+              {setupStatusReady && setupComplete && (
+                <Button
+                  ref={setupGuideToggleRef}
+                  variant='outline'
+                  size='sm'
+                  className='h-auto min-h-7 max-w-[60vw] whitespace-normal'
+                  aria-expanded={setupGuideExpanded}
+                  aria-controls={setupGuideId}
+                  onClick={handleSetupGuideToggle}
+                >
+                  {t('Setup guide')}
+                </Button>
+              )}
+              <Button size='sm' render={<Link to='/wallet' />}>
+                <CreditCard data-icon='inline-start' />
+                {t('Top-up')}
+              </Button>
+            </div>
+          </div>
           <div id={setupGuideId} hidden={!setupGuideExpanded}>
             {setupGuideExpanded && (
               <CardStaggerContainer className='grid items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]'>

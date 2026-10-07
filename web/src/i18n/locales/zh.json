@@ -1,5 +1,11 @@
 {
   "translation": {
+    "Good morning": "早上好",
+    "Good afternoon": "下午好",
+    "Good evening": "晚上好",
+    "Your API has handled": "你的 API 已处理",
+    "requests in total": "次请求",
+    "Each token can have its own quota, model whitelist, and expiry": "每个令牌可独立设置额度、模型白名单与有效期",
     "Embed your redemption-code shop in the wallet. Users choose products and amounts in the shop.": "在钱包内嵌入你的卡网，用户直接在店铺选择商品和金额。",
     "Generate new-api redemption codes and upload them to your shop. After purchase, users must enter the code in the wallet redemption field.": "先在 new-api 生成兑换码并上传到卡网。用户购买后，需自行将兑换码填写到钱包的兑换输入框。",
     "This embedded shop does not use payment callbacks or automatic credit. Credit is added only after successful manual redemption.": "卡网内嵌区块不处理支付回调，也不会自动充值；仅在用户手动兑换成功后增加余额。",

@@ -30,12 +30,31 @@ export function ApiKeys() {
   return (
     <ApiKeysProvider>
       <SectionPageLayout fixedContent>
-        <SectionPageLayout.Title>{t('API Keys')}</SectionPageLayout.Title>
-        <SectionPageLayout.Actions>
-          <ApiKeysPrimaryButtons />
-        </SectionPageLayout.Actions>
         <SectionPageLayout.Content>
-          <ApiKeysTable />
+          <div className='mg-page flex h-full flex-col'>
+            <div className='mg-page-head'>
+              <div>
+                <span className='mg-eyebrow'>
+                  <span className='mg-idx'>07</span>API KEYS — 令牌管理
+                </span>
+                <h1 className='mg-title'>
+                  {t('API Keys')}
+                  <span className='mg-dot'>。</span>
+                </h1>
+                <p className='mg-sub'>
+                  {t(
+                    'Each token can have its own quota, model whitelist, and expiry'
+                  )}
+                </p>
+              </div>
+              <div className='mg-actions'>
+                <ApiKeysPrimaryButtons />
+              </div>
+            </div>
+            <div className='min-h-0 flex-1'>
+              <ApiKeysTable />
+            </div>
+          </div>
         </SectionPageLayout.Content>
       </SectionPageLayout>
 

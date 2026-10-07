@@ -1,0 +1,195 @@
+/* ============================================================
+   MAGAZINE KIT — 控制台页面杂志化套件（钱包 / 概览 / API 密钥）
+   来源：prototypes/type-magazine（wallet.html / dashboard.html / keys.html）
+   依赖：magazine-theme.css 的变量与字体，须在其后引入
+   ============================================================ */
+
+/* —— 页头：mono 眉线 + 巨号展示体 + 红句号 —— */
+.mg-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.mg-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.mg-idx {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1.5px solid var(--foreground);
+  border-radius: 3px;
+  font-size: 10px;
+  color: var(--foreground);
+}
+.mg-title {
+  margin-top: 8px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(28px, 3vw, 40px);
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  word-break: keep-all;
+}
+.mg-dot {
+  color: var(--primary);
+}
+.mg-sub {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.mg-sub b {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.mg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* —— 统计带 —— */
+.mg-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.mg-stat {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 20px;
+  background: var(--card);
+  border: 1.5px solid var(--foreground);
+  border-radius: var(--radius);
+  box-shadow: 3px 3px 0 rgba(20, 19, 18, 0.06);
+}
+.mg-stat-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.mg-stat-val {
+  margin-top: 10px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(26px, 2.6vw, 38px);
+  letter-spacing: -0.02em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  break-all: none;
+}
+.mg-stat-val small {
+  font-size: 0.42em;
+  color: var(--muted-foreground);
+  font-weight: 700;
+}
+.mg-stat-val .mg-red {
+  color: var(--primary);
+}
+.mg-stat-delta {
+  display: block;
+  margin-top: 8px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--muted-foreground);
+}
+.mg-stat-corner {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  color: var(--border);
+}
+
+/* —— hero 变体：墨底余额卡 —— */
+.mg-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 24px;
+  background: var(--foreground);
+  color: var(--background);
+  border: 2px solid var(--foreground);
+  border-radius: var(--radius);
+}
+.mg-hero .mg-stat-label {
+  color: rgba(244, 242, 236, 0.6);
+}
+.mg-hero .mg-stat-delta {
+  color: rgba(244, 242, 236, 0.55);
+}
+.mg-hero-bg {
+  position: absolute;
+  right: -8px;
+  top: -18px;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 120px;
+  line-height: 0.8;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(244, 242, 236, 0.22);
+  pointer-events: none;
+}
+
+/* —— 小节头 —— */
+.mg-section-head {
+  margin: 24px 0 12px;
+}
+.mg-section-head .mg-title {
+  margin-top: 6px;
+  font-size: clamp(20px, 2vw, 26px);
+}
+
+/* —— 页面作用域：panel 化 shadcn 卡片（锐角 + 墨线 + 展示体标题） —— */
+.mg-page [data-slot='card'] {
+  border: 1.5px solid var(--foreground);
+  border-radius: var(--radius);
+  box-shadow: 3px 3px 0 rgba(20, 19, 18, 0.06);
+}
+.mg-page [data-slot='card-header'] {
+  gap: 4px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.mg-page [data-slot='card-title'] {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.mg-page [data-slot='card-description'] {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* 概览页自绘卡片（非 data-slot Card）：统一锐角 + 发丝边 */
+.mg-page .rounded-2xl {
+  border-radius: var(--radius);
+}
