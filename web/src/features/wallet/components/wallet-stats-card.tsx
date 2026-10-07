@@ -89,10 +89,13 @@ export function WalletStatsCard(props: WalletStatsCardProps) {
         <span className='mg-stat-delta'>{t('Remaining quota')}</span>
       </div>
 
-      {stats.map((item) => (
+      {stats.map((item, index) => (
         <div key={item.label} className='mg-stat'>
           <item.icon aria-hidden className='mg-stat-corner size-5' />
-          <span className='mg-stat-label'>{item.label}</span>
+          <span className='mg-stat-label'>
+            <span className='mg-idx'>{String.fromCharCode(65 + index)}</span>
+            {item.label}
+          </span>
           <div className='mg-stat-val'>{item.value}</div>
           <span className='mg-stat-delta'>{item.description}</span>
         </div>
