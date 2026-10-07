@@ -10,7 +10,8 @@
    组件工具类（与特异性无关），因此所有覆盖规则必须用精确
    选择器收窄范围，避免误命中首页之外的元素。
    ============================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap');
+/* Webfonts load via non-blocking <link> in index.html（国内网络被墙时
+   静默回退系统字体，不阻塞首屏）；此处只声明回退栈。 */
 
 /* 注册杂志展示体字体为 Tailwind 工具类（font-display） */
 @theme {

@@ -28,13 +28,13 @@ import { useSystemConfig } from '@/hooks/use-system-config'
 type AuthLayoutProps = {
   children: React.ReactNode
   /** 左栏报头 meta 行左侧文案（期号 — 场景） */
-  metaLabel: string
+  metaLabel?: string
   /** 左栏引言区眉线 */
-  quoteLabel: string
+  quoteLabel?: string
   /** 左栏大字标语（可含红字/描边 span） */
-  quoteTitle: React.ReactNode
+  quoteTitle?: React.ReactNode
   /** 左栏引言正文（只写真实能力，不编造数据） */
-  quoteText: string
+  quoteText?: string
 }
 
 /** 真实上线天数（/api/status.start_time），取不到时返回 0 */
@@ -45,13 +45,34 @@ function useDaysOnline() {
   return Math.max(1, Math.floor((Date.now() - startTime * 1000) / 86400000))
 }
 
-export function AuthLayout({
-  children,
-  metaLabel,
-  quoteLabel,
-  quoteTitle,
-  quoteText,
-}: AuthLayoutProps) {
+/* 未传品牌文案的认证页（忘记密码 / OTP / 重置密码 / OAuth 回调）使用默认标语 */
+const DEFAULT_META_LABEL = 'ISSUE 02 — NEW API'
+const DEFAULT_QUOTE_LABEL = 'NEW API — CONSOLE'
+const DEFAULT_QUOTE_TITLE = (
+  <>
+    一个 Key，
+    <br />
+    <span className='text-primary'>所有模型</span>
+    <br />
+    <span
+      className='text-transparent'
+      style={{ WebkitTextStroke: '2px var(--background)' }}
+    >
+      随取随用。
+    </span>
+  </>
+)
+const DEFAULT_QUOTE_TEXT =
+  '登录后创建令牌、监控用量、管理余额。全部上架模型已就位，价格与倍率公开可查。'
+
+export function AuthLayout(props: AuthLayoutProps) {
+  const {
+    children,
+    metaLabel = DEFAULT_META_LABEL,
+    quoteLabel = DEFAULT_QUOTE_LABEL,
+    quoteTitle = DEFAULT_QUOTE_TITLE,
+    quoteText = DEFAULT_QUOTE_TEXT,
+  } = props
   const { t } = useTranslation()
   const { systemName, logo, loading } = useSystemConfig()
   // 品牌区三列数据：全部为系统真实数据（/api/pricing + /api/status）

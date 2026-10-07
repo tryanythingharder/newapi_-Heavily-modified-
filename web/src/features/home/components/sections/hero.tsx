@@ -61,7 +61,7 @@ export function Hero(props: HeroProps) {
     },
     {
       value:
-        (status?.start_time as number | undefined) != null
+        status?.start_time != null
           ? new Date(Number(status.start_time) * 1000)
               .toISOString()
               .slice(0, 10)
