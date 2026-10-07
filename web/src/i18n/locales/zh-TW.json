@@ -7,7 +7,6 @@
     "requests in total": "次請求",
     "Each token can have its own quota, model whitelist, and expiry": "每個令牌可獨立設定額度、模型白名單與有效期",
     "Every call, fully itemized — time, token, model, group, latency, and cost": "每一次呼叫的完整流水 —— 時間、令牌、模型、分組、耗時與消費，明碼可查",
-    "Model heat ranking": "模型熱度榜",
     "Embed your redemption-code shop in the wallet. Users choose products and amounts in the shop.": "在錢包內嵌入你的卡網，使用者直接在商店選擇商品和金額。",
     "Generate new-api redemption codes and upload them to your shop. After purchase, users must enter the code in the wallet redemption field.": "先在 new-api 產生兌換碼並上傳到卡網。使用者購買後，需自行將兌換碼填入錢包的兌換欄位。",
     "This embedded shop does not use payment callbacks or automatic credit. Credit is added only after successful manual redemption.": "卡網內嵌區塊不處理支付回呼，也不會自動儲值；僅在使用者手動兌換成功後增加餘額。",
