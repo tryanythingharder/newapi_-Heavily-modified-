@@ -56,14 +56,14 @@ export function LiandongAmountTiles({
           <span className='flex size-5 items-center justify-center rounded-md bg-primary/10 text-primary'>
             <Ticket className='h-3.5 w-3.5' aria-hidden='true' />
           </span>
-          <span className='text-sm font-medium'>
+          <span className='text-foreground text-sm font-bold'>
             {t('Buy a redemption code')}
           </span>
         </div>
         <Button
           variant='link'
           size='sm'
-          className='h-auto p-0 text-xs'
+          className='h-auto p-0 text-xs font-semibold'
           onClick={onBrowseShop}
         >
           {t('Browse all of {{shop}}', { shop: shopName })}
@@ -78,19 +78,16 @@ export function LiandongAmountTiles({
               amount: tile.amount,
               shop: shopName,
             })}
-            className='group flex min-h-16 flex-col items-start rounded-lg px-3 py-2.5 text-left whitespace-normal transition-colors hover:border-primary/60 hover:bg-primary/5 sm:min-h-[72px] sm:p-4'
+            className='group flex min-h-16 flex-col items-start rounded-lg bg-card px-3 py-2.5 text-left whitespace-normal transition-colors hover:border-primary hover:bg-primary/5 sm:min-h-[72px] sm:p-4 dark:bg-input/30 dark:hover:bg-input/50'
             onClick={() => onSelect(tile)}
           >
             <div className='flex w-full items-center justify-between gap-1'>
-              <div className='text-base font-semibold sm:text-lg'>
+              <div className='text-foreground text-xl font-black tabular-nums sm:text-2xl'>
                 {formatNumber(tile.amount)}
               </div>
-              <ArrowUpRight
-                className='text-muted-foreground group-hover:text-primary size-4 shrink-0 transition-colors'
-                aria-hidden='true'
-              />
+              <ArrowUpRight className='text-muted-foreground group-hover:text-primary size-4 shrink-0 transition-colors' />
             </div>
-            <div className='text-muted-foreground mt-1.5 w-full text-xs sm:mt-2'>
+            <div className='text-muted-foreground mt-1.5 w-full text-xs font-medium sm:mt-2'>
               {t('Buy in shop')}
             </div>
           </Button>

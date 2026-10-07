@@ -173,6 +173,12 @@ export function RechargeFormCard({
   const shopAmountTiles: LiandongAmountTile[] = hasShop
     ? (liandongShop?.amountLinks ?? [])
     : []
+  let cardDescription = t('Enter a code purchased from the shop to add balance.')
+  if (hasAnyTopup) {
+    cardDescription = t('Choose an amount and payment method')
+  } else if (shopAmountTiles.length > 0) {
+    cardDescription = t('Pick an amount to buy it in the shop, then redeem the code.')
+  }
 
   if (loading) {
     return (
@@ -229,13 +235,7 @@ export function RechargeFormCard({
     <>
       <TitledCard
         title={t('Add Funds')}
-        description={
-          hasAnyTopup
-            ? t('Choose an amount and payment method')
-            : shopAmountTiles.length > 0
-              ? t('Pick an amount to buy it in the shop, then redeem the code.')
-              : t('Enter a code purchased from the shop to add balance.')
-        }
+        description={cardDescription}
         icon={<WalletCards className='h-4 w-4' />}
         iconTone='success'
         disableHoverEffect
@@ -594,14 +594,21 @@ export function RechargeFormCard({
 
         {/* Redemption Code Section */}
         {redemptionEnabled ? (
-          <div className='space-y-2.5 border-t pt-4 sm:space-y-3 sm:pt-6'>
+          <div
+            className={cn(
+              'space-y-2.5 pt-4 sm:space-y-3 sm:pt-6',
+              hasAnyTopup || shopAmountTiles.length > 0
+                ? 'border-t'
+                : 'rounded-none border border-dashed border-warning/60 bg-warning/5 p-4 sm:p-5'
+            )}
+          >
             <div className='flex items-center gap-2'>
               <IconBadge tone='warning' size='xs'>
                 <Gift />
               </IconBadge>
               <Label
                 htmlFor='redemption-code'
-                className='text-muted-foreground text-xs font-medium tracking-wider uppercase'
+                className='text-foreground text-xs font-bold tracking-wider uppercase'
               >
                 {t('Have a Code?')}
               </Label>
@@ -612,13 +619,12 @@ export function RechargeFormCard({
                 value={redemptionCode}
                 onChange={(e) => onRedemptionCodeChange(e.target.value)}
                 placeholder={t('Enter your redemption code')}
-                className='h-9 min-w-0'
+                className='h-11 min-w-0 border-foreground bg-card font-mono text-base font-semibold tracking-wide shadow-[2px_2px_0_0_var(--foreground)] focus-visible:border-primary focus-visible:ring-primary/30 sm:h-12 sm:text-lg'
               />
               <Button
                 onClick={onRedeem}
                 disabled={redeeming}
-                variant='outline'
-                className='h-9 px-4'
+                className='h-11 px-5 font-bold shadow-[2px_2px_0_0_var(--foreground)] sm:h-12 sm:px-6'
               >
                 {redeeming && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
                 {t('Redeem')}
