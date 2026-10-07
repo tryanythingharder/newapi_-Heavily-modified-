@@ -125,21 +125,36 @@ function UsageLogsContent() {
   return (
     <>
       <SectionPageLayout fixedContent>
-        <SectionPageLayout.Title>
-          {t(pageMeta.titleKey)}
-        </SectionPageLayout.Title>
-        <SectionPageLayout.Actions>
-          {canManageScope && (
-            <Tabs value={viewScope} onValueChange={handleViewScopeChange}>
-              <TabsList>
-                <TabsTrigger value='all'>{t('All')}</TabsTrigger>
-                <TabsTrigger value='self'>{t('Only Mine')}</TabsTrigger>
-              </TabsList>
-            </Tabs>
-          )}
-        </SectionPageLayout.Actions>
         <SectionPageLayout.Content>
-          <div className='flex h-full min-h-0 flex-col gap-4'>
+          <div className='mg-page flex h-full min-h-0 flex-col gap-4'>
+            <div className='mg-page-head'>
+              <div>
+                <span className='mg-eyebrow'>
+                  <span className='mg-idx'>06</span>USAGE LOGS — 使用日志
+                </span>
+                <h1 className='mg-title'>
+                  {activeCategory === 'common'
+                    ? t('Usage Logs')
+                    : t(pageMeta.titleKey)}
+                  <span className='mg-dot'>。</span>
+                </h1>
+                <p className='mg-sub'>
+                  {t(
+                    'Every call, fully itemized — time, token, model, group, latency, and cost'
+                  )}
+                </p>
+              </div>
+              <div className='mg-actions'>
+                {canManageScope && (
+                  <Tabs value={viewScope} onValueChange={handleViewScopeChange}>
+                    <TabsList>
+                      <TabsTrigger value='all'>{t('All')}</TabsTrigger>
+                      <TabsTrigger value='self'>{t('Only Mine')}</TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+                )}
+              </div>
+            </div>
             {showTaskSwitcher && (
               <Tabs value={activeCategory} onValueChange={handleSectionChange}>
                 <TabsList className='max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto'>
