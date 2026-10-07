@@ -16,6 +16,7 @@ import SettingsModal from './components/SettingsModal'
 import ConfirmDialog from './components/ConfirmDialog'
 import Toast from './components/Toast'
 import MaskEditorModal from './components/MaskEditorModal'
+import SketchBoardModal from './components/SketchBoardModal'
 import ImageContextMenu from './components/ImageContextMenu'
 import OnboardingModal from './components/OnboardingModal'
 import { FavoriteCollectionPickerModal, FavoriteCollectionsView, ManageCollectionsModal } from './components/FavoriteCollections'
@@ -150,6 +151,7 @@ export default function App() {
       <ManageCollectionsModal />
       <Toast />
       <MaskEditorModal />
+      <SketchBoardModal />
       <ImageContextMenu />
       <OnboardingModal />
     </>

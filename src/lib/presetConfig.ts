@@ -115,6 +115,7 @@ export function enforcePresetConfigPolicy(
       // 部署方约定：apiKey/model 与使用偏好由用户自选，锁定时不重置这些字段
       apiKey: profile.apiKey,
       model: profile.model,
+      selectedModel: profile.selectedModel,
       ...pickUserProfilePreferences(profile),
       provider: paramsLocked || presetConfigOnly ? preset.provider : profile.provider,
       isDefault: profile.id === defaultPresetProfileId ? true : undefined,
