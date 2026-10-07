@@ -59,6 +59,10 @@ import type {
   WaffoPayMethod,
 } from '../types'
 import { CreemProductsSection } from './creem-products-section'
+import {
+  LiandongAmountTiles,
+  type LiandongAmountTile,
+} from './liandong-amount-tiles'
 import { LiandongShopDialog, type LiandongShop } from './liandong-shop-dialog'
 
 interface RechargeFormCardProps {
@@ -125,6 +129,16 @@ export function RechargeFormCard({
   const { t } = useTranslation()
   const [localAmount, setLocalAmount] = useState(topupAmount.toString())
   const [shopOpen, setShopOpen] = useState(false)
+  const [shopProductUrl, setShopProductUrl] = useState<string | null>(null)
+
+  const openShop = (productUrl: string | null) => {
+    setShopProductUrl(productUrl)
+    setShopOpen(true)
+  }
+
+  const handleAmountTileSelect = (tile: LiandongAmountTile) => {
+    openShop(tile.url)
+  }
 
   useEffect(() => {
     // Empty string must survive, otherwise the field can never be cleared
@@ -156,6 +170,9 @@ export function RechargeFormCard({
   const minTopup = getMinTopupAmount(topupInfo)
   const redemptionEnabled = topupInfo?.enable_redemption !== false
   const hasShop = !!liandongShop
+  const shopAmountTiles: LiandongAmountTile[] = hasShop
+    ? (liandongShop?.amountLinks ?? [])
+    : []
 
   if (loading) {
     return (
@@ -215,7 +232,9 @@ export function RechargeFormCard({
         description={
           hasAnyTopup
             ? t('Choose an amount and payment method')
-            : t('Enter a code purchased from the shop to add balance.')
+            : shopAmountTiles.length > 0
+              ? t('Pick an amount to buy it in the shop, then redeem the code.')
+              : t('Enter a code purchased from the shop to add balance.')
         }
         icon={<WalletCards className='h-4 w-4' />}
         iconTone='success'
@@ -225,7 +244,7 @@ export function RechargeFormCard({
             {liandongShop && (
               <Button
                 size='sm'
-                onClick={() => setShopOpen(true)}
+                onClick={() => openShop(null)}
                 className='w-full gap-2 sm:w-auto'
               >
                 <Ticket className='h-4 w-4' aria-hidden='true' />
@@ -247,6 +266,25 @@ export function RechargeFormCard({
         }
         contentClassName='space-y-4 sm:space-y-6'
       >
+        {/* Embedded card shop quick amounts: tiles deep-link to fixed
+            products; purchase settles through manual redemption codes. */}
+        {shopAmountTiles.length > 0 && (
+          <div
+            className={
+              hasAnyTopup
+                ? 'space-y-4 sm:space-y-6'
+                : 'space-y-4 border-b pb-4 sm:space-y-6 sm:pb-6'
+            }
+          >
+            <LiandongAmountTiles
+              shopName={liandongShop?.name ?? ''}
+              tiles={shopAmountTiles}
+              onSelect={handleAmountTileSelect}
+              onBrowseShop={() => openShop(null)}
+            />
+          </div>
+        )}
+
         {/* Online Topup Section */}
         {hasAnyTopup ? (
           <div className='space-y-4 sm:space-y-6'>
@@ -612,9 +650,16 @@ export function RechargeFormCard({
         )}
       </TitledCard>
       <LiandongShopDialog
-        shop={liandongShop ?? null}
+        shop={
+          liandongShop
+            ? { ...liandongShop, productUrl: shopProductUrl ?? undefined }
+            : null
+        }
         open={shopOpen}
-        onOpenChange={setShopOpen}
+        onOpenChange={(open) => {
+          setShopOpen(open)
+          if (!open) setShopProductUrl(null)
+        }}
       />
     </>
   )

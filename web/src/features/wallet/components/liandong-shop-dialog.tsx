@@ -29,6 +29,10 @@ import { Button } from '@/components/ui/button'
 export type LiandongShop = {
   url: string
   name: string
+  /** Wallet amounts mapped to fixed product links, shown as quick tiles */
+  amountLinks?: { amount: number; url: string }[]
+  /** Opened directly when the shop is entered through an amount tile */
+  productUrl?: string
 }
 
 type LiandongShopDialogProps = {
@@ -43,6 +47,7 @@ export function LiandongShopDialog(props: LiandongShopDialogProps) {
   if (!shop) {
     return null
   }
+  const targetUrl = shop.productUrl || shop.url
 
   return (
     <Dialog
@@ -60,7 +65,7 @@ export function LiandongShopDialog(props: LiandongShopDialogProps) {
           role='link'
           className='gap-2'
           render={
-            <a href={shop.url} target='_blank' rel='noopener noreferrer' />
+            <a href={targetUrl} target='_blank' rel='noopener noreferrer' />
           }
         >
           <ExternalLink className='size-4' aria-hidden='true' />
@@ -68,12 +73,12 @@ export function LiandongShopDialog(props: LiandongShopDialogProps) {
         </Button>
       }
     >
-      <WebPreview defaultUrl={shop.url} className='min-w-0 overflow-hidden'>
+      <WebPreview defaultUrl={targetUrl} className='min-w-0 overflow-hidden'>
         {/* The shop is a cross-origin SPA that needs its own first-party storage
             to mount; allow-same-origin restores its real origin while our origin
             stays isolated (no top navigation, referrer still stripped). */}
         <WebPreviewBody
-          src={shop.url}
+          src={targetUrl}
           title={t('Card shop: {{name}}', { name: shop.name })}
           className='block h-[75vh] w-full border-0'
           sandbox='allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox'

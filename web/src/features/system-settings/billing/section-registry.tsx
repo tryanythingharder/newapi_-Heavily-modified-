@@ -182,6 +182,7 @@ const BILLING_SECTIONS = [
           LiandongEnabled: settings.LiandongEnabled ?? false,
           LiandongDisplayName: settings.LiandongDisplayName ?? '链动小铺',
           LiandongShopUrl: settings.LiandongShopUrl ?? '',
+          LiandongAmountLinks: settings.LiandongAmountLinks ?? '[]',
         }}
         complianceDefaults={{
           confirmed: settings['payment_setting.compliance_confirmed'] ?? false,

@@ -1,0 +1,187 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useEffect } from 'react'
+import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
+import * as z from 'zod'
+
+import { Dialog } from '@/components/dialog'
+import { Button } from '@/components/ui/button'
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
+
+import { getLiandongShopUrl } from '@/lib/liandong-shop'
+
+import { safeNumberFieldProps } from '../utils/numeric-field'
+import type { LiandongAmountLinkRow } from '../lib/liandong-settings'
+
+const amountLinkFormSchema = z.object({
+  amount: z.number({ message: 'Amount is required' }).int().positive(),
+  url: z
+    .string()
+    .min(1, 'Product URL is required')
+    .refine(
+      (value) => !!getLiandongShopUrl(value),
+      'Use a reusable http(s) shop link without credentials or payOrderId.'
+    ),
+})
+
+type AmountLinkFormValues = z.infer<typeof amountLinkFormSchema>
+
+const AMOUNT_LINK_FORM_ID = 'liandong-amount-link-form'
+
+type LiandongAmountLinkDialogProps = {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onSave: (row: LiandongAmountLinkRow) => void
+  editRow: LiandongAmountLinkRow | null
+  existingAmounts: number[]
+}
+
+export function LiandongAmountLinkDialog({
+  open,
+  onOpenChange,
+  onSave,
+  editRow,
+  existingAmounts,
+}: LiandongAmountLinkDialogProps) {
+  const { t } = useTranslation()
+  const isEditMode = !!editRow
+
+  const form = useForm<AmountLinkFormValues>({
+    resolver: zodResolver(amountLinkFormSchema),
+    defaultValues: { amount: 0, url: '' },
+  })
+
+  useEffect(() => {
+    if (editRow) {
+      form.reset({ amount: editRow.amount, url: editRow.url })
+    } else {
+      form.reset({ amount: 0, url: '' })
+    }
+  }, [editRow, form, open])
+
+  const handleSubmit = (values: AmountLinkFormValues) => {
+    onSave({ amount: values.amount, url: values.url.trim() })
+    form.reset()
+    onOpenChange(false)
+  }
+
+  const amountTaken = (value: number) =>
+    existingAmounts.includes(value) && value !== editRow?.amount
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={isEditMode ? t('Edit amount link') : t('Add amount link')}
+      description={t(
+        'Map a wallet amount to a fixed product page in your shop.'
+      )}
+      contentClassName='sm:max-w-[500px]'
+      contentHeight='auto'
+      bodyClassName='space-y-4'
+      footer={
+        <>
+          <Button
+            type='button'
+            variant='outline'
+            onClick={() => onOpenChange(false)}
+          >
+            {t('Cancel')}
+          </Button>
+          <Button type='submit' form={AMOUNT_LINK_FORM_ID}>
+            {isEditMode ? t('Update') : t('Add')}
+          </Button>
+        </>
+      }
+    >
+      <Form {...form}>
+        <form
+          id={AMOUNT_LINK_FORM_ID}
+          onSubmit={form.handleSubmit(handleSubmit)}
+          className='space-y-4'
+        >
+          <FormField
+            control={form.control}
+            name='amount'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('Amount')}</FormLabel>
+                <FormControl>
+                  <Input
+                    type='number'
+                    min={1}
+                    step='1'
+                    placeholder='50'
+                    {...safeNumberFieldProps(field)}
+                  />
+                </FormControl>
+                <FormDescription>
+                  {t('Shown as a quick amount tile on the wallet page.')}
+                </FormDescription>
+                <FormMessage />
+                {amountTaken(field.value) && (
+                  <p className='text-destructive text-sm'>
+                    {t('Amount {{amount}} is configured more than once.', {
+                      amount: field.value,
+                    })}
+                  </p>
+                )}
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name='url'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('Product URL')}</FormLabel>
+                <FormControl>
+                  <Input
+                    type='text'
+                    inputMode='url'
+                    placeholder='https://shop.example.com/product/123'
+                    {...field}
+                  />
+                </FormControl>
+                <FormDescription>
+                  {t(
+                    'The fixed shop product or category link this amount opens.'
+                  )}
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </form>
+      </Form>
+    </Dialog>
+  )
+}

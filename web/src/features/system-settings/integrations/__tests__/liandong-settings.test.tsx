@@ -86,6 +86,7 @@ const defaults: ComponentProps<typeof PaymentSettingsSection> = {
     LiandongEnabled: false,
     LiandongDisplayName: '链动小铺',
     LiandongShopUrl: '',
+    LiandongAmountLinks: '[]',
   },
   complianceDefaults: {
     confirmed: true,
@@ -129,7 +130,7 @@ beforeEach(() => {
 afterEach(() => queryClient.clear())
 
 describe('Liandong shop settings in the shared payment form', () => {
-  it('shows only the enabled, name and shop URL fields with manual redemption and embedding guidance', async () => {
+  it('shows the enabled, name and shop URL fields plus the empty amount tiles editor with manual redemption guidance', async () => {
     const user = userEvent.setup()
     render(<Fixture />)
     await user.click(screen.getByRole('tab', { name: 'Liandong Shop' }))
@@ -146,7 +147,14 @@ describe('Liandong shop settings in the shared payment form', () => {
       panel.getByRole('switch', { name: 'Enable Liandong Shop' })
     ).not.toBeChecked()
     expect(panel.queryByRole('spinbutton')).not.toBeInTheDocument()
-    expect(panel.queryByRole('button')).not.toBeInTheDocument()
+    expect(
+      panel.getByText(
+        'No amount tiles yet. Add one for each fixed product in your shop.'
+      )
+    ).toBeVisible()
+    expect(
+      panel.getByRole('button', { name: 'Add amount link' })
+    ).toBeEnabled()
     expect(
       panel.getByText(
         'Embed your redemption-code shop in the wallet. Users choose products and amounts in the shop.'
@@ -601,13 +609,45 @@ describe('Liandong shop URL validation and option contract', () => {
     ).toBe(false)
   })
 
-  it('loads only the three current options and does not treat false as a truthy string', () => {
+  it('accepts valid amount links and rejects malformed, duplicated or unsafe rows', () => {
+    const schema = createLiandongSettingsSchema(i18next.t)
+    const withLinks = (links: string) => ({
+      ...defaults.liandongDefaultValues,
+      LiandongAmountLinks: links,
+    })
+    expect(
+      schema.safeParse(
+        withLinks(
+          '[{"amount":10,"url":"https://shop.example.com/p10"},{"amount":50,"url":"https://shop.example.com/p50"}]'
+        )
+      ).success
+    ).toBe(true)
+    expect(schema.safeParse(withLinks('[]')).success).toBe(true)
+    expect(schema.safeParse(withLinks('not json')).success).toBe(false)
+    expect(schema.safeParse(withLinks('{"amount":1}')).success).toBe(false)
+    expect(schema.safeParse(withLinks('[{"amount":0,"url":"https://shop.example.com"}]')).success).toBe(false)
+    expect(schema.safeParse(withLinks('[{"amount":1.5,"url":"https://shop.example.com"}]')).success).toBe(false)
+    expect(
+      schema.safeParse(
+        withLinks(
+          '[{"amount":10,"url":"https://shop.example.com/a"},{"amount":10,"url":"https://shop.example.com/b"}]'
+        )
+      ).success
+    ).toBe(false)
+    expect(
+      schema.safeParse(withLinks('[{"amount":10,"url":"https://shop.example.com/?payOrderId=1"}]'))
+        .success
+    ).toBe(false)
+  })
+
+  it('loads only the current options and does not treat false as a truthy string', () => {
     expect(
       getOptionValue(
         [
           { key: 'LiandongEnabled', value: 'false' },
           { key: 'LiandongDisplayName', value: 'Stored store' },
           { key: 'LiandongShopUrl', value: 'https://shop.example.com' },
+          { key: 'LiandongAmountLinks', value: '[{"amount":10,"url":"https://shop.example.com/p"}]' },
           { key: 'LiandongProductLinks', value: 'ignored invalid old mapping' },
           { key: 'LiandongFallbackUrl', value: 'https://legacy.example.com' },
         ],
@@ -617,6 +657,8 @@ describe('Liandong shop URL validation and option contract', () => {
       LiandongEnabled: false,
       LiandongDisplayName: 'Stored store',
       LiandongShopUrl: 'https://shop.example.com',
+      LiandongAmountLinks:
+        '[{"amount":10,"url":"https://shop.example.com/p"}]',
     })
   })
 
@@ -636,6 +678,7 @@ describe('Liandong shop URL validation and option contract', () => {
       LiandongEnabled: true,
       LiandongDisplayName: '链动小铺',
       LiandongShopUrl: '',
+      LiandongAmountLinks: '[]',
     })
     expect(
       createLiandongSettingsSchema(i18next.t).safeParse(values).success

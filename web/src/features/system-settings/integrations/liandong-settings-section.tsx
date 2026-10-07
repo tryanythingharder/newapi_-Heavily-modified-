@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { getLiandongShopUrl } from '@/lib/liandong-shop'
 
 import {
   SettingsFormGrid,
@@ -37,6 +38,7 @@ import {
   SettingsSwitchItem,
 } from '../components/settings-form-layout'
 import type { LiandongSettingsValues } from '../lib/liandong-settings'
+import { LiandongAmountLinksEditor } from './liandong-amount-links-editor'
 
 export type { LiandongSettingsValues } from '../lib/liandong-settings'
 
@@ -44,6 +46,8 @@ export type { LiandongSettingsValues } from '../lib/liandong-settings'
 export function LiandongSettingsSection() {
   const { t } = useTranslation()
   const form = useFormContext<LiandongSettingsValues>()
+  const shopUrl = form.watch('LiandongShopUrl')
+  const shopConfigured = !!getLiandongShopUrl(shopUrl)
 
   return (
     <div className='min-w-0 space-y-5'>
@@ -151,6 +155,32 @@ export function LiandongSettingsSection() {
           )}
         />
       </SettingsFormGrid>
+
+      <FormField
+        control={form.control}
+        name='LiandongAmountLinks'
+        render={({ field }) => (
+          <FormItem>
+            <div>
+              <FormLabel>{t('Amount tiles')}</FormLabel>
+              <FormDescription className='text-xs'>
+                {t(
+                  'Optional. Map wallet amounts to fixed product links so users land on the right product directly. Redemption stays manual.'
+                )}
+              </FormDescription>
+            </div>
+            <FormControl>
+              <LiandongAmountLinksEditor
+                value={field.value}
+                onChange={field.onChange}
+                shopConfigured={shopConfigured}
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+
       <p className='text-muted-foreground text-xs'>
         {t(
           'Use Save all settings to save changes from every payment tab together.'

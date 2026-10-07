@@ -128,6 +128,7 @@ func InitOptionMap() {
 	common.OptionMap["LiandongEnabled"] = strconv.FormatBool(setting.LiandongEnabled)
 	common.OptionMap["LiandongDisplayName"] = setting.LiandongDisplayName
 	common.OptionMap["LiandongShopUrl"] = setting.LiandongShopURL
+	common.OptionMap["LiandongAmountLinks"] = setting.LiandongAmountLinks
 	common.OptionMap["TopupGroupRatio"] = common.TopupGroupRatio2JSONString()
 	common.OptionMap["Chats"] = setting.Chats2JsonString()
 	common.OptionMap["AutoGroups"] = setting.AutoGroups2JsonString()
@@ -586,6 +587,8 @@ func updateOptionMap(key string, value string) (err error) {
 		setting.LiandongDisplayName = value
 	case "LiandongShopUrl":
 		setting.LiandongShopURL = value
+	case "LiandongAmountLinks":
+		setting.LiandongAmountLinks = value
 	case "TopupGroupRatio":
 		err = common.UpdateTopupGroupRatioByJSONString(value)
 	case "GitHubClientId":

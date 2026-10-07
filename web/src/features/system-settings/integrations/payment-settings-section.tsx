@@ -453,6 +453,7 @@ export function PaymentSettingsSection({
       LiandongEnabled: values.LiandongEnabled,
       LiandongDisplayName: values.LiandongDisplayName.trim(),
       LiandongShopUrl: values.LiandongShopUrl.trim(),
+      LiandongAmountLinks: values.LiandongAmountLinks.trim(),
       PayAddress: removeTrailingSlash(values.PayAddress),
       EpayId: values.EpayId.trim(),
       EpayKey: values.EpayKey.trim(),
@@ -498,6 +499,7 @@ export function PaymentSettingsSection({
       LiandongEnabled: initialRef.current.LiandongEnabled,
       LiandongDisplayName: initialRef.current.LiandongDisplayName.trim(),
       LiandongShopUrl: initialRef.current.LiandongShopUrl.trim(),
+      LiandongAmountLinks: initialRef.current.LiandongAmountLinks.trim(),
       PayAddress: removeTrailingSlash(initialRef.current.PayAddress),
       EpayId: initialRef.current.EpayId.trim(),
       EpayKey: initialRef.current.EpayKey.trim(),
@@ -556,6 +558,15 @@ export function PaymentSettingsSection({
       updates.push({
         key: 'LiandongShopUrl',
         value: sanitized.LiandongShopUrl,
+      })
+    }
+    if (
+      normalizeJsonForComparison(sanitized.LiandongAmountLinks) !==
+      normalizeJsonForComparison(initial.LiandongAmountLinks)
+    ) {
+      updates.push({
+        key: 'LiandongAmountLinks',
+        value: sanitized.LiandongAmountLinks,
       })
     }
     // Save the shop URL before enabling; disable first before clearing it.

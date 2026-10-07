@@ -124,6 +124,14 @@ func GetTopUpInfo(c *gin.Context) {
 	if complianceConfirmed && setting.LiandongEnabled {
 		liandongShopURL = setting.GetLiandongShopURL()
 	}
+	// Amount tiles deep-link into the shop; they stay empty unless the shop
+	// itself is available so tiles never outlive a disabled shop.
+	liandongAmountLinks := []setting.LiandongAmountLink{}
+	if liandongShopURL != "" {
+		if links := setting.GetLiandongAmountLinks(); links != nil {
+			liandongAmountLinks = links
+		}
+	}
 
 	data := gin.H{
 		"enable_online_topup":              enableEpay,
@@ -134,6 +142,7 @@ func GetTopUpInfo(c *gin.Context) {
 		"enable_liandong_shop":             liandongShopURL != "",
 		"liandong_shop_url":                liandongShopURL,
 		"liandong_display_name":            setting.GetLiandongDisplayName(),
+		"liandong_amount_links":            liandongAmountLinks,
 		"enable_redemption":                complianceConfirmed,
 		"payment_compliance_confirmed":     complianceConfirmed,
 		"payment_compliance_terms_version": operation_setting.CurrentComplianceTermsVersion,

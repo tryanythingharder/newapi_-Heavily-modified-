@@ -76,6 +76,27 @@ export type ConfirmPaymentComplianceResponse = {
   }
 }
 
+export type LiandongSyncedGood = {
+  amount: number
+  url: string
+  name: string
+  price: string
+}
+
+export type LiandongAmountLink = {
+  amount: number
+  url: string
+}
+
+export type SyncLiandongGoodsResponse = {
+  success: boolean
+  message: string
+  data?: {
+    synced: LiandongSyncedGood[]
+    links: LiandongAmountLink[]
+  }
+}
+
 export type SystemTaskStatus = 'pending' | 'running' | 'succeeded' | 'failed'
 
 export type SystemTask<
@@ -356,6 +377,7 @@ export type BillingSettings = {
   LiandongEnabled: boolean
   LiandongDisplayName: string
   LiandongShopUrl: string
+  LiandongAmountLinks: string
   'checkin_setting.enabled': boolean
   'checkin_setting.min_quota': number
   'checkin_setting.max_quota': number

@@ -33,6 +33,7 @@ import type {
   CreemProduct,
   PaymentMethod,
   WaffoPayMethod,
+  LiandongAmountLink,
 } from '../types'
 
 // ============================================================================
@@ -107,8 +108,23 @@ function parseWaffoPayMethods(data: unknown): WaffoPayMethod[] {
     .filter((item) => item.name)
 }
 
-function parseCreemProducts(data: unknown): CreemProduct[] {
+function parseLiandongAmountLinks(data: unknown): LiandongAmountLink[] {
   return parseJsonArray(data)
+    .filter(
+      (item): item is Record<string, unknown> =>
+        !!item && typeof item === 'object'
+    )
+    .map((item) => ({
+      amount: Number(item.amount),
+      url: typeof item.url === 'string' ? item.url : '',
+    }))
+    .filter(
+      (item) =>
+        Number.isInteger(item.amount) && item.amount > 0 && !!item.url
+    )
+}
+
+function parseCreemProducts(data: unknown): CreemProduct[] {  return parseJsonArray(data)
     .filter(
       (item): item is Record<string, unknown> =>
         !!item && typeof item === 'object'
@@ -206,6 +222,9 @@ export function useTopupInfo() {
           typeof response.data.liandong_display_name === 'string'
             ? response.data.liandong_display_name.trim()
             : '',
+        liandong_amount_links: parseLiandongAmountLinks(
+          response.data.liandong_amount_links
+        ),
       }
 
       setTopupInfo(processedData)

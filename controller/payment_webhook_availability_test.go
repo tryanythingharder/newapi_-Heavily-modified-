@@ -265,25 +265,52 @@ func TestLiandongOptionsRejectBeforePersistence(t *testing.T) {
 		require.NoError(t, setting.ValidateLiandongOption("LiandongEnabled", value))
 	}
 	require.NoError(t, setting.ValidateLiandongOption("LiandongDisplayName", ""))
+	for _, value := range []string{
+		"", "[]",
+		`[{"amount":1,"url":"https://shop.example.com/p/1"}]`,
+		`[{"amount":10,"url":"https://shop.example.com/p/10"},{"amount":2,"url":"https://other.example.org/cat"}]`,
+	} {
+		require.NoError(t, setting.ValidateLiandongOption("LiandongAmountLinks", value), value)
+	}
+	for _, tc := range []struct{ name, value string }{
+		{"not json", "nope"},
+		{"not an array", `{"amount":1}`},
+		{"row not an object", `["x"]`},
+		{"zero amount", `[{"amount":0,"url":"https://shop.example.com"}]`},
+		{"negative amount", `[{"amount":-5,"url":"https://shop.example.com"}]`},
+		{"fractional amount", `[{"amount":1.5,"url":"https://shop.example.com"}]`},
+		{"missing url", `[{"amount":10}]`},
+		{"duplicate amount", `[{"amount":10,"url":"https://shop.example.com/a"},{"amount":10,"url":"https://shop.example.com/b"}]`},
+		{"checkout row url", `[{"amount":10,"url":"https://shop.example.com/?payOrderId=1"}]`},
+		{"relative row url", `[{"amount":10,"url":"/product"}]`},
+		{"too many rows", `[{"amount":1,"url":"https://s.example/1"},{"amount":2,"url":"https://s.example/2"},{"amount":3,"url":"https://s.example/3"},{"amount":4,"url":"https://s.example/4"},{"amount":5,"url":"https://s.example/5"},{"amount":6,"url":"https://s.example/6"},{"amount":7,"url":"https://s.example/7"},{"amount":8,"url":"https://s.example/8"},{"amount":9,"url":"https://s.example/9"},{"amount":10,"url":"https://s.example/10"},{"amount":11,"url":"https://s.example/11"},{"amount":12,"url":"https://s.example/12"},{"amount":13,"url":"https://s.example/13"}]`},
+	} {
+		t.Run("amount links "+tc.name, func(t *testing.T) {
+			require.Error(t, setting.ValidateLiandongOption("LiandongAmountLinks", tc.value), tc.value)
+			require.Error(t, model.UpdateOptionsBulk(map[string]string{"LiandongAmountLinks": tc.value}))
+			assert.Equal(t, before, common.OptionMap)
+		})
+	}
 }
 
 type liandongTopUpInfoResponse struct {
 	Success bool
 	Data    struct {
-		Enabled        bool                `json:"enable_liandong_shop"`
-		ShopURL        string              `json:"liandong_shop_url"`
-		DisplayName    string              `json:"liandong_display_name"`
-		Epay           bool                `json:"enable_online_topup"`
-		Stripe         bool                `json:"enable_stripe_topup"`
-		Creem          bool                `json:"enable_creem_topup"`
-		Waffo          bool                `json:"enable_waffo_topup"`
-		Pancake        bool                `json:"enable_waffo_pancake_topup"`
-		Redemption     bool                `json:"enable_redemption"`
-		Methods        []map[string]string `json:"pay_methods"`
-		Amounts        []int               `json:"amount_options"`
-		LegacyEnabled  *bool               `json:"enable_liandong_topup"`
-		LegacyLinks    []any               `json:"liandong_links"`
-		LegacyFallback *string             `json:"liandong_fallback_url"`
+		Enabled        bool                         `json:"enable_liandong_shop"`
+		ShopURL        string                       `json:"liandong_shop_url"`
+		DisplayName    string                       `json:"liandong_display_name"`
+		AmountLinks    []setting.LiandongAmountLink `json:"liandong_amount_links"`
+		Epay           bool                         `json:"enable_online_topup"`
+		Stripe         bool                         `json:"enable_stripe_topup"`
+		Creem          bool                         `json:"enable_creem_topup"`
+		Waffo          bool                         `json:"enable_waffo_topup"`
+		Pancake        bool                         `json:"enable_waffo_pancake_topup"`
+		Redemption     bool                         `json:"enable_redemption"`
+		Methods        []map[string]string          `json:"pay_methods"`
+		Amounts        []int                        `json:"amount_options"`
+		LegacyEnabled  *bool                        `json:"enable_liandong_topup"`
+		LegacyLinks    []any                        `json:"liandong_links"`
+		LegacyFallback *string                      `json:"liandong_fallback_url"`
 	}
 }
 
@@ -323,12 +350,17 @@ func TestLiandongTopUpInfo(t *testing.T) {
 		confirmed, enabled, epay    bool
 		gateways, staleTerms        bool
 		shopURL, displayName        string
+		amountLinks                 string
+		wantLinks                   []setting.LiandongAmountLink
 		legacyLinks, legacyFallback string
 		amounts                     []int
 		methods, wantMethods        []string
 		wantEnabled, wantEpay       bool
 	}{
-		{name: "shop without methods or amount presets", confirmed: true, enabled: true, shopURL: validURL, wantEnabled: true},
+		{name: "shop without methods or amount presets", confirmed: true, enabled: true, shopURL: validURL, wantEnabled: true, wantLinks: []setting.LiandongAmountLink{}},
+		{name: "amount tiles follow the shop", confirmed: true, enabled: true, shopURL: validURL, amountLinks: `[{"amount":10,"url":"https://shop.example.com/p/10"},{"amount":2,"url":"https://shop.example.com/p/2"}]`, wantEnabled: true, wantLinks: []setting.LiandongAmountLink{{Amount: 10, URL: "https://shop.example.com/p/10"}, {Amount: 2, URL: "https://shop.example.com/p/2"}}},
+		{name: "invalid stored tiles yield no tiles", confirmed: true, enabled: true, shopURL: validURL, amountLinks: `[{"amount":0,"url":"https://shop.example.com"}]`, wantEnabled: true, wantLinks: []setting.LiandongAmountLink{}},
+		{name: "tiles without a shop never leak", confirmed: true, enabled: true, amountLinks: `[{"amount":10,"url":"https://shop.example.com/p/10"}]`, wantLinks: []setting.LiandongAmountLink{}},
 		{name: "unrelated amount presets", confirmed: true, enabled: true, shopURL: validURL, amounts: []int{7, 42, 99}, wantEnabled: true},
 		{name: "stale methods filtered", confirmed: true, enabled: true, epay: true, shopURL: validURL, methods: []string{"alipay", "liandong", "liandong"}, wantMethods: []string{"alipay"}, wantEnabled: true, wantEpay: true},
 		{name: "liandong is not an epay method", confirmed: true, enabled: true, epay: true, shopURL: validURL, methods: []string{"liandong"}, wantEnabled: true},
@@ -358,6 +390,9 @@ func TestLiandongTopUpInfo(t *testing.T) {
 			}
 			paymentSetting.AmountOptions = tc.amounts
 			setting.LiandongEnabled, setting.LiandongShopURL, setting.LiandongDisplayName = tc.enabled, tc.shopURL, tc.displayName
+			previousAmountLinks := setting.LiandongAmountLinks
+			setting.LiandongAmountLinks = tc.amountLinks
+			t.Cleanup(func() { setting.LiandongAmountLinks = previousAmountLinks })
 			common.OptionMap = map[string]string{"LiandongProductLinks": tc.legacyLinks, "LiandongFallbackUrl": tc.legacyFallback}
 			operation_setting.PayAddress = ""
 			if tc.epay {
@@ -401,6 +436,11 @@ func TestLiandongTopUpInfo(t *testing.T) {
 					wantName = "链动入口"
 				}
 				assert.Equal(t, wantName, response.Data.DisplayName)
+				wantLinks := tc.wantLinks
+				if wantLinks == nil {
+					wantLinks = []setting.LiandongAmountLink{}
+				}
+				assert.Equal(t, wantLinks, response.Data.AmountLinks)
 				assert.Equal(t, tc.amounts, response.Data.Amounts)
 				require.NotNil(t, response.Data.LegacyEnabled)
 				assert.False(t, *response.Data.LegacyEnabled)

@@ -30,6 +30,17 @@ export interface ApiResponse<T = unknown> {
 }
 
 /**
+ * Wallet amount deep-linked to a fixed shop product page.
+ * Purchases still settle through manual redemption codes.
+ */
+export interface LiandongAmountLink {
+  /** Wallet amount shown on the tile */
+  amount: number
+  /** Fixed shop product/category URL opened for this amount */
+  url: string
+}
+
+/**
  * Standard API response types
  */
 export type TopupInfoResponse = ApiResponse<TopupInfo>
@@ -156,6 +167,8 @@ export interface TopupInfo {
   liandong_shop_url?: string
   /** Card-shop section title */
   liandong_display_name?: string
+  /** Wallet amounts mapped to fixed shop product links */
+  liandong_amount_links?: LiandongAmountLink[]
   /** Whether redemption code usage is enabled */
   enable_redemption?: boolean
   /** Whether compliance confirmation has been completed */

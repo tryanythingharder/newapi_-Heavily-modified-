@@ -301,6 +301,9 @@ export function Wallet(props: WalletProps) {
       ? {
           url: liandongShopUrl,
           name: topupInfo.liandong_display_name?.trim() || t('Liandong Shop'),
+          amountLinks: (topupInfo.liandong_amount_links ?? []).filter(
+            (link) => getLiandongShopUrl(link.url) && link.amount > 0
+          ),
         }
       : null
 

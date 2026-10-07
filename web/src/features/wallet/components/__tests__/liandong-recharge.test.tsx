@@ -145,6 +145,38 @@ describe('manual shop redemption without a payment gateway', () => {
     ).not.toBeInTheDocument()
   })
 
+  test('shows amount tiles that open the shop directly on the mapped product URL', async () => {
+    const user = userEvent.setup()
+    renderCard(info, {
+      url: 'https://shop.example/store',
+      name: 'My card shop',
+      amountLinks: [
+        { amount: 10, url: 'https://shop.example/product/10' },
+        { amount: 50, url: 'https://shop.example/product/50' },
+      ],
+    })
+    expect(screen.getByText('Buy a redemption code')).toBeVisible()
+    await user.click(
+      screen.getByRole('button', { name: 'Buy 50 credit in My card shop' })
+    )
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByTitle('Card shop: My card shop')).toHaveAttribute(
+      'src',
+      'https://shop.example/product/50'
+    )
+  })
+
+  test('keeps amount tiles out of a shop without mappings and out of gateway sites without a shop', () => {
+    renderCard(info, { url: 'https://shop.example/store', name: 'My card shop' })
+    expect(screen.queryByText('Buy a redemption code')).not.toBeInTheDocument()
+
+    renderCard(
+      { ...info, enable_liandong_shop: false, liandong_shop_url: '' },
+      null
+    )
+    expect(screen.queryByText('Buy a redemption code')).not.toBeInTheDocument()
+  })
+
   test('does not show redemption controls before compliance is confirmed', () => {
     renderCard({
       ...info,
