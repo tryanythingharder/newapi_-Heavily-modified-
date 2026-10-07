@@ -335,9 +335,7 @@ button[class*='bg-foreground/5'] {
 .magazine-marquee-track:hover {
   animation-play-state: paused;
 }
-@media (prefers-reduced-motion: reduce) {
-  .magazine-marquee-track { animation: none; }
-}
+/* 注：应用户要求，跑马灯无视系统 prefers-reduced-motion 始终滚动 */
 
 /* 页脚：墨色底 + 纸面文字。
    Footer 组件位于 body > #root > PublicLayout div > footer（曾孙），
