@@ -112,6 +112,7 @@ func GetStatus(c *gin.Context) {
 		"SidebarModulesAdmin": common.OptionMap["SidebarModulesAdmin"],
 
 		"image_playground_enabled": common.ImagePlaygroundEnabled(),
+		"infinite_canvas_enabled":  common.InfiniteCanvasEnabled(),
 
 		"oidc_enabled":                system_setting.GetOIDCSettings().Enabled,
 		"oidc_client_id":              system_setting.GetOIDCSettings().ClientId,

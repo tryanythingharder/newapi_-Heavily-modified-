@@ -102,6 +102,22 @@ export function useTopNavLinks(): TopNavLink[] {
     })
   }
 
+  // Infinite canvas (embedded; hidden until the backend has an upstream)
+  const infiniteCanvas = modules?.infiniteCanvas
+  if (
+    Boolean(status?.infinite_canvas_enabled) &&
+    infiniteCanvas &&
+    typeof infiniteCanvas === 'object' &&
+    infiniteCanvas.enabled
+  ) {
+    const requiresAuth = infiniteCanvas.requireAuth && !isAuthed
+    links.push({
+      title: t('Infinite Canvas'),
+      href: '/infinite-canvas',
+      requiresAuth,
+    })
+  }
+
   // Docs (supports external links)
   if (modules?.docs !== false) {
     if (docsLink) {

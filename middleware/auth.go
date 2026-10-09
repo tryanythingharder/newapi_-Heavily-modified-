@@ -129,6 +129,29 @@ func TryUserAuth() func(c *gin.Context) {
 	}
 }
 
+// CurrentDashboardUser resolves the caller's dashboard identity from the
+// Authorization header or access token without writing a response and without
+// advancing the middleware chain.
+//
+// It exists for chain middleware that needs the identity but must not run the
+// remaining handlers — the embedded-app reverse proxies under NoRoute, which
+// call c.Abort() themselves. Use TryUserAuth() for a normal middleware slot.
+//
+// Note it cannot see a browser's session cookie: new-api's refresh cookie is
+// scoped to /api/user/auth and its resolution path rotates the token, so
+// cookie-authenticated callers must be primed with an Authorization header
+// instead (see router/infinite-canvas.go).
+func CurrentDashboardUser(c *gin.Context) (*model.UserBase, bool) {
+	user, _, credentialKind, err := classifyDashboardCredential(c)
+	if err != nil || credentialKind == dashboardCredentialUnmatched || user == nil {
+		return nil, false
+	}
+	if user.Status != common.UserStatusEnabled {
+		return nil, false
+	}
+	return user, true
+}
+
 func UserAuth() func(c *gin.Context) {
 	return func(c *gin.Context) {
 		authHelper(c, common.RoleCommonUser)

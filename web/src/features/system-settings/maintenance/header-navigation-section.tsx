@@ -57,6 +57,8 @@ const headerNavSchema = z.object({
   rankingsRequireAuth: z.boolean(),
   imagePlaygroundEnabled: z.boolean(),
   imagePlaygroundRequireAuth: z.boolean(),
+  infiniteCanvasEnabled: z.boolean(),
+  infiniteCanvasRequireAuth: z.boolean(),
   docs: z.boolean(),
   about: z.boolean(),
 })
@@ -99,6 +101,14 @@ const toFormValues = (config: HeaderNavModulesConfig): HeaderNavFormValues => ({
     config.imagePlayground?.requireAuth === undefined
       ? HEADER_NAV_DEFAULT.imagePlayground.requireAuth
       : Boolean(config.imagePlayground.requireAuth),
+  infiniteCanvasEnabled:
+    config.infiniteCanvas?.enabled === undefined
+      ? HEADER_NAV_DEFAULT.infiniteCanvas.enabled
+      : Boolean(config.infiniteCanvas.enabled),
+  infiniteCanvasRequireAuth:
+    config.infiniteCanvas?.requireAuth === undefined
+      ? HEADER_NAV_DEFAULT.infiniteCanvas.requireAuth
+      : Boolean(config.infiniteCanvas.requireAuth),
   docs:
     config.docs === undefined ? HEADER_NAV_DEFAULT.docs : Boolean(config.docs),
   about:
@@ -145,6 +155,11 @@ export function HeaderNavigationSection({
         ...(config.imagePlayground ?? HEADER_NAV_DEFAULT.imagePlayground),
         enabled: values.imagePlaygroundEnabled,
         requireAuth: values.imagePlaygroundRequireAuth,
+      },
+      infiniteCanvas: {
+        ...(config.infiniteCanvas ?? HEADER_NAV_DEFAULT.infiniteCanvas),
+        enabled: values.infiniteCanvasEnabled,
+        requireAuth: values.infiniteCanvasRequireAuth,
       },
     }
 
@@ -197,6 +212,7 @@ export function HeaderNavigationSection({
       | 'pricingEnabled'
       | 'rankingsEnabled'
       | 'imagePlaygroundEnabled'
+      | 'infiniteCanvasEnabled'
     title: string
     description: string
     requireAuthTitle: string
@@ -233,6 +249,17 @@ export function HeaderNavigationSection({
       requireAuthTitle: t('Require login to use the image playground'),
       requireAuthDescription: t(
         'Visitors must authenticate before accessing the image playground.'
+      ),
+    },
+    {
+      enabledKey: 'infiniteCanvasEnabled',
+      requireAuthKey: 'infiniteCanvasRequireAuth',
+      requireAuthDependsOn: 'infiniteCanvasEnabled',
+      title: t('Infinite Canvas'),
+      description: t('Embedded node canvas workbench for image and video generation.'),
+      requireAuthTitle: t('Require login to use the infinite canvas'),
+      requireAuthDescription: t(
+        'Visitors must authenticate before accessing the infinite canvas.'
       ),
     },
   ]

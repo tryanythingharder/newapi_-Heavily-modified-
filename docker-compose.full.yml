@@ -35,6 +35,11 @@ services:
       - BATCH_UPDATE_ENABLED=true
       # 图像工场：指向本 compose 内的绘图应用服务（未设置则隐藏顶部导航入口）
       - IMAGE_PLAYGROUND_UPSTREAM=http://gpt-image-playground:80
+      # 无限画布：指向本 compose 内的画布应用服务（未设置则隐藏顶部导航入口）
+      - INFINITE_CANVAS_UPSTREAM=http://infinite-canvas:3000
+      # 与无限画布共享的签名密钥：把当前登录用户以签名头传给画布应用，
+      # 使其无需二次登录。两侧必须一致，可用 .env 的 CANVAS_GATEWAY_SECRET 覆盖。
+      - CANVAS_GATEWAY_SECRET=${CANVAS_GATEWAY_SECRET:-5796bb5530ebf99919ee71029ba55f3440fd7d53ba99f695b27611331162e206}
       # 本地 HTTP 部署保持 false；HTTPS 部署改 true 并配置 SESSION_COOKIE_TRUSTED_URL
       - SESSION_COOKIE_SECURE=false
       # - SESSION_COOKIE_TRUSTED_URL=https://example.com
@@ -71,6 +76,38 @@ services:
       - LOCK_PRESET_CONFIG_PARAMS=true
       - SHOW_PRESET_CONFIG_ONLY=true
       - ENABLE_API_PROXY=false
+    networks:
+      - newapi-network
+
+  # 无限画布（Next.js + Go 一体化应用，需与 main 仓库并列克隆到 ../infinite-canvas）
+  infinite-canvas:
+    build:
+      context: ../infinite-canvas
+      dockerfile: Dockerfile
+      args:
+        # 应用被反代到的子路径：决定 Next 的 basePath 与 Go 生成的文件地址前缀。
+        # 改这里必须同时改 new-api 的 router/infinite-canvas.go 前缀并重建两边。
+        CANVAS_BASE_PATH: /canvas
+        # 受限网络下更快的依赖源
+        GOPROXY: https://goproxy.cn,direct
+        NPM_REGISTRY: https://registry.npmmirror.com
+    image: infinite-canvas:newapi
+    # 不复用 upstream 项目里的容器名，避免与独立部署的实例冲突
+    container_name: newapi-infinite-canvas
+    restart: unless-stopped
+    # 不发布端口：只经 new-api 的 /canvas 反代访问
+    environment:
+      - CANVAS_BASE_PATH=/canvas
+      - TZ=Asia/Shanghai
+      # 应用自身的账号体系（阶段二接入 new-api 登录后会以网关注入的身份为准）
+      - ADMIN_USERNAME=admin
+      - ADMIN_PASSWORD=infinite-canvas
+      - JWT_SECRET=change-me-infinite-canvas-jwt-secret
+      # 接受 new-api 注入的签名身份：用户在本应用内无需二次登录
+      - GATEWAY_TRUSTED=true
+      - GATEWAY_SHARED_SECRET=${CANVAS_GATEWAY_SECRET:-5796bb5530ebf99919ee71029ba55f3440fd7d53ba99f695b27611331162e206}
+    volumes:
+      - ./infinite-canvas-data:/app/data
     networks:
       - newapi-network
 

@@ -22,7 +22,11 @@ import { readCachedStatus, statusQueryOptions } from '@/lib/status-query'
 
 export type ModuleAccess = { enabled: boolean; requireAuth: boolean }
 
-export type HeaderNavModule = 'rankings' | 'pricing' | 'imagePlayground'
+export type HeaderNavModule =
+  | 'rankings'
+  | 'pricing'
+  | 'imagePlayground'
+  | 'infiniteCanvas'
 
 export type HeaderNavModules = {
   home: boolean
@@ -30,6 +34,7 @@ export type HeaderNavModules = {
   pricing: ModuleAccess
   rankings: ModuleAccess
   imagePlayground: ModuleAccess
+  infiniteCanvas: ModuleAccess
   docs: boolean
   about: boolean
   [key: string]: boolean | ModuleAccess
@@ -41,6 +46,7 @@ const DEFAULT_HEADER_NAV_MODULES: HeaderNavModules = {
   pricing: { enabled: true, requireAuth: false },
   rankings: { enabled: true, requireAuth: false },
   imagePlayground: { enabled: true, requireAuth: false },
+  infiniteCanvas: { enabled: true, requireAuth: false },
   docs: true,
   about: true,
 }
@@ -49,6 +55,7 @@ const DEFAULTS: Record<HeaderNavModule, ModuleAccess> = {
   pricing: DEFAULT_HEADER_NAV_MODULES.pricing,
   rankings: DEFAULT_HEADER_NAV_MODULES.rankings,
   imagePlayground: DEFAULT_HEADER_NAV_MODULES.imagePlayground,
+  infiniteCanvas: DEFAULT_HEADER_NAV_MODULES.infiniteCanvas,
 }
 
 function cloneHeaderNavDefaults(): HeaderNavModules {
@@ -57,6 +64,7 @@ function cloneHeaderNavDefaults(): HeaderNavModules {
     pricing: { ...DEFAULT_HEADER_NAV_MODULES.pricing },
     rankings: { ...DEFAULT_HEADER_NAV_MODULES.rankings },
     imagePlayground: { ...DEFAULT_HEADER_NAV_MODULES.imagePlayground },
+    infiniteCanvas: { ...DEFAULT_HEADER_NAV_MODULES.infiniteCanvas },
   }
 }
 
@@ -126,6 +134,10 @@ export function parseHeaderNavModules(raw: unknown): HeaderNavModules {
     }
     if (key === 'imagePlayground') {
       result.imagePlayground = parseAccess(value, result.imagePlayground)
+      return
+    }
+    if (key === 'infiniteCanvas') {
+      result.infiniteCanvas = parseAccess(value, result.infiniteCanvas)
       return
     }
 

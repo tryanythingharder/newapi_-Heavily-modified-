@@ -27,6 +27,7 @@ export type HeaderNavModulesConfig = {
   pricing: HeaderNavAccessConfig
   rankings: HeaderNavAccessConfig
   imagePlayground: HeaderNavAccessConfig
+  infiniteCanvas: HeaderNavAccessConfig
   docs: boolean
   about: boolean
   [key: string]: boolean | HeaderNavAccessConfig
@@ -51,6 +52,10 @@ export const HEADER_NAV_DEFAULT: HeaderNavModulesConfig = {
     requireAuth: false,
   },
   imagePlayground: {
+    enabled: true,
+    requireAuth: false,
+  },
+  infiniteCanvas: {
     enabled: true,
     requireAuth: false,
   },
@@ -106,6 +111,7 @@ const cloneHeaderNavDefault = (): HeaderNavModulesConfig => ({
   pricing: { ...HEADER_NAV_DEFAULT.pricing },
   rankings: { ...HEADER_NAV_DEFAULT.rankings },
   imagePlayground: { ...HEADER_NAV_DEFAULT.imagePlayground },
+  infiniteCanvas: { ...HEADER_NAV_DEFAULT.infiniteCanvas },
 })
 
 const parseAccessModule = (
@@ -155,6 +161,7 @@ export function parseHeaderNavModules(
       pricing: { ...base.pricing },
       rankings: { ...base.rankings },
       imagePlayground: { ...base.imagePlayground },
+      infiniteCanvas: { ...base.infiniteCanvas },
     }
 
     Object.entries(parsed).forEach(([key, raw]) => {
@@ -168,6 +175,10 @@ export function parseHeaderNavModules(
       }
       if (key === 'imagePlayground') {
         result.imagePlayground = parseAccessModule(raw, base.imagePlayground)
+        return
+      }
+      if (key === 'infiniteCanvas') {
+        result.infiniteCanvas = parseAccessModule(raw, base.infiniteCanvas)
         return
       }
 

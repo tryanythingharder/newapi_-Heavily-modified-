@@ -23,6 +23,7 @@ import {
   CreditCard,
   FileText,
   FlaskConical,
+  Frame,
   ImagePlus,
   Key,
   LayoutDashboard,
@@ -61,6 +62,12 @@ export function useSidebarData(): SidebarData {
     status as Record<string, unknown> | null
   ).imagePlayground
 
+  // 无限画布同样以后端是否配置上游 + 导航模块开关为准
+  const infiniteCanvasEnabled = Boolean(status?.infinite_canvas_enabled)
+  const infiniteCanvasModule = parseHeaderNavModulesFromStatus(
+    status as Record<string, unknown> | null
+  ).infiniteCanvas
+
   return {
     navGroups: [
       {
@@ -78,6 +85,15 @@ export function useSidebarData(): SidebarData {
                   title: t('Image Playground'),
                   url: '/playground-image',
                   icon: ImagePlus,
+                },
+              ]
+            : []),
+          ...(infiniteCanvasEnabled && infiniteCanvasModule?.enabled
+            ? [
+                {
+                  title: t('Infinite Canvas'),
+                  url: '/playground-canvas',
+                  icon: Frame,
                 },
               ]
             : []),
