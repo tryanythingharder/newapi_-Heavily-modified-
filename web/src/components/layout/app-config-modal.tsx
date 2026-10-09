@@ -73,7 +73,9 @@ export function AppConfigModal() {
     const isLoggedIn = Boolean(token && user);
     const canUseRemoteChannel = isLoggedIn && (user?.role === "admin" || modelChannel?.allowUserRemoteChannel === true);
     const allowCustomChannel = isLoggedIn && modelChannel?.allowCustomChannel === true;
-    const effectiveMode = canUseRemoteChannel ? (allowCustomChannel ? config.channelMode : "remote") : "local";
+    // 网关锁定渠道时上游与密钥由 new-api 下发，用户不可改，也不看站点是否允许自定义渠道
+    const gatewayLocked = useConfigStore((state) => state.gatewayLocked);
+    const effectiveMode = gatewayLocked ? "local" : canUseRemoteChannel ? (allowCustomChannel ? config.channelMode : "remote") : "local";
     const localModelConfig: AiConfig = effectiveMode === "local" && config.channelMode !== "local" ? { ...config, channelMode: "local" } : config;
     const modelConfig = effectiveMode === "remote" ? effectiveConfig : localModelConfig;
     const canUseUserStorageProvider = allowUserStorageProvider;
@@ -187,8 +189,8 @@ export function AppConfigModal() {
 			message.warning("账号配置仍在加载，请稍后再保存");
 			return;
 		}
-        if (!canUseRemoteChannel && config.channelMode !== "local") updateConfig("channelMode", "local");
-        else if (canUseRemoteChannel && !allowCustomChannel && config.channelMode !== "remote") updateConfig("channelMode", "remote");
+        if (!gatewayLocked && !canUseRemoteChannel && config.channelMode !== "local") updateConfig("channelMode", "local");
+        else if (!gatewayLocked && canUseRemoteChannel && !allowCustomChannel && config.channelMode !== "remote") updateConfig("channelMode", "remote");
         if (canUseUserStorageProvider) {
             saveUserStorageProvider(userStorage);
             saveUserWebDAVStorageProvider(userWebDAVStorage);

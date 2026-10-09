@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { App } from "antd";
 
 import { fetchUserConfig } from "@/services/api/user-config";
+import { fetchGatewayConfig } from "@/services/api/gateway";
 import { replaceWorkflowChannels } from "@/services/workflow-channel-storage";
 import { STORAGE_SYNC_FAILED_EVENT, defaultUserStorageProvider, defaultUserWebDAVStorageProvider, saveUserStorageProvider, saveUserWebDAVStorageProvider } from "@/services/image-storage";
 import { defaultConfig, useConfigStore, type AiConfig } from "@/stores/use-config-store";
@@ -40,6 +41,28 @@ export function ClientRootInit({ children }: { children: ReactNode }) {
     useEffect(() => {
         void loadPublicSettings();
     }, [loadPublicSettings]);
+
+    // 嵌入 new-api 时渠道配置由网关注入：上游地址固定、密钥是该用户自己的令牌，
+    // 用户无需在本应用里配置任何渠道信息。未通过网关访问时返回 locked=false，
+    // 行为与独立部署一致。
+    useEffect(() => {
+        if (isLoginPage) return;
+        let cancelled = false;
+        void fetchGatewayConfig()
+            .then((gateway) => {
+                if (cancelled || !gateway?.locked || !gateway.baseUrl || !gateway.apiKey) return;
+                updateConfig("channelMode", "local");
+                updateConfig("baseUrl", gateway.baseUrl);
+                updateConfig("apiKey", gateway.apiKey);
+                useConfigStore.setState({ gatewayLocked: true });
+            })
+            .catch(() => {
+                // 网关未启用时保持本地配置
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [isLoginPage, updateConfig]);
 
     useEffect(() => {
         if (!isLoginPage) void hydrateUser();

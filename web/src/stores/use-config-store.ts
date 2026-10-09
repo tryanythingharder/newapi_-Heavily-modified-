@@ -183,6 +183,8 @@ type ConfigStore = {
     isPublicSettingsLoading: boolean;
     isConfigOpen: boolean;
     shouldPromptContinue: boolean;
+    /** 渠道由受信网关（new-api）下发并锁定：上游地址与密钥不可由用户修改 */
+    gatewayLocked: boolean;
     updateConfig: <K extends keyof AiConfig>(key: K, value: AiConfig[K]) => void;
     loadPublicSettings: () => Promise<void>;
     isAiConfigReady: (config: AiConfig, model: string) => boolean;
@@ -192,7 +194,9 @@ type ConfigStore = {
 };
 
 function resolveEffectiveConfig(config: AiConfig, modelChannel: AdminPublicSettings["modelChannel"] | null, canUseRemoteChannel: boolean) {
-    const channelMode = canUseRemoteChannel ? (modelChannel?.allowCustomChannel ? config.channelMode : "remote") : "local";
+    // 网关锁定渠道时上游与密钥由 new-api 下发，不再看站点是否允许自定义渠道
+    const gatewayLocked = useConfigStore.getState().gatewayLocked;
+    const channelMode = gatewayLocked ? "local" : canUseRemoteChannel ? (modelChannel?.allowCustomChannel ? config.channelMode : "remote") : "local";
     if (channelMode === "local" || !modelChannel) {
         const localChannels = normalizeLocalChannels(config);
         const modelChannels = localChannels.filter((channel) => !isWorkflowProtocol(channel.protocol));
@@ -392,6 +396,7 @@ export const useConfigStore = create<ConfigStore>()(
             isPublicSettingsLoading: false,
             isConfigOpen: false,
             shouldPromptContinue: false,
+            gatewayLocked: false,
             updateConfig: (key, value) =>
                 set((state) => ({
                     config: {

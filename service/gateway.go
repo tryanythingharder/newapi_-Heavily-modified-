@@ -26,7 +26,28 @@ const (
 	gatewayHeaderRole      = "X-Canvas-Role"
 	gatewayHeaderTimestamp = "X-Canvas-Ts"
 	gatewayHeaderSignature = "X-Canvas-Sign"
+	// 网关下发的渠道配置：画布应用应直连该地址，用该密钥调用。
+	gatewayHeaderRelayURL = "X-Canvas-Relay-Url"
+	gatewayHeaderRelayKey = "X-Canvas-Relay-Key"
 )
+
+// GatewayChannelConfig 是网关下发的渠道配置。
+type GatewayChannelConfig struct {
+	BaseURL string
+	APIKey  string
+}
+
+// CurrentGatewayChannelConfig 读取网关下发的渠道配置。仅在身份校验通过时返回，
+// 否则返回零值——密钥不能给未认证的请求。
+func CurrentGatewayChannelConfig(r *http.Request) GatewayChannelConfig {
+	if _, ok := CurrentGatewayUser(r); !ok {
+		return GatewayChannelConfig{}
+	}
+	return GatewayChannelConfig{
+		BaseURL: strings.TrimSpace(r.Header.Get(gatewayHeaderRelayURL)),
+		APIKey:  strings.TrimSpace(r.Header.Get(gatewayHeaderRelayKey)),
+	}
+}
 
 // gatewayIdentityMaxSkew 是身份头时间戳允许的偏差，超出即视为过期重放。
 const gatewayIdentityMaxSkew = 5 * time.Minute
