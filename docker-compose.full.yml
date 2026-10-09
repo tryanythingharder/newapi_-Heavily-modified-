@@ -43,8 +43,8 @@ services:
         condition: service_started
       postgres:
         condition: service_healthy
-      gpt-image-playground:
-        condition: service_started
+      # 不在此等待图像工场：绘图应用启动时要拉取本站预置配置，反向依赖会形成循环；
+      # new-api 对 /pgp 的反代是请求时按需转发，不需要绘图应用先就绪。
     networks:
       - newapi-network
     healthcheck:
@@ -61,9 +61,13 @@ services:
     image: gpt-image-playground:newapi
     container_name: gpt-image-playground
     restart: unless-stopped
+    depends_on:
+      # 启动时会拉取 new-api 的预置配置，拉不到脚本会直接退出，所以必须等 new-api 健康
+      new-api:
+        condition: service_healthy
     environment:
-      # 预置配置由 new-api 动态下发（指向本站 ServerAddress），此处留空即可
-      - DEFAULT_API_URL=
+      # 预置配置由 new-api 下发：容器启动时拉取并烘焙进前端，从而锁定 API URL
+      - DEFAULT_API_URL=http://newapi:3000/api/image_playground/preset.json
       - LOCK_PRESET_CONFIG_PARAMS=true
       - SHOW_PRESET_CONFIG_ONLY=true
       - ENABLE_API_PROXY=false
@@ -90,6 +94,11 @@ services:
       - pg_data:/var/lib/postgresql/data
     networks:
       - newapi-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U root -d new-api"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
 volumes:
   pg_data:

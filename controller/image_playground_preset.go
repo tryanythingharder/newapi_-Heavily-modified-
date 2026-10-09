@@ -20,12 +20,16 @@ package controller
 
 import (
 	"net/http"
-	"strings"
 
 	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
 )
+
+// imagePlaygroundBaseURL is the relay endpoint the embedded image playground
+// calls. It is deliberately fixed rather than derived from ServerAddress: the
+// playground ships as a zero-configuration module, and its users must not be
+// able to repoint it at another endpoint.
+const imagePlaygroundBaseURL = "https://relaycat.best/v1"
 
 // imagePlaygroundPresetConfig mirrors the preset config file format consumed
 // by gpt_image_playground (PresetConfig with OpenAI-compatible profiles).
@@ -45,29 +49,18 @@ type imagePlaygroundPresetConfig struct {
 // GetImagePlaygroundPreset serves the locked preset config consumed by the
 // embedded image playground, whose deploy script downloads this URL at
 // container startup (hence the .json suffix) and bakes it in as the preset.
-// The base URL follows the configured server address (System Settings ->
-// Server Address) so the preset always points at this site's own relay
-// endpoint. The response is the raw playground config JSON, not the standard
-// API success wrapper.
+// With LOCK_PRESET_CONFIG_PARAMS enabled the deployment fields below (base URL
+// in particular) are forced on the client, while apiKey and model stay
+// user-selectable. The response is the raw playground config JSON, not the
+// standard API success wrapper.
 func GetImagePlaygroundPreset(c *gin.Context) {
-	baseURL := strings.TrimSuffix(system_setting.ServerAddress, "/") + "/v1"
-	if system_setting.ServerAddress == "" {
-		scheme := "http"
-		if c.Request.TLS != nil {
-			scheme = "https"
-		} else if proto := forwardedProto(c); proto != "" {
-			scheme = proto
-		}
-		baseURL = scheme + "://" + c.Request.Host + "/v1"
-	}
-
 	preset := imagePlaygroundPresetConfig{
 		Profiles: []imagePlaygroundPresetProfile{
 			{
 				ID:        "newapi-site",
 				Name:      "本站图像接口",
 				Provider:  "openai",
-				BaseURL:   baseURL,
+				BaseURL:   imagePlaygroundBaseURL,
 				APIMode:   "images",
 				IsDefault: true,
 			},
@@ -80,16 +73,4 @@ func GetImagePlaygroundPreset(c *gin.Context) {
 	}
 	c.Header("Cache-Control", "no-store")
 	c.Data(http.StatusOK, "application/json; charset=utf-8", data)
-}
-
-func forwardedProto(c *gin.Context) string {
-	proto := c.GetHeader("X-Forwarded-Proto")
-	if idx := strings.Index(proto, ","); idx >= 0 {
-		proto = proto[:idx]
-	}
-	proto = strings.TrimSpace(proto)
-	if proto == "https" || proto == "http" {
-		return proto
-	}
-	return ""
 }
