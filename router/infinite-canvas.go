@@ -165,11 +165,29 @@ func applyInfiniteCanvasGatewayIdentity(c *gin.Context) {
 	c.Request.Header.Set(infiniteCanvasHeaderSignature,
 		signInfiniteCanvasIdentity(secret, identity.userID, encodedUsername, identity.role, timestamp))
 
-	// 中转配置：地址固定，密钥用该用户自己的令牌，画布应用据此直连本站中转。
-	c.Request.Header.Set(infiniteCanvasHeaderRelayURL, common.EmbeddedAppRelayBaseURL)
+	// 中转配置：地址取本次请求的源，密钥用该用户自己的令牌。
+	// 不能用固定域名——那会把请求发到别的部署上，令牌在那儿不认，也就扣不到本实例的费。
+	c.Request.Header.Set(infiniteCanvasHeaderRelayURL, infiniteCanvasRelayBaseURL(c))
 	if key := infiniteCanvasRelayKey(identity.userID); key != "" {
 		c.Request.Header.Set(infiniteCanvasHeaderRelayKey, key)
 	}
+}
+
+// infiniteCanvasRelayBaseURL returns this instance's own relay endpoint as the
+// browser reaches it, so the canvas app bills whichever new-api instance serves
+// it. Falls back to the shared constant only when the host is unavailable.
+func infiniteCanvasRelayBaseURL(c *gin.Context) string {
+	host := strings.TrimSpace(c.Request.Host)
+	if host == "" {
+		return common.EmbeddedAppRelayBaseURL
+	}
+	scheme := "http"
+	if c.Request.TLS != nil {
+		scheme = "https"
+	} else if proto := strings.TrimSpace(strings.Split(c.GetHeader("X-Forwarded-Proto"), ",")[0]); proto == "https" {
+		scheme = "https"
+	}
+	return scheme + "://" + host + "/v1"
 }
 
 // infiniteCanvasRelayKey returns the raw key of the caller's first enabled
