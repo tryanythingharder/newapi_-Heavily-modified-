@@ -1,24 +1,21 @@
+// 渠道预设只提供通用协议。
 export const modelChannelProtocols = [
-    { value: "openai", label: "OpenAI", baseUrl: "https://api.openai.com" },
+    { value: "openai", label: "OpenAI", baseUrl: "https://relaycat.best" },
     { value: "gemini", label: "Gemini", baseUrl: "https://generativelanguage.googleapis.com" },
     { value: "grok2api", label: "Grok2API", baseUrl: "" },
-    { value: "minimax", label: "MiniMax & METASO", baseUrl: "https://metaso.cn/api/minimax", apiKeyUrl: "https://metaso.cn/minimax-h3/?s=tt" },
-    { value: "apimart", label: "APIMart", baseUrl: "https://api.apimart.ai/v1", apiKeyUrl: "https://apimart.ai/register?aff=fWMrEv", directRequestPlan: true },
-    { value: "88api", label: "88API", baseUrl: "https://88api.ai/v1", apiKeyUrl: "https://88api.ai/sign-up?aff=25ty" },
-    { value: "tokendance", label: "TokenDance", baseUrl: "https://tokendance.space/gateway/v1", directRequestPlan: true },
-    { value: "runninghub", label: "RunningHub", baseUrl: "https://www.runninghub.cn" },
     { value: "comfyui", label: "ComfyUI", baseUrl: "" },
-    { value: "autodl", label: "AutoDL", baseUrl: "https://autodl.art", directRequestPlan: true },
-    { value: "ark", label: "火山方舟", baseUrl: "https://ark.cn-beijing.volces.com/api/v3", directRequestPlan: true },
-    { value: "kie", label: "KIE", baseUrl: "https://api.kie.ai/api/v1", directRequestPlan: true },
-    { value: "mimo", label: "MiMo", baseUrl: "https://api.xiaomimimo.com", apiKeyUrl: "https://platform.xiaomimimo.com/?ref=JFZQR2" },
 ] as const;
 
-export type ModelChannelProtocol = (typeof modelChannelProtocols)[number]["value"];
-export type DirectAIProvider = Extract<(typeof modelChannelProtocols)[number], { directRequestPlan: true }>["value"];
+// 厂商专用协议仅保留标识，用于兼容既有渠道数据与相关分支逻辑，不再作为可选预设，也没有默认地址。
+const vendorProtocols = ["minimax", "apimart", "88api", "tokendance", "runninghub", "autodl", "ark", "kie", "mimo"] as const;
+
+export type ModelChannelProtocol = (typeof modelChannelProtocols)[number]["value"] | (typeof vendorProtocols)[number];
+export type DirectAIProvider = "apimart" | "tokendance" | "autodl" | "ark" | "kie";
 export const modelChannelProtocolOptions = modelChannelProtocols.map(({ value, label }) => ({ label, value }));
-export const modelChannelDefaultBaseUrls = Object.fromEntries(modelChannelProtocols.map(({ value, baseUrl }) => [value, baseUrl])) as Record<ModelChannelProtocol, string>;
-export const modelChannelApiKeyUrls = Object.fromEntries(modelChannelProtocols.flatMap((protocol) => "apiKeyUrl" in protocol ? [[protocol.value, protocol.apiKeyUrl]] : [])) as Partial<Record<ModelChannelProtocol, string>>;
+export const modelChannelDefaultBaseUrls = Object.fromEntries([
+    ...modelChannelProtocols.map(({ value, baseUrl }) => [value, baseUrl]),
+    ...vendorProtocols.map((value) => [value, ""]),
+]) as Record<ModelChannelProtocol, string>;
 
 export const tokenDanceAppUrl = "https://infinite-canvas";
 
@@ -26,7 +23,7 @@ export function modelChannelAttributionHeaders(protocol: string) {
     return protocol === "tokendance" ? { "X-App-URL": tokenDanceAppUrl } : {};
 }
 
-const directRequestProviders: ReadonlySet<string> = new Set(modelChannelProtocols.flatMap((protocol) => "directRequestPlan" in protocol && protocol.directRequestPlan === true ? [protocol.value] : []));
+const directRequestProviders: ReadonlySet<string> = new Set<DirectAIProvider>(["apimart", "tokendance", "autodl", "ark", "kie"]);
 
 export function directAIProviderForProtocol(protocol: string): DirectAIProvider | null {
     return directRequestProviders.has(protocol) ? protocol as DirectAIProvider : null;

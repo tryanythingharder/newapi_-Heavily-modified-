@@ -10,8 +10,7 @@ import { EditorView } from "@uiw/react-codemirror";
 import { ChannelModelSelectorModal } from "@/components/channel-model-selector-modal";
 import type { WorkflowChannelSettings } from "@/components/workflow/workflow-channel-pane";
 import { useAutoDLWorkflowNames } from "@/hooks/use-autodl-workflow";
-import { isWorkflowProtocol, modelChannelApiKeyUrls, modelChannelDefaultBaseUrls, modelChannelProtocolOptions } from "@/lib/model-channel";
-import { startTokenDanceOAuth } from "@/lib/tokendance-oauth";
+import { isWorkflowProtocol, modelChannelDefaultBaseUrls, modelChannelProtocolOptions } from "@/lib/model-channel";
 import { fetchAdminSettings, fetchChannelModels, measureAdminStorageProvider, saveAdminSettings, testChannelModel, type AdminModelChannel, type AdminModelCost, type AdminSettings, type AdminStorageProvider } from "@/services/api/admin";
 import { clearStorageConfigCache as clearMediaStorageConfigCache } from "@/services/file-storage";
 import { clearStorageConfigCache as clearImageStorageConfigCache } from "@/services/image-storage";
@@ -49,10 +48,10 @@ const emptySettings: AdminSettings = {
             allowCustomChannel: true,
             allowUserRemoteChannel: false,
         },
-        auth: { allowRegister: true, linuxDo: { enabled: false } },
+        auth: { allowRegister: true },
         storage: { mode: "local_indexeddb", allowUserProvider: false },
     },
-    private: { channels: [], promptSync: { enabled: true, cron: "0 0 * * *" }, aiLog: { localDirectReportEnabled: false, cleanup: { enabled: false, retentionDays: 14, cron: "0 3 * * *" } }, auth: { linuxDo: { clientId: "", clientSecret: "" } }, storage: { mode: "local_indexeddb", allowUserProvider: false, allowUserGlobalProvider: true, autoSyncAllAssets: false, providers: [], roundRobinCursor: 0, capacityCheck: { enabled: false, cron: "0 */6 * * *" }, capacityLimitBytes: 9 * 1024 * 1024 * 1024 } },
+    private: { channels: [], promptSync: { enabled: true, cron: "0 0 * * *" }, aiLog: { localDirectReportEnabled: false, cleanup: { enabled: false, retentionDays: 14, cron: "0 3 * * *" } }, storage: { mode: "local_indexeddb", allowUserProvider: false, allowUserGlobalProvider: true, autoSyncAllAssets: false, providers: [], roundRobinCursor: 0, capacityCheck: { enabled: false, cron: "0 */6 * * *" }, capacityLimitBytes: 9 * 1024 * 1024 * 1024 } },
 };
 const emptyChannel: AdminModelChannel = { id: "", protocol: "openai", name: "", baseUrl: modelChannelDefaultBaseUrls.openai, apiKey: "", models: [], weight: 1, timeout: 600, enabled: true, remark: "" };
 const emptyS3StorageProvider: AdminStorageProvider = { id: "", name: "", type: "s3", endpoint: "", region: "auto", bucket: "", accessKeyId: "", secretAccessKey: "", publicBaseUrl: "", pathPrefix: "canvas", username: "", password: "", weight: 1, enabled: true, ownerUserId: "", capacityBytes: 0, capacityCheckedAt: "", capacityExceeded: false };
@@ -91,7 +90,6 @@ export default function AdminSettingsPage() {
     const channelBaseUrl = Form.useWatch("baseUrl", channelForm);
     const modelLabel = useAutoDLWorkflowNames([...channels, { protocol: channelProtocol, baseUrl: channelBaseUrl }]);
     const publicModelLabel = (model: string) => modelLabel(model, channels.find((channel) => channel.protocol === "autodl" && channel.models.includes(model)));
-    const channelApiKeyUrl = channelProtocol ? modelChannelApiKeyUrls[channelProtocol] : undefined;
     const channelModels = useMemo(() => collectChannelModels(channels), [channels]);
     const channelWorkflows = useMemo(() => collectChannelWorkflows(channels), [channels]);
     const channelTableData = useMemo(() => channels.map((channel, index) => ({ ...channel, _index: index, _rowKey: `${index}-${channel.name}-${channel.baseUrl}` })), [channels]);
@@ -122,39 +120,6 @@ export default function AdminSettingsPage() {
     useEffect(() => {
         void loadSettings();
     }, [token]);
-
-    useEffect(() => {
-        if (!token) return;
-        const url = new URL(window.location.href);
-        const flow = url.searchParams.get("tokendance_oauth");
-        const storageKey = flow ? `tokendance:oauth-result:${flow}` : "";
-        const raw = storageKey ? sessionStorage.getItem(storageKey) : null;
-        if (!raw) return;
-
-        try {
-            const result = JSON.parse(raw) as {
-                key?: string;
-                draft?: Partial<AdminModelChannel>;
-                editingChannelIndex?: number | null;
-            };
-            if (!result.key || !result.draft) throw new Error("TokenDance 授权结果不完整");
-
-            const channel = normalizeChannel({ ...result.draft, apiKey: result.key });
-            setActiveTab("private");
-            setEditingChannelIndex(typeof result.editingChannelIndex === "number" ? result.editingChannelIndex : null);
-            channelForm.setFieldsValue(channel);
-            setWorkflowChannelDraft(channel);
-            setIsChannelDrawerOpen(true);
-            rememberModels(channel.models);
-            message.success("TokenDance 登录成功，API Key 已填入");
-        } catch (error) {
-            message.error(error instanceof Error ? error.message : "TokenDance 授权结果读取失败");
-        } finally {
-            sessionStorage.removeItem(storageKey);
-            url.searchParams.delete("tokendance_oauth");
-            window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
-        }
-    }, [channelForm, message, token]);
 
     const changeTab = (nextTab: SettingsTabKey) => {
         setActiveTab(nextTab);
@@ -235,14 +200,6 @@ export default function AdminSettingsPage() {
         setIsChannelDrawerOpen(false);
         setEditingChannelIndex(null);
         channelForm.resetFields();
-    };
-
-    const loginTokenDance = () => {
-        void startTokenDanceOAuth({
-            target: "admin",
-            draft: channelForm.getFieldsValue(true) as unknown as Record<string, unknown>,
-            editingChannelIndex,
-        }).catch((error) => message.error(error instanceof Error ? error.message : "TokenDance 登录失败"));
     };
 
     const saveChannel = async () => {
@@ -566,41 +523,6 @@ export default function AdminSettingsPage() {
                     ) : activeMode === "visual" ? (
                         <Form form={form} layout="vertical" initialValues={emptySettings} requiredMark={false}>
                             <Flex vertical gap={12}>
-                                <Card
-                                    size="small"
-                                    title={
-                                        <Space>
-                                            <img src="/icons/linuxdo.svg" alt="" width={18} height={18} />
-                                            Linux.do 登录
-                                        </Space>
-                                    }
-                                >
-                                    <Flex vertical gap={14}>
-                                        <Typography.Text type="secondary">
-                                            本项目接口回调地址是 /api/auth/linux-do/callback，请在 Linux.do 应用后台自行拼接站点前缀。
-                                            <Typography.Link href="https://connect.linux.do" target="_blank" rel="noreferrer">
-                                                点击此处管理你的 LinuxDO OAuth App
-                                            </Typography.Link>
-                                        </Typography.Text>
-                                        <Row gutter={16}>
-                                            <Col xs={24} md={6}>
-                                                <Form.Item name={["public", "auth", "linuxDo", "enabled"]} label="开启 Linux.do 登录" valuePropName="checked">
-                                                    <Switch />
-                                                </Form.Item>
-                                            </Col>
-                                            <Col xs={24} md={9}>
-                                                <Form.Item name={["private", "auth", "linuxDo", "clientId"]} label="Linux.do Client ID">
-                                                    <Input placeholder="输入 Linux.do OAuth App 的 ID" />
-                                                </Form.Item>
-                                            </Col>
-                                            <Col xs={24} md={9}>
-                                                <Form.Item name={["private", "auth", "linuxDo", "clientSecret"]} label="Linux.do Client Secret">
-                                                    <Input.Password placeholder="留空则沿用已保存的密钥" />
-                                                </Form.Item>
-                                            </Col>
-                                        </Row>
-                                    </Flex>
-                                </Card>
                                 <Card size="small" title="提示词定时同步">
                                     <Row gutter={16} align="middle">
                                         <Col xs={24} md={8}>
@@ -937,24 +859,7 @@ export default function AdminSettingsPage() {
                             <Col span={24}>
                                 <Form.Item
                                     name="baseUrl"
-                                    label={
-                                        <span className="relative inline-flex items-center">
-                                            接口地址
-                                            {channelProtocol === "tokendance" || channelApiKeyUrl ? (
-                                                <span className="absolute left-full top-1/2 ml-2 -translate-y-1/2 whitespace-nowrap">
-                                                    <Button
-                                                        type="primary"
-                                                        size="small"
-                                                        href={channelProtocol === "tokendance" ? undefined : channelApiKeyUrl}
-                                                        target={channelProtocol === "tokendance" ? undefined : "_blank"}
-                                                        onClick={channelProtocol === "tokendance" ? () => void loginTokenDance() : undefined}
-                                                    >
-                                                        {channelProtocol === "tokendance" ? "登录" : "获取 API Key"}
-                                                    </Button>
-                                                </span>
-                                            ) : null}
-                                        </span>
-                                    }
+                                    label="接口地址"
                                     rules={[{ required: true, message: "请输入接口地址" }]}
                                 >
                                     <Input />
@@ -1121,9 +1026,6 @@ function normalizePublicSetting(setting: Partial<AdminSettings["public"]> = {}):
         },
         auth: {
             allowRegister: setting.auth?.allowRegister !== false,
-            linuxDo: {
-                enabled: setting.auth?.linuxDo?.enabled === true,
-            },
         },
         storage: {
             mode: setting.storage?.mode || "local_indexeddb",
@@ -1149,12 +1051,6 @@ function normalizePrivateSetting(setting: Partial<AdminSettings["private"]> = {}
                 enabled: setting.aiLog?.cleanup?.enabled === true,
                 retentionDays: Number(setting.aiLog?.cleanup?.retentionDays) || 14,
                 cron: setting.aiLog?.cleanup?.cron || "0 3 * * *",
-            },
-        },
-        auth: {
-            linuxDo: {
-                clientId: setting.auth?.linuxDo?.clientId || "",
-                clientSecret: setting.auth?.linuxDo?.clientSecret || "",
             },
         },
         storage: {

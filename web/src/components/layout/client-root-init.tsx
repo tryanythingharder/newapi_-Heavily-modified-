@@ -25,7 +25,6 @@ export function ClientRootInit({ children }: { children: ReactNode }) {
     const updateConfig = useConfigStore((state) => state.updateConfig);
     const openConfigDialog = useConfigStore((state) => state.openConfigDialog);
     const isLoginPage = pathname === "/login" || pathname === "/admin/login";
-    const isTokenDanceCallback = pathname === "/tokendance/callback";
     const adminRemoteTokenRef = useRef("");
     const accountSessionRef = useRef({ token, userId: user?.id || "" });
 
@@ -48,14 +47,10 @@ export function ClientRootInit({ children }: { children: ReactNode }) {
 
 	useEffect(() => {
 		if (!token || adminRemoteTokenRef.current === token) return;
-		if (isTokenDanceCallback) {
-			adminRemoteTokenRef.current = token;
-			return;
-		}
 		if (user?.role !== "admin") return;
 		adminRemoteTokenRef.current = token;
 		if (channelMode !== "remote") updateConfig("channelMode", "remote");
-	}, [channelMode, isTokenDanceCallback, token, updateConfig, user?.role]);
+	}, [channelMode, token, updateConfig, user?.role]);
 
 	useLayoutEffect(() => {
 		const previous = accountSessionRef.current;
@@ -69,7 +64,7 @@ export function ClientRootInit({ children }: { children: ReactNode }) {
 	}, [token, updateConfig, user?.id]);
 
 	useEffect(() => {
-        if (isTokenDanceCallback || !token || !user?.id) return;
+        if (!token || !user?.id) return;
         const accountToken = token;
         const accountId = user.id;
         const translationRevision = useChannelTranslationStore.getState().revisions[accountId] || 0;
@@ -117,7 +112,7 @@ export function ClientRootInit({ children }: { children: ReactNode }) {
         return () => {
             canceled = true;
         };
-    }, [isTokenDanceCallback, token, updateConfig, user?.id]);
+    }, [token, updateConfig, user?.id]);
 
     useEffect(() => {
         if (handledConfigParams.current) return;

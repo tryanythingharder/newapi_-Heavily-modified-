@@ -1,5 +1,14 @@
+# 基础镜像与依赖源可通过构建参数覆盖，便于在受限网络下构建；默认值保持官方源。
+ARG GOLANG_IMAGE=golang:1.25-alpine
+ARG BUN_IMAGE=oven/bun:1.3.14
+ARG NODE_IMAGE=node:22-bookworm-slim
+ARG GOPROXY=https://proxy.golang.org,direct
+ARG NPM_REGISTRY=https://registry.npmjs.org
+
 # 编译独立 ComfyUI Bridge 下载产物。
-FROM golang:1.25-alpine AS bridge-build
+FROM ${GOLANG_IMAGE} AS bridge-build
+ARG GOPROXY
+ENV GOPROXY=${GOPROXY}
 
 WORKDIR /app/canvas-agent/native/comfy-bridge
 COPY canvas-agent/native/comfy-bridge ./
@@ -8,7 +17,9 @@ RUN mkdir -p /bridge && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o /bri
     && GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o /bridge/InfiniteCanvas-ComfyBridge-linux-arm64 .
 
 # 构建 Next.js 前端产物。
-FROM oven/bun:1.3.14 AS web-build
+FROM ${BUN_IMAGE} AS web-build
+ARG NPM_REGISTRY
+ENV BUN_CONFIG_REGISTRY=${NPM_REGISTRY}
 
 WORKDIR /app/web
 COPY web/package.json web/bun.lock ./
@@ -22,7 +33,9 @@ ENV CANVAS_PREBUILT_BRIDGE=1
 RUN bun run build
 
 # 构建 Go 后端入口。
-FROM golang:1.25-alpine AS api-build
+FROM ${GOLANG_IMAGE} AS api-build
+ARG GOPROXY
+ENV GOPROXY=${GOPROXY}
 
 WORKDIR /app
 COPY go.mod go.sum ./
@@ -37,7 +50,7 @@ COPY main.go ./
 RUN go build -o /server .
 
 # 运行镜像：Next.js 对外监听 3000，Go 只在容器内部监听 8080。
-FROM node:22-bookworm-slim
+FROM ${NODE_IMAGE}
 
 WORKDIR /app
 COPY VERSION /app/VERSION
