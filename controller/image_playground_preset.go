@@ -25,12 +25,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// imagePlaygroundBaseURL is the relay endpoint the embedded image playground
-// calls. It is deliberately fixed rather than derived from ServerAddress: the
-// playground ships as a zero-configuration module, and its users must not be
-// able to repoint it at another endpoint.
-const imagePlaygroundBaseURL = "https://relaycat.best/v1"
-
 // imagePlaygroundPresetConfig mirrors the preset config file format consumed
 // by gpt_image_playground (PresetConfig with OpenAI-compatible profiles).
 type imagePlaygroundPresetProfile struct {
@@ -60,7 +54,7 @@ func GetImagePlaygroundPreset(c *gin.Context) {
 				ID:        "newapi-site",
 				Name:      "本站图像接口",
 				Provider:  "openai",
-				BaseURL:   imagePlaygroundBaseURL,
+				BaseURL:   common.EmbeddedAppRelayBaseURL,
 				APIMode:   "images",
 				IsDefault: true,
 			},

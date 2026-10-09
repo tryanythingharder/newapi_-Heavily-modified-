@@ -32,6 +32,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/middleware"
+	"github.com/QuantumNous/new-api/model"
 	"github.com/gin-gonic/gin"
 )
 
@@ -49,6 +50,10 @@ const (
 	infiniteCanvasHeaderRole      = "X-Canvas-Role"
 	infiniteCanvasHeaderTimestamp = "X-Canvas-Ts"
 	infiniteCanvasHeaderSignature = "X-Canvas-Sign"
+	// Relay configuration: the canvas app calls this site's relay directly, so
+	// the base URL is fixed and the key is the caller's own token.
+	infiniteCanvasHeaderRelayURL = "X-Canvas-Relay-Url"
+	infiniteCanvasHeaderRelayKey = "X-Canvas-Relay-Key"
 )
 
 // infiniteCanvasIdentityCookie carries the same identity as the headers, scoped
@@ -68,12 +73,17 @@ const infiniteCanvasIdentityCookie = "new_api_canvas_identity"
 // every proxied request; the frame re-primes well within it.
 const infiniteCanvasIdentityTTL = 30 * time.Minute
 
-var infiniteCanvasGatewayHeaders = []string{
+// infiniteCanvasOwnedHeaders are written by this proxy and never trusted from a
+// client: every inbound copy is dropped before proxying, so a client can never
+// forge an identity or repoint the relay.
+var infiniteCanvasOwnedHeaders = []string{
 	infiniteCanvasHeaderUserID,
 	infiniteCanvasHeaderUsername,
 	infiniteCanvasHeaderRole,
 	infiniteCanvasHeaderTimestamp,
 	infiniteCanvasHeaderSignature,
+	infiniteCanvasHeaderRelayURL,
+	infiniteCanvasHeaderRelayKey,
 }
 
 // infiniteCanvasIdentity is the resolved caller identity forwarded upstream.
@@ -122,7 +132,7 @@ func infiniteCanvasProxyHandler() gin.HandlerFunc {
 // dashboard Authorization header (the frontend's priming call) resolves through
 // the normal credential path and refreshes the cookie for the iframe.
 func applyInfiniteCanvasGatewayIdentity(c *gin.Context) {
-	for _, header := range infiniteCanvasGatewayHeaders {
+	for _, header := range infiniteCanvasOwnedHeaders {
 		c.Request.Header.Del(header)
 	}
 	secret := common.GetInfiniteCanvasGatewaySecret()
@@ -154,6 +164,37 @@ func applyInfiniteCanvasGatewayIdentity(c *gin.Context) {
 	c.Request.Header.Set(infiniteCanvasHeaderTimestamp, timestamp)
 	c.Request.Header.Set(infiniteCanvasHeaderSignature,
 		signInfiniteCanvasIdentity(secret, identity.userID, encodedUsername, identity.role, timestamp))
+
+	// 中转配置：地址固定，密钥用该用户自己的令牌，画布应用据此直连本站中转。
+	c.Request.Header.Set(infiniteCanvasHeaderRelayURL, common.EmbeddedAppRelayBaseURL)
+	if key := infiniteCanvasRelayKey(identity.userID); key != "" {
+		c.Request.Header.Set(infiniteCanvasHeaderRelayKey, key)
+	}
+}
+
+// infiniteCanvasRelayKey returns the raw key of the caller's first enabled
+// token, which the canvas app uses to call this site's relay. Empty when the
+// user has no usable token.
+func infiniteCanvasRelayKey(userIDText string) string {
+	userID, err := strconv.Atoi(userIDText)
+	if err != nil || userID <= 0 {
+		return ""
+	}
+	tokens, err := model.GetAllUserTokens(userID, 0, 10)
+	if err != nil {
+		return ""
+	}
+	for _, token := range tokens {
+		if token.Status == common.TokenStatusEnabled && strings.TrimSpace(token.Key) != "" {
+			// 令牌原文在库里不带 sk- 前缀，中转鉴权需要它。
+			key := token.GetFullKey()
+			if !strings.HasPrefix(key, "sk-") {
+				key = "sk-" + key
+			}
+			return key
+		}
+	}
+	return ""
 }
 
 // infiniteCanvasIdentityFromCookie verifies the primed cookie's signature and

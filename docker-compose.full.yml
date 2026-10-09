@@ -42,6 +42,9 @@ services:
       - CANVAS_GATEWAY_SECRET=${CANVAS_GATEWAY_SECRET:-5796bb5530ebf99919ee71029ba55f3440fd7d53ba99f695b27611331162e206}
       # 本地 HTTP 部署保持 false；HTTPS 部署改 true 并配置 SESSION_COOKIE_TRUSTED_URL
       - SESSION_COOKIE_SECURE=false
+      # 固定会话签名密钥：未设置时每次启动都会随机生成，重启会让所有登录态失效。
+      # 生产部署请用 .env 覆盖成自己的随机值。
+      - SESSION_SECRET=${SESSION_SECRET:-c9ba183bc5fa4e5f2b0d0a8e6f3c1d9b7a4e2f8c6d3b1a9e7f5c2d0b8a6e4f1c}
       # - SESSION_COOKIE_TRUSTED_URL=https://example.com
     depends_on:
       redis:

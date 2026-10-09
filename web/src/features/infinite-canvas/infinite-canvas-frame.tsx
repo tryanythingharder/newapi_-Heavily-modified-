@@ -20,11 +20,12 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Skeleton } from '@/components/ui/skeleton'
-import { useAuthStore } from '@/stores/auth-store'
 
 // 身份 cookie 的有效期（与后端 router/infinite-canvas.go 的 TTL 对应），
 // 按更短的间隔续期，避免长时间停留后画布应用掉回访客。
 const IDENTITY_PRIME_INTERVAL_MS = 10 * 60 * 1000
+// 登录态引导异常时的兜底：不能让画布一直白屏
+const IDENTITY_PRIME_FALLBACK_MS = 8000
 
 /**
  * Embedded infinite canvas frame. Fills its nearest positioned/flow parent, so
@@ -35,22 +36,32 @@ export function InfiniteCanvasFrame() {
   const [primed, setPrimed] = useState(false)
   const [loaded, setLoaded] = useState(false)
 
-  // 画布应用的同源请求只带 cookie，拿不到会话身份。这里先用当前登录态的
-  // access token 打一次反代路径，让 new-api 把身份 cookie 种到 /canvas 上，
-  // 之后的 iframe 请求就能被识别——画布应用本身无需任何改动。
+  // 画布应用的同源请求只带 cookie，拿不到会话身份。这里先换一个 dashboard access
+  // token（与图像工场同一套做法：用同源刷新 cookie 调 /api/user/auth/refresh），
+  // 再用它打一次反代路径，让 new-api 把身份 cookie 种到 /canvas 上；之后的 iframe
+  // 请求就能被识别——画布应用本身无需任何改动。未登录时刷新会失败，画布以访客打开。
   useEffect(() => {
     let cancelled = false
 
     const primeIdentity = async () => {
-      const accessToken = useAuthStore.getState().auth.accessToken
-      if (accessToken) {
-        try {
-          await fetch('/canvas/api/health', {
-            headers: { Authorization: `Bearer ${accessToken}` },
-          })
-        } catch {
-          // 预热失败不阻塞渲染：画布应用会以访客身份打开，仍可自行登录
+      try {
+        const response = await fetch('/api/user/auth/refresh', {
+          method: 'POST',
+          credentials: 'same-origin',
+        })
+        if (response.ok) {
+          const payload = (await response.json()) as {
+            data?: { access_token?: string }
+          }
+          const accessToken = payload?.data?.access_token
+          if (accessToken) {
+            await fetch('/canvas/api/health', {
+              headers: { Authorization: `Bearer ${accessToken}` },
+            })
+          }
         }
+      } catch {
+        // 预热失败不阻塞渲染：画布应用会以访客身份打开，仍可自行登录
       }
       if (!cancelled) setPrimed(true)
     }
@@ -63,6 +74,14 @@ export function InfiniteCanvasFrame() {
       cancelled = true
       window.clearInterval(timer)
     }
+  }, [])
+
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setPrimed(true),
+      IDENTITY_PRIME_FALLBACK_MS
+    )
+    return () => window.clearTimeout(timer)
   }, [])
 
   return (

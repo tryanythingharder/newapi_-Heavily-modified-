@@ -32,3 +32,9 @@ const InfiniteCanvasGatewaySecretEnv = "CANVAS_GATEWAY_SECRET"
 func GetInfiniteCanvasGatewaySecret() string {
 	return strings.TrimSpace(os.Getenv(InfiniteCanvasGatewaySecretEnv))
 }
+
+// EmbeddedAppRelayBaseURL is the relay endpoint every embedded app (image
+// playground, infinite canvas) must call. It is deliberately fixed rather than
+// derived from ServerAddress: these apps ship as zero-configuration modules and
+// their users must not be able to repoint them at another endpoint.
+const EmbeddedAppRelayBaseURL = "https://relaycat.best/v1"
