@@ -2,7 +2,7 @@
 
 import { Copy } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button, Card, Tag } from "antd";
+import { Button, Card, Image, Tag } from "antd";
 
 import { formatPromptDate, type Prompt } from "@/services/api/prompts";
 
@@ -29,9 +29,13 @@ export function PromptCard({
             className="overflow-hidden"
             styles={{ body: { padding: 0 } }}
             cover={
-                <button type="button" className="block w-full text-left" onClick={onOpen}>
-                    <img src={item.coverUrl} alt={item.title} className="aspect-[4/3] w-full object-cover" />
-                </button>
+                // 封面用 antd Image，点击即可放大查看（与首页画廊一致）；点标题/描述仍进详情
+                <Image
+                    src={item.coverUrl}
+                    alt={item.title}
+                    width="100%"
+                    style={{ aspectRatio: "4 / 3", objectFit: "cover", display: "block" }}
+                />
             }
         >
             <button type="button" className="block w-full text-left" onClick={onOpen}>

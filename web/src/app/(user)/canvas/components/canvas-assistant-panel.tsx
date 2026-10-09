@@ -139,7 +139,9 @@ export function CanvasAssistantPanel({
     const isAiConfigReady = useConfigStore((state) => state.isAiConfigReady);
     const cleanupImages = useAssetStore((state) => state.cleanupImages);
     const { message: appMessage } = App.useApp();
-    const mode = agentConfig.mode || "api";
+    // 渠道由网关（new-api）接管时只保留「创作 Agent」：Codex 需要本地服务，不在这里用
+    const gatewayLocked = useConfigStore((state) => state.gatewayLocked);
+    const mode = gatewayLocked ? "api" : agentConfig.mode || "api";
     const abortRef = useRef<AbortController | null>(null);
     const consumedInitialRequestRef = useRef<typeof initialRequest>(null);
     const pendingDeleteRef = useRef<PendingDeleteConfirmation | null>(null);
@@ -595,9 +597,11 @@ export function CanvasAssistantPanel({
                     <div className="flex items-center gap-2 text-sm font-medium">
                         <Bot className="size-4" />
                         {view === "history" ? "历史记录" : mode === "codex" ? "Codex" : "创作 Agent"}
-                        <Tooltip title={mode === "codex" ? "切换回创作 Agent" : "切换到 Codex"}>
-                            <Button size="small" className="!h-7 !rounded-md !px-2.5 !shadow-none" style={{ font: "inherit", color: theme.node.text, background: "transparent", borderColor: theme.node.stroke }} icon={<ArrowLeftRight className="size-3.5" />} disabled={isRunning} onClick={switchMode}>{mode === "codex" ? "创作 Agent" : "Codex"}</Button>
-                        </Tooltip>
+                        {gatewayLocked ? null : (
+                            <Tooltip title={mode === "codex" ? "切换回创作 Agent" : "切换到 Codex"}>
+                                <Button size="small" className="!h-7 !rounded-md !px-2.5 !shadow-none" style={{ font: "inherit", color: theme.node.text, background: "transparent", borderColor: theme.node.stroke }} icon={<ArrowLeftRight className="size-3.5" />} disabled={isRunning} onClick={switchMode}>{mode === "codex" ? "创作 Agent" : "Codex"}</Button>
+                            </Tooltip>
+                        )}
                     </div>
                     <div className="flex items-center gap-1">
                         {mode === "codex" ? <Tooltip title="连接教程"><Button type="text" shape="circle" className="!h-8 !w-8 !min-w-8" style={iconButtonStyle} icon={<PlugZap className="size-4" />} aria-label="连接教程" disabled={isRunning} onClick={() => { setView("connect"); messageListRef.current?.scrollTo({ top: 0 }); }} /></Tooltip> : null}
