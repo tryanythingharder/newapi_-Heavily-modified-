@@ -42,16 +42,6 @@ import {
 import { copyTextToClipboard, getClipboardFailureMessage } from '../lib/clipboard'
 import { createCustomProfileImportUrl } from '../lib/profileImportUrl'
 import { requestBrowserNotificationPermission, type BrowserNotificationPermissionResult } from '../lib/browserNotification'
-import {
-  NewApiAuthError,
-  buildTokenLabel,
-  describeGroup,
-  fetchGroupImageModels,
-  fetchNewApiSnapshot,
-  fetchTokenRawKey,
-  resolveTokenGroup,
-  type NewApiSnapshot,
-} from '../lib/newApiConfig'
 import { DEFAULT_AGENT_MAX_TOOL_ROUNDS, DEFAULT_STREAM_PARTIAL_IMAGES, REASONING_EFFORT_VALUES, type AgentApiConfigMode, type ApiProfile, type AppSettings, type CustomProviderDefinition, type ReasoningEffort, type ZipDownloadRoute } from '../types'
 import {
   CUSTOM_PROVIDER_LLM_PROMPT,
@@ -77,10 +67,6 @@ function newId(prefix: string) {
 
 const ADD_CUSTOM_PROVIDER_VALUE = '__add_custom_provider__'
 const COPY_IMPORT_URL_OPTIONS_STORAGE_KEY = 'gpt-image-playground.copy-import-url-options'
-
-// new-api 集成：下拉里的“手动输入”占位值
-const NEW_API_MANUAL_TOKEN = '__manual_token__'
-const NEW_API_MANUAL_MODEL = '__manual_model__'
 
 const DEFAULT_COPY_IMPORT_URL_OPTIONS = {
   useNewApiAddress: false,
@@ -230,12 +216,6 @@ export default function SettingsModal() {
   const profileTouchDragRef = useRef<{ id: string, startX: number, startY: number, moved: boolean } | null>(null)
   const [copyImportUrlProfile, setCopyImportUrlProfile] = useState<ApiProfile | null>(null)
   const [copyImportUrlOptions, setCopyImportUrlOptions] = useState<CopyImportUrlOptions>(readCopyImportUrlOptions)
-  const [newApiState, setNewApiState] = useState<'idle' | 'loading' | 'ready' | 'auth' | 'error'>('idle')
-  const [newApiError, setNewApiError] = useState('')
-  const [newApiSnapshot, setNewApiSnapshot] = useState<NewApiSnapshot | null>(null)
-  const [selectedTokenId, setSelectedTokenId] = useState<number | null>(null)
-  const [groupModels, setGroupModels] = useState<string[]>([])
-  const [groupModelsState, setGroupModelsState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
 
   const apiProxyConfig = readClientDevProxyConfig()
   const apiProxyAvailable = isApiProxyAvailable(apiProxyConfig)
@@ -535,105 +515,6 @@ export default function SettingsModal() {
     setCopyImportUrlProfile(profile)
     setCopyImportUrlOptions(readCopyImportUrlOptions())
   }
-
-  // 打开设置并停留在 API 配置页时，加载 new-api 的令牌与分组信息
-  useEffect(() => {
-    if (!showSettings || activeTab !== 'api' || newApiState !== 'idle') return
-    setNewApiState('loading')
-    fetchNewApiSnapshot()
-      .then((snapshot) => {
-        setNewApiSnapshot(snapshot)
-        setNewApiState('ready')
-      })
-      .catch((err) => {
-        if (err instanceof NewApiAuthError) {
-          setNewApiState('auth')
-        } else {
-          setNewApiState('error')
-          setNewApiError(err instanceof Error ? err.message : '加载失败')
-        }
-      })
-  }, [showSettings, activeTab, newApiState])
-
-  // 选中的令牌决定生效分组，进而决定可用模型列表；未选令牌时展示用户自己分组的模型
-  const selectedNewApiToken = newApiSnapshot?.tokens.find((token) => token.id === selectedTokenId) ?? null
-  const effectiveNewApiGroup = newApiSnapshot
-    ? selectedNewApiToken
-      ? resolveTokenGroup(selectedNewApiToken, newApiSnapshot.userGroup)
-      : newApiSnapshot.userGroup
-    : ''
-
-  useEffect(() => {
-    if (!newApiSnapshot) return
-    setGroupModelsState('loading')
-    fetchGroupImageModels(effectiveNewApiGroup)
-      .then((models) => {
-        setGroupModels(models)
-        setGroupModelsState('ready')
-      })
-      .catch(() => setGroupModelsState('error'))
-  }, [newApiSnapshot, effectiveNewApiGroup])
-
-  const enabledNewApiTokens = (newApiSnapshot?.tokens ?? []).filter((token) => token.status === 1)
-  const newApiTokenOptions = newApiState !== 'ready' || !newApiSnapshot
-    ? [{ label: newApiState === 'loading' ? '正在加载令牌…' : '暂无可选令牌', value: NEW_API_MANUAL_TOKEN }]
-    : [
-        // 未选令牌时显示占位提示，避免 Select 直接渲染原始 value
-        { label: '请选择令牌', value: NEW_API_MANUAL_TOKEN },
-        ...enabledNewApiTokens.map((token) => ({
-          label: buildTokenLabel(token, newApiSnapshot.userGroup, newApiSnapshot.groups),
-          value: String(token.id),
-        })),
-        { label: '手动输入密钥…', value: NEW_API_MANUAL_TOKEN, variant: 'action' as const },
-      ]
-
-  const newApiTokenHint = newApiState === 'loading'
-    ? '正在从 new-api 读取令牌列表…'
-    : newApiState === 'auth'
-      ? '未登录 new-api，无法读取令牌。请先登录后刷新页面，或直接在下方手动输入。'
-      : newApiState === 'error'
-        ? `读取令牌列表失败：${newApiError}。可直接在下方手动输入。`
-        : enabledNewApiTokens.length === 0
-          ? '账号下暂无启用中的令牌，请先在 new-api 控制台创建，或直接在下方手动输入。'
-          : '选择令牌后自动填入密钥；令牌对应的分组决定可用模型与计费。'
-
-  const handleNewApiTokenPick = async (value: string) => {
-    if (value === NEW_API_MANUAL_TOKEN) {
-      setSelectedTokenId(null)
-      return
-    }
-    const token = newApiSnapshot?.tokens.find((item) => String(item.id) === value)
-    if (!token) return
-    setSelectedTokenId(token.id)
-    try {
-      const key = await fetchTokenRawKey(token.id)
-      updateActiveProfile({ apiKey: key }, true)
-      showToast(`已使用令牌「${token.name}」`, 'success')
-    } catch (err) {
-      showToast(err instanceof NewApiAuthError ? '登录已过期，请刷新页面后重试' : err instanceof Error ? err.message : '获取令牌密钥失败', 'error')
-    }
-  }
-
-  const handleNewApiModelPick = (value: string) => {
-    if (value === NEW_API_MANUAL_MODEL || value === activeProfile.model) return
-    updateActiveProfile({ model: value }, true)
-  }
-
-  const newApiModelOptions = [
-    ...groupModels.map((model) => ({ label: model, value: model })),
-    ...(activeProfile.model && !groupModels.includes(activeProfile.model)
-      ? [{ label: `${activeProfile.model}（当前值）`, value: activeProfile.model }]
-      : []),
-    { label: '手动输入模型 ID…', value: NEW_API_MANUAL_MODEL, variant: 'action' as const },
-  ]
-
-  const groupModelsHint = !newApiSnapshot || newApiState !== 'ready'
-    ? null
-    : groupModelsState === 'loading'
-      ? '正在读取分组可用模型…'
-      : groupModelsState === 'error'
-        ? '读取模型列表失败，可直接在下方手动输入。'
-        : `分组「${describeGroup(effectiveNewApiGroup, newApiSnapshot.userGroup, newApiSnapshot.groups)}」下共 ${groupModels.length} 个可用模型。`
 
   const getDraftWithActiveProfilePatch = (patch: Partial<ApiProfile>) => ({
       ...draft,
@@ -1558,8 +1439,8 @@ export default function SettingsModal() {
                 />
               </div>
 
-              {/* 3. API URL */}
-              {activeProviderUsesApiUrl && (
+              {/* 3. API URL（预置锁定时整行隐藏：用户不可修改部署端指定的地址） */}
+              {activeProviderUsesApiUrl && !activeProfileLocked && (
                 <label className="block">
                   <div className="mb-1.5 flex items-center justify-between">
                     <span className="block text-sm text-gray-600 dark:text-gray-300">API URL</span>
@@ -1606,23 +1487,6 @@ export default function SettingsModal() {
                   </div>
                   <div data-selectable-text className="text-xs text-gray-500 dark:text-gray-500">
                     {apiProxyLocked ? '部署端已锁定代理开启，请求经服务器转发到上游 API，上方 URL 设置将失效。' : '开启后请求经服务器转发到上游 API，可绕过浏览器跨域限制，上方 URL 设置将失效。'}
-                  </div>
-                </div>
-              )}
-
-              {/* 4.5 从 new-api 令牌列表选择（OpenAI 兼容供应商） */}
-              {activeProfile.provider === 'openai' && (
-                <div className="block">
-                  <span className="mb-1.5 block text-sm text-gray-600 dark:text-gray-300">从我的令牌选择</span>
-                  <Select
-                    value={selectedTokenId ? String(selectedTokenId) : NEW_API_MANUAL_TOKEN}
-                    onChange={(value) => { void handleNewApiTokenPick(String(value)) }}
-                    options={newApiTokenOptions}
-                    disabled={newApiState !== 'ready'}
-                    className="w-full rounded-xl border border-gray-200/70 bg-white/60 px-3 py-2.5 text-sm text-gray-700 outline-none transition focus:border-blue-300 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-gray-200 dark:focus:border-blue-500/50"
-                  />
-                  <div data-selectable-text className="mt-1.5 text-xs text-gray-500 dark:text-gray-500">
-                    {newApiTokenHint}
                   </div>
                 </div>
               )}
@@ -1685,25 +1549,6 @@ export default function SettingsModal() {
                 <div data-selectable-text className="mt-1.5 text-xs text-gray-500 dark:text-gray-500">
                     支持通过查询参数覆盖：<code className="rounded bg-gray-100 px-1 py-0.5 dark:bg-white/[0.06]">apiMode=images</code> 或 <code className="rounded bg-gray-100 px-1 py-0.5 dark:bg-white/[0.06]">apiMode=responses</code>。
                   </div>
-                </div>
-              )}
-
-              {/* 6.5 从分组模型列表选择（OpenAI 兼容供应商） */}
-              {activeProfile.provider === 'openai' && (
-                <div className="block">
-                  <span className="mb-1.5 block text-sm text-gray-600 dark:text-gray-300">从分组模型选择</span>
-                  <Select
-                    value={activeProfile.model || NEW_API_MANUAL_MODEL}
-                    onChange={handleNewApiModelPick}
-                    options={newApiModelOptions}
-                    disabled={groupModelsState === 'loading'}
-                    className="w-full rounded-xl border border-gray-200/70 bg-white/60 px-3 py-2.5 text-sm text-gray-700 outline-none transition focus:border-blue-300 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-gray-200 dark:focus:border-blue-500/50"
-                  />
-                  {groupModelsHint && (
-                    <div data-selectable-text className="mt-1.5 text-xs text-gray-500 dark:text-gray-500">
-                      {groupModelsHint}
-                    </div>
-                  )}
                 </div>
               )}
 

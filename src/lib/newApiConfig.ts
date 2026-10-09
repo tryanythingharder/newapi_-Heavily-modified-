@@ -27,6 +27,9 @@ export class NewApiAuthError extends Error {
   }
 }
 
+// 下拉里的“手动输入”占位值：不是真实令牌，选中即交回给用户自己填写密钥。
+export const NEW_API_MANUAL_TOKEN = '__manual_token__'
+
 interface DashboardSession {
   accessToken: string
   userGroup: string
