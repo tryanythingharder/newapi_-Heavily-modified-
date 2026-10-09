@@ -4,6 +4,9 @@ ARG BUN_IMAGE=oven/bun:1.3.14
 ARG NODE_IMAGE=node:22-bookworm-slim
 ARG GOPROXY=https://proxy.golang.org,direct
 ARG NPM_REGISTRY=https://registry.npmjs.org
+# 应用被反向代理到的子路径。构建期决定 Next 的 basePath，运行期决定 Go 生成的
+# 浏览器文件地址前缀；留空表示部署在根路径。
+ARG CANVAS_BASE_PATH=/canvas
 
 # 编译独立 ComfyUI Bridge 下载产物。
 FROM ${GOLANG_IMAGE} AS bridge-build
@@ -19,7 +22,9 @@ RUN mkdir -p /bridge && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o /bri
 # 构建 Next.js 前端产物。
 FROM ${BUN_IMAGE} AS web-build
 ARG NPM_REGISTRY
+ARG CANVAS_BASE_PATH
 ENV BUN_CONFIG_REGISTRY=${NPM_REGISTRY}
+ENV CANVAS_BASE_PATH=${CANVAS_BASE_PATH}
 
 WORKDIR /app/web
 COPY web/package.json web/bun.lock ./
@@ -51,6 +56,7 @@ RUN go build -o /server .
 
 # 运行镜像：Next.js 对外监听 3000，Go 只在容器内部监听 8080。
 FROM ${NODE_IMAGE}
+ARG CANVAS_BASE_PATH
 
 WORKDIR /app
 COPY VERSION /app/VERSION
@@ -64,6 +70,7 @@ COPY --from=web-build /app/web/.next/static /app/web/.next/static
 ENV NODE_ENV=production
 ENV HOSTNAME=0.0.0.0
 ENV PORT=3000
+ENV CANVAS_BASE_PATH=${CANVAS_BASE_PATH}
 ENV PROMPT_DATA_DIR=/app/data/prompts
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN mkdir -p /app/data/prompts

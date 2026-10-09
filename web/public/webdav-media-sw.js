@@ -1,6 +1,11 @@
 const configs = new Map();
 const waiters = new Map();
 
+// 子路径部署时 sw 的 scope 形如 /canvas/，由它推导 media 前缀，避免把子路径
+// 硬编码进来；根路径部署时 scope 为 /，前缀即 /webdav-media/。
+const scopePath = new URL(self.registration.scope).pathname.replace(/\/$/, "");
+const MEDIA_PREFIX = `${scopePath}/webdav-media/`;
+
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 self.addEventListener("message", (event) => {
@@ -11,12 +16,12 @@ self.addEventListener("message", (event) => {
 });
 self.addEventListener("fetch", (event) => {
     const url = new URL(event.request.url);
-    if (!url.pathname.startsWith("/webdav-media/")) return;
+    if (!url.pathname.startsWith(MEDIA_PREFIX)) return;
     event.respondWith(streamWebDAVMedia(event, url));
 });
 
 async function streamWebDAVMedia(event, url) {
-    const parts = url.pathname.slice("/webdav-media/".length).split("/");
+    const parts = url.pathname.slice(MEDIA_PREFIX.length).split("/");
     const id = decodeURIComponent(parts.shift() || "");
     const objectKey = decodeURIComponent(parts.join("/"));
     const config = configs.get(id) || await requestConfig(event.clientId, id);

@@ -22,6 +22,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/robfig/cron/v3"
+	"github.com/tigerowo/infinite-canvas/config"
 	"github.com/tigerowo/infinite-canvas/model"
 	"github.com/tigerowo/infinite-canvas/repository"
 	"gorm.io/gorm"
@@ -242,7 +243,7 @@ func UploadStorageObjectWithProvider(ctx context.Context, filename string, conte
 	if _, err := repository.SaveStorageObject(object); err != nil {
 		return UploadedStorageObject{}, err
 	}
-	url := "/api/files/" + objectID + "/content"
+	url := config.BrowserPath("/api/files/" + objectID + "/content")
 	if publicURL != "" {
 		url = publicURL
 	}
@@ -291,7 +292,7 @@ func RegisterDirectStorageObject(ctx context.Context, input DirectStorageObjectI
 		return UploadedStorageObject{}, err
 	}
 	return UploadedStorageObject{
-		ID: objectID, URL: "/api/files/" + objectID + "/content?direct=1", StorageKey: "server:" + objectID,
+		ID: objectID, URL: config.BrowserPath("/api/files/" + objectID + "/content?direct=1"), StorageKey: "server:" + objectID,
 		Bytes: input.Bytes, MimeType: contentType,
 	}, nil
 }

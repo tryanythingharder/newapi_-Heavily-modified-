@@ -70,6 +70,18 @@ func GetUserByUsername(username string) (model.User, bool, error) {
 	return findUser(db, "username = ?", username)
 }
 
+// GetUserByGatewayID 根据受信网关（new-api）侧的用户标识查询本地账号。
+func GetUserByGatewayID(gatewayUserID string) (model.User, bool, error) {
+	if strings.TrimSpace(gatewayUserID) == "" {
+		return model.User{}, false, nil
+	}
+	db, err := DB()
+	if err != nil {
+		return model.User{}, false, err
+	}
+	return findUser(db, "gateway_user_id = ?", gatewayUserID)
+}
+
 // SaveUser 保存用户信息。
 func SaveUser(user model.User) (model.User, error) {
 	db, err := DB()

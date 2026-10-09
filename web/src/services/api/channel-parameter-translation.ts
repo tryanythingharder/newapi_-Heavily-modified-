@@ -1,3 +1,4 @@
+import { withBasePath } from "@/lib/base-path";
 import { readFileAsDataUrl } from "@/lib/image-utils";
 import { audioMimeType } from "@/lib/audio-generation";
 import { modelChannelAttributionHeaders } from "@/lib/model-channel";
@@ -247,7 +248,7 @@ export class BrowserParameterTranslation {
 export async function executeParameterTranslation(config: AiConfig, match: MatchedTranslation, input: TranslationInput): Promise<TranslationResult> {
     if (match.accountProxy) {
         const endpoint = input.kind === "audio" ? "/audio/speech" : Array.isArray(input.variables.images) && input.variables.images.length ? "/images/edits" : "/images/generations";
-        const response = await fetch(`/api/v1${endpoint}`, { method: "POST", headers: translationHeaders(config, match), body: JSON.stringify(translationBody(config, input)), signal: AbortSignal.timeout(match.timeout * 1000) });
+        const response = await fetch(withBasePath(`/api/v1${endpoint}`), { method: "POST", headers: translationHeaders(config, match), body: JSON.stringify(translationBody(config, input)), signal: AbortSignal.timeout(match.timeout * 1000) });
         const data = response.headers.get("Content-Type")?.includes("json") ? await response.json() : await response.blob();
         if (!response.ok || (data.code && data.code !== 0)) throw new Error(data.msg || data.error?.message || `请求失败（${response.status}）`);
         const urls = data instanceof Blob ? [await readFileAsDataUrl(new File([data], "media", { type: data.type }))] : translationMediaURLs(data, input.kind);

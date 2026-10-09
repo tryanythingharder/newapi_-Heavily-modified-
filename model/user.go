@@ -31,8 +31,11 @@ type User struct {
 	Status      UserStatus `json:"status"`
 	LastLoginAt string     `json:"lastLoginAt"`
 	Extra       string     `json:"extra" gorm:"type:text"`
-	CreatedAt   string     `json:"createdAt"`
-	UpdatedAt   string     `json:"updatedAt"`
+	// GatewayUserID 是受信网关（new-api）侧的用户标识，用于网关注入身份时定位
+	// 本地账号；为空表示这是本应用自建的账号。
+	GatewayUserID string `json:"gatewayUserId" gorm:"index"`
+	CreatedAt     string `json:"createdAt"`
+	UpdatedAt     string `json:"updatedAt"`
 }
 
 // UserList 用户分页结果。

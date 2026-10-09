@@ -27,14 +27,11 @@ export const useUserStore = create<UserStore>()(
             setSession: (token, user) => set({ token, user, isReady: true }),
             clearSession: () => set({ token: "", user: null, isReady: true }),
             hydrateUser: async () => {
-                const token = get().token;
-                if (!token) {
-                    set({ user: null, isReady: true });
-                    return;
-                }
+                // 本地没有 token 时也要问一次：嵌入网关（new-api）时身份由网关注入，
+                // /api/auth/me 会直接返回该用户，UI 才能显示为已登录。
                 set({ isLoading: true });
                 try {
-                    const user = await fetchCurrentUser(token);
+                    const user = await fetchCurrentUser(get().token);
                     if (user.role === "guest") {
                         set({ token: "", user: null, isReady: true, isLoading: false });
                         return;
