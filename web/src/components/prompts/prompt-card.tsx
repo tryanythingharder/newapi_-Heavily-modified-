@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Button, Card, Image, Tag } from "antd";
 
 import { formatPromptDate, type Prompt } from "@/services/api/prompts";
+import { getProxyUrl } from "@/services/image-storage";
 
 export function PromptCard({
     item,
@@ -31,7 +32,7 @@ export function PromptCard({
             cover={
                 // 封面用 antd Image，点击即可放大查看（与首页画廊一致）；点标题/描述仍进详情
                 <Image
-                    src={item.coverUrl}
+                    src={getProxyUrl(item.coverUrl)}
                     alt={item.title}
                     width="100%"
                     style={{ aspectRatio: "4 / 3", objectFit: "cover", display: "block" }}
