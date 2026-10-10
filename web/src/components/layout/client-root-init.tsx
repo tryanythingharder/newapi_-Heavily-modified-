@@ -7,6 +7,7 @@ import { App } from "antd";
 
 import { fetchUserConfig } from "@/services/api/user-config";
 import { fetchGatewayConfig } from "@/services/api/gateway";
+import { fetchImageModels } from "@/services/api/image";
 import { replaceWorkflowChannels } from "@/services/workflow-channel-storage";
 import { STORAGE_SYNC_FAILED_EVENT, defaultUserStorageProvider, defaultUserWebDAVStorageProvider, saveUserStorageProvider, saveUserWebDAVStorageProvider } from "@/services/image-storage";
 import { defaultConfig, useConfigStore, type AiConfig } from "@/stores/use-config-store";
@@ -49,12 +50,46 @@ export function ClientRootInit({ children }: { children: ReactNode }) {
         if (isLoginPage) return;
         let cancelled = false;
         void fetchGatewayConfig()
-            .then((gateway) => {
-                if (cancelled || !gateway?.locked || !gateway.baseUrl || !gateway.apiKey) return;
+            .then(async (gateway) => {
+                if (cancelled || !gateway?.locked || !gateway.baseUrl) return;
+                const apiKey = gateway.apiKey || "";
+                // 网关接管渠道：地址与密钥以网关下发为准，并把 localChannels 重置成
+                // 单一渠道。请求实际走 localChannels[0].baseUrl，只改顶层字段的话，
+                // 有历史配置的用户仍会打到旧地址、不经本站中转计费。
                 updateConfig("channelMode", "local");
                 updateConfig("baseUrl", gateway.baseUrl);
-                updateConfig("apiKey", gateway.apiKey);
+                updateConfig("apiKey", apiKey);
+                updateConfig("localChannels", [
+                    {
+                        id: "gateway",
+                        protocol: "openai" as const,
+                        name: "网关中转",
+                        baseUrl: gateway.baseUrl,
+                        apiKey,
+                        models: [],
+                        modelCapabilities: {},
+                    },
+                ]);
                 useConfigStore.setState({ gatewayLocked: true });
+                // 网关已接管但没有可用令牌时不再继续：界面会提示去站点创建令牌
+                if (!apiKey) return;
+                // 拉取该令牌分组下的模型，填充模型选择器——网关模式下用户不配置
+                // 渠道，此前选择器只能是空的或写死的上游模型名。
+                try {
+                    const models = await fetchImageModels(useConfigStore.getState().config);
+                    if (cancelled || models.length === 0) return;
+                    updateConfig("models", models.join(", "));
+                    useConfigStore.setState((state) => ({
+                        config: {
+                            ...state.config,
+                            localChannels: state.config.localChannels.map((channel) =>
+                                channel.id === "gateway" ? { ...channel, models } : channel
+                            ),
+                        },
+                    }));
+                } catch {
+                    // 拉取失败不阻塞：用户仍可在配置弹窗里手动拉取
+                }
             })
             .catch(() => {
                 // 网关未启用时保持本地配置

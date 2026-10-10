@@ -29,12 +29,17 @@ const (
 	// 网关下发的渠道配置：画布应用应直连该地址，用该密钥调用。
 	gatewayHeaderRelayURL = "X-Canvas-Relay-Url"
 	gatewayHeaderRelayKey = "X-Canvas-Relay-Key"
+	// 网关对密钥可用性的判定：ok / no-token。
+	gatewayHeaderRelayState = "X-Canvas-Relay-State"
 )
 
 // GatewayChannelConfig 是网关下发的渠道配置。
 type GatewayChannelConfig struct {
 	BaseURL string
 	APIKey  string
+	// State 为 "ok" 表示网关找到了可用令牌；"no-token" 表示网关已接管但该用户
+	// 名下没有可用令牌，此时应提示用户去站点创建，而不是回落到本地配置。
+	State string
 }
 
 // CurrentGatewayChannelConfig 读取网关下发的渠道配置。仅在身份校验通过时返回，
@@ -46,6 +51,7 @@ func CurrentGatewayChannelConfig(r *http.Request) GatewayChannelConfig {
 	return GatewayChannelConfig{
 		BaseURL: strings.TrimSpace(r.Header.Get(gatewayHeaderRelayURL)),
 		APIKey:  strings.TrimSpace(r.Header.Get(gatewayHeaderRelayKey)),
+		State:   strings.TrimSpace(r.Header.Get(gatewayHeaderRelayState)),
 	}
 }
 
@@ -97,7 +103,14 @@ func CurrentGatewayUser(r *http.Request) (model.AuthUser, bool) {
 		return model.AuthUser{}, false
 	}
 	normalizeUserDefaults(&user)
-	return model.PublicUser(user), true
+	authUser := model.PublicUser(user)
+	// 角色与显示名以网关为准：本地行只在首次建号时写过一次，之后网关侧改名或
+	// 降权都不会同步过来。按注入值覆盖即可，无需写库。
+	if name := decodeGatewayUsername(username, ""); name != "" {
+		authUser.DisplayName = name
+	}
+	authUser.Role = gatewayUserRole(role)
+	return authUser, true
 }
 
 // gatewayIdentitySignature 复算网关侧的 HMAC：按顺序用换行连接各字段。
