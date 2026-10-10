@@ -39,7 +39,9 @@ import (
 // infiniteCanvasPrefix is the same-origin path the embedded infinite canvas
 // (无限画布) is served under. It deliberately differs from the frontend SPA
 // route (/infinite-canvas) so a proxied request can never shadow the page.
-const infiniteCanvasPrefix = "/canvas"
+// The value is shared with common so the session teardown path can expire the
+// identity cookie, which is scoped to this same prefix.
+const infiniteCanvasPrefix = common.InfiniteCanvasPathPrefix
 
 // Header names carrying the gateway identity. Every inbound copy is stripped
 // before proxying so a client can never forge an identity; the proxy re-injects
@@ -54,6 +56,9 @@ const (
 	// the base URL is fixed and the key is the caller's own token.
 	infiniteCanvasHeaderRelayURL = "X-Canvas-Relay-Url"
 	infiniteCanvasHeaderRelayKey = "X-Canvas-Relay-Key"
+	// Relay state tells the canvas whether a usable token was found, so it can
+	// show an actionable hint instead of falling back to an empty local config.
+	infiniteCanvasHeaderRelayState = "X-Canvas-Relay-State"
 )
 
 // infiniteCanvasIdentityCookie carries the same identity as the headers, scoped
@@ -66,12 +71,13 @@ const (
 // never sends it here. Instead the frontend primes this cookie once with its
 // access token (see the frame component), after which every request the iframe
 // makes is attributable without the canvas app changing at all.
-const infiniteCanvasIdentityCookie = "new_api_canvas_identity"
+const infiniteCanvasIdentityCookie = common.InfiniteCanvasIdentityCookie
 
 // infiniteCanvasIdentityTTL bounds how long a primed cookie is trusted. It is
-// short so a role change or a ban takes effect without a server-side lookup on
-// every proxied request; the frame re-primes well within it.
-const infiniteCanvasIdentityTTL = 30 * time.Minute
+// short so a role change, a ban or a logout takes effect quickly without a
+// server-side lookup on every proxied request; the frame re-primes every 10
+// minutes, so it must not exceed that.
+const infiniteCanvasIdentityTTL = 10 * time.Minute
 
 // infiniteCanvasOwnedHeaders are written by this proxy and never trusted from a
 // client: every inbound copy is dropped before proxying, so a client can never
@@ -84,6 +90,7 @@ var infiniteCanvasOwnedHeaders = []string{
 	infiniteCanvasHeaderSignature,
 	infiniteCanvasHeaderRelayURL,
 	infiniteCanvasHeaderRelayKey,
+	infiniteCanvasHeaderRelayState,
 }
 
 // infiniteCanvasIdentity is the resolved caller identity forwarded upstream.
@@ -168,51 +175,91 @@ func applyInfiniteCanvasGatewayIdentity(c *gin.Context) {
 	// 中转配置：地址取本次请求的源，密钥用该用户自己的令牌。
 	// 不能用固定域名——那会把请求发到别的部署上，令牌在那儿不认，也就扣不到本实例的费。
 	c.Request.Header.Set(infiniteCanvasHeaderRelayURL, infiniteCanvasRelayBaseURL(c))
-	if key := infiniteCanvasRelayKey(identity.userID); key != "" {
+	if key, ok := infiniteCanvasRelayKey(identity.userID); ok {
 		c.Request.Header.Set(infiniteCanvasHeaderRelayKey, key)
+		c.Request.Header.Set(infiniteCanvasHeaderRelayState, "ok")
+	} else {
+		// 网关已接管但没有可用令牌：明确告知，让画布提示用户去站点创建令牌，
+		// 而不是回落到本地空配置再报「请先配置渠道」——那个提示在网关模式下无解。
+		c.Request.Header.Set(infiniteCanvasHeaderRelayState, "no-token")
 	}
 }
 
 // infiniteCanvasRelayBaseURL returns this instance's own relay endpoint as the
 // browser reaches it, so the canvas app bills whichever new-api instance serves
-// it. Falls back to the shared constant only when the host is unavailable.
+// it.
+//
+// The scheme matters: in production the canvas is served over HTTPS and an
+// http:// relay URL would be blocked as mixed content. Behind a tunnel the
+// X-Forwarded-Proto header is the only reliable signal, so a deployment with
+// secure session cookies is treated as HTTPS even when that header is missing.
 func infiniteCanvasRelayBaseURL(c *gin.Context) string {
 	host := strings.TrimSpace(c.Request.Host)
 	if host == "" {
 		return common.EmbeddedAppRelayBaseURL
 	}
+	secure := c.Request.TLS != nil || common.SessionCookieSecure
+	if !secure {
+		proto := strings.TrimSpace(strings.Split(c.GetHeader("X-Forwarded-Proto"), ",")[0])
+		secure = proto == "https"
+	}
 	scheme := "http"
-	if c.Request.TLS != nil {
-		scheme = "https"
-	} else if proto := strings.TrimSpace(strings.Split(c.GetHeader("X-Forwarded-Proto"), ",")[0]); proto == "https" {
+	if secure {
 		scheme = "https"
 	}
 	return scheme + "://" + host + "/v1"
 }
 
-// infiniteCanvasRelayKey returns the raw key of the caller's first enabled
-// token, which the canvas app uses to call this site's relay. Empty when the
-// user has no usable token.
-func infiniteCanvasRelayKey(userIDText string) string {
+// infiniteCanvasRelayKey returns the raw key of the caller's first *usable*
+// token — enabled, unexpired and with quota left. It walks every page of the
+// user's tokens, so an older usable token is still found when the recent ones
+// are disabled. Handing out an expired or exhausted token would look healthy
+// here and only fail at the relay.
+func infiniteCanvasRelayKey(userIDText string) (string, bool) {
 	userID, err := strconv.Atoi(userIDText)
 	if err != nil || userID <= 0 {
-		return ""
+		return "", false
 	}
-	tokens, err := model.GetAllUserTokens(userID, 0, 10)
-	if err != nil {
-		return ""
-	}
-	for _, token := range tokens {
-		if token.Status == common.TokenStatusEnabled && strings.TrimSpace(token.Key) != "" {
+	const pageSize = 100
+	for page := range 10 {
+		tokens, err := model.GetAllUserTokens(userID, page*pageSize, pageSize)
+		if err != nil {
+			return "", false
+		}
+		if len(tokens) == 0 {
+			break
+		}
+		for _, token := range tokens {
+			if !infiniteCanvasTokenUsable(token) {
+				continue
+			}
 			// 令牌原文在库里不带 sk- 前缀，中转鉴权需要它。
 			key := token.GetFullKey()
 			if !strings.HasPrefix(key, "sk-") {
 				key = "sk-" + key
 			}
-			return key
+			return key, true
+		}
+		if len(tokens) < pageSize {
+			break
 		}
 	}
-	return ""
+	return "", false
+}
+
+// infiniteCanvasTokenUsable reports whether a token can actually serve a relay
+// request.
+func infiniteCanvasTokenUsable(token *model.Token) bool {
+	if token.Status != common.TokenStatusEnabled || strings.TrimSpace(token.Key) == "" {
+		return false
+	}
+	if token.ExpiredTime != -1 && token.ExpiredTime < time.Now().Unix() {
+		return false
+	}
+	if !token.UnlimitedQuota && token.RemainQuota <= 0 {
+		return false
+	}
+	return true
 }
 
 // infiniteCanvasIdentityFromCookie verifies the primed cookie's signature and

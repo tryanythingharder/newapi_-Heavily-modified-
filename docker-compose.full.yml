@@ -111,10 +111,12 @@ services:
     environment:
       - CANVAS_BASE_PATH=/canvas
       - TZ=Asia/Shanghai
-      # 应用自身的账号体系（阶段二接入 new-api 登录后会以网关注入的身份为准）
-      - ADMIN_USERNAME=admin
-      - ADMIN_PASSWORD=infinite-canvas
-      - JWT_SECRET=change-me-infinite-canvas-jwt-secret
+      # 应用自身的后台：网关模式下用不到，默认留空即不创建默认管理员
+      # （画布登录页在 /canvas 可达，默认口令会让未登录访客直接登进它的后台）。
+      # JWT_SECRET 留空时应用每次启动自行随机生成；网关模式下没有本地会话，重启无影响。
+      - ADMIN_USERNAME=${CANVAS_ADMIN_USERNAME:-}
+      - ADMIN_PASSWORD=${CANVAS_ADMIN_PASSWORD:-}
+      - JWT_SECRET=${CANVAS_JWT_SECRET:-}
       # 接受 new-api 注入的签名身份：用户在本应用内无需二次登录
       - GATEWAY_TRUSTED=true
       - GATEWAY_SHARED_SECRET=${CANVAS_GATEWAY_SECRET:-5796bb5530ebf99919ee71029ba55f3440fd7d53ba99f695b27611331162e206}

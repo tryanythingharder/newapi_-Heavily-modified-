@@ -1,8 +1,12 @@
 package common
 
 import (
+	"net/http"
 	"os"
 	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
 )
 
 // InfiniteCanvasUpstreamEnv names the environment variable holding the base URL
@@ -38,3 +42,31 @@ func GetInfiniteCanvasGatewaySecret() string {
 // derived from ServerAddress: these apps ship as zero-configuration modules and
 // their users must not be able to repoint them at another endpoint.
 const EmbeddedAppRelayBaseURL = "https://relaycat.best/v1"
+
+// InfiniteCanvasPathPrefix is the same-origin path the embedded infinite canvas
+// is served under. It lives here so the reverse proxy and the session teardown
+// path can share one definition.
+const InfiniteCanvasPathPrefix = "/canvas"
+
+// InfiniteCanvasIdentityCookie carries the gateway identity for the embedded
+// canvas. It is scoped to InfiniteCanvasPathPrefix.
+const InfiniteCanvasIdentityCookie = "new_api_canvas_identity"
+
+// ClearInfiniteCanvasIdentityCookie expires the canvas identity cookie.
+//
+// It must be called wherever the login session ends. The cookie is a
+// self-contained signed assertion, so without clearing it the canvas keeps
+// accepting the identity — and the injected relay key — until the cookie's own
+// TTL lapses, i.e. after the user has already logged out.
+func ClearInfiniteCanvasIdentityCookie(c *gin.Context) {
+	http.SetCookie(c.Writer, &http.Cookie{
+		Name:     InfiniteCanvasIdentityCookie,
+		Value:    "",
+		Path:     InfiniteCanvasPathPrefix,
+		MaxAge:   -1,
+		Expires:  time.Unix(1, 0),
+		HttpOnly: true,
+		Secure:   SessionCookieSecure,
+		SameSite: http.SameSiteStrictMode,
+	})
+}
