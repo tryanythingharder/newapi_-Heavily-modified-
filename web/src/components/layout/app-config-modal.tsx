@@ -10,6 +10,7 @@ import { GrokTtsVoiceSelect } from "@/components/grok-tts-voice-select";
 import { ModelPicker } from "@/components/model-picker";
 import { fetchImageModels } from "@/services/api/image";
 import { fetchUserConfig, measureUserStorageProvider, syncUserModelConfig, syncUserStorageProvider } from "@/services/api/user-config";
+import { fetchNewApiTokens, type NewApiToken } from "@/services/newapi-tokens";
 import { clearStorageConfigCache as clearFileStorageCache } from "@/services/file-storage";
 import { clearStorageConfigCache as clearImageStorageCache, defaultUserStorageProvider, defaultUserWebDAVStorageProvider, loadStorageConfig, loadUserS3StorageProvider, loadUserWebDAVStorageProvider, saveUserStorageProvider, saveUserWebDAVStorageProvider, type UserStorageProvider } from "@/services/image-storage";
 import { audioFormatOptions, audioVoiceOptions, glmTtsFormatOptions, glmTtsVoiceOptions, isGlmTtsModel, normalizeAudioSpeedValue, normalizeGlmTtsFormat, normalizeGlmTtsSpeed, normalizeGlmTtsVoice } from "@/lib/audio-generation";
@@ -43,6 +44,18 @@ const modelGroups: ModelGroup[] = [
 
 const WorkflowChannelPane = dynamic(() => import("@/components/workflow/workflow-channel-pane").then((module) => module.WorkflowChannelPane), { ssr: false });
 
+// 「选择令牌」列表里的手动输入项：选中它就把该渠道切回密钥输入框。
+const MANUAL_API_KEY_OPTION = "__manual_api_key__";
+
+// 渠道可以限定只服务一种能力，这样生图/视频/文本/音频能各配一条渠道、各用一把 key。
+const channelCapabilityOptions = [
+    { label: "全部能力", value: "" },
+    { label: "生图", value: "image" },
+    { label: "视频", value: "video" },
+    { label: "文本", value: "text" },
+    { label: "音频", value: "audio" },
+];
+
 export function AppConfigModal() {
     const { message } = App.useApp();
     const [loadingModels, setLoadingModels] = useState(false);
@@ -50,6 +63,10 @@ export function AppConfigModal() {
     const [modelSelectChannelId, setModelSelectChannelId] = useState("");
     const [parameterTranslation, setParameterTranslation] = useState<string>();
     const [workflowEntries, setWorkflowEntries] = useState<WorkflowEntry[]>([]);
+    const [newApiTokens, setNewApiTokens] = useState<NewApiToken[] | null>(null);
+    const [newApiTokensLoading, setNewApiTokensLoading] = useState(false);
+    const [pickedNewApiTokenIds, setPickedNewApiTokenIds] = useState<Record<string, number>>({});
+    const [manualKeyChannelIds, setManualKeyChannelIds] = useState<Record<string, boolean>>({});
     const accountConfigRef = useRef<{ ready: boolean; workflowChannels?: WorkflowChannelData[] }>({ ready: false });
     const [remoteStorageSyncEnabled, setRemoteStorageSyncEnabled] = useState(false);
     const [remoteWebDAVStorageSyncEnabled, setRemoteWebDAVStorageSyncEnabled] = useState(false);
@@ -291,6 +308,56 @@ export function AppConfigModal() {
         updateLocalChannels(normalizeLocalChannels(config).map((channel) => (channel.id === id ? { ...channel, ...patch } : channel)));
     };
 
+    // 渠道密钥可以直接取用 new-api 里当前账号已创建的令牌，不必手动复制粘贴。
+    const loadNewApiTokens = async () => {
+        if (newApiTokens || newApiTokensLoading) return;
+        setNewApiTokensLoading(true);
+        try {
+            setNewApiTokens(await fetchNewApiTokens());
+        } catch (error) {
+            message.error(error instanceof Error ? error.message : "读取 new-api 令牌失败");
+        } finally {
+            setNewApiTokensLoading(false);
+        }
+    };
+
+    const applyNewApiToken = (channelId: string, tokenId: number) => {
+        const token = newApiTokens?.find((item) => item.id === tokenId);
+        if (!token) return;
+        patchLocalChannel(channelId, { apiKey: token.key });
+        setPickedNewApiTokenIds((value) => ({ ...value, [channelId]: tokenId }));
+        setManualKeyChannelIds((value) => ({ ...value, [channelId]: false }));
+    };
+
+    // 手动改过密钥后就不再声称用的是某个令牌。
+    const clearPickedNewApiToken = (channelId: string) => {
+        setPickedNewApiTokenIds((value) => {
+            if (!(channelId in value)) return value;
+            const next = { ...value };
+            delete next[channelId];
+            return next;
+        });
+    };
+
+    // 默认直接选令牌；只有显式切到手动，或渠道里已有不是选出来的密钥时才显示输入框
+    // （独立部署、未登录、账号下没有启用令牌时仍要能自己填）。
+    const usesManualApiKey = (channel: LocalModelChannel) => manualKeyChannelIds[channel.id] ?? (!pickedNewApiTokenIds[channel.id] && Boolean(channel.apiKey));
+
+    // 分组只做只读展示，不参与选择。
+    const newApiTokenOptions = [
+        ...(newApiTokens || []).map((token) => ({
+            value: token.id,
+            searchText: `${token.name} ${token.key} ${token.group}`,
+            label: (
+                <span className="flex items-center gap-2">
+                    <span className="truncate">{token.key ? `${token.name}（${token.key}）` : token.name}</span>
+                    {token.group ? <span className="shrink-0 text-xs text-stone-500">{token.group}</span> : null}
+                </span>
+            ),
+        })),
+        { value: MANUAL_API_KEY_OPTION, searchText: "手动输入密钥", label: "手动输入密钥…" },
+    ];
+
     const addLocalChannel = () => {
         updateLocalChannels([...normalizeLocalChannels(config), { id: "local-" + Date.now(), protocol: "openai", name: "新渠道", baseUrl: modelChannelDefaultBaseUrls.openai, apiKey: "", models: [] }]);
     };
@@ -455,7 +522,7 @@ export function AppConfigModal() {
                                 <div className="flex items-center justify-between gap-3">
                                     <div>
                                         <div className="text-sm font-medium">本地模型渠道</div>
-                                        <div className="mt-1 text-xs text-stone-500">可为生图、视频、文本、音频分别选择不同渠道的模型。</div>
+                                        <div className="mt-1 text-xs text-stone-500">可为生图、视频、文本、音频分别选择不同渠道的模型；把渠道的「能力」限定成一种，就能给每个能力单独配地址和密钥。</div>
                                     </div>
                                     <Button size="small" onClick={addLocalChannel}>
                                         新增渠道
@@ -463,14 +530,19 @@ export function AppConfigModal() {
                                 </div>
                                 {normalizeLocalChannels(config).map((channel, index) => (
                                     <div key={channel.id} className="space-y-2 rounded-md bg-stone-50 p-2 dark:bg-stone-900">
-                                        <div className="grid gap-2 md:grid-cols-[130px_150px_minmax(0,1fr)_minmax(0,1fr)_auto]">
+                                        <div className="grid gap-2 md:grid-cols-[120px_130px_120px_minmax(0,1fr)_minmax(0,1fr)_auto]">
                                             <Input value={channel.name} placeholder="渠道名称" onChange={(event) => patchLocalChannel(channel.id, { name: event.target.value })} />
                                             <Select
                                                 value={channel.protocol}
                                                 options={modelChannelProtocolOptions}
                                                 onChange={(protocol: LocalModelChannel["protocol"]) => patchLocalChannel(channel.id, { protocol, baseUrl: modelChannelDefaultBaseUrls[protocol] })}
                                             />
-                                            {isWorkflowProtocol(channel.protocol) ? <div className="flex h-8 items-center justify-center rounded-md border border-dashed border-[var(--ant-color-border)] px-3 text-xs text-[var(--ant-color-text-secondary)] md:col-span-2">连接信息和工作流在「选择」里配置</div> : <><Input value={channel.baseUrl} placeholder="Base URL" onChange={(event) => patchLocalChannel(channel.id, { baseUrl: event.target.value })} /><Input.Password value={channel.apiKey} placeholder="API Key" onChange={(event) => patchLocalChannel(channel.id, { apiKey: event.target.value })} /></>}
+                                            <Select
+                                                value={channel.capability || ""}
+                                                options={channelCapabilityOptions}
+                                                onChange={(capability: string) => patchLocalChannel(channel.id, { capability: (capability || undefined) as LocalModelChannel["capability"] })}
+                                            />
+                                            {isWorkflowProtocol(channel.protocol) ? <div className="flex h-8 items-center justify-center rounded-md border border-dashed border-[var(--ant-color-border)] px-3 text-xs text-[var(--ant-color-text-secondary)] md:col-span-2">连接信息和工作流在「选择」里配置</div> : <><Input value={channel.baseUrl} placeholder="Base URL" onChange={(event) => patchLocalChannel(channel.id, { baseUrl: event.target.value })} />{usesManualApiKey(channel) ? <div className="flex items-center gap-1"><Input.Password className="min-w-0 flex-1" value={channel.apiKey} placeholder="API Key" onChange={(event) => { clearPickedNewApiToken(channel.id); patchLocalChannel(channel.id, { apiKey: event.target.value }); }} /><Button size="small" onClick={() => setManualKeyChannelIds((value) => ({ ...value, [channel.id]: false }))}>选令牌</Button></div> : <Select className="w-full" showSearch optionFilterProp="searchText" placeholder="选择令牌" loading={newApiTokensLoading} value={pickedNewApiTokenIds[channel.id]} options={newApiTokenOptions} notFoundContent={newApiTokens ? "账号下没有启用中的令牌，可选手动输入" : "展开后读取令牌"} onOpenChange={(open) => { if (open) void loadNewApiTokens(); }} onChange={(value: number | string) => { if (value === MANUAL_API_KEY_OPTION) setManualKeyChannelIds((state) => ({ ...state, [channel.id]: true })); else applyNewApiToken(channel.id, Number(value)); }} />}</>}
                                             <div className="relative flex flex-wrap gap-2 md:flex-nowrap">
                                                 <Button size="small" onClick={() => openLocalModelSelector(channel)}>
                                                     选择
