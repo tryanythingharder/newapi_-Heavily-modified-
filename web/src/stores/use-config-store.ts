@@ -17,6 +17,9 @@ export type LocalModelChannel = {
     baseUrl: string;
     apiKey: string;
     models: string[];
+    // 声明这条渠道只服务某一种能力；不填表示按模型自动判定（沿用旧行为）。
+    // 每个能力各配一条渠道时，各自的地址与密钥互不影响。
+    capability?: ModelCapability;
     modelCapabilities?: ModelCapabilities;
     uploadApiKey?: string;
     bridgeId?: string;
@@ -361,9 +364,9 @@ export function filterModelsByCapability(models: string[], capability?: ModelCap
     return capability ? models.filter((model) => modelMatchesCapability(model, capability, protocol, modelCapabilities)) : models;
 }
 
-export function filterChannelModelsByCapability(channels: Array<{ protocol?: LocalModelChannel["protocol"]; models: string[]; modelCapabilities?: ModelCapabilities }>, capability: ModelCapability, allowedModels?: string[]) {
+export function filterChannelModelsByCapability(channels: Array<{ protocol?: LocalModelChannel["protocol"]; models: string[]; modelCapabilities?: ModelCapabilities; capability?: ModelCapability }>, capability: ModelCapability, allowedModels?: string[]) {
     const allowed = allowedModels ? new Set(allowedModels) : null;
-    return normalizeModelList(channels.flatMap((channel) => isWorkflowProtocol(channel.protocol || "") ? [] : filterModelsByCapability(channel.models, capability, channel.protocol || "", channel.modelCapabilities))).filter((model) => !allowed || allowed.has(model));
+    return normalizeModelList(channels.flatMap((channel) => isWorkflowProtocol(channel.protocol || "") || (channel.capability && channel.capability !== capability) ? [] : filterModelsByCapability(channel.models, capability, channel.protocol || "", channel.modelCapabilities))).filter((model) => !allowed || allowed.has(model));
 }
 
 export function selectableModelsByCapability(config: AiConfig, capability?: ModelCapability) {
@@ -526,6 +529,11 @@ function normalizeVersionedBaseUrl(baseUrl: string) {
     }
 }
 
+// 渠道声明的能力只认这四种取值，其余（含历史脏数据）一律视为未声明。
+function normalizeChannelCapability(value: unknown): ModelCapability | undefined {
+    return value === "image" || value === "video" || value === "text" || value === "audio" ? value : undefined;
+}
+
 export function normalizeLocalChannels(config: Partial<AiConfig>): LocalModelChannel[] {
     const channels = Array.isArray(config.localChannels) ? config.localChannels : [];
     const normalized: LocalModelChannel[] = channels.map((channel, index) => ({
@@ -535,6 +543,7 @@ export function normalizeLocalChannels(config: Partial<AiConfig>): LocalModelCha
         baseUrl: channel.baseUrl || "",
         apiKey: channel.apiKey || "",
         models: Array.isArray(channel.models) ? channel.models.filter(Boolean) : [],
+        capability: normalizeChannelCapability(channel.capability),
         modelCapabilities: channel.modelCapabilities || {},
         ...(isWorkflowProtocol(channel.protocol || "") ? {
             uploadApiKey: channel.uploadApiKey || "",

@@ -222,7 +222,7 @@ export default function AssetLibraryPage() {
                 {selectedAsset ? (
                     <div className="space-y-5">
                         {selectedAsset.coverUrl ? (
-                            <Image src={selectedAsset.coverUrl} alt={selectedAsset.title} className="rounded-lg" />
+                            <Image src={getProxyUrl(selectedAsset.coverUrl)} alt={selectedAsset.title} className="rounded-lg" />
                         ) : (
                             <div className="rounded-lg border border-stone-200 bg-stone-50 p-5 text-sm leading-6 text-stone-600 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">{selectedAsset.content || "暂无封面"}</div>
                         )}
