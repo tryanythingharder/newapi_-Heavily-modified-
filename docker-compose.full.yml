@@ -45,16 +45,19 @@ services:
       - IMAGE_PLAYGROUND_UPSTREAM=http://gpt-image-playground:80
       # 无限画布：指向本 compose 内的画布应用服务（未设置则隐藏顶部导航入口）
       - INFINITE_CANVAS_UPSTREAM=http://infinite-canvas:3000
-      # 与无限画布共享的签名密钥：把当前登录用户以签名头传给画布应用，
-      # 使其无需二次登录。两侧必须一致，可用 .env 的 CANVAS_GATEWAY_SECRET 覆盖。
-      - CANVAS_GATEWAY_SECRET=${CANVAS_GATEWAY_SECRET:-5796bb5530ebf99919ee71029ba55f3440fd7d53ba99f695b27611331162e206}
+      # 与无限画布共享的签名密钥：把当前登录用户以签名头传给画布应用，使其无需二次登录。
+      # 两侧必须一致，因此统一由 .env 的 CANVAS_GATEWAY_SECRET 提供；没有默认值：
+      # 兜底值一旦写进仓库就等于公开，任何人都能伪造画布身份。
+      # 生成：openssl rand -hex 32
+      - CANVAS_GATEWAY_SECRET=${CANVAS_GATEWAY_SECRET:?必须设置 CANVAS_GATEWAY_SECRET（主站与画布共享的身份签名密钥，可用 openssl rand -hex 32 生成）}
       # HTTPS 部署在 .env 里设 SESSION_COOKIE_SECURE=true，并给出本站精确的 HTTPS Origin；
       # 未设置时保持 false（仅适用于本地 HTTP）。
       - SESSION_COOKIE_SECURE=${SESSION_COOKIE_SECURE:-false}
       - SESSION_COOKIE_TRUSTED_URL=${SESSION_COOKIE_TRUSTED_URL:-}
-      # 固定会话签名密钥：未设置时每次启动都会随机生成，重启会让所有登录态失效。
-      # 生产部署请用 .env 覆盖成自己的随机值。
-      - SESSION_SECRET=${SESSION_SECRET:-c9ba183bc5fa4e5f2b0d0a8e6f3c1d9b7a4e2f8c6d3b1a9e7f5c2d0b8a6e4f1c}
+      # 会话签名密钥：必须由 .env 提供固定随机值。没有默认值，因为写进仓库的兜底值等于
+      # 公开，可以据此伪造任意用户的登录态；留空让应用每次随机生成则重启即全员掉线。
+      # 生成：openssl rand -hex 32
+      - SESSION_SECRET=${SESSION_SECRET:?必须设置 SESSION_SECRET（会话签名密钥，可用 openssl rand -hex 32 生成；更换会让所有登录态失效）}
     depends_on:
       redis:
         condition: service_started
@@ -120,7 +123,8 @@ services:
       # 接受 new-api 注入的签名身份：用户在本应用内无需二次登录
       - GATEWAY_EMBEDDED=true
       - GATEWAY_TRUSTED=true
-      - GATEWAY_SHARED_SECRET=${CANVAS_GATEWAY_SECRET:-5796bb5530ebf99919ee71029ba55f3440fd7d53ba99f695b27611331162e206}
+      # 必须与主站的 CANVAS_GATEWAY_SECRET 一致，同样没有默认值。
+      - GATEWAY_SHARED_SECRET=${CANVAS_GATEWAY_SECRET:?必须设置 CANVAS_GATEWAY_SECRET（主站与画布共享的身份签名密钥，可用 openssl rand -hex 32 生成）}
     volumes:
       - ./infinite-canvas-data:/app/data
     networks:
