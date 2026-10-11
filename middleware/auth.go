@@ -143,7 +143,7 @@ func TryUserAuth() func(c *gin.Context) {
 // instead (see router/infinite-canvas.go).
 func CurrentDashboardUser(c *gin.Context) (*model.UserBase, bool) {
 	user, _, credentialKind, err := classifyDashboardCredential(c)
-	if err != nil || credentialKind == dashboardCredentialUnmatched || user == nil {
+	if err != nil || credentialKind != dashboardCredentialInternal || user == nil {
 		return nil, false
 	}
 	if user.Status != common.UserStatusEnabled {

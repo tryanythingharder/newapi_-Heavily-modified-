@@ -13,6 +13,7 @@ import (
 )
 
 func SetRouter(router *gin.Engine, assets WebAssets) {
+	router.Use(infiniteCanvasProxyHandler(router))
 	SetApiRouter(router)
 	SetDashboardRouter(router)
 	SetRelayRouter(router)

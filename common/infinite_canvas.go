@@ -27,8 +27,7 @@ func InfiniteCanvasEnabled() bool {
 
 // InfiniteCanvasGatewaySecretEnv names the environment variable holding the
 // shared secret used to sign the identity headers forwarded to the infinite
-// canvas upstream. When unset, no identity is forwarded and the canvas app
-// falls back to its own login.
+// canvas upstream. Embedded access is unavailable when it is unset.
 const InfiniteCanvasGatewaySecretEnv = "CANVAS_GATEWAY_SECRET"
 
 // GetInfiniteCanvasGatewaySecret returns the configured gateway shared secret,
@@ -55,9 +54,8 @@ const InfiniteCanvasIdentityCookie = "new_api_canvas_identity"
 // ClearInfiniteCanvasIdentityCookie expires the canvas identity cookie.
 //
 // It must be called wherever the login session ends. The cookie is a
-// self-contained signed assertion, so without clearing it the canvas keeps
-// accepting the identity — and the injected relay key — until the cookie's own
-// TTL lapses, i.e. after the user has already logged out.
+// session-bound assertion, and server-side session revocation is checked on
+// every protected canvas request in addition to removing the browser cookie.
 func ClearInfiniteCanvasIdentityCookie(c *gin.Context) {
 	http.SetCookie(c.Writer, &http.Cookie{
 		Name:     InfiniteCanvasIdentityCookie,

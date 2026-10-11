@@ -355,8 +355,6 @@ func ClearRefreshCookie(c *gin.Context) {
 		SameSite: http.SameSiteStrictMode,
 	})
 	clearSessionHintCookie(c)
-	// 会话结束（登出、撤销、失效）时一并作废画布的身份断言：它是自包含签名，
-	// 不清就会在登出后继续被接受，连带其中的中转密钥。
 	common.ClearInfiniteCanvasIdentityCookie(c)
 }
 

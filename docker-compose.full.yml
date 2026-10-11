@@ -118,6 +118,7 @@ services:
       - ADMIN_PASSWORD=${CANVAS_ADMIN_PASSWORD:-}
       - JWT_SECRET=${CANVAS_JWT_SECRET:-}
       # 接受 new-api 注入的签名身份：用户在本应用内无需二次登录
+      - GATEWAY_EMBEDDED=true
       - GATEWAY_TRUSTED=true
       - GATEWAY_SHARED_SECRET=${CANVAS_GATEWAY_SECRET:-5796bb5530ebf99919ee71029ba55f3440fd7d53ba99f695b27611331162e206}
     volumes:

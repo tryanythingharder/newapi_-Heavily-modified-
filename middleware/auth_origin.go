@@ -21,8 +21,7 @@ func SessionCookieOriginGuard() gin.HandlerFunc {
 			c.Next()
 			return
 		}
-		origin, ok := requestBrowserOrigin(c.Request)
-		if !ok || !isAllowedSessionOrigin(c.Request, origin) {
+		if !SessionCookieOriginAllowed(c.Request) {
 			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
 				"success": false,
 				"code":    "AUTH_ORIGIN_FORBIDDEN",
@@ -32,6 +31,13 @@ func SessionCookieOriginGuard() gin.HandlerFunc {
 		}
 		c.Next()
 	}
+}
+
+// SessionCookieOriginAllowed validates browser provenance even for HTTP local
+// deployments. Embedded cookie-authenticated APIs cannot inherit relay CORS.
+func SessionCookieOriginAllowed(request *http.Request) bool {
+	origin, ok := requestBrowserOrigin(request)
+	return ok && isAllowedSessionOrigin(request, origin)
 }
 
 func requestBrowserOrigin(request *http.Request) (string, bool) {
