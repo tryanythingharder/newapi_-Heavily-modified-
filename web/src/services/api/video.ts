@@ -832,6 +832,48 @@ async function imageReferenceToFile(image: ReferenceImage) {
     return dataUrlToFile({ ...image, dataUrl: await imageToDataUrl(image) });
 }
 
+const sharedReferenceUrls = new Map<string, Promise<string>>();
+
+// 嵌入模式下把参考素材换成带签名的临时公开链接，供上游按 URL 拉取；
+// 生成失败时回退为原来的文件提交行为。
+async function sharedReferenceUrl(storageKey: string | undefined, loadFile: () => Promise<File>) {
+    if (!gatewayEmbeddedActive()) return "";
+    const cached = storageKey ? sharedReferenceUrls.get(storageKey) : undefined;
+    if (cached) return cached;
+    const shared = (async () => {
+        const id = storageKey?.startsWith("server:") && !storageKey.startsWith("server:webdav:")
+            ? storageKey.slice("server:".length)
+            : await uploadReferenceFile(await loadFile());
+        return requestSharedFileUrl(id);
+    })();
+    if (storageKey) {
+        sharedReferenceUrls.set(storageKey, shared);
+        shared.catch(() => sharedReferenceUrls.delete(storageKey));
+    }
+    return shared.catch((error) => {
+        console.warn("参考素材公开链接生成失败，回退为文件提交", error);
+        return "";
+    });
+}
+
+async function uploadReferenceFile(file: File) {
+    const formData = new FormData();
+    formData.append("file", file, file.name || "reference");
+    const response = await fetch(withBasePath("/api/v1/files"), { method: "POST", headers: { Authorization: `Bearer ${useUserStore.getState().token}` }, body: formData });
+    const payload = (await response.json().catch(() => null)) as { code?: number; msg?: string; data?: { id?: string } } | null;
+    const id = payload?.data?.id;
+    if (!response.ok || payload?.code !== 0 || !id) throw new Error(payload?.msg || "参考素材上传失败");
+    return id;
+}
+
+async function requestSharedFileUrl(id: string) {
+    const response = await fetch(withBasePath(`/api/v1/files/${encodeURIComponent(id)}/public-url`), { headers: { Authorization: `Bearer ${useUserStore.getState().token}` } });
+    const payload = (await response.json().catch(() => null)) as { code?: number; msg?: string; data?: { url?: string } } | null;
+    const url = payload?.data?.url;
+    if (!response.ok || payload?.code !== 0 || !url) throw new Error(payload?.msg || "参考素材链接生成失败");
+    return new URL(url, window.location.origin).href;
+}
+
 async function imageReferenceToFormValue(image: ReferenceImage) {
     const resolvedUrl = await resolveImageUrl(image.storageKey, "");
     for (const url of [image.url, resolvedUrl, image.dataUrl]) {
@@ -864,6 +906,10 @@ async function referenceTo88APIUrl(reference: ReferenceImage | ReferenceVideo | 
         const url = publicHttpUrl(value);
         if (url) return url;
     }
+    const shared = await sharedReferenceUrl(reference.storageKey, () =>
+        "dataUrl" in reference ? imageReferenceToFile(reference) : mediaReferenceToFile(reference)
+    );
+    if (shared) return shared;
     throw new VideoRequestError("88API 参考素材必须具有可公开访问的网络地址，请先配置对象存储或上传素材");
 }
 

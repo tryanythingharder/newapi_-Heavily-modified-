@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -131,10 +132,24 @@ func DeleteDirectFileRecord(w http.ResponseWriter, r *http.Request, id string) {
 
 // FileContent 获取文件内容。
 func FileContent(w http.ResponseWriter, r *http.Request, id string) {
+	serveStorageContent(w, r, r.Context(), id)
+}
+
+// PublicFileContent 凭签名链接公开读取文件内容。
+func PublicFileContent(w http.ResponseWriter, r *http.Request, id string) {
+	exp, err := strconv.ParseInt(r.URL.Query().Get("exp"), 10, 64)
+	if err != nil || !service.VerifyFileAccess(id, exp, r.URL.Query().Get("sig")) {
+		FailWithStatus(w, http.StatusForbidden, service.ErrStorageObjectAccessDenied.Error())
+		return
+	}
+	serveStorageContent(w, r, service.WithSignedFileAccess(r.Context(), id), id)
+}
+
+func serveStorageContent(w http.ResponseWriter, r *http.Request, ctx context.Context, id string) {
 	if service.GatewayEmbedded() {
 		w.Header().Set("Cache-Control", "private, no-store")
 	}
-	download, err := service.DownloadStorageObject(r.Context(), id, r.Header.Get("Range"))
+	download, err := service.DownloadStorageObject(ctx, id, r.Header.Get("Range"))
 	if errors.Is(err, service.ErrStorageObjectAccessDenied) {
 		FailWithStatus(w, http.StatusForbidden, err.Error())
 		return
@@ -161,6 +176,24 @@ func FileContent(w http.ResponseWriter, r *http.Request, id string) {
 		w.WriteHeader(download.StatusCode)
 	}
 	_, _ = io.Copy(w, download.Stream)
+}
+
+// FilePublicURL 所有者为参考素材签发临时公开读取链接。
+func FilePublicURL(w http.ResponseWriter, r *http.Request, id string) {
+	if _, err := service.StorageObjectInfo(r.Context(), id); err != nil {
+		if errors.Is(err, service.ErrStorageObjectAccessDenied) {
+			FailWithStatus(w, http.StatusForbidden, err.Error())
+			return
+		}
+		FailError(w, err)
+		return
+	}
+	target, expiresAt, err := service.SignedFileURL(id)
+	if err != nil {
+		FailError(w, err)
+		return
+	}
+	OK(w, map[string]any{"url": target, "expiresAt": expiresAt})
 }
 
 // FileInfo 获取文件元数据。

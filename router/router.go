@@ -95,6 +95,9 @@ func New() *gin.Engine {
 	v1.POST("/storage/measure", gin.WrapF(handler.MeasureUserStorageProvider))
 	v1.POST("/files", gin.WrapF(handler.UploadFile))
 	v1.POST("/files/direct", gin.WrapF(handler.RegisterDirectFile))
+	v1.GET("/files/:id/public-url", func(c *gin.Context) {
+		handler.FilePublicURL(c.Writer, c.Request, c.Param("id"))
+	})
 	v1.DELETE("/files/:id", func(c *gin.Context) {
 		handler.DeleteFile(c.Writer, c.Request, c.Param("id"))
 	})
@@ -194,6 +197,10 @@ func New() *gin.Engine {
 	})
 
 	router.NoRoute(middleware.NotFoundJSON)
+	// 签名公开读取链接独立于 /api 前缀，便于网关对匿名第三方放行。
+	router.GET("/media/files/:id/content", func(c *gin.Context) {
+		handler.PublicFileContent(c.Writer, c.Request, c.Param("id"))
+	})
 
 	return router
 }

@@ -145,6 +145,51 @@ func PublicStorageConfig() (model.PublicStorageConfig, error) {
 
 var ErrStorageObjectAccessDenied = errors.New("未登录或无权访问该文件")
 
+// SignedFileAccessTTL 是所有者签发的参考素材公开链接有效期。
+const SignedFileAccessTTL = 24 * time.Hour
+
+type signedFileContextKey struct{}
+
+// WithSignedFileAccess 在签名校验通过后放行对指定文件的本次读取。
+func WithSignedFileAccess(ctx context.Context, id string) context.Context {
+	return context.WithValue(ctx, signedFileContextKey{}, id)
+}
+
+func signedFileAccess(ctx context.Context) string {
+	id, _ := ctx.Value(signedFileContextKey{}).(string)
+	return id
+}
+
+func signFileAccess(id string, exp int64) string {
+	mac := hmac.New(sha256.New, []byte(config.Cfg.JWTSecret))
+	mac.Write([]byte("canvas-file-access:" + id + ":" + strconv.FormatInt(exp, 10)))
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
+// SignedFileURL 为一个文件生成带过期签名的公开读取路径，供第三方按 URL
+// 拉取参考素材；调用方需已通过所有者校验。
+func SignedFileURL(id string) (string, int64, error) {
+	if id == "" {
+		return "", 0, errors.New("文件不存在")
+	}
+	exp := time.Now().Add(SignedFileAccessTTL).Unix()
+	query := url.Values{}
+	query.Set("exp", strconv.FormatInt(exp, 10))
+	query.Set("sig", signFileAccess(id, exp))
+	return config.BrowserPath("/media/files/"+url.PathEscape(id)+"/content")+"?"+query.Encode(), exp, nil
+}
+
+// VerifyFileAccess 校验签名链接未过期且未被篡改。
+func VerifyFileAccess(id string, exp int64, signature string) bool {
+	if exp <= 0 || signature == "" || time.Now().Unix() > exp {
+		return false
+	}
+	if exp > time.Now().Add(SignedFileAccessTTL).Unix() {
+		return false
+	}
+	return hmac.Equal([]byte(signFileAccess(id, exp)), []byte(signature))
+}
+
 // StorageObjectInfo 在内置模式下仅向所有者或已明确公开的素材返回文件。
 func StorageObjectInfo(ctx context.Context, id string) (model.StorageObject, error) {
 	object, err := repository.GetStorageObject(id)
@@ -156,6 +201,9 @@ func StorageObjectInfo(ctx context.Context, id string) (model.StorageObject, err
 	}
 	user, authenticated := UserFromContext(ctx)
 	if authenticated && user.ID != "" && user.Role != model.UserRoleGuest && object.CreatedBy == user.ID {
+		return object, nil
+	}
+	if signedFileAccess(ctx) == object.ID {
 		return object, nil
 	}
 
