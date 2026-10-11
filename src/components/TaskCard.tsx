@@ -8,6 +8,7 @@ import { DEFAULT_FAL_MODEL, DEFAULT_IMAGES_MODEL } from '../lib/apiProfiles'
 import { isAgentTaskPromptPending } from '../lib/taskPromptDisplay'
 import { getTaskPromptText } from '../lib/promptImageMentions'
 import { CodeIcon, TransparentBgIcon } from './icons'
+import { useNearViewport } from '../hooks/useNearViewport'
 import ViewportTooltip from './ViewportTooltip'
 
 interface Props {
@@ -88,6 +89,8 @@ export default function TaskCard({
   const swipeDirectionRef = useRef<-1 | 0 | 1>(0)
   const swipeActionActiveRef = useRef(false)
   const cardRef = useRef<HTMLDivElement>(null)
+  // 虚拟列表会多渲染上下各一屏；仍等卡片接近可视区域再读缩略图，快速拖动滚动条时一闪而过的卡片不必读取
+  const nearViewport = useNearViewport(cardRef)
   const swipeOffsetRef = useRef(0)
   const pendingSwipeOffsetRef = useRef(0)
   const swipeFrameRef = useRef<number | null>(null)
@@ -249,6 +252,7 @@ export default function TaskCard({
 
   // 加载缩略图
   useEffect(() => {
+    if (!nearViewport) return
     setCoverRatio('')
     setCoverSize('')
     setThumbSrc('')
@@ -280,7 +284,7 @@ export default function TaskCard({
       cancelled = true
       unsubscribe?.()
     }
-  }, [task.outputImages])
+  }, [nearViewport, task.outputImages])
 
   const duration = (() => {
     let seconds: number
