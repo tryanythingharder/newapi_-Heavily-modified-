@@ -426,23 +426,36 @@ async function create88APIVideoRequestBody(config: AiConfig, model: string, prom
     const veo = key.includes("veo");
     const geminiOmni = key.includes("gemini-omni");
     if (geminiOmni && videos.length > 1) throw new VideoRequestError("88API Gemini Omni 仅支持一个参考视频");
+    // MiniMax 和 Wan 的顶层 images 会被当作首尾帧（最多两张），普通参考图必须走
+    // metadata.referenceImages；Veo/Gemini Omni 的参考视频按文档放顶层字段。
+    const usesMetadataImages = /minimax/i.test(model) || /^wan/i.test(model);
 
     const metadata: Record<string, unknown> = {};
     if (firstFrame) metadata.firstFrame = firstFrame;
     if (lastFrame) metadata.lastFrame = lastFrame;
-    if (!geminiOmni && videos.length) metadata.referenceVideos = videos;
     if (audios.length) metadata.referenceAudios = audios;
 
+    const ratio = normalizeSeedanceRatio(config.size);
     const body: Record<string, unknown> = {
         model,
         prompt,
         seconds: normalizeVideoSecondsForModel(model, config.videoSeconds),
+        // 档位与比例按 88API 标准字段下发，服务端会吸附到该模型支持的取值；
+        // 固定档位模型不传 resolution 时只会落到最低档。
+        resolution: normalizeVideoResolution(config.vquality),
+        ...(ratio !== "adaptive" ? { ratio } : {}),
         ...(supportsVideoAudioGeneration(model, "88api")
             ? { generate_audio: boolConfig(config.videoGenerateAudio, false) }
             : {}),
     };
-    if (images.length) body.images = images;
-    if (geminiOmni && videos[0]) body.video = videos[0];
+    if (images.length) {
+        if (usesMetadataImages) metadata.referenceImages = images;
+        else body.images = images;
+    }
+    // 参考视频：Gemini Omni 只收单个顶层 video，Veo 收顶层 videos，其余走 metadata。
+    if (geminiOmni && videos.length) body.video = videos[0];
+    else if (veo && videos.length) body.videos = videos;
+    else if (videos.length) metadata.referenceVideos = videos;
     if (config.videoNegativePrompt.trim()) body.negative_prompt = config.videoNegativePrompt.trim();
     if (veo) {
         if (body.negative_prompt) metadata.negativePrompt = body.negative_prompt;
@@ -455,6 +468,11 @@ async function create88APIVideoRequestBody(config: AiConfig, model: string, prom
 }
 
 async function createVideoRequestBody(config: AiConfig, model: string, prompt: string, input: Required<VideoReferenceInput>) {
+    // 内置模式下主站按 88API 视频标准合同转发（渠道与任务插件都执行这套合同），
+    // 因此统一按 88api 请求体提交，不再依据画布本地的虚拟渠道协议走厂商分支。
+    if (gatewayEmbeddedActive() || videoChannelProtocol(config, model) === "88api") {
+        return create88APIVideoRequestBody(config, model, prompt, input);
+    }
     if (videoChannelProtocol(config, model) === "autodl") {
         const capabilities = getAutoDLCapabilities(await fetchAutoDLWorkflow(autoDLBaseUrl(config, model), model));
         if (!capabilities) throw new VideoRequestError("当前 AutoDL 工作流尚未适配");
