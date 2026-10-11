@@ -1,0 +1,626 @@
+{
+  "source_url": "https://88api.ai/api/pricing",
+  "captured_at_utc": "2026-10-10T16:47:34.839474Z",
+  "models": [
+    {
+      "model_name": "SD2.0",
+      "billing_mode": "tiered_expr",
+      "billing_expr": "u(\"resolution\") == \"480p\" ? tier(\"480P\", u(\"seconds\") * 0.40) : (u(\"resolution\") == \"720p\" ? tier(\"720P\", u(\"seconds\") * 0.84) : (u(\"resolution\") == \"1080p\" ? tier(\"1080P\", u(\"seconds\") * 2.10) : tier(\"4K\", u(\"seconds\") * 4.41)))",
+      "billing_usage_schema": {
+        "resolution": {
+          "enum": [
+            "480p",
+            "720p",
+            "1080p",
+            "4k"
+          ],
+          "description": {
+            "en": "Output video resolution",
+            "zh": "输出视频分辨率"
+          },
+          "enumLabels": {
+            "1080p": {
+              "en": "1080P",
+              "zh": "1080P"
+            },
+            "480p": {
+              "en": "480P",
+              "zh": "480P"
+            },
+            "4k": {
+              "en": "4K",
+              "zh": "4K"
+            },
+            "720p": {
+              "en": "720P",
+              "zh": "720P"
+            }
+          }
+        },
+        "seconds": {
+          "type": "number",
+          "unit": "second",
+          "description": {
+            "en": "Video generation unit price",
+            "zh": "视频生成单价"
+          }
+        }
+      }
+    },
+    {
+      "model_name": "SD2.5",
+      "billing_mode": "tiered_expr",
+      "billing_expr": "u(\"resolution\") == \"480p\" ? tier(\"480P\", u(\"seconds\") * 0.58) : (u(\"resolution\") == \"720p\" ? tier(\"720P\", u(\"seconds\") * 1.30) : tier(\"1080P\", u(\"seconds\") * 3.35))",
+      "billing_usage_schema": {
+        "resolution": {
+          "enum": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "description": {
+            "en": "Output video resolution",
+            "zh": "输出视频分辨率"
+          },
+          "enumLabels": {
+            "1080p": {
+              "en": "1080P",
+              "zh": "1080P"
+            },
+            "480p": {
+              "en": "480P",
+              "zh": "480P"
+            },
+            "720p": {
+              "en": "720P",
+              "zh": "720P"
+            }
+          }
+        },
+        "seconds": {
+          "type": "number",
+          "unit": "second",
+          "description": {
+            "en": "Video generation unit price",
+            "zh": "视频生成单价"
+          }
+        }
+      }
+    },
+    {
+      "model_name": "gemini-omni-flash",
+      "billing_mode": "tiered_expr",
+      "billing_expr": "tier(\"720p\", u(\"seconds\") * 0.2)",
+      "billing_usage_schema": {
+        "generate_audio": {
+          "type": "boolean",
+          "description": {
+            "en": "Whether audio is generated (Veo)",
+            "zh": "是否生成音频（Veo）"
+          }
+        },
+        "resolution": {
+          "enum": [
+            "720p"
+          ],
+          "description": {
+            "en": "Output video resolution",
+            "zh": "输出视频分辨率"
+          }
+        },
+        "seconds": {
+          "type": "number",
+          "unit": "second",
+          "description": {
+            "en": "Video generation unit price",
+            "zh": "视频生成单价"
+          }
+        }
+      }
+    },
+    {
+      "model_name": "gemini-omni-flash-1.1",
+      "billing_mode": "tiered_expr",
+      "billing_expr": "u(\"resolution\") == \"720p\" ? tier(\"720p\", u(\"seconds\") * 0.2) : u(\"resolution\") == \"1080p\" ? tier(\"1080p\", u(\"seconds\") * 0.25) : tier(\"4k\", u(\"seconds\") * 0.35)",
+      "billing_usage_schema": {
+        "generate_audio": {
+          "type": "boolean",
+          "description": {
+            "en": "Whether audio is generated (Veo)",
+            "zh": "是否生成音频（Veo）"
+          }
+        },
+        "resolution": {
+          "enum": [
+            "720p",
+            "1080p",
+            "4k"
+          ],
+          "description": {
+            "en": "Output video resolution",
+            "zh": "输出视频分辨率"
+          }
+        },
+        "seconds": {
+          "type": "number",
+          "unit": "second",
+          "description": {
+            "en": "Video generation unit price",
+            "zh": "视频生成单价"
+          }
+        }
+      }
+    },
+    {
+      "model_name": "grok-imagine-video",
+      "billing_mode": "tiered_expr",
+      "billing_expr": "tier(\"base\", u(\"seconds\") * 0.1)",
+      "billing_usage_schema": {
+        "resolution": {
+          "enum": [
+            "480p",
+            "720p"
+          ],
+          "description": {
+            "en": "Output video resolution",
+            "zh": "输出视频分辨率"
+          },
+          "enumLabels": {
+            "480p": {
+              "en": "480p",
+              "zh": "480p"
+            },
+            "720p": {
+              "en": "720p",
+              "zh": "720p"
+            }
+          }
+        },
+        "seconds": {
+          "type": "number",
+          "unit": "second",
+          "description": {
+            "en": "Video generation unit price",
+            "zh": "视频生成单价"
+          }
+        }
+      }
+    },
+    {
+      "model_name": "grok-imagine-video-1.5",
+      "billing_mode": "tiered_expr",
+      "billing_expr": "u(\"resolution\") == \"480p\" ? tier(\"480p\", u(\"seconds\") * 0.08) : u(\"resolution\") == \"720p\" ? tier(\"720p\", u(\"seconds\") * 0.16) : tier(\"1080p\", u(\"seconds\") * 0.22)",
+      "billing_usage_schema": {
+        "resolution": {
+          "enum": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "description": {
+            "en": "Output video resolution",
+            "zh": "输出视频分辨率"
+          },
+          "enumLabels": {
+            "1080p": {
+              "en": "1080p",
+              "zh": "1080p"
+            },
+            "480p": {
+              "en": "480p",
+              "zh": "480p"
+            },
+            "720p": {
+              "en": "720p",
+              "zh": "720p"
+            }
+          }
+        },
+        "seconds": {
+          "type": "number",
+          "unit": "second",
+          "description": {
+            "en": "Video generation unit price",
+            "zh": "视频生成单价"
+          }
+        }
+      }
+    },
+    {
+      "model_name": "kling-3.0-turbo",
+      "billing_mode": "tiered_expr",
+      "billing_expr": "u(\"resolution\") == \"720p\" ? tier(\"720P\", u(\"seconds\") * 0.99) : (u(\"resolution\") == \"1080p\" ? tier(\"1080P\", u(\"seconds\") * 1.22) : (u(\"resolution\") == \"2k\" ? tier(\"2K\", u(\"seconds\") * 1.45) : tier(\"4K\", u(\"seconds\") * 1.83)))",
+      "billing_usage_schema": {
+        "resolution": {
+          "enum": [
+            "720p",
+            "1080p",
+            "2k",
+            "4k"
+          ],
+          "description": {
+            "en": "Output video resolution",
+            "zh": "输出视频分辨率"
+          },
+          "enumLabels": {
+            "1080p": {
+              "en": "1080P",
+              "zh": "1080P"
+            },
+            "2k": {
+              "en": "2K",
+              "zh": "2K"
+            },
+            "4k": {
+              "en": "4K",
+              "zh": "4K"
+            },
+            "720p": {
+              "en": "720P",
+              "zh": "720P"
+            }
+          }
+        },
+        "seconds": {
+          "type": "number",
+          "unit": "second",
+          "description": {
+            "en": "Video generation unit price",
+            "zh": "视频生成单价"
+          }
+        }
+      }
+    },
+    {
+      "model_name": "minimax-h3-768p",
+      "billing_mode": "tiered_expr",
+      "billing_expr": "tier(\"base\", u(\"seconds\") * 0.1)",
+      "billing_usage_schema": {
+        "output_resolution": {
+          "enum": [
+            "768p"
+          ],
+          "description": {
+            "en": "Output video resolution",
+            "zh": "输出视频分辨率"
+          },
+          "enumLabels": {
+            "768p": {
+              "en": "768P",
+              "zh": "768P"
+            }
+          }
+        },
+        "seconds": {
+          "type": "number",
+          "unit": "second",
+          "description": {
+            "en": "Video generation unit price",
+            "zh": "视频生成单价"
+          }
+        }
+      }
+    },
+    {
+      "model_name": "minimax_h3",
+      "billing_mode": "tiered_expr",
+      "billing_expr": "u(\"resolution\") == \"480p\" ? tier(\"480p\", u(\"seconds\") * 0.075) : (u(\"resolution\") == \"768p\" ? tier(\"768p\", u(\"seconds\") * 0.15) : (u(\"resolution\") == \"1080p\" ? tier(\"1080p\", u(\"seconds\") * 0.20) : (u(\"resolution\") == \"2k\" ? tier(\"2k\", u(\"seconds\") * 0.25) : tier(\"4k\", u(\"seconds\") * 0.30))))",
+      "billing_usage_schema": {
+        "resolution": {
+          "enum": [
+            "480p",
+            "768p",
+            "1080p",
+            "2k",
+            "4k"
+          ],
+          "description": {
+            "en": "Output video resolution",
+            "zh": "输出视频分辨率"
+          },
+          "enumLabels": {
+            "1080p": {
+              "en": "1080P",
+              "zh": "1080P"
+            },
+            "2k": {
+              "en": "2K (upscaled)",
+              "zh": "2K（超分）"
+            },
+            "480p": {
+              "en": "480P",
+              "zh": "480P"
+            },
+            "4k": {
+              "en": "4K (upscaled)",
+              "zh": "4K（超分）"
+            },
+            "768p": {
+              "en": "768P",
+              "zh": "768P"
+            }
+          }
+        },
+        "seconds": {
+          "type": "number",
+          "unit": "second",
+          "description": {
+            "en": "Video generation unit price",
+            "zh": "视频生成单价"
+          }
+        }
+      }
+    },
+    {
+      "model_name": "seedance-2.0-fast官方版",
+      "billing_mode": "tiered_expr",
+      "billing_expr": "tier(\"720P\", u(\"seconds\") * 0.77)",
+      "billing_usage_schema": {
+        "resolution": {
+          "enum": [
+            "720p"
+          ],
+          "description": {
+            "en": "Output video resolution",
+            "zh": "输出视频分辨率"
+          },
+          "enumLabels": {
+            "720p": {
+              "en": "720P",
+              "zh": "720P"
+            }
+          }
+        },
+        "seconds": {
+          "type": "number",
+          "unit": "second",
+          "description": {
+            "en": "Video generation unit price",
+            "zh": "视频生成单价"
+          }
+        }
+      }
+    },
+    {
+      "model_name": "seedance-2.0-mini官方版",
+      "billing_mode": "tiered_expr",
+      "billing_expr": "u(\"resolution\") == \"480p\" ? tier(\"480P\", u(\"seconds\") * 0.16) : tier(\"720P\", u(\"seconds\") * 0.32)",
+      "billing_usage_schema": {
+        "resolution": {
+          "enum": [
+            "480p",
+            "720p"
+          ],
+          "description": {
+            "en": "Output video resolution",
+            "zh": "输出视频分辨率"
+          },
+          "enumLabels": {
+            "480p": {
+              "en": "480P",
+              "zh": "480P"
+            },
+            "720p": {
+              "en": "720P",
+              "zh": "720P"
+            }
+          }
+        },
+        "seconds": {
+          "type": "number",
+          "unit": "second",
+          "description": {
+            "en": "Video generation unit price",
+            "zh": "视频生成单价"
+          }
+        }
+      }
+    },
+    {
+      "model_name": "seedance-2.0官方版",
+      "billing_mode": "tiered_expr",
+      "billing_expr": "tier(\"720P\", u(\"seconds\") * 0.95)",
+      "billing_usage_schema": {
+        "resolution": {
+          "enum": [
+            "720p"
+          ],
+          "description": {
+            "en": "Output video resolution",
+            "zh": "输出视频分辨率"
+          },
+          "enumLabels": {
+            "720p": {
+              "en": "720P",
+              "zh": "720P"
+            }
+          }
+        },
+        "seconds": {
+          "type": "number",
+          "unit": "second",
+          "description": {
+            "en": "Video generation unit price",
+            "zh": "视频生成单价"
+          }
+        }
+      }
+    },
+    {
+      "model_name": "seedance-2.5官方版",
+      "billing_mode": "tiered_expr",
+      "billing_expr": "tier(\"720P\", u(\"seconds\") * 1.40)",
+      "billing_usage_schema": {
+        "resolution": {
+          "enum": [
+            "720p"
+          ],
+          "description": {
+            "en": "Output video resolution",
+            "zh": "输出视频分辨率"
+          },
+          "enumLabels": {
+            "720p": {
+              "en": "720P",
+              "zh": "720P"
+            }
+          }
+        },
+        "seconds": {
+          "type": "number",
+          "unit": "second",
+          "description": {
+            "en": "Video generation unit price",
+            "zh": "视频生成单价"
+          }
+        }
+      }
+    },
+    {
+      "model_name": "veo-3.1",
+      "billing_mode": "tiered_expr",
+      "billing_expr": "u(\"resolution\") == \"720p\" ? tier(\"720p\", u(\"seconds\") * 0.1) : u(\"resolution\") == \"1080p\" ? tier(\"1080p\", u(\"seconds\") * 0.25) : tier(\"4k\", u(\"seconds\") * 0.35)",
+      "billing_usage_schema": {
+        "generate_audio": {
+          "type": "boolean",
+          "description": {
+            "en": "Whether audio is generated (Veo)",
+            "zh": "是否生成音频（Veo）"
+          }
+        },
+        "resolution": {
+          "enum": [
+            "720p",
+            "1080p",
+            "4k"
+          ],
+          "description": {
+            "en": "Output video resolution",
+            "zh": "输出视频分辨率"
+          }
+        },
+        "seconds": {
+          "type": "number",
+          "unit": "second",
+          "description": {
+            "en": "Video generation unit price",
+            "zh": "视频生成单价"
+          }
+        }
+      }
+    },
+    {
+      "model_name": "veo-3.1-fast",
+      "billing_mode": "tiered_expr",
+      "billing_expr": "u(\"resolution\") == \"720p\" ? tier(\"720p\", u(\"seconds\") * 0.09) : u(\"resolution\") == \"1080p\" ? tier(\"1080p\", u(\"seconds\") * 0.2) : tier(\"4k\", u(\"seconds\") * 0.25)",
+      "billing_usage_schema": {
+        "generate_audio": {
+          "type": "boolean",
+          "description": {
+            "en": "Whether audio is generated (Veo)",
+            "zh": "是否生成音频（Veo）"
+          }
+        },
+        "resolution": {
+          "enum": [
+            "720p",
+            "1080p",
+            "4k"
+          ],
+          "description": {
+            "en": "Output video resolution",
+            "zh": "输出视频分辨率"
+          }
+        },
+        "seconds": {
+          "type": "number",
+          "unit": "second",
+          "description": {
+            "en": "Video generation unit price",
+            "zh": "视频生成单价"
+          }
+        }
+      }
+    },
+    {
+      "model_name": "wan3.0-video",
+      "billing_mode": "tiered_expr",
+      "billing_expr": "u(\"resolution\") == \"480P\" ? tier(\"480P\", u(\"seconds\") * 0.35) : (u(\"resolution\") == \"720P\" ? tier(\"720P\", u(\"seconds\") * 0.60) : tier(\"1080P\", u(\"seconds\") * 0.90))",
+      "billing_usage_schema": {
+        "resolution": {
+          "enum": [
+            "480P",
+            "720P",
+            "1080P"
+          ],
+          "description": {
+            "en": "Output video resolution",
+            "zh": "输出视频分辨率"
+          },
+          "enumLabels": {
+            "1080P": {
+              "en": "1080P",
+              "zh": "1080P"
+            },
+            "480P": {
+              "en": "480P",
+              "zh": "480P"
+            },
+            "720P": {
+              "en": "720P",
+              "zh": "720P"
+            }
+          }
+        },
+        "seconds": {
+          "type": "number",
+          "unit": "second",
+          "description": {
+            "en": "Video generation unit price",
+            "zh": "视频生成单价"
+          }
+        }
+      }
+    },
+    {
+      "model_name": "wan3.0-video-prime",
+      "billing_mode": "tiered_expr",
+      "billing_expr": "u(\"resolution\") == \"480P\" ? tier(\"480P\", u(\"seconds\") * 0.60) : (u(\"resolution\") == \"720P\" ? tier(\"720P\", u(\"seconds\") * 0.80) : tier(\"1080P\", u(\"seconds\") * 1.60))",
+      "billing_usage_schema": {
+        "resolution": {
+          "enum": [
+            "480P",
+            "720P",
+            "1080P"
+          ],
+          "description": {
+            "en": "Output video resolution",
+            "zh": "输出视频分辨率"
+          },
+          "enumLabels": {
+            "1080P": {
+              "en": "1080P",
+              "zh": "1080P"
+            },
+            "480P": {
+              "en": "480P",
+              "zh": "480P"
+            },
+            "720P": {
+              "en": "720P",
+              "zh": "720P"
+            }
+          }
+        },
+        "seconds": {
+          "type": "number",
+          "unit": "second",
+          "description": {
+            "en": "Video generation unit price",
+            "zh": "视频生成单价"
+          }
+        }
+      }
+    }
+  ]
+}

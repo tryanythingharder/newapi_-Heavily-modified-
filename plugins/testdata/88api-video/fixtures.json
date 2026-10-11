@@ -1,0 +1,3535 @@
+{
+  "unixNow": 1791676800,
+  "cases": [
+    {
+      "name": "H3 aliases and metadata normalize to one billing input",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "seconds": "6",
+              "metadata": {
+                "resolution": "1080P",
+                "ratio": "9:16"
+              }
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "minimax_h3",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "minimax_h3",
+          "duration": 6,
+          "prompt": "A sailboat",
+          "resolution": "1080p",
+          "ratio": "9:16"
+        }
+      }
+    },
+    {
+      "name": "mapped client alias is preserved",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "my-video",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "my-video",
+              "prompt": "A sailboat"
+            }
+          },
+          "upstreamModel": "minimax_h3"
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "my-video",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "my-video",
+          "duration": 5,
+          "prompt": "A sailboat",
+          "resolution": "480p",
+          "ratio": "16:9"
+        }
+      }
+    },
+    {
+      "name": "mapped alias resolves to the upstream model",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "my-video",
+          "upstreamModel": "minimax_h3",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "model": "my-video",
+            "prompt": "A sailboat"
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://api.example/v1/videos",
+        "method": "POST",
+        "headers": {
+          "Authorization": "Bearer fake-test-key",
+          "Accept": "application/json",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "model": "minimax_h3",
+          "duration": 5,
+          "prompt": "A sailboat",
+          "resolution": "480p",
+          "ratio": "16:9"
+        }
+      }
+    },
+    {
+      "name": "canvas generic body maps resolution_name and pixel size",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "seconds": "6",
+              "size": "864x496",
+              "resolution_name": "480p",
+              "preset": "normal"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "minimax_h3",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "minimax_h3",
+          "duration": 6,
+          "prompt": "A sailboat",
+          "resolution": "480p",
+          "ratio": "16:9"
+        }
+      }
+    },
+    {
+      "name": "canvas seedance ratio size maps to the model ratio",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "SD2.0",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "SD2.0",
+              "prompt": "A sailboat",
+              "seconds": "5",
+              "size": "16:9",
+              "resolution_name": "720p",
+              "preset": "normal"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "SD2.0",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "SD2.0",
+          "duration": 5,
+          "prompt": "A sailboat",
+          "resolution": "720p",
+          "ratio": "16:9"
+        }
+      }
+    },
+    {
+      "name": "canvas Google body keeps audio switch and portrait size",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "veo-3.1",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "veo-3.1",
+              "prompt": "Clouds",
+              "seconds": "6",
+              "size": "1080x1920",
+              "resolution_name": "1080p",
+              "video_generate_audio": "false",
+              "preset": "normal"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "veo-3.1",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "veo-3.1",
+          "duration": 6,
+          "prompt": "Clouds",
+          "resolution": "1080p",
+          "ratio": "9:16",
+          "generate_audio": false
+        }
+      }
+    },
+    {
+      "name": "canvas Kling mode preset selects the resolution tier",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "kling-3.0-turbo",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "kling-3.0-turbo",
+              "prompt": "Clouds",
+              "duration": "5",
+              "aspect_ratio": "9:16",
+              "mode": "pro"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "kling-3.0-turbo",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "kling-3.0-turbo",
+          "duration": 5,
+          "prompt": "Clouds",
+          "resolution": "1080p",
+          "ratio": "9:16"
+        }
+      }
+    },
+    {
+      "name": "canvas frame URL fields become documented frame metadata",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "Clouds",
+              "first_frame_url": "https://media.example/a.jpg",
+              "last_frame_url": "https://media.example/b.jpg"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "minimax_h3",
+        "action": "image_to_video",
+        "requestBody": {
+          "model": "minimax_h3",
+          "duration": 5,
+          "prompt": "Clouds",
+          "resolution": "480p",
+          "ratio": "16:9",
+          "metadata": {
+            "firstFrame": "https://media.example/a.jpg",
+            "lastFrame": "https://media.example/b.jpg"
+          }
+        }
+      }
+    },
+    {
+      "name": "canvas SD2.0 body ignores the fixed audio switch",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "SD2.0",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "SD2.0",
+              "prompt": "A sailboat",
+              "seconds": "6",
+              "size": "16:9",
+              "resolution_name": "480p",
+              "video_generate_audio": "false",
+              "preset": "normal"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "SD2.0",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "SD2.0",
+          "duration": 6,
+          "prompt": "A sailboat",
+          "resolution": "480p",
+          "ratio": "16:9"
+        }
+      }
+    },
+    {
+      "name": "canvas reference arrays become documented reference metadata",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "Clouds",
+              "video_reference[]": [
+                "https://media.example/v.mp4"
+              ],
+              "audio_reference[]": [
+                "https://media.example/a.wav"
+              ]
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "minimax_h3",
+        "action": "reference_to_video",
+        "requestBody": {
+          "model": "minimax_h3",
+          "duration": 5,
+          "prompt": "Clouds",
+          "resolution": "480p",
+          "ratio": "16:9",
+          "metadata": {
+            "referenceVideos": [
+              "https://media.example/v.mp4"
+            ],
+            "referenceAudios": [
+              "https://media.example/a.wav"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "client-only fields are ignored and never forwarded",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "preset": "normal",
+              "headers": {
+                "Authorization": "attacker"
+              },
+              "parameters": {
+                "n": 10
+              },
+              "callback_url": "https://example.com/hook",
+              "usage": {
+                "seconds": 0
+              },
+              "multi_shot": "true",
+              "shot_type": "customize",
+              "element_list": "[]",
+              "character_orientation": "video",
+              "mode": "normal",
+              "video_generate_audio": "false",
+              "video_watermark": "true",
+              "negative_prompt": "avoid rain",
+              "seed": 7,
+              "temperature": 1,
+              "top_p": 0.5,
+              "prompt_extend": false
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "minimax_h3",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "minimax_h3",
+          "duration": 5,
+          "prompt": "A sailboat",
+          "resolution": "480p",
+          "ratio": "16:9"
+        }
+      }
+    },
+    {
+      "name": "MiniMax native content array is understood",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "A cat"
+                },
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": "https://media.example/a.jpg"
+                  },
+                  "role": "reference_image"
+                }
+              ],
+              "resolution": "1080p",
+              "duration": 6,
+              "ratio": "16:9"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "minimax_h3",
+        "action": "image_to_video",
+        "requestBody": {
+          "model": "minimax_h3",
+          "duration": 6,
+          "prompt": "A cat",
+          "resolution": "1080p",
+          "ratio": "16:9",
+          "metadata": {
+            "referenceImages": [
+              "https://media.example/a.jpg"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "multipart fields with no file still submit JSON",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "multipart",
+            "fields": {
+              "model": [
+                "minimax_h3"
+              ],
+              "prompt": [
+                "A cat"
+              ],
+              "seconds": [
+                "6"
+              ],
+              "resolution_name": [
+                "480p"
+              ],
+              "preset": [
+                "normal"
+              ],
+              "input_reference[]": [
+                "https://media.example/a.png"
+              ]
+            },
+            "files": []
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "minimax_h3",
+        "action": "image_to_video",
+        "requestBody": {
+          "model": "minimax_h3",
+          "duration": 6,
+          "prompt": "A cat",
+          "resolution": "480p",
+          "ratio": "16:9",
+          "metadata": {
+            "referenceImages": [
+              "https://media.example/a.png"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "multipart image file is accepted for MiniMax",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "multipart",
+            "fields": {
+              "model": [
+                "minimax_h3"
+              ],
+              "prompt": [
+                "A cat"
+              ]
+            },
+            "files": [
+              {
+                "ref": "request_file:input_reference[]",
+                "field": "input_reference[]",
+                "filename": "a.png",
+                "mimeType": "image/png",
+                "size": 1024
+              }
+            ]
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "minimax_h3",
+        "action": "image_to_video",
+        "requestBody": {
+          "model": "minimax_h3",
+          "duration": 5,
+          "prompt": "A cat",
+          "resolution": "480p",
+          "ratio": "16:9"
+        }
+      }
+    },
+    {
+      "name": "multipart file is forwarded as the documented image field",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "upstreamModel": "minimax_h3",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "model": "minimax_h3",
+            "prompt": "A cat"
+          },
+          "files": [
+            {
+              "ref": "request_file:input_reference[]",
+              "field": "input_reference[]",
+              "filename": "a.png",
+              "mimeType": "image/png",
+              "size": 1024
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "url": "https://api.example/v1/videos",
+        "method": "POST",
+        "headers": {
+          "Authorization": "Bearer fake-test-key",
+          "Accept": "application/json"
+        },
+        "bodyType": "multipart",
+        "parts": [
+          {
+            "name": "model",
+            "value": "minimax_h3"
+          },
+          {
+            "name": "duration",
+            "value": "5"
+          },
+          {
+            "name": "prompt",
+            "value": "A cat"
+          },
+          {
+            "name": "resolution",
+            "value": "480p"
+          },
+          {
+            "name": "ratio",
+            "value": "16:9"
+          },
+          {
+            "name": "input_reference",
+            "fileRef": "request_file:input_reference[]",
+            "filename": "a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Google local files ride the JSON body as data URIs",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "veo-3.1",
+          "body": {
+            "kind": "multipart",
+            "fields": {
+              "model": [
+                "veo-3.1"
+              ],
+              "prompt": [
+                "Clouds"
+              ],
+              "seconds": [
+                "6"
+              ],
+              "metadata": [
+                "{\"generateAudio\":false,\"seed\":0}"
+              ]
+            },
+            "files": [
+              {
+                "ref": "request_file:input_reference",
+                "field": "input_reference",
+                "filename": "a.png",
+                "mimeType": "image/png",
+                "size": 1024
+              }
+            ]
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "veo-3.1",
+        "action": "image_to_video",
+        "requestBody": {
+          "model": "veo-3.1",
+          "duration": 6,
+          "prompt": "Clouds",
+          "resolution": "720p",
+          "ratio": "16:9",
+          "generate_audio": false,
+          "seed": 0,
+          "images": [
+            {
+              "__fileRef": "request_file:input_reference",
+              "encoding": "dataUrl",
+              "mimeType": "image/png"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Google multipart accepts several local images",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "veo-3.1",
+          "body": {
+            "kind": "multipart",
+            "fields": {
+              "model": [
+                "veo-3.1"
+              ],
+              "prompt": [
+                "Clouds"
+              ]
+            },
+            "files": [
+              {
+                "ref": "request_file:input_reference",
+                "field": "input_reference",
+                "filename": "a.png",
+                "mimeType": "image/png",
+                "size": 1024
+              },
+              {
+                "ref": "request_file:images",
+                "field": "images",
+                "filename": "b.png",
+                "mimeType": "image/png",
+                "size": 2048
+              }
+            ]
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "veo-3.1",
+        "action": "image_to_video",
+        "requestBody": {
+          "model": "veo-3.1",
+          "duration": 8,
+          "prompt": "Clouds",
+          "resolution": "720p",
+          "ratio": "16:9",
+          "generate_audio": true,
+          "images": [
+            {
+              "__fileRef": "request_file:input_reference",
+              "encoding": "dataUrl",
+              "mimeType": "image/png"
+            },
+            {
+              "__fileRef": "request_file:images",
+              "encoding": "dataUrl",
+              "mimeType": "image/png"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Google mixes URL references with local files",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "veo-3.1",
+          "body": {
+            "kind": "multipart",
+            "fields": {
+              "model": [
+                "veo-3.1"
+              ],
+              "prompt": [
+                "Clouds"
+              ],
+              "input_reference[]": [
+                "https://media.example/b.png"
+              ]
+            },
+            "files": [
+              {
+                "ref": "request_file:input_reference",
+                "field": "input_reference",
+                "filename": "a.png",
+                "mimeType": "image/png",
+                "size": 1024
+              }
+            ]
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "veo-3.1",
+        "action": "image_to_video",
+        "requestBody": {
+          "model": "veo-3.1",
+          "duration": 8,
+          "prompt": "Clouds",
+          "resolution": "720p",
+          "ratio": "16:9",
+          "generate_audio": true,
+          "images": [
+            "https://media.example/b.png",
+            {
+              "__fileRef": "request_file:input_reference",
+              "encoding": "dataUrl",
+              "mimeType": "image/png"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "duplicate scalar form fields",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "veo-3.1",
+          "body": {
+            "kind": "multipart",
+            "fields": {
+              "model": [
+                "veo-3.1"
+              ],
+              "prompt": [
+                "Clouds"
+              ],
+              "seconds": [
+                "4",
+                "8"
+              ]
+            },
+            "files": []
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "seconds must be provided once"
+    },
+    {
+      "name": "bad metadata JSON",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "veo-3.1",
+          "body": {
+            "kind": "multipart",
+            "fields": {
+              "model": [
+                "veo-3.1"
+              ],
+              "prompt": [
+                "Clouds"
+              ],
+              "metadata": [
+                "{"
+              ]
+            },
+            "files": []
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "metadata must contain valid JSON"
+    },
+    {
+      "name": "local media files are refused",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "veo-3.1",
+          "body": {
+            "kind": "multipart",
+            "fields": {
+              "model": [
+                "veo-3.1"
+              ],
+              "prompt": [
+                "Clouds"
+              ]
+            },
+            "files": [
+              {
+                "ref": "request_file:input_reference",
+                "field": "video",
+                "filename": "a.png",
+                "mimeType": "video/mp4",
+                "size": 1024
+              }
+            ]
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "does not accept local video or audio files"
+    },
+    {
+      "name": "oversized image file",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "veo-3.1",
+          "body": {
+            "kind": "multipart",
+            "fields": {
+              "model": [
+                "veo-3.1"
+              ],
+              "prompt": [
+                "Clouds"
+              ]
+            },
+            "files": [
+              {
+                "ref": "request_file:input_reference",
+                "field": "input_reference",
+                "filename": "a.png",
+                "mimeType": "image/png",
+                "size": 20971521
+              }
+            ]
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "image file must contain"
+    },
+    {
+      "name": "only one local reference file is accepted per request",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "multipart",
+            "fields": {
+              "model": [
+                "minimax_h3"
+              ],
+              "prompt": [
+                "A cat"
+              ]
+            },
+            "files": [
+              {
+                "ref": "request_file:input_reference[]",
+                "field": "input_reference[]",
+                "filename": "a.png",
+                "mimeType": "image/png",
+                "size": 1024
+              },
+              {
+                "ref": "request_file:images",
+                "field": "images",
+                "filename": "b.png",
+                "mimeType": "image/png",
+                "size": 2048
+              }
+            ]
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "88API accepts at most one local reference file"
+    },
+    {
+      "name": "local frame files point to public HTTPS URLs",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "multipart",
+            "fields": {
+              "model": [
+                "minimax_h3"
+              ],
+              "prompt": [
+                "A cat"
+              ]
+            },
+            "files": [
+              {
+                "ref": "request_file:input_reference[]",
+                "field": "first_frame_url",
+                "filename": "a.png",
+                "mimeType": "image/png",
+                "size": 1024
+              }
+            ]
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "does not accept local frame files"
+    },
+    {
+      "name": "a local file cannot mix with URL references",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "multipart",
+            "fields": {
+              "model": [
+                "minimax_h3"
+              ],
+              "prompt": [
+                "A cat"
+              ],
+              "input_reference[]": [
+                "https://media.example/b.png"
+              ]
+            },
+            "files": [
+              {
+                "ref": "request_file:input_reference[]",
+                "field": "input_reference[]",
+                "filename": "a.png",
+                "mimeType": "image/png",
+                "size": 1024
+              }
+            ]
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "image files cannot be combined"
+    },
+    {
+      "name": "repeated reference fields carry every URL",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "multipart",
+            "fields": {
+              "model": [
+                "minimax_h3"
+              ],
+              "prompt": [
+                "A cat"
+              ],
+              "input_reference[]": [
+                "https://media.example/a.png",
+                "https://media.example/b.png",
+                "https://media.example/c.png"
+              ]
+            },
+            "files": []
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "minimax_h3",
+        "action": "reference_to_video",
+        "requestBody": {
+          "model": "minimax_h3",
+          "duration": 5,
+          "prompt": "A cat",
+          "resolution": "480p",
+          "ratio": "16:9",
+          "metadata": {
+            "referenceImages": [
+              "https://media.example/a.png",
+              "https://media.example/b.png",
+              "https://media.example/c.png"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Wan request and billing enum are uppercase",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "wan3.0-video",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "wan3.0-video",
+              "prompt": "A sailboat",
+              "seconds": "8",
+              "resolution": "720p",
+              "seed": 0,
+              "watermark": false
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "wan3.0-video",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "wan3.0-video",
+          "duration": 8,
+          "prompt": "A sailboat",
+          "resolution": "720P",
+          "ratio": "adaptive",
+          "seed": 0,
+          "watermark": false
+        }
+      }
+    },
+    {
+      "name": "Wan reports uppercase billing resolution",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "model": "wan3.0-video",
+          "upstreamModel": "wan3.0-video",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "prompt": "A sailboat",
+            "duration": 8,
+            "resolution": "720p"
+          }
+        }
+      ],
+      "expected": {
+        "seconds": 8,
+        "resolution": "720P"
+      }
+    },
+    {
+      "name": "Wan media input video billing is rejected",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "wan3.0-video",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "wan3.0-video",
+              "prompt": "Clouds",
+              "media": [
+                {
+                  "type": "reference_video",
+                  "url": "https://media.example/video.mp4"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "Wan reference video billing"
+    },
+    {
+      "name": "Wan metadata input video billing is rejected",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "wan3.0-video",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "wan3.0-video",
+              "prompt": "Clouds",
+              "metadata": {
+                "referenceVideos": [
+                  "https://media.example/video.mp4"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "Wan reference video billing"
+    },
+    {
+      "name": "Wan media aliases cannot add uncounted inputs",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "wan3.0-video",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "wan3.0-video",
+              "prompt": "Clouds",
+              "media": [
+                {
+                  "type": "reference_image",
+                  "url": "https://media.example/image.png"
+                }
+              ],
+              "images": [
+                "https://media.example/other.png"
+              ]
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "media cannot be combined"
+    },
+    {
+      "name": "Wan last frame needs first",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "wan3.0-video",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "wan3.0-video",
+              "media": [
+                {
+                  "type": "last_frame",
+                  "url": "https://media.example/image.png"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "last frame requires"
+    },
+    {
+      "name": "Wan multimedia entry cannot hide timing fields",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "wan3.0-video",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "wan3.0-video",
+              "prompt": "Clouds",
+              "media": [
+                {
+                  "type": "reference_image",
+                  "url": "https://media.example/image.png",
+                  "duration": -1
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "invalid Wan media entry"
+    },
+    {
+      "name": "fixed MiniMax has separate output_resolution field",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "model": "minimax-h3-768p",
+          "upstreamModel": "minimax-h3-768p",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "prompt": "Clouds"
+          }
+        }
+      ],
+      "expected": {
+        "seconds": 4,
+        "output_resolution": "768p"
+      }
+    },
+    {
+      "name": "fixed MiniMax rejects undocumented multireference combinations",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax-h3-768p",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax-h3-768p",
+              "prompt": "Clouds",
+              "images": [
+                "https://media.example/a.jpg",
+                "https://media.example/b.jpg"
+              ]
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "advanced media"
+    },
+    {
+      "name": "Grok image does not require text",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "grok-imagine-video-1.5",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "grok-imagine-video-1.5",
+              "image": "https://media.example/image.png"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "grok-imagine-video-1.5",
+        "action": "image_to_video",
+        "requestBody": {
+          "model": "grok-imagine-video-1.5",
+          "duration": 8,
+          "resolution": "720p",
+          "ratio": "16:9",
+          "images": [
+            "https://media.example/image.png"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Grok duplicate aliases are rejected as conflicting",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "grok-imagine-video-1.5",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "grok-imagine-video-1.5",
+              "image": "https://media.example/a.png",
+              "images": [
+                "https://media.example/a.png"
+              ]
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "conflicting images/image values"
+    },
+    {
+      "name": "Grok pixel size resolves to a supported tier",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "grok-imagine-video-1.5",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "grok-imagine-video-1.5",
+              "prompt": "Clouds",
+              "size": "1920x1080"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "grok-imagine-video-1.5",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "grok-imagine-video-1.5",
+          "duration": 8,
+          "prompt": "Clouds",
+          "resolution": "1080p",
+          "ratio": "16:9"
+        }
+      }
+    },
+    {
+      "name": "Veo pixel size and explicit false are normalized",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "veo-3.1",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "veo-3.1",
+              "prompt": "Clouds",
+              "size": "1080x1920",
+              "generate_audio": false,
+              "seed": 0
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "veo-3.1",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "veo-3.1",
+          "duration": 8,
+          "prompt": "Clouds",
+          "resolution": "1080p",
+          "ratio": "9:16",
+          "generate_audio": false,
+          "seed": 0
+        }
+      }
+    },
+    {
+      "name": "Veo 360p maps to charged 720p",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "veo-3.1",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "veo-3.1",
+              "prompt": "Clouds",
+              "resolution": "360p"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "veo-3.1",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "veo-3.1",
+          "duration": 8,
+          "prompt": "Clouds",
+          "resolution": "720p",
+          "ratio": "16:9",
+          "generate_audio": true
+        }
+      }
+    },
+    {
+      "name": "Veo explicit resolution wins over pixel size",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "veo-3.1",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "veo-3.1",
+              "prompt": "Clouds",
+              "size": "1920x1080",
+              "resolution": "720p"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "veo-3.1",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "veo-3.1",
+          "duration": 8,
+          "prompt": "Clouds",
+          "resolution": "720p",
+          "ratio": "16:9",
+          "generate_audio": true
+        }
+      }
+    },
+    {
+      "name": "Veo reference mode requires eight seconds",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "veo-3.1",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "veo-3.1",
+              "duration": 6,
+              "images": [
+                "https://media.example/a.png"
+              ],
+              "metadata": {
+                "video_mode": "reference"
+              }
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "reference generation requires"
+    },
+    {
+      "name": "Veo extension is not charged as ordinary generation",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "veo-3.1",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "veo-3.1",
+              "prompt": "Clouds",
+              "task": "extend"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "video editing and extension"
+    },
+    {
+      "name": "Omni video-only inference rejected",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "gemini-omni-flash-1.1",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "gemini-omni-flash-1.1",
+              "prompt": "Clouds",
+              "video": "https://media.example/a.mp4"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "video-only input"
+    },
+    {
+      "name": "Omni edit explicitly rejected",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "gemini-omni-flash-1.1",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "gemini-omni-flash-1.1",
+              "prompt": "Clouds",
+              "task": "edit"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "video editing and extension"
+    },
+    {
+      "name": "Omni ignores the audio switch it cannot set",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "gemini-omni-flash-1.1",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "gemini-omni-flash-1.1",
+              "prompt": "Clouds",
+              "generate_audio": false
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "gemini-omni-flash-1.1",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "gemini-omni-flash-1.1",
+          "duration": 3,
+          "prompt": "Clouds",
+          "resolution": "720p",
+          "ratio": "16:9"
+        }
+      }
+    },
+    {
+      "name": "Omni compatibility audio fact remains false",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "model": "gemini-omni-flash-1.1",
+          "upstreamModel": "gemini-omni-flash-1.1",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "prompt": "Clouds",
+            "temperature": 0,
+            "top_p": 0
+          }
+        }
+      ],
+      "expected": {
+        "seconds": 3,
+        "resolution": "720p",
+        "generate_audio": false
+      }
+    },
+    {
+      "name": "Seedance last frame requires first",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "seedance-2.0官方版",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "seedance-2.0官方版",
+              "prompt": "Clouds",
+              "metadata": {
+                "lastFrame": "https://media.example/a.jpg"
+              }
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "last frame requires"
+    },
+    {
+      "name": "Seedance frames cannot mix with references",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "seedance-2.0官方版",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "seedance-2.0官方版",
+              "prompt": "Clouds",
+              "images": [
+                "https://media.example/a.jpg"
+              ],
+              "metadata": {
+                "firstFrame": "https://media.example/b.jpg"
+              }
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "cannot be combined"
+    },
+    {
+      "name": "automatic duration",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "duration": -1
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "automatic duration"
+    },
+    {
+      "name": "automatic duration on generic task route",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "upstreamModel": "minimax_h3",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "model": "minimax_h3",
+            "prompt": "A sailboat",
+            "duration": -1
+          }
+        }
+      ],
+      "expectedError": "automatic duration"
+    },
+    {
+      "name": "fractional duration",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "duration": 5.5
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "finite integer"
+    },
+    {
+      "name": "fractional duration on generic task route",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "upstreamModel": "minimax_h3",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "model": "minimax_h3",
+            "prompt": "A sailboat",
+            "duration": 5.5
+          }
+        }
+      ],
+      "expectedError": "finite integer"
+    },
+    {
+      "name": "boolean duration",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "duration": true
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "finite integer"
+    },
+    {
+      "name": "boolean duration on generic task route",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "upstreamModel": "minimax_h3",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "model": "minimax_h3",
+            "prompt": "A sailboat",
+            "duration": true
+          }
+        }
+      ],
+      "expectedError": "finite integer"
+    },
+    {
+      "name": "object duration",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "duration": {}
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "finite integer"
+    },
+    {
+      "name": "object duration on generic task route",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "upstreamModel": "minimax_h3",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "model": "minimax_h3",
+            "prompt": "A sailboat",
+            "duration": {}
+          }
+        }
+      ],
+      "expectedError": "finite integer"
+    },
+    {
+      "name": "unsafe integer string",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "seconds": "18446744073709551615"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "finite integer"
+    },
+    {
+      "name": "unsafe integer string on generic task route",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "upstreamModel": "minimax_h3",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "model": "minimax_h3",
+            "prompt": "A sailboat",
+            "seconds": "18446744073709551615"
+          }
+        }
+      ],
+      "expectedError": "finite integer"
+    },
+    {
+      "name": "conflicting duration aliases",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "duration": 5,
+              "seconds": "6"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "conflicting duration"
+    },
+    {
+      "name": "conflicting duration aliases on generic task route",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "upstreamModel": "minimax_h3",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "model": "minimax_h3",
+            "prompt": "A sailboat",
+            "duration": 5,
+            "seconds": "6"
+          }
+        }
+      ],
+      "expectedError": "conflicting duration"
+    },
+    {
+      "name": "metadata duration conflict",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "duration": 5,
+              "metadata": {
+                "duration": 10
+              }
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "conflicting duration"
+    },
+    {
+      "name": "metadata duration conflict on generic task route",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "upstreamModel": "minimax_h3",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "model": "minimax_h3",
+            "prompt": "A sailboat",
+            "duration": 5,
+            "metadata": {
+              "duration": 10
+            }
+          }
+        }
+      ],
+      "expectedError": "conflicting duration"
+    },
+    {
+      "name": "count must be one",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "n": 2
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "n must be 1"
+    },
+    {
+      "name": "count must be one on generic task route",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "upstreamModel": "minimax_h3",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "model": "minimax_h3",
+            "prompt": "A sailboat",
+            "n": 2
+          }
+        }
+      ],
+      "expectedError": "n must be 1"
+    },
+    {
+      "name": "metadata count must be one",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "metadata": {
+                "n": 0
+              }
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "n must be 1"
+    },
+    {
+      "name": "metadata count must be one on generic task route",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "upstreamModel": "minimax_h3",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "model": "minimax_h3",
+            "prompt": "A sailboat",
+            "metadata": {
+              "n": 0
+            }
+          }
+        }
+      ],
+      "expectedError": "n must be 1"
+    },
+    {
+      "name": "resolution conflicts across metadata",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "resolution": "480p",
+              "metadata": {
+                "resolution": "4k"
+              }
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "conflicting resolution"
+    },
+    {
+      "name": "resolution conflicts across metadata on generic task route",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "upstreamModel": "minimax_h3",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "model": "minimax_h3",
+            "prompt": "A sailboat",
+            "resolution": "480p",
+            "metadata": {
+              "resolution": "4k"
+            }
+          }
+        }
+      ],
+      "expectedError": "conflicting resolution"
+    },
+    {
+      "name": "aspect ratio conflict",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "ratio": "16:9",
+              "aspect_ratio": "9:16"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "conflicting ratio/aspect_ratio"
+    },
+    {
+      "name": "aspect ratio conflict on generic task route",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "upstreamModel": "minimax_h3",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "model": "minimax_h3",
+            "prompt": "A sailboat",
+            "ratio": "16:9",
+            "aspect_ratio": "9:16"
+          }
+        }
+      ],
+      "expectedError": "conflicting ratio/aspect_ratio"
+    },
+    {
+      "name": "prompt must be text",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": 42
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "prompt must be a non-empty string"
+    },
+    {
+      "name": "prompt must be text on generic task route",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "upstreamModel": "minimax_h3",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "model": "minimax_h3",
+            "prompt": 42
+          }
+        }
+      ],
+      "expectedError": "prompt must be a non-empty string"
+    },
+    {
+      "name": "prompt cannot be blank",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "  "
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "prompt must be a non-empty string"
+    },
+    {
+      "name": "prompt cannot be blank on generic task route",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "upstreamModel": "minimax_h3",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "model": "minimax_h3",
+            "prompt": "  "
+          }
+        }
+      ],
+      "expectedError": "prompt must be a non-empty string"
+    },
+    {
+      "name": "metadata object required",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "metadata": []
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "metadata must be an object"
+    },
+    {
+      "name": "metadata object required on generic task route",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "upstreamModel": "minimax_h3",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "model": "minimax_h3",
+            "prompt": "A sailboat",
+            "metadata": []
+          }
+        }
+      ],
+      "expectedError": "metadata must be an object"
+    },
+    {
+      "name": "invalid audio switch type",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "generate_audio": "maybe"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "generate_audio must be a boolean"
+    },
+    {
+      "name": "invalid audio switch type on generic task route",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "upstreamModel": "minimax_h3",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "model": "minimax_h3",
+            "prompt": "A sailboat",
+            "generate_audio": "maybe"
+          }
+        }
+      ],
+      "expectedError": "generate_audio must be a boolean"
+    },
+    {
+      "name": "invalid seed type",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "seed": "seven"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "seed must be a finite integer"
+    },
+    {
+      "name": "invalid seed type on generic task route",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "upstreamModel": "minimax_h3",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "model": "minimax_h3",
+            "prompt": "A sailboat",
+            "seed": "seven"
+          }
+        }
+      ],
+      "expectedError": "seed must be a finite integer"
+    },
+    {
+      "name": "camera control must be an object",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "camera_control": "pan"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "camera_control must be an object"
+    },
+    {
+      "name": "camera control must be an object on generic task route",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "upstreamModel": "minimax_h3",
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "requestBody": {
+            "model": "minimax_h3",
+            "prompt": "A sailboat",
+            "camera_control": "pan"
+          }
+        }
+      ],
+      "expectedError": "camera_control must be an object"
+    },
+    {
+      "name": "negative duration clamps to the model minimum",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "duration": -2
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "minimax_h3",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "minimax_h3",
+          "duration": 4,
+          "prompt": "A sailboat",
+          "resolution": "480p",
+          "ratio": "16:9"
+        }
+      }
+    },
+    {
+      "name": "zero duration clamps to the model minimum",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "duration": 0
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "minimax_h3",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "minimax_h3",
+          "duration": 4,
+          "prompt": "A sailboat",
+          "resolution": "480p",
+          "ratio": "16:9"
+        }
+      }
+    },
+    {
+      "name": "oversized duration clamps to the model maximum",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "duration": 4294967296
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "minimax_h3",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "minimax_h3",
+          "duration": 15,
+          "prompt": "A sailboat",
+          "resolution": "480p",
+          "ratio": "16:9"
+        }
+      }
+    },
+    {
+      "name": "metadata duration clamps too",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "metadata": {
+                "seconds": 3601
+              }
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "minimax_h3",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "minimax_h3",
+          "duration": 15,
+          "prompt": "A sailboat",
+          "resolution": "480p",
+          "ratio": "16:9"
+        }
+      }
+    },
+    {
+      "name": "missing duration keeps the model default",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "seconds": ""
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "minimax_h3",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "minimax_h3",
+          "duration": 5,
+          "prompt": "A sailboat",
+          "resolution": "480p",
+          "ratio": "16:9"
+        }
+      }
+    },
+    {
+      "name": "Veo duration snaps to the nearest documented step",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "veo-3.1",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "veo-3.1",
+              "prompt": "Clouds",
+              "duration": 5
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "veo-3.1",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "veo-3.1",
+          "duration": 4,
+          "prompt": "Clouds",
+          "resolution": "720p",
+          "ratio": "16:9",
+          "generate_audio": true
+        }
+      }
+    },
+    {
+      "name": "unknown resolution snaps to the nearest published tier",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "resolution": "8k"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "minimax_h3",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "minimax_h3",
+          "duration": 5,
+          "prompt": "A sailboat",
+          "resolution": "480p",
+          "ratio": "16:9"
+        }
+      }
+    },
+    {
+      "name": "fixed tier model keeps its only resolution",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax-h3-768p",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax-h3-768p",
+              "prompt": "Clouds",
+              "resolution": "4k"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "minimax-h3-768p",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "minimax-h3-768p",
+          "duration": 4,
+          "prompt": "Clouds",
+          "resolution": "768p",
+          "ratio": "16:9"
+        }
+      }
+    },
+    {
+      "name": "MiniMax 768p ratio snaps away from 3:2",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3",
+              "prompt": "A sailboat",
+              "resolution": "768p",
+              "ratio": "3:2"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "minimax_h3",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "minimax_h3",
+          "duration": 5,
+          "prompt": "A sailboat",
+          "resolution": "768p",
+          "ratio": "16:9"
+        }
+      }
+    },
+    {
+      "name": "SD2.5 defaults a missing ratio",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "SD2.5",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "SD2.5",
+              "prompt": "Clouds"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "SD2.5",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "SD2.5",
+          "duration": 5,
+          "prompt": "Clouds",
+          "resolution": "480p",
+          "ratio": "16:9",
+          "generate_audio": true
+        }
+      }
+    },
+    {
+      "name": "seedance mini frames become reference images",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "seedance-2.0-mini官方版",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "seedance-2.0-mini官方版",
+              "prompt": "Clouds",
+              "metadata": {
+                "firstFrame": "https://media.example/a.jpg"
+              }
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "seedance-2.0-mini官方版",
+        "action": "image_to_video",
+        "requestBody": {
+          "model": "seedance-2.0-mini官方版",
+          "duration": 5,
+          "prompt": "Clouds",
+          "resolution": "480p",
+          "ratio": "16:9",
+          "images": [
+            "https://media.example/a.jpg"
+          ]
+        }
+      }
+    },
+    {
+      "name": "grok first frame becomes its single reference image",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "grok-imagine-video-1.5",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "grok-imagine-video-1.5",
+              "prompt": "Clouds",
+              "first_frame_url": "https://media.example/a.jpg"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "grok-imagine-video-1.5",
+        "action": "image_to_video",
+        "requestBody": {
+          "model": "grok-imagine-video-1.5",
+          "duration": 8,
+          "prompt": "Clouds",
+          "resolution": "720p",
+          "ratio": "16:9",
+          "images": [
+            "https://media.example/a.jpg"
+          ]
+        }
+      }
+    },
+    {
+      "name": "object-shaped media entries are unwrapped",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "grok-imagine-video-1.5",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "grok-imagine-video-1.5",
+              "prompt": "Clouds",
+              "image": {
+                "url": "https://media.example/a.jpg"
+              }
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "grok-imagine-video-1.5",
+        "action": "image_to_video",
+        "requestBody": {
+          "model": "grok-imagine-video-1.5",
+          "duration": 8,
+          "prompt": "Clouds",
+          "resolution": "720p",
+          "ratio": "16:9",
+          "images": [
+            "https://media.example/a.jpg"
+          ]
+        }
+      }
+    },
+    {
+      "name": "request without text or media is rejected",
+      "hook": "protocols",
+      "args": [
+        {
+          "model": "minimax_h3",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "minimax_h3"
+            }
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "expectedError": "prompt is required"
+    },
+    {
+      "name": "only public id drives submitted task",
+      "hook": "parseSubmitResponse",
+      "args": [
+        {},
+        {
+          "statusCode": 200,
+          "body": {
+            "id": "task_fixture",
+            "object": "video",
+            "status": "queued",
+            "progress": 0,
+            "task_id": "ignored-legacy-id"
+          }
+        }
+      ],
+      "expected": {
+        "taskId": "task_fixture",
+        "taskData": {
+          "id": "task_fixture",
+          "object": "video",
+          "status": "queued",
+          "progress": 0,
+          "task_id": "ignored-legacy-id"
+        }
+      }
+    },
+    {
+      "name": "upstream rejection keeps its reason",
+      "hook": "parseSubmitResponse",
+      "args": [
+        {},
+        {
+          "statusCode": 400,
+          "body": {
+            "error": {
+              "code": "invalid_request",
+              "message": "resolution 8k is not supported"
+            }
+          }
+        }
+      ],
+      "expectedError": "upstream rejected the submission (400): resolution 8k is not supported"
+    },
+    {
+      "name": "upstream rejection without a JSON body still names the status",
+      "hook": "parseSubmitResponse",
+      "args": [
+        {},
+        {
+          "statusCode": 502,
+          "body": "bad gateway"
+        }
+      ],
+      "expectedError": "upstream rejected the submission (502): bad gateway"
+    },
+    {
+      "name": "legacy id alone is not sufficient",
+      "hook": "parseSubmitResponse",
+      "args": [
+        {},
+        {
+          "statusCode": 200,
+          "body": {
+            "task_id": "legacy-id"
+          }
+        }
+      ],
+      "expectedError": "task id is invalid"
+    },
+    {
+      "name": "immediate success uses terminal host settlement",
+      "hook": "parseSubmitResponse",
+      "args": [
+        {},
+        {
+          "statusCode": 200,
+          "body": {
+            "id": "task_fixture",
+            "status": "completed",
+            "progress": 100,
+            "url": "https://assets.88api.ai/media/video.mp4?capability=a%2Bb%3D"
+          }
+        }
+      ],
+      "expected": {
+        "taskId": "task_fixture",
+        "taskData": {
+          "id": "task_fixture",
+          "status": "completed",
+          "progress": 100,
+          "url": "https://assets.88api.ai/media/video.mp4?capability=a%2Bb%3D"
+        },
+        "immediate": {
+          "status": "SUCCESS",
+          "progress": "100%"
+        }
+      }
+    },
+    {
+      "name": "immediate failure triggers normal host refund",
+      "hook": "parseSubmitResponse",
+      "args": [
+        {},
+        {
+          "statusCode": 200,
+          "body": {
+            "id": "task_fixture",
+            "status": "failed",
+            "progress": 100,
+            "error": {
+              "code": "video_generation_failed",
+              "message": "Video generation failed"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "taskId": "task_fixture",
+        "taskData": {
+          "id": "task_fixture",
+          "status": "failed",
+          "progress": 100,
+          "error": {
+            "code": "video_generation_failed",
+            "message": "Video generation failed"
+          }
+        },
+        "immediate": {
+          "status": "FAILURE",
+          "progress": "100%",
+          "reason": "Video generation failed"
+        }
+      }
+    },
+    {
+      "name": "poll status queued",
+      "hook": "parseTaskResult",
+      "args": [
+        {},
+        {
+          "id": "task_fixture",
+          "status": "queued",
+          "progress": 100,
+          "url": "https://assets.88api.ai/media/video.mp4?capability=a%2Bb%3D"
+        }
+      ],
+      "expected": {
+        "status": "QUEUED",
+        "progress": "100%"
+      }
+    },
+    {
+      "name": "poll status in_progress",
+      "hook": "parseTaskResult",
+      "args": [
+        {},
+        {
+          "id": "task_fixture",
+          "status": "in_progress",
+          "progress": 100,
+          "url": "https://assets.88api.ai/media/video.mp4?capability=a%2Bb%3D"
+        }
+      ],
+      "expected": {
+        "status": "IN_PROGRESS",
+        "progress": "100%"
+      }
+    },
+    {
+      "name": "poll status completed",
+      "hook": "parseTaskResult",
+      "args": [
+        {},
+        {
+          "id": "task_fixture",
+          "status": "completed",
+          "progress": 100,
+          "url": "https://assets.88api.ai/media/video.mp4?capability=a%2Bb%3D"
+        }
+      ],
+      "expected": {
+        "status": "SUCCESS",
+        "progress": "100%"
+      }
+    },
+    {
+      "name": "failed polling retains upstream failure",
+      "hook": "parseTaskResult",
+      "args": [
+        {},
+        {
+          "id": "task_fixture",
+          "status": "failed",
+          "progress": 100,
+          "error": {
+            "code": "video_generation_failed",
+            "message": "Video generation failed"
+          }
+        }
+      ],
+      "expected": {
+        "status": "FAILURE",
+        "progress": "100%",
+        "reason": "Video generation failed"
+      }
+    },
+    {
+      "name": "unknown status is never assumed running unknown",
+      "hook": "parseTaskResult",
+      "args": [
+        {},
+        {
+          "status": "unknown",
+          "progress": 100
+        }
+      ],
+      "expected": {
+        "status": "UNKNOWN",
+        "reason": "unrecognized upstream video status"
+      }
+    },
+    {
+      "name": "unknown status is never assumed running pending",
+      "hook": "parseTaskResult",
+      "args": [
+        {},
+        {
+          "status": "pending",
+          "progress": 100
+        }
+      ],
+      "expected": {
+        "status": "UNKNOWN",
+        "reason": "unrecognized upstream video status"
+      }
+    },
+    {
+      "name": "unknown status is never assumed running toString",
+      "hook": "parseTaskResult",
+      "args": [
+        {},
+        {
+          "status": "toString",
+          "progress": 100
+        }
+      ],
+      "expected": {
+        "status": "UNKNOWN",
+        "reason": "unrecognized upstream video status"
+      }
+    },
+    {
+      "name": "unknown status is never assumed running constructor",
+      "hook": "parseTaskResult",
+      "args": [
+        {},
+        {
+          "status": "constructor",
+          "progress": 100
+        }
+      ],
+      "expected": {
+        "status": "UNKNOWN",
+        "reason": "unrecognized upstream video status"
+      }
+    },
+    {
+      "name": "unknown status is never assumed running ",
+      "hook": "parseTaskResult",
+      "args": [
+        {},
+        {
+          "status": "",
+          "progress": 100
+        }
+      ],
+      "expected": {
+        "status": "UNKNOWN",
+        "reason": "unrecognized upstream video status"
+      }
+    },
+    {
+      "name": "completed needs a usable result URL",
+      "hook": "parseTaskResult",
+      "args": [
+        {},
+        {
+          "status": "completed",
+          "url": "http://media.example/a.mp4"
+        }
+      ],
+      "expected": {
+        "status": "UNKNOWN",
+        "reason": "completed task has no usable HTTPS video URL"
+      }
+    },
+    {
+      "name": "completion never trusts undocumented client-like usage",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {},
+        {
+          "status": "SUCCESS"
+        },
+        {
+          "id": "task_fixture",
+          "status": "completed",
+          "progress": 100,
+          "url": "https://assets.88api.ai/media/video.mp4?capability=a%2Bb%3D",
+          "duration": 0,
+          "seconds": 0,
+          "usage": {
+            "seconds": 0
+          },
+          "created_at": 1,
+          "completed_at": 900
+        }
+      ],
+      "expected": {}
+    },
+    {
+      "name": "result fields retained for video presenter",
+      "hook": "protocols",
+      "args": [
+        {},
+        {
+          "data": {
+            "id": "task_fixture",
+            "status": "completed",
+            "progress": 100,
+            "url": "https://assets.88api.ai/media/video.mp4?capability=a%2Bb%3D"
+          }
+        }
+      ],
+      "path": [
+        "openai_video",
+        "render"
+      ],
+      "expected": {
+        "id": "task_fixture",
+        "status": "completed",
+        "progress": 100,
+        "url": "https://assets.88api.ai/media/video.mp4?capability=a%2Bb%3D"
+      }
+    },
+    {
+      "name": "one video artifact on success",
+      "hook": "listArtifacts",
+      "args": [
+        {
+          "status": "SUCCESS",
+          "data": {
+            "id": "task_fixture",
+            "status": "completed",
+            "progress": 100,
+            "url": "https://assets.88api.ai/media/video.mp4?capability=a%2Bb%3D"
+          }
+        }
+      ],
+      "expected": [
+        {
+          "key": "video",
+          "type": "video",
+          "mimeType": "video/mp4"
+        }
+      ]
+    },
+    {
+      "name": "failed tasks expose no content",
+      "hook": "listArtifacts",
+      "args": [
+        {
+          "status": "FAILURE",
+          "data": {
+            "id": "task_fixture",
+            "status": "completed",
+            "progress": 100,
+            "url": "https://assets.88api.ai/media/video.mp4?capability=a%2Bb%3D"
+          }
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "media credential isolation GET",
+      "hook": "buildContentRequest",
+      "args": [
+        {
+          "artifactKey": "video",
+          "data": {
+            "id": "task_fixture",
+            "status": "completed",
+            "progress": 100,
+            "url": "https://assets.88api.ai/media/video.mp4?capability=a%2Bb%3D"
+          },
+          "apiKey": "must-not-leak",
+          "authHeader": "Bearer must-not-leak",
+          "clientRequest": {
+            "method": "GET",
+            "headers": {
+              "Authorization": "Bearer client-secret",
+              "Cookie": "session=secret"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://assets.88api.ai/media/video.mp4?capability=a%2Bb%3D",
+        "method": "GET",
+        "credentialless": true
+      }
+    },
+    {
+      "name": "media credential isolation HEAD",
+      "hook": "buildContentRequest",
+      "args": [
+        {
+          "artifactKey": "video",
+          "data": {
+            "id": "task_fixture",
+            "status": "completed",
+            "progress": 100,
+            "url": "https://assets.88api.ai/media/video.mp4?capability=a%2Bb%3D"
+          },
+          "apiKey": "must-not-leak",
+          "authHeader": "Bearer must-not-leak",
+          "clientRequest": {
+            "method": "HEAD",
+            "headers": {
+              "Authorization": "Bearer client-secret",
+              "Cookie": "session=secret"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://assets.88api.ai/media/video.mp4?capability=a%2Bb%3D",
+        "method": "HEAD",
+        "credentialless": true
+      }
+    },
+    {
+      "name": "unknown artifact is rejected",
+      "hook": "buildContentRequest",
+      "args": [
+        {
+          "artifactKey": "other",
+          "data": {
+            "id": "task_fixture",
+            "status": "completed",
+            "progress": 100,
+            "url": "https://assets.88api.ai/media/video.mp4?capability=a%2Bb%3D"
+          },
+          "clientRequest": {
+            "method": "GET"
+          }
+        }
+      ],
+      "expectedError": "artifact_not_found"
+    },
+    {
+      "name": "media POST is rejected",
+      "hook": "buildContentRequest",
+      "args": [
+        {
+          "artifactKey": "video",
+          "data": {
+            "id": "task_fixture",
+            "status": "completed",
+            "progress": 100,
+            "url": "https://assets.88api.ai/media/video.mp4?capability=a%2Bb%3D"
+          },
+          "clientRequest": {
+            "method": "POST"
+          }
+        }
+      ],
+      "expectedError": "only supports GET and HEAD"
+    },
+    {
+      "name": "official signed result URL is not rewritten",
+      "hook": "buildContentRequest",
+      "args": [
+        {
+          "artifactKey": "video",
+          "data": {
+            "video_url": "https://vendor.example/out.mp4?signature=a%2Fb&x=1"
+          },
+          "clientRequest": {
+            "method": "GET"
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://vendor.example/out.mp4?signature=a%2Fb&x=1",
+        "method": "GET",
+        "credentialless": true
+      }
+    },
+    {
+      "name": "query ID path is encoded",
+      "hook": "buildQueryRequest",
+      "args": [
+        {
+          "baseUrl": "https://api.example/v1/",
+          "apiKey": "fake-test-key",
+          "taskId": "task/a?b#c"
+        }
+      ],
+      "expected": {
+        "url": "https://api.example/v1/videos/task%2Fa%3Fb%23c",
+        "method": "GET",
+        "headers": {
+          "Authorization": "Bearer fake-test-key",
+          "Accept": "application/json"
+        }
+      }
+    },
+    {
+      "name": "invalid task ID '.'",
+      "hook": "buildQueryRequest",
+      "args": [
+        {
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "taskId": "."
+        }
+      ],
+      "expectedError": "task id is invalid"
+    },
+    {
+      "name": "invalid task ID '..'",
+      "hook": "buildQueryRequest",
+      "args": [
+        {
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "taskId": ".."
+        }
+      ],
+      "expectedError": "task id is invalid"
+    },
+    {
+      "name": "invalid task ID ''",
+      "hook": "buildQueryRequest",
+      "args": [
+        {
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "taskId": ""
+        }
+      ],
+      "expectedError": "task id is invalid"
+    },
+    {
+      "name": "invalid task ID 'bad\\nheader'",
+      "hook": "buildQueryRequest",
+      "args": [
+        {
+          "baseUrl": "https://api.example",
+          "apiKey": "fake-test-key",
+          "taskId": "bad\nheader"
+        }
+      ],
+      "expectedError": "task id is invalid"
+    },
+    {
+      "name": "reject unsafe API root http://api.example",
+      "hook": "buildQueryRequest",
+      "args": [
+        {
+          "baseUrl": "http://api.example",
+          "apiKey": "fake-test-key",
+          "taskId": "task_fixture"
+        }
+      ],
+      "expectedError": "Base URL must be absolute HTTPS"
+    },
+    {
+      "name": "reject unsafe API root https://user:pass@api.example",
+      "hook": "buildQueryRequest",
+      "args": [
+        {
+          "baseUrl": "https://user:pass@api.example",
+          "apiKey": "fake-test-key",
+          "taskId": "task_fixture"
+        }
+      ],
+      "expectedError": "Base URL must be absolute HTTPS"
+    },
+    {
+      "name": "reject unsafe API root https://api.example?leak=1",
+      "hook": "buildQueryRequest",
+      "args": [
+        {
+          "baseUrl": "https://api.example?leak=1",
+          "apiKey": "fake-test-key",
+          "taskId": "task_fixture"
+        }
+      ],
+      "expectedError": "Base URL must be absolute HTTPS"
+    },
+    {
+      "name": "reject unsafe API root https://api.example#secret",
+      "hook": "buildQueryRequest",
+      "args": [
+        {
+          "baseUrl": "https://api.example#secret",
+          "apiKey": "fake-test-key",
+          "taskId": "task_fixture"
+        }
+      ],
+      "expectedError": "Base URL must be absolute HTTPS"
+    },
+    {
+      "name": "API credential newline rejected",
+      "hook": "buildQueryRequest",
+      "args": [
+        {
+          "baseUrl": "https://api.example",
+          "apiKey": "bad\r\nheader",
+          "taskId": "task_fixture"
+        }
+      ],
+      "expectedError": "valid channel API key"
+    }
+  ]
+}
