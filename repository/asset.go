@@ -94,6 +94,24 @@ func applyAssetFilters(tx *gorm.DB, q model.Query) *gorm.DB {
 	return applyAssetTagsFilter(tx, q.Tags)
 }
 
+// AssetsReferencingFile 返回地址中可能引用了该文件的公开素材：地址里带该文件 ID，
+// 或与给定地址完全一致。它只负责把候选集缩小成一次查询，精确比对由调用方完成，
+// 因此 LIKE 即使因通配符放宽匹配也只会多带几行，不会漏掉真正的引用。
+func AssetsReferencingFile(fileID string, exactURLs []string) ([]model.Asset, error) {
+	db, err := DB()
+	if err != nil {
+		return nil, err
+	}
+	pattern := "%" + fileID + "%"
+	query := db.Model(&model.Asset{}).Where("url LIKE ? OR cover_url LIKE ?", pattern, pattern)
+	if len(exactURLs) > 0 {
+		query = query.Or("url IN ? OR cover_url IN ?", exactURLs, exactURLs)
+	}
+	var items []model.Asset
+	err = query.Find(&items).Error
+	return items, err
+}
+
 // findAsset 根据 ID 查询素材。
 func findAsset(db *gorm.DB, id string) (model.Asset, bool, error) {
 	item := model.Asset{}

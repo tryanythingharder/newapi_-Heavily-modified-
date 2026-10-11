@@ -160,29 +160,26 @@ func StorageObjectInfo(ctx context.Context, id string) (model.StorageObject, err
 	}
 
 	// 全局 Asset 仅由管理员发布；用户自己的 AssetData、对象 UUID 和 PublicURL
-	// 都不是公开权限。沿用素材查询，不添加文件权限字段或数据库专用 SQL。
+	// 都不是公开权限。先用一次查询把候选素材缩小到引用了该文件的几条，再做精确
+	// 地址比对，替代原先逐页取回整个素材库。
 	contentPath := "/api/files/" + object.ID + "/content"
-	for page := 1; ; page++ {
-		assets, total, err := repository.ListAssets(model.Query{Page: page, PageSize: model.MaxPageSize})
-		if err != nil {
-			return model.StorageObject{}, err
-		}
-		for _, asset := range assets {
-			for _, reference := range []string{asset.URL, asset.CoverURL} {
-				if reference != "" && reference == object.PublicURL {
-					return object, nil
-				}
-				parsed, err := url.Parse(reference)
-				if err == nil && parsed.Scheme == "" && parsed.Host == "" &&
-					(parsed.Path == contentPath || parsed.Path == config.BrowserPath(contentPath)) {
-					return object, nil
-				}
+	assets, err := repository.AssetsReferencingFile(object.ID, []string{object.PublicURL, contentPath, config.BrowserPath(contentPath)})
+	if err != nil {
+		return model.StorageObject{}, err
+	}
+	for _, asset := range assets {
+		for _, reference := range []string{asset.URL, asset.CoverURL} {
+			if reference != "" && reference == object.PublicURL {
+				return object, nil
+			}
+			parsed, err := url.Parse(reference)
+			if err == nil && parsed.Scheme == "" && parsed.Host == "" &&
+				(parsed.Path == contentPath || parsed.Path == config.BrowserPath(contentPath)) {
+				return object, nil
 			}
 		}
-		if len(assets) == 0 || int64(page*model.MaxPageSize) >= total {
-			return model.StorageObject{}, ErrStorageObjectAccessDenied
-		}
 	}
+	return model.StorageObject{}, ErrStorageObjectAccessDenied
 }
 
 // SaveCurrentUserStorageProvider 保存用户配置的存储提供商。
