@@ -28,7 +28,16 @@ type TokenClaims struct {
 	jwt.RegisteredClaims
 }
 
+// EmbeddedAuthUnsupported 说明内置模式下本应用没有自己的账号体系：登录与注册
+// 一律由网关承担，这里的所有本地凭据入口都必须拒绝。
+const EmbeddedAuthUnsupported = "内置模式下请使用站点账号登录，本应用不提供独立登录"
+
 func EnsureDefaultAdmin() error {
+	// 内置模式下账号由网关创建并注入，本地默认管理员既无用又会形成一个可绕过的
+	// 本地高权限入口，因此不建。
+	if GatewayEmbedded() {
+		return nil
+	}
 	if strings.TrimSpace(config.Cfg.AdminUsername) == "" || strings.TrimSpace(config.Cfg.AdminPassword) == "" {
 		return nil
 	}
@@ -55,6 +64,9 @@ func EnsureDefaultAdmin() error {
 }
 
 func Register(username string, password string) (model.AuthSession, error) {
+	if GatewayEmbedded() {
+		return model.AuthSession{}, safeMessageError{message: EmbeddedAuthUnsupported}
+	}
 	settings, err := repository.GetSettings()
 	if err != nil {
 		return model.AuthSession{}, err
@@ -97,6 +109,9 @@ func Register(username string, password string) (model.AuthSession, error) {
 }
 
 func Login(username string, password string) (model.AuthSession, error) {
+	if GatewayEmbedded() {
+		return model.AuthSession{}, safeMessageError{message: EmbeddedAuthUnsupported}
+	}
 	user, ok, err := repository.GetUserByUsername(strings.TrimSpace(username))
 	if err != nil {
 		return model.AuthSession{}, err

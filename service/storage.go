@@ -143,9 +143,46 @@ func PublicStorageConfig() (model.PublicStorageConfig, error) {
 	return model.PublicStorageConfig{PublicStorageSetting: model.PublicStorageSetting{Mode: mode, AllowUserProvider: storage.AllowUserProvider, AllowUserGlobalProvider: storage.AllowUserGlobalProvider}, AutoSyncAllAssets: storage.AutoSyncAllAssets}, nil
 }
 
-// StorageObjectInfo 获取存储对象元数据。
-func StorageObjectInfo(id string) (model.StorageObject, error) {
-	return repository.GetStorageObject(id)
+var ErrStorageObjectAccessDenied = errors.New("未登录或无权访问该文件")
+
+// StorageObjectInfo 在内置模式下仅向所有者或已明确公开的素材返回文件。
+func StorageObjectInfo(ctx context.Context, id string) (model.StorageObject, error) {
+	object, err := repository.GetStorageObject(id)
+	if GatewayEmbedded() && errors.Is(err, gorm.ErrRecordNotFound) {
+		return model.StorageObject{}, ErrStorageObjectAccessDenied
+	}
+	if err != nil || !GatewayEmbedded() {
+		return object, err
+	}
+	user, authenticated := UserFromContext(ctx)
+	if authenticated && user.ID != "" && user.Role != model.UserRoleGuest && object.CreatedBy == user.ID {
+		return object, nil
+	}
+
+	// 全局 Asset 仅由管理员发布；用户自己的 AssetData、对象 UUID 和 PublicURL
+	// 都不是公开权限。沿用素材查询，不添加文件权限字段或数据库专用 SQL。
+	contentPath := "/api/files/" + object.ID + "/content"
+	for page := 1; ; page++ {
+		assets, total, err := repository.ListAssets(model.Query{Page: page, PageSize: model.MaxPageSize})
+		if err != nil {
+			return model.StorageObject{}, err
+		}
+		for _, asset := range assets {
+			for _, reference := range []string{asset.URL, asset.CoverURL} {
+				if reference != "" && reference == object.PublicURL {
+					return object, nil
+				}
+				parsed, err := url.Parse(reference)
+				if err == nil && parsed.Scheme == "" && parsed.Host == "" &&
+					(parsed.Path == contentPath || parsed.Path == config.BrowserPath(contentPath)) {
+					return object, nil
+				}
+			}
+		}
+		if len(assets) == 0 || int64(page*model.MaxPageSize) >= total {
+			return model.StorageObject{}, ErrStorageObjectAccessDenied
+		}
+	}
 }
 
 // SaveCurrentUserStorageProvider 保存用户配置的存储提供商。
@@ -476,8 +513,8 @@ func RefreshStorageCapacityScheduler() {
 }
 
 // DownloadStorageObject 下载存储对象内容。
-func DownloadStorageObject(id string, rangeHeader string) (DownloadedStorageObject, error) {
-	object, err := repository.GetStorageObject(id)
+func DownloadStorageObject(ctx context.Context, id string, rangeHeader string) (DownloadedStorageObject, error) {
+	object, err := StorageObjectInfo(ctx, id)
 	if err != nil {
 		return DownloadedStorageObject{}, err
 	}

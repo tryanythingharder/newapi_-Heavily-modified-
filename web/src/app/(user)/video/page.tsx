@@ -5,6 +5,9 @@ import { AlertCircle, ArrowLeft, ArrowRight, BookOpen, CheckSquare, ChevronDown,
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { App, Button, Checkbox, Empty, Input, Modal, Switch, Tag, Typography } from "antd";
 import localforage from "localforage";
+import { createPageHistoryStorage, usePageHistoryScope, type PageHistoryStorage } from "@/components/workflows/page-history-storage";
+import { accountScopedKey } from "@/lib/account-scoped-storage";
+import { classifyTaskPollError, realRemoteTaskId, UNKNOWN_SUBMISSION_MESSAGE } from "@/app/(user)/canvas/utils/canvas-task-lifecycle";
 import { nanoid } from "nanoid";
 import { saveAs } from "file-saver";
 
@@ -26,7 +29,7 @@ import { deleteVideoGenerationLogs, fetchVideoGenerationLogs, saveVideoGeneratio
 import { createVideoGenerationTask, deleteVideoGenerationTask, listVideoGenerationTasks, pollVideoGenerationTaskStatus, VIDEO_POLL_INTERVAL_MS, VideoRequestError, type VideoResponse } from "@/services/api/video";
 import { comfyOutputStorageKey, getWorkflowTask, isRetryableWorkflowError, submitWorkflowTask, workflowMediaSource } from "@/services/api/workflow-generation";
 import { useAssetStore } from "@/stores/use-asset-store";
-import { channelProtocolForConfig, normalizeLocalChannels, useConfigStore, useEffectiveConfig, type AiConfig, type VideoElementItem, type VideoElementReference } from "@/stores/use-config-store";
+import { captureGatewayExecution, restoreGatewayExecution, channelProtocolForConfig, normalizeLocalChannels, useConfigStore, useEffectiveConfig, type AiConfig, type VideoElementItem, type VideoElementReference } from "@/stores/use-config-store";
 import { useThemeStore } from "@/stores/use-theme-store";
 import { useUserStore } from "@/stores/use-user-store";
 import type { ReferenceImage } from "@/types/image";
@@ -106,8 +109,17 @@ type AssetPickerTarget = "general" | "image" | "video" | "audio" | "firstFrame" 
 type WorkflowPollContext = { token: string; signal: AbortSignal };
 
 const WORKBENCH_LAYOUT_KEY = "infinite-canvas:video-workbench-layout";
-const logStore = localforage.createInstance({ name: "infinite-canvas", storeName: "video_generation_logs" });
+const videoLogDriver = localforage.createInstance({ name: "infinite-canvas", storeName: "video_generation_logs" });
 export default function VideoPage() {
+    const identityRevision = useUserStore((state) => state.identityRevision);
+    const accountKey = useUserStore((state) => state.accountSessionKey());
+    const ready = useUserStore((state) => state.isReady && state.runtimeMode !== "pending");
+    return ready ? <VideoWorkbench key={`${accountKey}:${identityRevision}`} /> : null;
+}
+
+function VideoWorkbench() {
+    const { session: pageSession, active: pageActive } = usePageHistoryScope();
+    const logStore = useMemo(() => createPageHistoryStorage(videoLogDriver, pageSession.accountKey, pageActive), [pageSession, pageActive]);
     const { message } = App.useApp();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const elementFileInputRef = useRef<HTMLInputElement>(null);
@@ -128,6 +140,7 @@ export default function VideoPage() {
     const addAsset = useAssetStore((state) => state.addAsset);
     const token = useUserStore((state) => state.token);
     const userId = useUserStore((state) => state.user?.id || "");
+    const runtimeMode = useUserStore((state) => state.runtimeMode);
     const isUserReady = useUserStore((state) => state.isReady);
     const [prompt, setPrompt] = useState("");
     const [negativePrompt, setNegativePrompt] = useState("");
@@ -173,7 +186,7 @@ export default function VideoPage() {
     const referenceImageLimit = klingOmni === "text-to-video" ? 0 : klingOmni === "image-to-video" ? 2 : klingOmni === "transformation" ? 4 : isKlingWorkbench && klingOmni !== "reference-to-video" ? 2 : referenceLimits.images;
     const videoReferenceLimit = klingAcceptsVideoReferences ? 1 : referenceLimits.videos;
     const pendingLogCount = logs.filter((log) => log.status === "生成中" && log.task && !log.video).length;
-    const usesBackendVideoTasks = (value: AiConfig) => value.channelMode === "remote" || (value.channelMode === "local" && Boolean(token));
+    const usesBackendVideoTasks = (value: AiConfig) => runtimeMode === "standalone" && (value.channelMode === "remote" || (value.channelMode === "local" && Boolean(token)));
 
     useEffect(() => {
         if (autodl && autodlError) message.error(autodlError.message);
@@ -224,7 +237,7 @@ export default function VideoPage() {
 
     useEffect(() => {
         try {
-            const storedLayout = window.localStorage?.getItem(WORKBENCH_LAYOUT_KEY);
+            const storedLayout = window.localStorage?.getItem(accountScopedKey(WORKBENCH_LAYOUT_KEY, pageSession.accountKey));
             if (storedLayout === "side" || storedLayout === "bottom") setWorkbenchLayoutState(storedLayout);
         } catch {
             // Keep the default layout when localStorage is unavailable.
@@ -251,7 +264,7 @@ export default function VideoPage() {
     const setWorkbenchLayout = (layout: WorkbenchLayout) => {
         setWorkbenchLayoutState(layout);
         try {
-            window.localStorage?.setItem(WORKBENCH_LAYOUT_KEY, layout);
+            window.localStorage?.setItem(accountScopedKey(WORKBENCH_LAYOUT_KEY, pageSession.accountKey), layout);
         } catch {
             // Keep the in-memory layout when localStorage is unavailable.
         }
@@ -675,7 +688,7 @@ export default function VideoPage() {
             const nextLogs = settled
                 .map((item) => (item.status === "fulfilled" ? item.value : null))
                 .filter((item): item is NonNullable<typeof item> => Boolean(item));
-            const storedLogs = await readStoredLogs();
+            const storedLogs = await readStoredLogs(logStore);
             if (!active()) return;
             setLogs(storedLogs);
             const createdCount = nextLogs.filter((item) => item.status === "生成中").length;
@@ -970,7 +983,7 @@ export default function VideoPage() {
     };
 
     const refreshLogs = async () => {
-        const nextLogs = await readStoredLogs();
+        const nextLogs = await readStoredLogs(logStore);
         setLogs(nextLogs);
         return nextLogs;
     };
@@ -982,11 +995,11 @@ export default function VideoPage() {
             const tasks = await listVideoGenerationTasks(config);
             const recoverableTasks = tasks.filter(isRecoverableBackendVideoTask);
             if (!recoverableTasks.length) return baseLogs || logsRef.current;
-            const currentLogs = baseLogs || (await readStoredLogs());
+            const currentLogs = baseLogs || (await readStoredLogs(logStore));
             const mergedLogs = mergeBackendVideoTasks(currentLogs, recoverableTasks, config);
             const taskKeys = new Set(recoverableTasks.flatMap(videoTaskIdentityKeys));
             const recoveredLogs = mergedLogs.filter((log) => videoLogIdentityKeys(log).some((key) => taskKeys.has(key)));
-            await persistStoredVideoLogs(recoveredLogs);
+            await persistStoredVideoLogs(logStore, recoveredLogs);
             setLogs(mergedLogs);
             setResults((value) => mergePendingLogResults(value, mergedLogs.filter((log) => log.status === "生成中" && log.task && !log.video)));
             return mergedLogs;
@@ -997,10 +1010,10 @@ export default function VideoPage() {
 
     const loadAccountVideoHistory = async () => {
         try {
-            const localLogs = await readStoredLogs();
+            const localLogs = await readStoredLogs(logStore);
             const remoteLogs = await fetchVideoGenerationLogs<GenerationLog>(token);
             const mergedLogs = await mergeVideoLogs(remoteLogs, localLogs);
-            await replaceStoredVideoHistory(mergedLogs);
+            await replaceStoredVideoHistory(logStore, mergedLogs);
             setLogs(mergedLogs);
             return mergedLogs;
         } catch {
@@ -1024,7 +1037,7 @@ export default function VideoPage() {
     const finalizeGenerationLog = async (log: GenerationLog, active: () => boolean = () => true) => {
         await saveGenerationLog(log, active);
         if (!active()) return;
-        const nextLogs = await readStoredLogs();
+        const nextLogs = await readStoredLogs(logStore);
         if (!active()) return;
         setLogs(nextLogs);
         await persistVideoLog(log);
@@ -2206,15 +2219,12 @@ function formatLogTime(value: number) {
     return new Date(value).toLocaleString("zh-CN", { hour12: false });
 }
 
-async function replaceStoredVideoHistory(logs: GenerationLog[]) {
+async function replaceStoredVideoHistory(logStore: PageHistoryStorage, logs: GenerationLog[]) {
     if (typeof window === "undefined") return;
-    await persistStoredVideoLogs(logs);
-    const keepIds = new Set(logs.map((log) => log.id));
-    const storedKeys = await logStore.keys();
-    await Promise.all(storedKeys.filter((key) => !keepIds.has(key)).map((key) => logStore.removeItem(key)));
+    await persistStoredVideoLogs(logStore, logs);
 }
 
-async function persistStoredVideoLogs(logs: GenerationLog[]) {
+async function persistStoredVideoLogs(logStore: PageHistoryStorage, logs: GenerationLog[]) {
     if (typeof window === "undefined" || !logs.length) return;
     await Promise.all(
         logs.map(async (log) => {
@@ -2642,7 +2652,7 @@ function errorDetail(error: unknown) {
     }
 }
 
-async function readStoredLogs() {
+async function readStoredLogs(logStore: PageHistoryStorage) {
     if (typeof window === "undefined") return [];
     try {
         const logs: GenerationLog[] = [];

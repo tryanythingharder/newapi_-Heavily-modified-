@@ -9,7 +9,7 @@ import { isMimoChannel, mimoModels } from "@/lib/mimo-tts";
 import { modelChannelAttributionHeaders } from "@/lib/model-channel";
 import { dataUrlToGeminiInlineData, geminiActionUrl, geminiDirectHeaders, geminiErrorMessage, isGeminiConfig, normalizeGeminiBaseUrl } from "@/lib/gemini";
 import { autoSyncImage, imageToDataUrl, resolveImageUrl, type UploadedImage } from "@/services/image-storage";
-import { buildApiUrl, channelIdForActiveModel, channelProtocolForConfig, directAIProviderForConfig, localChannelForActiveModel, type AiConfig } from "@/stores/use-config-store";
+import { buildApiUrl, channelIdForActiveModel, channelProtocolForConfig, directAIProviderForConfig, gatewayEmbeddedActive, gatewayRelayBasePath, gatewayRelayHeaders, localChannelForActiveModel, type AiConfig } from "@/stores/use-config-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { fetchAutoDLWorkflows } from "./autodl";
 import { tokenDanceRecoveryMessage } from "./protocols/tokendance";
@@ -240,7 +240,7 @@ function applyImageGenerationOptions(body: Record<string, unknown>, config: AiCo
 }
 
 function assertImageReferencesSupported(model: string, references: ReferenceImage[]) {
-    if (references.length && isZhipuImageModel(model)) throw new ImageRequestError("智谱 GLM-Image 和 CogView 仅支持文生图");
+    if (references.length && !gatewayEmbeddedActive() && isZhipuImageModel(model)) throw new ImageRequestError("智谱 GLM-Image 和 CogView 仅支持文生图");
 }
 
 function normalizeBase64Image(value: string, fallbackMime: string) {
@@ -521,18 +521,23 @@ function withPromptGuard(config: AiConfig, prompt: string) {
     return config.codexCli ? `${PROMPT_REWRITE_GUARD_PREFIX}\n${prompt}` : prompt;
 }
 
+// 内置模式下渠道由网关提供：请求一律走站内中转（见 aiApiUrl/aiHeaders），既不用
+// 画布自己的账号代理任务接口，也不进厂商直连分支，因此这里固定为 false。
 function usesAccountProxy(config: AiConfig) {
+    if (gatewayEmbeddedActive()) return false;
     const token = useUserStore.getState().token;
     return config.channelMode === "remote" || (config.channelMode === "local" && Boolean(token));
 }
 
 export function aiApiUrl(config: AiConfig, path: string) {
+    if (gatewayEmbeddedActive()) return `${gatewayRelayBasePath()}${path}`;
     if (usesAccountProxy(config)) return withBasePath(`/api/v1${path}`);
     const channel = localChannelForActiveModel(config);
     return buildApiUrl(channel?.baseUrl || config.baseUrl, path);
 }
 
 export function aiHeaders(config: AiConfig, contentType?: string) {
+    if (gatewayEmbeddedActive()) return gatewayRelayHeaders(config, contentType);
     const token = useUserStore.getState().token;
     if (config.channelMode === "remote" && !token) throw new Error("请先登录后再使用云端渠道");
     if (config.channelMode === "remote") {
@@ -563,6 +568,8 @@ export function refreshRemoteUser(config: AiConfig) {
 }
 
 async function writeLocalAICallLog(config: AiConfig, endpoint: string, startedAt: number, status: number, timeoutSeconds: number, requestBody: string, responseBody: string, error: string) {
+    // 内置模式的调用与计费记录由主站负责，画布不再写一份自己的日志。
+    if (gatewayEmbeddedActive()) return;
     if (config.channelMode !== "local" || usesAccountProxy(config)) return;
     const token = useUserStore.getState().token;
     if (!token) return;
@@ -1065,6 +1072,8 @@ export async function createCanvasImageTask(config: AiConfig & { seedIndex?: num
 }
 
 export async function pollCanvasImageTaskStatus(taskId: string): Promise<CanvasImageTask> {
+    // 内置模式的图片生成是同步请求，画布侧没有可恢复的任务；不能拿本地临时 ID 去轮询。
+    if (gatewayEmbeddedActive()) throw new Error("站内生成已直接返回结果，该任务无法续查，请重新生成");
     const token = useUserStore.getState().token;
     if (!token) throw new Error("请先登录后再使用云端渠道");
     const response = await fetch(withBasePath(`/api/v1/canvas/image-tasks/${encodeURIComponent(taskId)}`), {

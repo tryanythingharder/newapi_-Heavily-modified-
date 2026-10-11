@@ -5,6 +5,8 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
 import { ChannelModelSelectorModal } from "@/components/channel-model-selector-modal";
+import { openCanvasOnboarding } from "@/components/canvas-onboarding";
+import { GatewayTokenSelector } from "@/components/gateway-token-selector";
 import type { WorkflowChannelSettings } from "@/components/workflow/workflow-channel-pane";
 import { GrokTtsVoiceSelect } from "@/components/grok-tts-voice-select";
 import { ModelPicker } from "@/components/model-picker";
@@ -21,7 +23,7 @@ import { isMimoPresetTtsModel, isMimoTtsModel, isMimoVoiceCloneModel, isMimoVoic
 import { isWorkflowProtocol, modelChannelDefaultBaseUrls, modelChannelProtocolOptions } from "@/lib/model-channel";
 import type { WorkflowChannelData, WorkflowEntry } from "@/lib/workflow-channel";
 import { listWorkflowChannels, readWorkflowChannel, replaceWorkflowChannels, saveWorkflowChannel } from "@/services/workflow-channel-storage";
-import { filterChannelModelsByCapability, normalizeLocalChannels, useConfigStore, useEffectiveConfig, type AiConfig, type LocalModelChannel, type ModelCapabilities, type ModelCapability } from "@/stores/use-config-store";
+import { filterChannelModelsByCapability, normalizeLocalChannels, saveAccountConfig, useConfigStore, useEffectiveConfig, type AiConfig, type LocalModelChannel, type ModelCapabilities, type ModelCapability } from "@/stores/use-config-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { useChannelTranslationStore } from "@/stores/use-channel-translation-store";
 
@@ -35,12 +37,13 @@ type ModelGroup = {
     optionsLabel: string;
 };
 
-const modelGroups: ModelGroup[] = [
-    { capability: "image", modelKey: "imageModel", workflowKey: "imageWorkflowRef", channelKey: "imageChannelId", modelsKey: "imageModels", defaultLabel: "默认生图模型", optionsLabel: "生图模型可选项" },
+const modelGroups: ModelGroup[] = [    { capability: "image", modelKey: "imageModel", workflowKey: "imageWorkflowRef", channelKey: "imageChannelId", modelsKey: "imageModels", defaultLabel: "默认生图模型", optionsLabel: "生图模型可选项" },
     { capability: "video", modelKey: "videoModel", workflowKey: "videoWorkflowRef", channelKey: "videoChannelId", modelsKey: "videoModels", defaultLabel: "默认视频模型", optionsLabel: "视频模型可选项" },
     { capability: "text", modelKey: "textModel", channelKey: "textChannelId", modelsKey: "textModels", defaultLabel: "默认文本模型", optionsLabel: "文本模型可选项" },
     { capability: "audio", modelKey: "audioModel", workflowKey: "audioWorkflowRef", channelKey: "audioChannelId", modelsKey: "audioModels", defaultLabel: "默认音频模型", optionsLabel: "音频模型可选项" },
 ];
+
+const capabilityLabels: Record<ModelCapability, string> = { image: "图片", video: "视频", text: "文本", audio: "音频" };
 
 const WorkflowChannelPane = dynamic(() => import("@/components/workflow/workflow-channel-pane").then((module) => module.WorkflowChannelPane), { ssr: false });
 
@@ -92,6 +95,8 @@ export function AppConfigModal() {
     const allowCustomChannel = isLoggedIn && modelChannel?.allowCustomChannel === true;
     // 网关锁定渠道时上游与密钥由 new-api 下发，用户不可改，也不看站点是否允许自定义渠道
     const gatewayLocked = useConfigStore((state) => state.gatewayLocked);
+    // 内置模式：渠道、密钥与分组全部由站点提供，配置面板只保留创作偏好。
+    const gatewayEmbedded = useConfigStore((state) => state.gateway?.embedded === true);
     const effectiveMode = gatewayLocked ? "local" : canUseRemoteChannel ? (allowCustomChannel ? config.channelMode : "remote") : "local";
     const localModelConfig: AiConfig = effectiveMode === "local" && config.channelMode !== "local" ? { ...config, channelMode: "local" } : config;
     const modelConfig = effectiveMode === "remote" ? effectiveConfig : localModelConfig;
@@ -135,7 +140,7 @@ export function AppConfigModal() {
         void fetchUserConfig(accountToken)
             .then(async (payload) => {
                 if (canceled || useUserStore.getState().token !== accountToken || useUserStore.getState().user?.id !== accountId) return;
-                const remoteConfig = payload.modelConfig;
+                const remoteConfig = gatewayEmbedded ? undefined : payload.modelConfig;
                 const remoteWorkflowChannels = remoteConfig?.workflowChannels;
                 const syncS3 = remoteConfig?.syncStorageConfig === true;
                 const syncWebDAV = remoteConfig?.syncWebDAVStorageConfig === true;
@@ -178,7 +183,7 @@ export function AppConfigModal() {
         return () => {
             canceled = true;
         };
-    }, [isConfigOpen, token, updateConfig, user?.id]);
+    }, [gatewayEmbedded, isConfigOpen, token, updateConfig, user?.id]);
 
     useEffect(() => {
         if (!isConfigOpen) return;
@@ -196,8 +201,8 @@ export function AppConfigModal() {
     }, [isConfigOpen]);
 
     const finishConfig = async () => {
-        const localIncomplete = effectiveMode === "local" && normalizeLocalChannels(config).filter((channel) => !isWorkflowProtocol(channel.protocol)).some((channel) => !channel.baseUrl.trim() || !channel.apiKey.trim());
-        const modelIncomplete = !modelConfig.imageModel.trim() || !modelConfig.videoModel.trim() || !modelConfig.textModel.trim();
+        const localIncomplete = !gatewayEmbedded && effectiveMode === "local" && normalizeLocalChannels(config).filter((channel) => !isWorkflowProtocol(channel.protocol)).some((channel) => !channel.baseUrl.trim() || !channel.apiKey.trim());
+        const modelIncomplete = !gatewayEmbedded && (!modelConfig.imageModel.trim() || !modelConfig.videoModel.trim() || !modelConfig.textModel.trim());
 		if (userStorage.enabled && userWebDAVStorage.enabled) {
 			message.error("S3/R2 与 WebDAV 不能同时启用");
 			return;
@@ -214,7 +219,8 @@ export function AppConfigModal() {
         }
         setSavingConfig(true);
 		try {
-			if (token) {
+            await saveAccountConfig();
+			if (token && !gatewayEmbedded) {
                 const configToSave = effectiveMode === "local" && config.channelMode !== "local" ? { ...config, channelMode: "local" as const } : config;
                 const workflowChannels = normalizeLocalChannels(config).filter((channel) => isWorkflowProtocol(channel.protocol));
                 let workflowData = accountConfigRef.current.workflowChannels;
@@ -485,8 +491,8 @@ export function AppConfigModal() {
             <Modal
             title={
                 <div>
-                    <div className="text-lg font-semibold">配置与用户偏好</div>
-                    <div className="mt-1 text-xs font-normal text-stone-500">模型、渠道和画布默认行为</div>
+                    <div className="text-lg font-semibold">{gatewayEmbedded ? "创作偏好" : "配置与用户偏好"}</div>
+                    <div className="mt-1 text-xs font-normal text-stone-500">{gatewayEmbedded ? "模型、令牌和画布默认行为" : "模型、渠道和画布默认行为"}</div>
                 </div>
             }
             open={isConfigOpen}
@@ -502,7 +508,7 @@ export function AppConfigModal() {
         >
             <div className="pt-1">
                 <Form layout="vertical" requiredMark={false}>
-                    {allowCustomChannel && canUseRemoteChannel ? (
+                    {!gatewayEmbedded && allowCustomChannel && canUseRemoteChannel ? (
                         <Form.Item label="渠道模式" className="mb-5">
                             <Segmented
                                 block
@@ -516,7 +522,18 @@ export function AppConfigModal() {
                             />
                         </Form.Item>
                     ) : null}
-                    {effectiveMode === "local" ? (
+                    {gatewayEmbedded ? (
+                        <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+                            <div className="min-w-0">
+                                <div className="text-sm font-medium">调用令牌与模型</div>
+                                <div className="mt-1 text-xs text-muted-foreground">图片、视频、文本和音频可以各用一枚令牌／分组；单个节点也能单独指定。模型随令牌自动更新，无需复制密钥或填写地址。</div>
+                            </div>
+                            <Button size="small" type="link" className="shrink-0 px-0" onClick={openCanvasOnboarding}>
+                                查看新手引导
+                            </Button>
+                        </div>
+                    ) : null}
+                    {!gatewayEmbedded && (effectiveMode === "local" ? (
                         <>
                             <div className="mb-5 space-y-3 rounded-lg border border-stone-200 p-3 dark:border-stone-800">
                                 <div className="flex items-center justify-between gap-3">
@@ -573,14 +590,38 @@ export function AppConfigModal() {
                             <div className="font-medium text-stone-900 dark:text-stone-100">云端渠道</div>
                             <div className="mt-1">由系统后台渠道转发请求，当前可用 {modelChannel?.availableModels.length || 0} 个模型。</div>
                         </div>
+                    ))}
+                    {gatewayEmbedded ? (
+                        <div className="mb-4 space-y-2">
+                            {modelGroups.map((group) => (
+                                <div key={group.modelKey} className="rounded-lg border border-stone-200 p-3 dark:border-stone-800">
+                                    <div className="grid items-center gap-3 md:grid-cols-[64px_minmax(0,240px)_minmax(0,1fr)]">
+                                        <div className="text-sm font-medium">{capabilityLabels[group.capability]}</div>
+                                        <GatewayTokenSelector capability={group.capability} />
+                                        <ModelPicker
+                                            config={modelConfig}
+                                            value={modelConfig[group.modelKey]}
+                                            channelId={modelConfig[group.channelKey]}
+                                            workflowRef={group.workflowKey ? modelConfig[group.workflowKey] : undefined}
+                                            onWorkflowChange={group.workflowKey ? (ref) => updateConfig(group.workflowKey!, ref) : undefined}
+                                            onChange={(model) => updateConfig(group.modelKey, model)}
+                                            capability={group.capability}
+                                            tokenScoped
+                                            fullWidth
+                                        />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                            {modelGroups.map((group) => (
+                                <Form.Item key={group.modelKey} label={group.defaultLabel} className="mb-4">
+                                    <ModelPicker config={modelConfig} value={modelConfig[group.modelKey]} channelId={modelConfig[group.channelKey]} workflowRef={group.workflowKey ? modelConfig[group.workflowKey] : undefined} onWorkflowChange={group.workflowKey ? (ref) => updateConfig(group.workflowKey!, ref) : undefined} onChange={(model, channelId) => { updateConfig(group.modelKey, model); if (channelId) updateConfig(group.channelKey, channelId); }} capability={group.capability} fullWidth />
+                                </Form.Item>
+                            ))}
+                        </div>
                     )}
-                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                        {modelGroups.map((group) => (
-                            <Form.Item key={group.modelKey} label={group.defaultLabel} className="mb-4">
-                                <ModelPicker config={modelConfig} value={modelConfig[group.modelKey]} channelId={modelConfig[group.channelKey]} workflowRef={group.workflowKey ? modelConfig[group.workflowKey] : undefined} onWorkflowChange={group.workflowKey ? (ref) => updateConfig(group.workflowKey!, ref) : undefined} onChange={(model, channelId) => { updateConfig(group.modelKey, model); if (channelId) updateConfig(group.channelKey, channelId); }} capability={group.capability} fullWidth />
-                            </Form.Item>
-                        ))}
-                    </div>
                     <div className="grid gap-4 md:grid-cols-4">
                         <Form.Item label="画布默认生图张数" extra="新建画布生图和配置节点默认使用，单个节点仍可单独覆盖。" className="mb-4">
                             <Input

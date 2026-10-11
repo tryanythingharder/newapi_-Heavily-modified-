@@ -25,7 +25,10 @@ import {
     Upload,
     WandSparkles,
 } from "lucide-react";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { createPageHistoryStorage, usePageHistoryScope, type PageHistoryStorage } from "@/components/workflows/page-history-storage";
+import { accountScopedKey } from "@/lib/account-scoped-storage";
+import { canvasRecoverableTaskId, realRemoteTaskId, INTERRUPTED_SYNC_MESSAGE, UNKNOWN_SUBMISSION_MESSAGE } from "@/app/(user)/canvas/utils/canvas-task-lifecycle";
 import { App, Button, Checkbox, Drawer, Empty, Image, Input, Modal, Segmented, Tag, Typography } from "antd";
 import localforage from "localforage";
 import { saveAs } from "file-saver";
@@ -41,7 +44,7 @@ import {
     type WorkflowExternalTaskStart,
     type WorkflowExternalTaskSuccess,
 } from "@/components/workflows/creative-workflow-workspace";
-import { normalizeLocalChannels, useConfigStore, useEffectiveConfig, type AiConfig } from "@/stores/use-config-store";
+import { captureGatewayExecution, normalizeLocalChannels, useConfigStore, useEffectiveConfig, type AiConfig } from "@/stores/use-config-store";
 import { useThemeStore } from "@/stores/use-theme-store";
 import { nanoid } from "nanoid";
 import { formatBytes, formatDuration, getDataUrlByteSize, readImageMeta } from "@/lib/image-utils";
@@ -132,9 +135,19 @@ const WORKBENCH_LAYOUT_KEY = "infinite-canvas:image-workbench-layout";
 const RESULT_VIEW_MODE_KEY = "infinite-canvas:image-result-view-mode";
 const IMAGE_TASK_POLL_INTERVAL_MS = 10000;
 const WORKFLOW_BUTTON_POSITION_KEY = "infinite-canvas:workflow-button-position";
-const logStore = localforage.createInstance({ name: "infinite-canvas", storeName: "image_generation_logs" });
-const categoryStore = localforage.createInstance({ name: "infinite-canvas", storeName: "image_generation_categories" });
+const imageLogDriver = localforage.createInstance({ name: "infinite-canvas", storeName: "image_generation_logs" });
+const imageCategoryDriver = localforage.createInstance({ name: "infinite-canvas", storeName: "image_generation_categories" });
 export default function ImagePage() {
+    const identityRevision = useUserStore((state) => state.identityRevision);
+    const accountKey = useUserStore((state) => state.accountSessionKey());
+    const ready = useUserStore((state) => state.isReady && state.runtimeMode !== "pending");
+    return ready ? <ImageWorkbench key={`${accountKey}:${identityRevision}`} /> : null;
+}
+
+function ImageWorkbench() {
+    const { session: pageSession, active: pageActive } = usePageHistoryScope();
+    const logStore = useMemo(() => createPageHistoryStorage(imageLogDriver, pageSession.accountKey, pageActive), [pageSession, pageActive]);
+    const categoryStore = useMemo(() => createPageHistoryStorage(imageCategoryDriver, pageSession.accountKey, pageActive), [pageSession, pageActive]);
     const { message, modal } = App.useApp();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const config = useConfigStore((state) => state.config);
@@ -145,6 +158,7 @@ export default function ImagePage() {
     const addAsset = useAssetStore((state) => state.addAsset);
     const token = useUserStore((state) => state.token);
     const userId = useUserStore((state) => state.user?.id || "");
+    const runtimeMode = useUserStore((state) => state.runtimeMode);
     const isUserReady = useUserStore((state) => state.isReady);
     const [prompt, setPrompt] = useState("");
     const [references, setReferences] = useState<ReferenceImage[]>([]);
@@ -177,7 +191,7 @@ export default function ImagePage() {
     const generationCount = Math.max(1, Math.min(10, Number(config.count) || 1));
     const pendingCount = results.filter((item) => item.status === "pending").length;
     const pendingLogCount = logs.filter((log) => log.status === "生成中" && log.task && !log.images.length).length;
-    const usesBackendImageTasks = (value: AiConfig) => value.channelMode === "remote" || (value.channelMode === "local" && Boolean(token));
+    const usesBackendImageTasks = (value: AiConfig) => runtimeMode === "standalone" && (value.channelMode === "remote" || (value.channelMode === "local" && Boolean(token)));
     const imageTaskConfig = () => effectiveConfigRef.current;
 
     const restorePendingLogResults = (sourceLogs: GenerationLog[]) => {
@@ -195,11 +209,11 @@ export default function ImagePage() {
     useEffect(() => {
         void refreshCategories();
         try {
-            const storedLayout = window.localStorage?.getItem(WORKBENCH_LAYOUT_KEY);
+            const storedLayout = window.localStorage?.getItem(accountScopedKey(WORKBENCH_LAYOUT_KEY, pageSession.accountKey));
             if (storedLayout === "side" || storedLayout === "bottom") setWorkbenchLayoutState(storedLayout);
-            const storedViewMode = window.localStorage?.getItem(RESULT_VIEW_MODE_KEY);
+            const storedViewMode = window.localStorage?.getItem(accountScopedKey(RESULT_VIEW_MODE_KEY, pageSession.accountKey));
             if (storedViewMode === "all" || storedViewMode === "category") setResultViewModeState(storedViewMode);
-            const storedButtonPosition = JSON.parse(window.localStorage?.getItem(WORKFLOW_BUTTON_POSITION_KEY) || "null") as { x?: number; y?: number } | null;
+            const storedButtonPosition = JSON.parse(window.localStorage?.getItem(accountScopedKey(WORKFLOW_BUTTON_POSITION_KEY, pageSession.accountKey)) || "null") as { x?: number; y?: number } | null;
             if (typeof storedButtonPosition?.x === "number" && typeof storedButtonPosition?.y === "number") setWorkflowButtonPosition(clampWorkflowButtonPosition(storedButtonPosition));
             else setWorkflowButtonPosition(defaultWorkflowButtonPosition());
         } catch {
@@ -261,7 +275,7 @@ export default function ImagePage() {
     const setWorkbenchLayout = (layout: WorkbenchLayout) => {
         setWorkbenchLayoutState(layout);
         try {
-            window.localStorage?.setItem(WORKBENCH_LAYOUT_KEY, layout);
+            window.localStorage?.setItem(accountScopedKey(WORKBENCH_LAYOUT_KEY, pageSession.accountKey), layout);
         } catch {
             // Keep the in-memory layout even when persistence is unavailable.
         }
@@ -270,7 +284,7 @@ export default function ImagePage() {
     const setResultViewMode = (mode: ResultViewMode) => {
         setResultViewModeState(mode);
         try {
-            window.localStorage?.setItem(RESULT_VIEW_MODE_KEY, mode);
+            window.localStorage?.setItem(accountScopedKey(RESULT_VIEW_MODE_KEY, pageSession.accountKey), mode);
         } catch {
             // Keep current view in memory if persistence is blocked.
         }
@@ -280,7 +294,7 @@ export default function ImagePage() {
         const nextPosition = clampWorkflowButtonPosition(position);
         setWorkflowButtonPosition(nextPosition);
         try {
-            window.localStorage?.setItem(WORKFLOW_BUTTON_POSITION_KEY, JSON.stringify(nextPosition));
+            window.localStorage?.setItem(accountScopedKey(WORKFLOW_BUTTON_POSITION_KEY, pageSession.accountKey), JSON.stringify(nextPosition));
         } catch {
             // Keep the drag position in memory when localStorage is unavailable.
         }
@@ -810,7 +824,7 @@ export default function ImagePage() {
                 // Ignore previous errors so the chain doesn't break permanently
             }
             if (!active()) return;
-            const storedLogs = await readStoredLogs();
+            const storedLogs = await readStoredLogs(logStore);
             if (!active()) return;
             const keys = new Set(imageLogIdentityKeys(log));
             const duplicateLogs = storedLogs.filter((item) => item.id !== log.id && imageLogIdentityKeys(item).some((key) => keys.has(key)));
@@ -828,21 +842,23 @@ export default function ImagePage() {
     };
 
     const refreshLogs = async () => {
-        const nextLogs = await readStoredLogs();
+        const nextLogs = await readStoredLogs(logStore);
         setLogs(nextLogs);
         return nextLogs;
     };
-    const refreshCategories = async () => setCategories(await readStoredCategories());
+    const refreshCategories = async () => setCategories(await readStoredCategories(categoryStore));
 
     const loadAccountImageHistory = async () => {
         try {
             accountHistorySyncEnabledRef.current = true;
-            const localLogs = await readStoredLogs();
-            const storedCategories = await readStoredCategories();
+            const localLogs = await readStoredLogs(logStore);
+            const storedCategories = await readStoredCategories(categoryStore);
             const remoteLogs = await fetchImageGenerationLogs<GenerationLog>(token);
             const mergedLogs = await mergeGenerationLogs(remoteLogs, localLogs);
             const categorized = withWorkflowLogCategories(mergedLogs, storedCategories);
-            await replaceStoredImageHistory(categorized.logs, categorized.categories);
+            if (!pageActive()) return;
+            await replaceStoredImageHistory(logStore, categoryStore, categorized.logs, categorized.categories);
+            if (!pageActive()) return;
             setCategories(categorized.categories);
             setLogs(categorized.logs);
             return categorized.logs;
@@ -866,7 +882,7 @@ export default function ImagePage() {
             const tasks = await listCanvasImageTasks(currentConfig, ["image-workbench", "workflow"]);
             const recoverableTasks = tasks.filter(isRecoverableImageTask);
             if (!recoverableTasks.length) return baseLogs || logsRef.current;
-            const currentLogs = baseLogs || (await readStoredLogs());
+            const currentLogs = baseLogs || (await readStoredLogs(logStore));
             const mergedLogs = mergeBackendImageTasks(currentLogs, recoverableTasks, currentConfig);
             const taskIds = new Set(recoverableTasks.flatMap(imageTaskIdentityKeys));
             const recoveredLogs = mergedLogs.filter((log) => imageLogIdentityKeys(log).some((key) => taskIds.has(key)));
@@ -1335,8 +1351,8 @@ export default function ImagePage() {
                     onWorkflowTaskFailure={handleWorkflowTaskFailure}
                     onGenerationLogSaved={() => {
                         void (async () => {
-                            const nextCategories = await readStoredCategories();
-                            const nextLogs = await readStoredLogs();
+                            const nextCategories = await readStoredCategories(categoryStore);
+                            const nextLogs = await readStoredLogs(logStore);
                             setCategories(nextCategories);
                             setLogs(nextLogs);
                             await persistImageHistory(nextLogs, nextCategories);
@@ -2621,7 +2637,7 @@ function errorDetail(error: unknown) {
     }
 }
 
-async function readStoredLogs() {
+async function readStoredLogs(logStore: PageHistoryStorage) {
     if (typeof window === "undefined") return [];
     try {
         const values: GenerationLog[] = [];
@@ -2635,7 +2651,7 @@ async function readStoredLogs() {
     }
 }
 
-async function readStoredCategories() {
+async function readStoredCategories(categoryStore: PageHistoryStorage) {
     if (typeof window === "undefined") return [];
     try {
         const value = await categoryStore.getItem<GenerationCategory[]>(CATEGORY_STORE_KEY);
@@ -2645,9 +2661,8 @@ async function readStoredCategories() {
     }
 }
 
-async function replaceStoredImageHistory(logs: GenerationLog[], categories: GenerationCategory[]) {
+async function replaceStoredImageHistory(logStore: PageHistoryStorage, categoryStore: PageHistoryStorage, logs: GenerationLog[], categories: GenerationCategory[]) {
     if (typeof window === "undefined") return;
-    await logStore.clear();
     await Promise.all(logs.map((log) => logStore.setItem(log.id, serializeLog(log))));
     await categoryStore.setItem(CATEGORY_STORE_KEY, categories);
 }

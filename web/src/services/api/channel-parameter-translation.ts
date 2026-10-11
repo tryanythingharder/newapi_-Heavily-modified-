@@ -3,7 +3,7 @@ import { readFileAsDataUrl } from "@/lib/image-utils";
 import { audioMimeType } from "@/lib/audio-generation";
 import { modelChannelAttributionHeaders } from "@/lib/model-channel";
 import { translationPrograms, translationVariableNames, type TranslationVariables } from "@/lib/channel-parameter-translation";
-import { channelIdForActiveModel, localChannelForActiveModel, type AiConfig } from "@/stores/use-config-store";
+import { channelIdForActiveModel, gatewayEmbeddedActive, localChannelForActiveModel, type AiConfig } from "@/stores/use-config-store";
 import { useChannelTranslationStore } from "@/stores/use-channel-translation-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { WorkflowRequestError } from "./workflow-generation";
@@ -14,6 +14,8 @@ export type TranslationResult = { status: string; progress: number; taskIds?: st
 type RequestPlan = { url: string; headers?: Record<string, unknown>; params?: Record<string, unknown>; body?: unknown; format?: string; responseType?: string };
 
 export async function findParameterTranslation(config: AiConfig): Promise<MatchedTranslation | null> {
+    // 内置模式下渠道、密钥与计费由网关提供，自定传参脚本会绕过站内中转直连上游。
+    if (gatewayEmbeddedActive()) return null;
     const { user, token } = useUserStore.getState();
     const channelId = config.channelMode === "remote" ? channelIdForActiveModel(config) : localChannelForActiveModel(config)?.id || "";
     if (!channelId) return null;

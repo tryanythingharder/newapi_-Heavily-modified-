@@ -6,26 +6,38 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/tigerowo/infinite-canvas/handler"
 	"github.com/tigerowo/infinite-canvas/middleware"
+	"github.com/tigerowo/infinite-canvas/service"
 )
 
 func New() *gin.Engine {
 	router := gin.Default()
 	router.RedirectTrailingSlash = false
 	_ = router.SetTrustedProxies(nil)
+	embedded := service.GatewayEmbedded()
 	api := router.Group("/api")
+	api.Use(middleware.EmbeddedModeGuard(embedded))
 	api.GET("/health", func(c *gin.Context) {
 		c.String(http.StatusOK, "ok")
 	})
-	api.POST("/auth/register", gin.WrapF(handler.Register))
-	api.POST("/auth/login", gin.WrapF(handler.Login))
+	if embedded {
+		// 内置模式下账号由网关承担。这里保留路径但一律拒绝，避免出现可用的本地
+		// 凭据入口；服务层的注册与登录同时兜底拒绝。
+		api.POST("/auth/register", gin.WrapF(embeddedAuthDenied))
+		api.POST("/auth/login", gin.WrapF(embeddedAuthDenied))
+		api.POST("/admin/login", gin.WrapF(embeddedAuthDenied))
+	} else {
+		api.POST("/auth/register", gin.WrapF(handler.Register))
+		api.POST("/auth/login", gin.WrapF(handler.Login))
+		api.POST("/admin/login", gin.WrapF(handler.AdminLogin))
+	}
 	api.GET("/auth/me", middleware.OptionalAuth, gin.WrapF(handler.CurrentUser))
 	api.GET("/settings", gin.WrapF(handler.Settings))
 	api.GET("/gateway/config", gin.WrapF(handler.GatewayConfig))
 	api.GET("/storage/config", gin.WrapF(handler.StorageConfig))
-	api.GET("/files/:id", func(c *gin.Context) {
+	api.GET("/files/:id", middleware.OptionalAuth, func(c *gin.Context) {
 		handler.FileInfo(c.Writer, c.Request, c.Param("id"))
 	})
-	api.GET("/files/:id/content", func(c *gin.Context) {
+	api.GET("/files/:id/content", middleware.OptionalAuth, func(c *gin.Context) {
 		handler.FileContent(c.Writer, c.Request, c.Param("id"))
 	})
 	api.POST("/ai/direct-request", gin.WrapF(handler.PrepareDirectAIRequest))
@@ -126,7 +138,6 @@ func New() *gin.Engine {
 		handler.AgentSkillFile(c.Writer, c.Request, c.Param("id"))
 	})
 	api.GET("/assets", middleware.OptionalAuth, gin.WrapF(handler.Assets))
-	api.POST("/admin/login", gin.WrapF(handler.AdminLogin))
 
 	admin := api.Group("/admin", middleware.AdminAuth)
 	admin.GET("/users", gin.WrapF(handler.AdminUsers))
@@ -185,4 +196,9 @@ func New() *gin.Engine {
 	router.NoRoute(middleware.NotFoundJSON)
 
 	return router
+}
+
+// embeddedAuthDenied 在内置模式下替代本地登录与注册入口。
+func embeddedAuthDenied(w http.ResponseWriter, r *http.Request) {
+	handler.FailWithStatus(w, http.StatusForbidden, service.EmbeddedAuthUnsupported)
 }

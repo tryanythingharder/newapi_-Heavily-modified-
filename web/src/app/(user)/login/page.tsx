@@ -43,8 +43,16 @@ function LoginContent() {
     const setSession = useUserStore((state) => state.setSession);
     const isLoading = useUserStore((state) => state.isLoading);
     const allowRegister = useConfigStore((state) => state.publicSettings?.auth?.allowRegister !== false);
+    const gateway = useConfigStore((state) => state.gateway);
+    const refreshGateway = useConfigStore((state) => state.refreshGateway);
     const [mode, setMode] = useState<"login" | "register">("login");
     const redirect = safeRedirect(searchParams.get("redirect"));
+
+    // 内置模式下账号由主站承担，这里不提供本地登录入口。登录页同样要读取网关状态，
+    // 否则未登录用户看到的是一个注定失败的本地登录表单。
+    useEffect(() => {
+        void refreshGateway();
+    }, [refreshGateway]);
 
     useEffect(() => {
         const token = searchParams.get("token");
@@ -96,10 +104,11 @@ function LoginContent() {
                         }}
                         aria-label="无限画布"
                     />
-                    <h1 className="text-3xl font-semibold tracking-normal text-stone-950 dark:text-stone-100">账号登录</h1>
-                    <p className="mt-3 text-base leading-7 text-stone-500 dark:text-stone-400">使用账号密码登录。</p>
+                    <h1 className="text-3xl font-semibold tracking-normal text-stone-950 dark:text-stone-100">{gateway?.embedded ? "请从站点登录" : "账号登录"}</h1>
+                    <p className="mt-3 text-base leading-7 text-stone-500 dark:text-stone-400">{gateway?.embedded ? "创作功能使用站点账号，登录与注册都在站点完成，无需在此再次登录。" : "使用账号密码登录。"}</p>
                 </div>
 
+                {gateway?.embedded ? null : (
                 <Form<LoginFormValues> layout="vertical" size="large" requiredMark={false} onFinish={submit}>
                     <Form.Item>
                         <Segmented
@@ -126,6 +135,7 @@ function LoginContent() {
                         </Button>
                     </Space>
                 </Form>
+                )}
             </section>
         </main>
     );

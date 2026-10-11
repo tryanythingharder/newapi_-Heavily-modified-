@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"strconv"
@@ -130,14 +131,23 @@ func DeleteDirectFileRecord(w http.ResponseWriter, r *http.Request, id string) {
 
 // FileContent 获取文件内容。
 func FileContent(w http.ResponseWriter, r *http.Request, id string) {
-	download, err := service.DownloadStorageObject(id, r.Header.Get("Range"))
+	if service.GatewayEmbedded() {
+		w.Header().Set("Cache-Control", "private, no-store")
+	}
+	download, err := service.DownloadStorageObject(r.Context(), id, r.Header.Get("Range"))
+	if errors.Is(err, service.ErrStorageObjectAccessDenied) {
+		FailWithStatus(w, http.StatusForbidden, err.Error())
+		return
+	}
 	if err != nil {
 		FailError(w, err)
 		return
 	}
 	defer download.Stream.Close()
 	w.Header().Set("Content-Type", download.Object.MimeType)
-	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	if !service.GatewayEmbedded() {
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	}
 	if download.AcceptRanges {
 		w.Header().Set("Accept-Ranges", "bytes")
 	}
@@ -155,7 +165,14 @@ func FileContent(w http.ResponseWriter, r *http.Request, id string) {
 
 // FileInfo 获取文件元数据。
 func FileInfo(w http.ResponseWriter, r *http.Request, id string) {
-	object, err := service.StorageObjectInfo(id)
+	if service.GatewayEmbedded() {
+		w.Header().Set("Cache-Control", "private, no-store")
+	}
+	object, err := service.StorageObjectInfo(r.Context(), id)
+	if errors.Is(err, service.ErrStorageObjectAccessDenied) {
+		FailWithStatus(w, http.StatusForbidden, err.Error())
+		return
+	}
 	if err != nil {
 		FailError(w, err)
 		return

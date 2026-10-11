@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { AppTopNav } from "@/components/layout/app-top-nav";
+import { CanvasOnboarding } from "@/components/canvas-onboarding";
+import { assertAccountSession } from "@/lib/account-scoped-storage";
 import { fetchUserConfig } from "@/services/api/user-config";
-import { useUserStore } from "@/stores/use-user-store";
+import { useUserStore, type AccountSession } from "@/stores/use-user-store";
 
 const protectedPrefixes = ["/asset-library"];
 
@@ -14,44 +16,51 @@ export default function UserLayout({ children }: { children: ReactNode }) {
     const router = useRouter();
     const user = useUserStore((state) => state.user);
     const isReady = useUserStore((state) => state.isReady);
-    const wasLoggedOutRef = useRef(false);
+    const runtimeMode = useUserStore((state) => state.runtimeMode);
+    const identityRevision = useUserStore((state) => state.identityRevision);
+    const accountKey = useUserStore((state) => state.accountSessionKey());
+    const [hydratedSession, setHydratedSession] = useState<AccountSession | null>(null);
+    const isLoginPage = pathname === "/login";
     const isProtectedPage = protectedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 
     useEffect(() => {
         if (!isReady || !isProtectedPage || user) return;
+        if (runtimeMode === "embedded") return; // 内置登录由根初始化与宿主处理，不跳独立登录。
         router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
-    }, [isProtectedPage, isReady, pathname, router, user]);
+    }, [isProtectedPage, isReady, pathname, router, runtimeMode, user]);
 
     useEffect(() => {
-        if (!isReady) return;
-        if (!user) {
-            wasLoggedOutRef.current = true;
-            return;
-        }
-        const syncCanvasAfterLogin = wasLoggedOutRef.current;
+        const session = useUserStore.getState().captureAccountSession();
+        if (!session || isLoginPage) return;
         const token = useUserStore.getState().token;
-        if (!token) return;
-        wasLoggedOutRef.current = false;
-        fetchUserConfig(token).then(async (config) => {
-            const syncEnabled = config.syncCapabilities?.userData === true;
-            const { useCanvasStore } = await import("@/app/(user)/canvas/stores/use-canvas-store");
-            const canvasStore = useCanvasStore.getState();
-            canvasStore.setSyncEnabled(syncEnabled);
-            if (
-                syncCanvasAfterLogin &&
-                syncEnabled &&
-                canvasStore.hydrated
-            ) {
-                void canvasStore.syncWithRemote(token, true);
+        let cancelled = false;
+        void (async () => {
+            const [canvas, assets] = await Promise.all([import("@/app/(user)/canvas/stores/use-canvas-store"), import("@/stores/use-asset-store")]);
+            assertAccountSession(session);
+            await Promise.all([canvas.rehydrateCanvasStore(), assets.rehydrateAssetStore()]);
+            assertAccountSession(session);
+            if (token) {
+                try {
+                    const config = await fetchUserConfig(token);
+                    assertAccountSession(session);
+                    const syncEnabled = config.syncCapabilities?.userData === true;
+                    canvas.useCanvasStore.getState().setSyncEnabled(syncEnabled);
+                    await assets.useAssetStore.getState().hydrateAccountAssets(token, syncEnabled);
+                } catch {
+                    // 同账户服务暂不可达时仍使用自己的本地缓存，不能清空已有作品。
+                }
             }
-            const { useAssetStore } = await import("@/stores/use-asset-store");
-            void useAssetStore.getState().hydrateAccountAssets(token, syncEnabled);
-        }).catch(() => { });
-    }, [isReady, user]);
+            assertAccountSession(session);
+            if (!cancelled) setHydratedSession(session);
+        })().catch(() => undefined);
+        return () => { cancelled = true; };
+    }, [accountKey, identityRevision, isLoginPage, isReady]);
 
+    if (runtimeMode === "pending" || !isLoginPage && (!isReady || hydratedSession?.accountKey !== accountKey || hydratedSession?.identityRevision !== identityRevision)) return null;
     return (
-        <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+        <div key={`${runtimeMode}:${accountKey}:${identityRevision}`} className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
             <AppTopNav />
+            <CanvasOnboarding />
             <div className="min-h-0 flex-1 overflow-hidden">{isProtectedPage && (!isReady || !user) ? null : children}</div>
         </div>
     );

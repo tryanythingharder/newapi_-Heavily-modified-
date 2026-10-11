@@ -1,3 +1,5 @@
+import type { GatewayExecutionContext } from "@/stores/use-config-store";
+
 export type Position = {
     x: number;
     y: number;
@@ -44,6 +46,11 @@ export type CanvasNodeMetadata = {
     generationMode?: CanvasGenerationMode;
     generationType?: CanvasImageGenerationType;
     model?: string;
+    gatewayExecution?: GatewayExecutionContext;
+    generationRunId?: string;
+    remoteTaskId?: string;
+    taskPollFailure?: "auth" | "permanent" | "temporary";
+    taskPollFailures?: number;
     workflowRef?: import("@/lib/workflow-channel").WorkflowRef;
     channelId?: string;
     size?: string;
@@ -209,6 +216,8 @@ export type CanvasAgentConfig = {
     mode?: "api" | "codex";
     codexModel?: string;
     codexEffort?: string;
+    textModel?: string;
+    textChannelId?: string;
     textApiMode: "chat" | "responses";
     textStreaming?: boolean;
     textReasoningEnabled?: boolean;

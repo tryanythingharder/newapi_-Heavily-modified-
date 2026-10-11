@@ -24,12 +24,15 @@ export function serializeApiParams(params?: ApiParams) {
     return queryParams;
 }
 
-export async function apiGet<T>(url: string, params?: ApiParams, token?: string) {
+export async function apiGet<T>(url: string, params?: ApiParams, token?: string, headers?: Record<string, string>) {
     return apiRequest<T>({
         url,
         method: "GET",
         params: params || undefined,
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            ...headers,
+        },
     });
 }
 

@@ -11,8 +11,8 @@ import (
 	"math/rand"
 	"net/http"
 	"net/url"
-	"sort"
 	"slices"
+	"sort"
 	"strings"
 	"time"
 
@@ -328,6 +328,10 @@ func SelectModelChannel(modelName string) (model.ModelChannel, error) {
 }
 
 func SelectModelChannelForModel(modelName string, channelID string, publicOnly bool) (model.ModelChannel, error) {
+	// 内置模式下渠道由网关统一提供并计费，本应用不得再直连任何本地渠道。
+	if GatewayEmbedded() {
+		return model.ModelChannel{}, safeMessageError{message: EmbeddedInferenceUnsupported}
+	}
 	settings, err := repository.GetSettings()
 	if err != nil {
 		return model.ModelChannel{}, err
@@ -517,6 +521,9 @@ func isWorkflowChannelProtocol(protocol string) bool {
 }
 
 func resolveAdminChannel(index *int, channel model.ModelChannel) (model.ModelChannel, error) {
+	if GatewayEmbedded() {
+		return model.ModelChannel{}, safeMessageError{message: EmbeddedInferenceUnsupported}
+	}
 	resolved := normalizeModelChannel(channel)
 	if strings.TrimSpace(resolved.APIKey) == "" {
 		settings, err := repository.GetSettings()

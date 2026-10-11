@@ -16,7 +16,7 @@ import { fetchAutoDLWorkflow } from "./autodl";
 import { isAgnesVideoV25Model, isCogVideoX3Model, modelKey, normalizeCogVideoX3Duration, supportsVideoAudioGeneration } from "@/lib/video-model-capabilities";
 import { resolveMediaUrl, uploadMediaFile, uploadRemoteMediaToServer } from "@/services/file-storage";
 import { autoSyncToCloud, imageToDataUrl, resolveImageUrl } from "@/services/image-storage";
-import { buildApiUrl, channelIdForActiveModel, channelProtocolForConfig, directAIProviderForConfig, localChannelForActiveModel, type AiConfig, type VideoElementReference } from "@/stores/use-config-store";
+import { buildApiUrl, channelIdForActiveModel, channelProtocolForConfig, directAIProviderForConfig, gatewayEmbeddedActive, gatewayRelayBasePath, gatewayRelayHeaders, localChannelForActiveModel, type AiConfig, type VideoElementReference } from "@/stores/use-config-store";
 import { useUserStore } from "@/stores/use-user-store";
 import type { ReferenceImage } from "@/types/image";
 import type { ReferenceAudio, ReferenceVideo } from "@/types/media";
@@ -31,28 +31,48 @@ export type VideoProgressHandler = (progress: number, task: VideoResponse) => vo
 export type VideoTaskCreateOptions = { clientTaskId?: string; source?: "video-workbench" | "canvas"; sourceId?: string };
 export const VIDEO_POLL_INTERVAL_MS = 5000;
 
+/** 从上游错误里取出 HTTP 状态与错误码，供调用方区分认证失效、暂时错误和永久失败。 */
+function videoErrorMeta(error: unknown): { status?: number; code?: string } {
+    if (!axios.isAxiosError(error)) return {};
+    const data = error.response?.data as { error?: { code?: string }; code?: string | number } | undefined;
+    const code = typeof data?.error?.code === "string" ? data.error.code : typeof data?.code === "string" ? data.code : undefined;
+    return { status: error.response?.status, code };
+}
+
 export class VideoRequestError extends Error {
     detail?: string;
+    /** 上游 HTTP 状态码，供调用方区分认证失效、暂时错误与永久失败。 */
+    status?: number;
+    /** 上游错误码（如 insufficient_quota）。 */
+    code?: string;
 
-    constructor(message: string, detail?: unknown) {
+    constructor(message: string, detail?: unknown, status?: number, code?: string) {
         super(message);
         this.name = "VideoRequestError";
         this.detail = formatErrorDetail(detail);
+        this.status = status;
+        this.code = code;
     }
 }
 
+// 内置模式下渠道由网关提供：请求一律走站内中转（见 aiApiUrl/aiHeaders），既不用
+// 画布自己的账号代理任务接口，也不进厂商直连分支，因此这里固定为 false。
 function usesAccountProxy(config: AiConfig) {
+    if (gatewayEmbeddedActive()) return false;
     const token = useUserStore.getState().token;
     return config.channelMode === "remote" || (config.channelMode === "local" && Boolean(token));
 }
 
 function aiApiUrl(config: AiConfig, path: string) {
+    if (gatewayEmbeddedActive()) return `${gatewayRelayBasePath()}${path}`;
     if (usesAccountProxy(config)) return withBasePath(`/api/v1${path}`);
     const channel = localChannelForActiveModel(config);
     return buildApiUrl(channel?.baseUrl || config.baseUrl, path);
 }
 
 function aiVideoPollUrl(config: AiConfig, model: string, id: string) {
+    // 内置模式下主站按自己的渠道映射转发，统一走标准视频任务地址。
+    if (gatewayEmbeddedActive()) return aiApiUrl(config, `/videos/${encodeURIComponent(id)}`);
     if (!usesAccountProxy(config) && isGeminiConfig(config, model)) {
         const channel = localChannelForActiveModel(config);
         return geminiOperationUrl(channel?.baseUrl || config.baseUrl, id);
@@ -85,6 +105,7 @@ function agnesBaseUrl(baseUrl: string) {
 }
 
 function aiHeaders(config: AiConfig) {
+    if (gatewayEmbeddedActive()) return gatewayRelayHeaders(config);
     const token = useUserStore.getState().token;
     if (config.channelMode === "remote" && !token) throw new Error("请先登录后再使用云端渠道");
     if (config.channelMode === "remote") return { Authorization: `Bearer ${token}`, ...(channelIdForActiveModel(config) ? { "X-Model-Channel-ID": channelIdForActiveModel(config) } : {}) };
@@ -129,12 +150,19 @@ export async function createVideoGenerationTask(config: AiConfig, prompt: string
         const headers = { ...aiHeaders(config), ...(accountProxy && createOptions.clientTaskId ? { "X-Client-Video-Task-ID": createOptions.clientTaskId } : {}), ...(accountProxy && createOptions.source ? { "X-Video-Task-Source": createOptions.source } : {}), ...(accountProxy && createOptions.sourceId ? { "X-Video-Task-Source-ID": createOptions.sourceId } : {}) };
         const directProvider = !accountProxy ? directAIProviderForConfig(config) : null;
         const channel = localChannelForActiveModel(config);
-        const createUrl = !accountProxy && isGeminiConfig(config, model)
-            ? geminiActionUrl(channel?.baseUrl || config.baseUrl, model, "predictLongRunning")
-            : !accountProxy && isMiniMaxH3Config(config, model)
-                ? miniMaxApiUrl(config, "/v2/video_generation")
-                : aiApiUrl(config, !accountProxy && (isGrok2APIVideoConfig(config, model) || isCogVideoX3Model(model)) ? "/videos/generations" : "/videos");
-        const requestBody = !accountProxy && isGeminiConfig(config, model) ? withoutVideoModel(body) : body;
+        // 内置模式下统一提交标准视频任务，由主站按自己的渠道映射转发。
+        let createUrl = aiApiUrl(config, "/videos");
+        let requestBody = body;
+        if (!gatewayEmbeddedActive() && !accountProxy) {
+            if (isGeminiConfig(config, model)) {
+                createUrl = geminiActionUrl(channel?.baseUrl || config.baseUrl, model, "predictLongRunning");
+                requestBody = withoutVideoModel(body);
+            } else if (isMiniMaxH3Config(config, model)) {
+                createUrl = miniMaxApiUrl(config, "/v2/video_generation");
+            } else if (isGrok2APIVideoConfig(config, model) || isCogVideoX3Model(model)) {
+                createUrl = aiApiUrl(config, "/videos/generations");
+            }
+        }
         const created = directProvider
             ? await (await import("@/services/api/direct-ai")).createDirectVideoTask(config, directProvider, body)
             : unwrapVideoResponseForConfig(config, model, (await axios.post<ApiVideoResponse>(createUrl, requestBody, { headers })).data);
@@ -145,8 +173,9 @@ export async function createVideoGenerationTask(config: AiConfig, prompt: string
         return { task, pollId: videoPollId(model, task), startedAt, requestBody: body };
     } catch (error) {
         const { message, detail } = readAxiosError(error, "视频生成失败");
-        void writeVideoAICallLog(config, model, "/videos", "POST", startedAt, axios.isAxiosError(error) ? error.response?.status || 0 : 0, stringifyLogPayload(summarizeVideoRequestBody(body)), stringifyLogPayload(detail), message);
-        throw new VideoRequestError(message, detail);
+        const { status, code } = videoErrorMeta(error);
+        void writeVideoAICallLog(config, model, "/videos", "POST", startedAt, status || 0, stringifyLogPayload(summarizeVideoRequestBody(body)), stringifyLogPayload(detail), message);
+        throw new VideoRequestError(message, detail, status, code);
     }
 }
 
@@ -273,8 +302,9 @@ export async function pollCreatedVideoGenerationTask(config: AiConfig, task: Vid
         return result;
     } catch (error) {
         const { message, detail } = readAxiosError(error, "视频生成失败");
-        void writeVideoAICallLog(config, model, "/videos", "POST", startedAt, axios.isAxiosError(error) ? error.response?.status || 0 : 0, stringifyLogPayload(requestBody ? summarizeVideoRequestBody(requestBody) : { taskId: pollId }), stringifyLogPayload(detail), message);
-        throw new VideoRequestError(message, detail);
+        const { status, code } = videoErrorMeta(error);
+        void writeVideoAICallLog(config, model, "/videos", "POST", startedAt, status || 0, stringifyLogPayload(requestBody ? summarizeVideoRequestBody(requestBody) : { taskId: pollId }), stringifyLogPayload(detail), message);
+        throw new VideoRequestError(message, detail, status, code);
     }
 }
 
@@ -1043,6 +1073,8 @@ function readAxiosError(error: unknown, fallback: string) {
 }
 
 async function writeVideoAICallLog(config: AiConfig, model: string, endpoint: string, method: "GET" | "POST", startedAt: number, status: number, requestBody: string, responseBody: string, error: string) {
+    // 内置模式的调用与计费记录由主站负责，画布不再写一份自己的日志。
+    if (gatewayEmbeddedActive()) return;
     if (config.channelMode !== "local" || usesAccountProxy(config)) return;
     const token = useUserStore.getState().token;
     if (!token) return;

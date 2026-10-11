@@ -26,42 +26,25 @@ const (
 	gatewayHeaderRole      = "X-Canvas-Role"
 	gatewayHeaderTimestamp = "X-Canvas-Ts"
 	gatewayHeaderSignature = "X-Canvas-Sign"
-	// 网关下发的渠道配置：画布应用应直连该地址，用该密钥调用。
-	gatewayHeaderRelayURL = "X-Canvas-Relay-Url"
-	gatewayHeaderRelayKey = "X-Canvas-Relay-Key"
-	// 网关对密钥可用性的判定：ok / no-token。
-	gatewayHeaderRelayState = "X-Canvas-Relay-State"
 )
-
-// GatewayChannelConfig 是网关下发的渠道配置。
-type GatewayChannelConfig struct {
-	BaseURL string
-	APIKey  string
-	// State 为 "ok" 表示网关找到了可用令牌；"no-token" 表示网关已接管但该用户
-	// 名下没有可用令牌，此时应提示用户去站点创建，而不是回落到本地配置。
-	State string
-}
-
-// CurrentGatewayChannelConfig 读取网关下发的渠道配置。仅在身份校验通过时返回，
-// 否则返回零值——密钥不能给未认证的请求。
-func CurrentGatewayChannelConfig(r *http.Request) GatewayChannelConfig {
-	if _, ok := CurrentGatewayUser(r); !ok {
-		return GatewayChannelConfig{}
-	}
-	return GatewayChannelConfig{
-		BaseURL: strings.TrimSpace(r.Header.Get(gatewayHeaderRelayURL)),
-		APIKey:  strings.TrimSpace(r.Header.Get(gatewayHeaderRelayKey)),
-		State:   strings.TrimSpace(r.Header.Get(gatewayHeaderRelayState)),
-	}
-}
 
 // gatewayIdentityMaxSkew 是身份头时间戳允许的偏差，超出即视为过期重放。
 const gatewayIdentityMaxSkew = 5 * time.Minute
+
+// GatewayEmbedded 报告本应用是否作为网关的内置功能运行。内置模式下账号、渠道
+// 与计费全部由网关提供，本应用不再接受自己的登录与渠道配置。
+func GatewayEmbedded() bool {
+	return config.Cfg.GatewayEmbedded
+}
 
 // GatewayIdentityEnabled 报告网关注入身份是否可用：需要显式信任且配置了共享密钥。
 func GatewayIdentityEnabled() bool {
 	return config.Cfg.GatewayTrusted && strings.TrimSpace(config.Cfg.GatewaySharedSecret) != ""
 }
+
+// EmbeddedInferenceUnsupported 说明内置模式下模型调用必须经网关转发，本应用
+// 自己的推理入口（直连本地渠道）不参与计费，因此一律拒绝。
+const EmbeddedInferenceUnsupported = "内置模式下请通过站点统一调用模型，本应用不直连渠道"
 
 // CurrentGatewayUser 校验网关注入的签名身份头并返回对应的本地用户；首次出现的
 // 网关用户会自动建号。未启用、头缺失、签名不匹配或时间戳过期时返回 false，

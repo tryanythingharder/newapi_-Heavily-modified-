@@ -3,6 +3,7 @@ package config
 import (
 	"crypto/rand"
 	"encoding/base64"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -29,6 +30,10 @@ type Config struct {
 	GatewayTrusted bool `env:"GATEWAY_TRUSTED" envDefault:"true"`
 	// GatewaySharedSecret 是与网关共享的 HMAC 密钥，用于校验注入的身份头。
 	GatewaySharedSecret string `env:"GATEWAY_SHARED_SECRET" envDefault:""`
+	// GatewayEmbedded 表示本应用作为网关（new-api）的内置功能运行：账号、渠道与
+	// 计费全部由网关提供，本应用不再有自己的登录入口、渠道配置与算力点。
+	// 置为 true 时必须配置 GatewaySharedSecret，否则拒绝启动。
+	GatewayEmbedded bool `env:"GATEWAY_EMBEDDED" envDefault:"false"`
 }
 
 var Cfg Config
@@ -40,6 +45,11 @@ func Load() error {
 	}
 	normalizeDockerSQLiteDSN("/app/data")
 	Cfg.BasePath = normalizeBasePath(Cfg.BasePath)
+	// 内置模式下账号与渠道全部由网关提供，注入身份必须可用；否则所有受保护请求
+	// 都会解析不出用户，等于带着一个无法使用的服务启动。
+	if Cfg.GatewayEmbedded && (strings.TrimSpace(Cfg.GatewaySharedSecret) == "" || !Cfg.GatewayTrusted) {
+		return errors.New("GATEWAY_EMBEDDED=true 需要同时配置 GATEWAY_SHARED_SECRET 且不关闭 GATEWAY_TRUSTED")
+	}
 	if strings.TrimSpace(Cfg.JWTSecret) == "" || Cfg.JWTSecret == "infinite-canvas" {
 		secret, err := randomSecret()
 		if err != nil {

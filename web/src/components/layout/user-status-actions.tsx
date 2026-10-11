@@ -32,7 +32,7 @@ export function UserStatusActions({ showConfig = true, variant = "default", onOp
     const openConfigDialog = useConfigStore((state) => state.openConfigDialog);
     // 渠道由网关（new-api）接管时不展示本应用自己的版本号与后台入口：
     // 控制面是 new-api，本应用的 admin 区域又只认本地登录，点进去只会跳登录页。
-    const gatewayLocked = useConfigStore((state) => state.gatewayLocked);
+    const gatewayLocked = useUserStore((state) => state.runtimeMode !== "standalone");
     const canvasTheme = canvasThemes[theme];
     const userName = user?.displayName || user?.username || "";
     const credits = user?.credits ?? 0;
@@ -57,7 +57,7 @@ export function UserStatusActions({ showConfig = true, variant = "default", onOp
                     <Settings2 className="size-4" />
                 </button>
             ) : null}
-            <AnimatedThemeToggler theme={theme} onThemeChange={setTheme} className={naturalIconClass} style={iconStyle} aria-label={theme === "dark" ? "切换到浅色主题" : "切换到深色主题"} title={theme === "dark" ? "切换到浅色主题" : "切换到深色主题"} />
+            {!gatewayLocked ? <AnimatedThemeToggler theme={theme} onThemeChange={setTheme} className={naturalIconClass} style={iconStyle} aria-label={theme === "dark" ? "切换到浅色主题" : "切换到深色主题"} title={theme === "dark" ? "切换到浅色主题" : "切换到深色主题"} /> : null}
             {gatewayLocked ? null : <VersionReleaseModal style={versionStyle} />}
             {variant === "canvas" && user && !gatewayLocked ? (
                 <Tooltip title="当前算力点余额" placement="bottom">
@@ -72,7 +72,7 @@ export function UserStatusActions({ showConfig = true, variant = "default", onOp
                     <Keyboard className="size-4" />
                 </button>
             ) : null}
-            {!user ? (
+            {!user && !gatewayLocked ? (
                 <Link href="/login" className="px-1.5 text-sm font-medium text-stone-600 underline-offset-4 transition hover:text-stone-950 hover:underline dark:text-stone-300 dark:hover:text-stone-100" style={iconStyle}>
                     登录
                 </Link>

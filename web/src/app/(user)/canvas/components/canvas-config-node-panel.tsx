@@ -6,7 +6,7 @@ import { Button, Segmented } from "antd";
 
 import { ModelPicker } from "@/components/model-picker";
 import { isAutoDLConfig } from "@/lib/autodl";
-import { defaultConfig, useConfigStore, useEffectiveConfig, type AiConfig } from "@/stores/use-config-store";
+import { defaultConfig, gatewayEmbeddedActive, useConfigStore, useEffectiveConfig, type AiConfig } from "@/stores/use-config-store";
 import { CreditSymbol, requestCreditCost } from "@/constant/credits";
 import { canvasThemes } from "@/lib/canvas-theme";
 import { useThemeStore } from "@/stores/use-theme-store";
@@ -126,9 +126,12 @@ export function CanvasConfigNodePanel({ node, isRunning, inputSummary, videoFram
                 onClick={() => onGenerate(node.id)}
             >
                 <span className="inline-flex items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1">
-                        {node.metadata?.workflowRef ? "工作流" : <><CreditSymbol />{credits.toLocaleString()}</>}
-                    </span>
+                    {/* 内置模式下计费由站点负责，画布不再展示算力点。 */}
+                    {node.metadata?.workflowRef ? (
+                        <span className="inline-flex items-center gap-1">工作流</span>
+                    ) : gatewayEmbeddedActive() ? null : (
+                        <span className="inline-flex items-center gap-1"><CreditSymbol />{credits.toLocaleString()}</span>
+                    )}
                     {isRunning ? <LoaderCircle className="size-4 animate-spin" /> : <Play className="size-4" />}
                     <span>开始生成</span>
                 </span>

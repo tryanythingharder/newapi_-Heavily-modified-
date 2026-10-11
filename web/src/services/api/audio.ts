@@ -12,7 +12,7 @@ import { geminiActionUrl, geminiDirectHeaders, geminiErrorMessage, isGeminiConfi
 import { geminiPcmBase64ToWav, normalizeGeminiTtsVoice } from "@/lib/gemini-tts";
 import { resolveMediaUrl, uploadMediaFile, uploadRemoteMediaToServer, type UploadedFile } from "@/services/file-storage";
 import { autoSyncToCloud } from "@/services/image-storage";
-import { buildApiUrl, channelIdForActiveModel, channelProtocolForConfig, localChannelForActiveModel, type AiConfig } from "@/stores/use-config-store";
+import { buildApiUrl, channelIdForActiveModel, channelProtocolForConfig, gatewayEmbeddedActive, gatewayRelayBasePath, gatewayRelayHeaders, localChannelForActiveModel, type AiConfig } from "@/stores/use-config-store";
 import { useUserStore } from "@/stores/use-user-store";
 import type { ReferenceAudio } from "@/types/media";
 
@@ -39,18 +39,23 @@ type MiMoAudioResponse = { choices?: Array<{ message?: { audio?: { data?: string
 type GeminiAudioResponse = { candidates?: Array<{ content?: { parts?: Array<{ inlineData?: { data?: string; mimeType?: string } }> } }>; error?: { message?: string }; promptFeedback?: { blockReason?: string } };
 const grokTtsVoiceRequests = new Map<string, Promise<GrokTtsVoice[]>>();
 
+// 内置模式下渠道由网关提供：请求一律走站内中转（见 aiApiUrl/aiHeaders），既不用
+// 画布自己的账号代理任务接口，也不进厂商直连分支，因此这里固定为 false。
 function usesAccountProxy(config: AiConfig) {
+    if (gatewayEmbeddedActive()) return false;
     const token = useUserStore.getState().token;
     return config.channelMode === "remote" || (config.channelMode === "local" && Boolean(token));
 }
 
 function aiApiUrl(config: AiConfig, path: string) {
+    if (gatewayEmbeddedActive()) return `${gatewayRelayBasePath()}${path}`;
     if (usesAccountProxy(config)) return withBasePath(`/api/v1${path}`);
     const channel = localChannelForActiveModel(config);
     return buildApiUrl(channel?.baseUrl || config.baseUrl, path);
 }
 
 function aiHeaders(config: AiConfig) {
+    if (gatewayEmbeddedActive()) return gatewayRelayHeaders(config, "application/json");
     const token = useUserStore.getState().token;
     if (config.channelMode === "remote") {
         return {
@@ -117,7 +122,7 @@ export async function requestAudioGeneration(config: AiConfig, prompt: string, r
             refreshRemoteUser(config);
             return decodeGeminiAudio(response.data);
         }
-        if (isMimoTtsModel(model) && !usesAccountProxy(config)) {
+        if (!gatewayEmbeddedActive() && isMimoTtsModel(model) && !usesAccountProxy(config)) {
             const format = normalizeMimoTtsFormat(config.mimoTtsFormat);
             const body = await buildMiMoNativeRequest(config, model, prompt, referenceAudio);
             const response = await axios.post<MiMoAudioResponse>(aiApiUrl(config, "/chat/completions"), body, { headers: aiHeaders(config) });
@@ -220,6 +225,8 @@ async function audioTranslationInput(config: AiConfig, model: string, prompt: st
 }
 
 export async function pollCanvasAudioTaskStatus(taskId: string): Promise<CanvasAudioTask> {
+    // 内置模式的音频生成是同步请求，画布侧没有可恢复的任务；不能拿本地临时 ID 去轮询。
+    if (gatewayEmbeddedActive()) throw new Error("站内生成已直接返回结果，该任务无法续查，请重新生成");
     const token = useUserStore.getState().token;
     if (!token) throw new Error("请先登录后再使用云端渠道");
     const response = await fetch(withBasePath(`/api/v1/canvas/audio-tasks/${encodeURIComponent(taskId)}`), {
@@ -384,6 +391,8 @@ function decodeMiMoAudio(payload: MiMoAudioResponse, format: string) {
 
 function assertAudioConfig(config: AiConfig, model: string) {
     if (!model) throw new Error("请先配置音频模型");
+    // 内置模式下渠道与密钥由网关提供，无需本地配置。
+    if (gatewayEmbeddedActive()) return;
     if (config.channelMode !== "local") return;
     if (!isMimoTtsModel(model) && !isGeminiConfig(config, model) && !isAutoDLConfig(config, model)) {
         if (!config.baseUrl.trim()) throw new Error("请先配置 Base URL");

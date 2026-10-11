@@ -56,6 +56,11 @@ type userLocalModelChannelInput struct {
 }
 
 func SelectUserLocalModelChannelForModel(userID string, modelName string, channelID string) (model.ModelChannel, error) {
+	// 内置模式下不存在“本地直连渠道”这一概念，用户配置里的渠道不能成为绕过网关
+	// 计费的出口。
+	if GatewayEmbedded() {
+		return model.ModelChannel{}, safeMessageError{message: EmbeddedInferenceUnsupported}
+	}
 	userID = strings.TrimSpace(userID)
 	modelName = strings.TrimSpace(modelName)
 	channelID = strings.TrimSpace(channelID)

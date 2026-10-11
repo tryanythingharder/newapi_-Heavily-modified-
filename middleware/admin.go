@@ -43,9 +43,13 @@ func NotFoundJSON(c *gin.Context) {
 	c.JSON(http.StatusNotFound, gin.H{"code": 1, "data": nil, "msg": "接口不存在"})
 }
 
-// authUser 先按本应用的 Bearer 令牌解析；没有有效令牌时退回受信网关注入的签名
-// 身份，这样嵌入网关时用户无需在本应用二次登录。
+// authUser 解析当前请求的用户。内置模式下只接受受信网关注入的签名身份：本应用
+// 自己的 Bearer 令牌一律不认，否则用户能用画布本地令牌绕过网关的会话、封禁与
+// 降权控制。独立运行时保持原有行为，先按本应用令牌解析，再退回网关注入身份。
 func authUser(c *gin.Context) (model.AuthUser, bool) {
+	if service.GatewayEmbedded() {
+		return service.CurrentGatewayUser(c.Request)
+	}
 	token := strings.TrimPrefix(c.GetHeader("Authorization"), "Bearer ")
 	if strings.TrimSpace(token) != "" {
 		if user, ok := service.CurrentAuthUser(token); ok {

@@ -71,6 +71,9 @@ type VideoTaskPollUpdate struct {
 type VideoTaskPollFunc func(model.VideoTask) (VideoTaskPollUpdate, error)
 
 func CreateVideoTask(input VideoTaskCreateInput) (model.VideoTask, error) {
+	if GatewayEmbedded() {
+		return model.VideoTask{}, safeMessageError{message: EmbeddedInferenceUnsupported}
+	}
 	current := now()
 	status := NormalizeVideoTaskStatus(input.Status)
 	if status == "" {
@@ -189,6 +192,20 @@ func VideoTaskResponse(task model.VideoTask) map[string]any {
 }
 
 func StartVideoTaskPoller(poll VideoTaskPollFunc) {
+	if GatewayEmbedded() {
+		// 只清理已终结记录，不领取旧任务、不轮询渠道，也不结算在途任务。
+		videoTaskPollerOnce.Do(func() {
+			CleanupFinishedLocalTasks()
+			go func() {
+				ticker := time.NewTicker(videoTaskCleanupInterval)
+				defer ticker.Stop()
+				for range ticker.C {
+					CleanupFinishedLocalTasks()
+				}
+			}()
+		})
+		return
+	}
 	if poll == nil {
 		return
 	}
@@ -201,7 +218,32 @@ func StartVideoTaskPoller(poll VideoTaskPollFunc) {
 	WakeVideoTaskPoller()
 }
 
+// CleanupFinishedLocalTasks 保留不涉及渠道执行或计费的历史记录清理。
+func CleanupFinishedLocalTasks() {
+	current := time.Now()
+	before := videoTaskTime(current.Add(-videoTaskFinishedRetention))
+	// 沿用原 poller 的触发范围：存在活跃任务时才清理对应的已终结记录。
+	videos, videoErr := repository.ListDueVideoTasks(1)
+	workflows, workflowErr := repository.ListDueRunningHubWorkflowTasks("", "", 1)
+	if videoErr == nil && workflowErr == nil && (len(videos) > 0 || len(workflows) > 0) {
+		if err := repository.DeleteFinishedVideoTasksBefore(before); err != nil {
+			log.Printf("cleanup finished video tasks failed err=%v", err)
+		}
+	}
+	if active, err := repository.HasActiveCanvasImageTasks(); err == nil && active {
+		if err := repository.DeleteFinishedCanvasImageTasksBefore(before); err != nil {
+			log.Printf("cleanup finished canvas image tasks failed err=%v", err)
+		}
+	}
+	if _, err := repository.CleanupComfyBridgeRequests(current.Add(-videoTaskFinishedRetention), current.Add(-comfyBridgeInspectTimeout)); err != nil {
+		log.Printf("cleanup Comfy Bridge requests failed err=%v", err)
+	}
+}
+
 func WakeVideoTaskPoller() {
+	if GatewayEmbedded() {
+		return
+	}
 	videoTaskRunningMu.Lock()
 	if videoTaskRunning {
 		videoTaskWakePending = true

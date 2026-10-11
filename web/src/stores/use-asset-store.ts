@@ -4,11 +4,12 @@ import { create } from "zustand";
 import { persist, type PersistStorage, type StorageValue } from "zustand/middleware";
 
 import { nanoid } from "nanoid";
+import { accountScopedKey, assertAccountSession, requireAccountSession, storageKeyBelongsToAccount } from "@/lib/account-scoped-storage";
 import { localForageStorage } from "@/lib/localforage-storage";
 import { cleanupUnusedImages, resolveImageUrl, uploadImage } from "@/services/image-storage";
 import { cleanupUnusedMedia, resolveMediaUrl } from "@/services/file-storage";
 import { fetchUserAssetData, syncUserAssetData } from "@/services/api/user-config";
-import { useUserStore } from "@/stores/use-user-store";
+import { useUserStore, type AccountSession } from "@/stores/use-user-store";
 
 export type AssetKind = "text" | "image" | "video" | "audio";
 export type TextAsset = AssetBase<"text"> & { data: { content: string } };
@@ -43,13 +44,20 @@ type AssetStore = {
 
 const ASSET_STORE_KEY = "infinite-canvas:asset_store";
 let activeAssetSyncToken = "";
+let activeAssetSession: AccountSession | null = null;
 let accountAssetSyncEnabled = false;
 let isHydratingAccountAssets = false;
-let syncTimer: number | null = null;
+let applyingAssetState = false;
+let loadedAssetSession: AccountSession | null = null;
+let assetHydration: { session: AccountSession; promise: Promise<void> } | null = null;
+let assetWriteQueue = Promise.resolve();
+let assetSyncQueue = Promise.resolve();
+let syncTimer: ReturnType<typeof setTimeout> | null = null;
 
 type AssetSnapshot = { assets: Asset[] };
 
-async function resolveStoredAsset(asset: Asset): Promise<Asset> {
+async function resolveStoredAsset(asset: Asset, session: AccountSession): Promise<Asset> {
+    assertAccountSession(session);
     if (asset.kind === "video" && asset.data.storageKey) return { ...asset, data: { ...asset.data, url: await resolveMediaUrl(asset.data.storageKey, asset.data.url) } };
     if (asset.kind === "audio" && asset.data.storageKey) return { ...asset, data: { ...asset.data, url: await resolveMediaUrl(asset.data.storageKey, asset.data.url) } };
     if (asset.kind !== "image") return asset;
@@ -60,20 +68,37 @@ async function resolveStoredAsset(asset: Asset): Promise<Asset> {
             data: { ...asset.data, dataUrl: await resolveImageUrl(asset.data.storageKey, asset.data.dataUrl) },
         };
     if (!asset.data.dataUrl.startsWith("data:image/")) return asset;
-    const image = await uploadImage(asset.data.dataUrl);
+    const image = await uploadImage(asset.data.dataUrl, { localOnly: true });
+    assertAccountSession(session);
     return { ...asset, coverUrl: asset.coverUrl.startsWith("data:image/") ? image.url : asset.coverUrl, data: { ...asset.data, dataUrl: image.url, storageKey: image.storageKey, bytes: image.bytes, mimeType: image.mimeType } };
 }
 
 const assetStorage: PersistStorage<AssetStore> = {
     getItem: async (name) => {
-        const value = await localForageStorage.getItem(name);
-        if (!value) return null;
-        const parsed = JSON.parse(value) as StorageValue<AssetStore>;
-        parsed.state.assets = await Promise.all(parsed.state.assets.map(resolveStoredAsset));
-        return parsed;
+        const session = requireAccountSession();
+        const value = await localForageStorage.getItem(accountScopedKey(name, session.accountKey));
+        assertAccountSession(session);
+        const parsed = value ? JSON.parse(value) as StorageValue<AssetSnapshot> : null;
+        const assets = await Promise.all((Array.isArray(parsed?.state?.assets) ? parsed.state.assets : []).map((asset) => resolveStoredAsset(asset, session)));
+        assertAccountSession(session);
+        return { state: { assets, hydrationSession: session }, version: 0 } as unknown as StorageValue<AssetStore>;
     },
-    setItem: (name, value) => localForageStorage.setItem(name, JSON.stringify(value)),
-    removeItem: (name) => localForageStorage.removeItem(name),
+    setItem: (name, value) => {
+        const session = useUserStore.getState().captureAccountSession();
+        if (!session || applyingAssetState) return;
+        const key = accountScopedKey(name, session.accountKey);
+        const serialized = JSON.stringify(value);
+        const next = assetWriteQueue.then(async () => {
+            if (!useUserStore.getState().isAccountSessionCurrent(session)) return;
+            await localForageStorage.setItem(key, serialized);
+        });
+        assetWriteQueue = next.catch(() => undefined);
+        return next;
+    },
+    removeItem: (name) => {
+        const session = requireAccountSession();
+        return localForageStorage.removeItem(accountScopedKey(name, session.accountKey));
+    },
 };
 
 export const useAssetStore = create<AssetStore>()(
@@ -81,194 +106,138 @@ export const useAssetStore = create<AssetStore>()(
         (set, get) => ({
             assets: [],
             addAsset: (asset) => {
+                requireAccountSession();
                 const now = new Date().toISOString();
                 const id = nanoid();
                 set((state) => ({ assets: [{ ...asset, id, createdAt: now, updatedAt: now } as Asset, ...state.assets] }));
                 scheduleAssetSync(get);
                 return id;
             },
-            updateAsset: (id, patch) =>
-                set((state) => {
-                    const assets = state.assets.map((asset) => (asset.id === id ? ({ ...asset, ...patch, updatedAt: new Date().toISOString() } as Asset) : asset));
-                    window.setTimeout(() => scheduleAssetSync(get), 0);
-                    return { assets };
-                }),
-            removeAsset: (id) =>
-                set((state) => {
-                    const deletedAsset = state.assets.find((asset) => asset.id === id);
-                    const assets = state.assets.filter((asset) => asset.id !== id);
-
-                    if (deletedAsset && deletedAsset.kind !== "text" && deletedAsset.data.storageKey) {
-                        const key = deletedAsset.data.storageKey;
-                        window.setTimeout(async () => {
-                            const { useCanvasStore } = await import("@/app/(user)/canvas/stores/use-canvas-store");
-                            const usedKeys = new Set<string>();
-                            // 收集其余资产的 storageKey
-                            assets.forEach((a) => {
-                                if (a.kind !== "text" && a.data.storageKey) usedKeys.add(a.data.storageKey);
-                            });
-                            // 收集画布中引用的 storageKey
-                            const projects = useCanvasStore.getState().projects;
-                            const { collectImageStorageKeys } = await import("@/services/image-storage");
-                            const { collectMediaStorageKeys } = await import("@/services/file-storage");
-                            collectImageStorageKeys(projects, usedKeys);
-                            collectMediaStorageKeys(projects, usedKeys);
-
-                            // 收集本地/云端生图历史与视频历史中的 storageKey，避免生成结果卡片失效
-                            try {
-                                const localforage = (await import("localforage")).default;
-                                const imageLogStore = localforage.createInstance({ name: "infinite-canvas", storeName: "image_generation_logs" });
-                                await imageLogStore.iterate((log: any) => {
-                                    if (log) {
-                                        if (Array.isArray(log.images)) {
-                                            log.images.forEach((img: any) => {
-                                                if (img && img.storageKey) usedKeys.add(img.storageKey);
-                                            });
-                                        }
-                                        if (Array.isArray(log.references)) {
-                                            log.references.forEach((ref: any) => {
-                                                if (ref && ref.storageKey) usedKeys.add(ref.storageKey);
-                                            });
-                                        }
-                                    }
-                                });
-                            } catch (e) {
-                                console.error("Error iterating image_generation_logs", e);
-                            }
-
-                            try {
-                                const localforage = (await import("localforage")).default;
-                                const videoLogStore = localforage.createInstance({ name: "infinite-canvas", storeName: "video_generation_logs" });
-                                await videoLogStore.iterate((log: any) => {
-                                    if (log) {
-                                        if (log.video && log.video.storageKey) {
-                                            usedKeys.add(log.video.storageKey);
-                                        }
-                                        if (Array.isArray(log.references)) {
-                                            log.references.forEach((ref: any) => {
-                                                if (ref && ref.storageKey) usedKeys.add(ref.storageKey);
-                                            });
-                                        }
-                                    }
-                                });
-                            } catch (e) {
-                                console.error("Error iterating video_generation_logs", e);
-                            }
-
-                            // 若全站没有其他地方再引用此 storageKey，则执行真正的物理删除
-                            if (!usedKeys.has(key)) {
-                                if (key.startsWith("image:") || key.startsWith("server:")) {
-                                    const { deleteStoredImages } = await import("@/services/image-storage");
-                                    await deleteStoredImages([key]);
-                                }
-                                if (key.startsWith("file:") || key.startsWith("video:") || key.startsWith("server:")) {
-                                    const { deleteStoredMedia } = await import("@/services/file-storage");
-                                    await deleteStoredMedia([key]);
-                                }
-                            }
-                        }, 0);
-                    }
-
-                    window.setTimeout(() => scheduleAssetSync(get), 0);
-                    return { assets };
-                }),
+            updateAsset: (id, patch) => {
+                requireAccountSession();
+                set((state) => ({ assets: state.assets.map((asset) => asset.id === id ? { ...asset, ...patch, updatedAt: new Date().toISOString() } as Asset : asset) }));
+                scheduleAssetSync(get);
+            },
+            removeAsset: (id) => {
+                requireAccountSession();
+                const removed = get().assets.find((asset) => asset.id === id);
+                set((state) => ({ assets: state.assets.filter((asset) => asset.id !== id) }));
+                scheduleAssetSync(get);
+                if (removed && removed.kind !== "text" && removed.data.storageKey) {
+                    get().cleanupImages(undefined, new Map([[removed.data.storageKey, removed.data.storageKey]]));
+                }
+            },
             hydrateAccountAssets: async (token, syncEnabled = false) => {
-                if (!token) return;
+                const session = useUserStore.getState().captureAccountSession();
+                if (!session || !token || token !== useUserStore.getState().token) return;
                 activeAssetSyncToken = token;
+                activeAssetSession = session;
                 accountAssetSyncEnabled = syncEnabled;
                 isHydratingAccountAssets = true;
                 try {
                     const remote = await fetchUserAssetData<AssetSnapshot>(token);
-                    const remoteAssets = await Promise.all(
-                        (Array.isArray(remote?.assets) ? remote.assets : []).map((asset) =>
-                            asset.kind === "image" && asset.data.storageKey?.startsWith("image:") ? resolveStoredAsset(asset) : asset,
-                        ),
-                    );
-                    if (syncEnabled) {
-                        set({ assets: remoteAssets });
-                    } else {
-                        const localHasAssets = get().assets.length > 0;
-                        if (!localHasAssets && remoteAssets.length) {
-                            set({ assets: remoteAssets });
-                        }
-                    }
+                    assertAccountSession(session);
+                    const remoteAssets = await Promise.all((Array.isArray(remote?.assets) ? remote.assets : []).map((asset) => resolveStoredAsset(asset, session)));
+                    assertAccountSession(session);
+                    if (syncEnabled) set({ assets: remoteAssets });
+                    else if (!get().assets.length) set({ assets: remoteAssets });
                 } finally {
-                    isHydratingAccountAssets = false;
+                    if (useUserStore.getState().isAccountSessionCurrent(session)) isHydratingAccountAssets = false;
                 }
             },
             syncAccountAssets: async (token) => {
-                if (!token || !accountAssetSyncEnabled) return;
-                await syncUserAssetData(token, { assets: get().assets });
+                const session = useUserStore.getState().captureAccountSession();
+                if (!session || !token || token !== useUserStore.getState().token || !accountAssetSyncEnabled) return;
+                const assets = get().assets;
+                const next = assetSyncQueue.then(async () => {
+                    if (!useUserStore.getState().isAccountSessionCurrent(session) || !accountAssetSyncEnabled) return;
+                    await syncUserAssetData(token, { assets });
+                });
+                assetSyncQueue = next.catch(() => undefined);
+                await next;
             },
             stopAccountAssetSync: () => {
                 activeAssetSyncToken = "";
-                if (syncTimer) window.clearTimeout(syncTimer);
+                activeAssetSession = null;
+                accountAssetSyncEnabled = false;
+                isHydratingAccountAssets = false;
+                if (syncTimer) clearTimeout(syncTimer);
                 syncTimer = null;
             },
             cleanupImages: (extra, storageKeys, ownerToken) => {
-                window.setTimeout(async () => {
-                    const { useCanvasStore } = await import("@/app/(user)/canvas/stores/use-canvas-store");
-                    const { loadLocalAgentSkills, useAgentSkillStore } = await import("@/stores/use-agent-skill-store");
-                    const logKeys: string[] = [];
-                    try {
-                        const localforage = (await import("localforage")).default;
-                        const imageLogStore = localforage.createInstance({ name: "infinite-canvas", storeName: "image_generation_logs" });
-                        await imageLogStore.iterate((log: any) => {
-                            if (log) {
-                                if (Array.isArray(log.images)) {
-                                    log.images.forEach((img: any) => {
-                                        if (img && img.storageKey) logKeys.push(img.storageKey);
-                                    });
-                                }
-                                if (Array.isArray(log.references)) {
-                                    log.references.forEach((ref: any) => {
-                                        if (ref && ref.storageKey) logKeys.push(ref.storageKey);
-                                    });
-                                }
-                            }
-                        });
-                        const videoLogStore = localforage.createInstance({ name: "infinite-canvas", storeName: "video_generation_logs" });
-                        await videoLogStore.iterate((log: any) => {
-                            if (log) {
-                                if (log.video && log.video.storageKey) {
-                                    logKeys.push(log.video.storageKey);
-                                }
-                                if (Array.isArray(log.references)) {
-                                    log.references.forEach((ref: any) => {
-                                        if (ref && ref.storageKey) logKeys.push(ref.storageKey);
-                                    });
-                                }
-                            }
-                        });
-                    } catch (e) {
-                        console.error("Error gathering log keys in cleanupImages", e);
-                    }
-
-                    try {
+                const session = useUserStore.getState().captureAccountSession();
+                if (!session || ownerToken !== undefined && ownerToken !== useUserStore.getState().token) return;
+                setTimeout(() => {
+                    void (async () => {
+                        const [{ useCanvasStore }, { loadLocalAgentSkills, useAgentSkillStore }, { default: localforage }] = await Promise.all([
+                            import("@/app/(user)/canvas/stores/use-canvas-store"), import("@/stores/use-agent-skill-store"), import("localforage"),
+                        ]);
+                        assertAccountSession(session);
+                        const logs: unknown[] = [];
+                        for (const storeName of ["image_generation_logs", "video_generation_logs"]) {
+                            await localforage.createInstance({ name: "infinite-canvas", storeName }).iterate((log: unknown, key) => {
+                                if (storageKeyBelongsToAccount(key, session.accountKey)) logs.push(log);
+                            });
+                        }
+                        assertAccountSession(session);
                         await useAgentSkillStore.getState().loadSkills();
-                        const skillStore = useAgentSkillStore.getState();
-                        const localSkills = useUserStore.getState().token ? await loadLocalAgentSkills() : [];
-                        await cleanupUnusedImages({ assets: get().assets, projects: useCanvasStore.getState().projects, skills: [...skillStore.systemSkills, ...skillStore.userSkills, ...localSkills], extra, logKeys }, storageKeys, ownerToken);
-                    } catch (error) {
-                        console.error("Error gathering Skill keys in cleanupImages", error);
-                    }
-                    await cleanupUnusedMedia({ assets: get().assets, projects: useCanvasStore.getState().projects, extra, logKeys });
+                        const localSkills = await loadLocalAgentSkills();
+                        assertAccountSession(session);
+                        const skills = useAgentSkillStore.getState();
+                        const used = { assets: get().assets, projects: useCanvasStore.getState().projects, skills: [...skills.systemSkills, ...skills.userSkills, ...localSkills], extra, logs };
+                        await cleanupUnusedImages(used, storageKeys, ownerToken);
+                        assertAccountSession(session);
+                        await cleanupUnusedMedia(used);
+                    })().catch(() => undefined); // 引用扫描失败时保留资料，不冒险删除。
                 }, 0);
             },
         }),
         {
             name: ASSET_STORE_KEY,
             storage: assetStorage,
+            skipHydration: true,
             partialize: (state) => ({ assets: state.assets }) as StorageValue<AssetStore>["state"],
+            merge: (persisted, current) => {
+                const snapshot = persisted as (AssetSnapshot & { hydrationSession: AccountSession }) | undefined;
+                if (!snapshot || !useUserStore.getState().isAccountSessionCurrent(snapshot.hydrationSession)) return current;
+                loadedAssetSession = snapshot.hydrationSession;
+                return { ...current, assets: snapshot.assets };
+            },
         },
     ),
 );
 
+export async function rehydrateAssetStore() {
+    const session = useUserStore.getState().captureAccountSession();
+    if (!session || useUserStore.getState().isAccountSessionCurrent(loadedAssetSession)) return;
+    if (assetHydration && useUserStore.getState().isAccountSessionCurrent(assetHydration.session)) return assetHydration.promise;
+    const promise = Promise.resolve(useAssetStore.persist.rehydrate());
+    assetHydration = { session, promise };
+    try { await promise; }
+    finally { if (assetHydration?.promise === promise) assetHydration = null; }
+}
+
+export function resetAssetStore() {
+    useAssetStore.getState().stopAccountAssetSync();
+    loadedAssetSession = null;
+    applyingAssetState = true;
+    try { useAssetStore.setState({ assets: [] }); }
+    finally { applyingAssetState = false; }
+}
+
+useUserStore.subscribe((state, previous) => {
+    if (state.identityRevision !== previous.identityRevision) resetAssetStore();
+});
+
 function scheduleAssetSync(get: () => AssetStore) {
-    if (isHydratingAccountAssets || !activeAssetSyncToken || !accountAssetSyncEnabled || typeof window === "undefined") return;
-    if (syncTimer) window.clearTimeout(syncTimer);
-    syncTimer = window.setTimeout(() => {
-        void get().syncAccountAssets(activeAssetSyncToken).catch(() => {});
+    const session = activeAssetSession;
+    const token = activeAssetSyncToken;
+    if (isHydratingAccountAssets || !token || !accountAssetSyncEnabled || !useUserStore.getState().isAccountSessionCurrent(session)) return;
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => {
+        syncTimer = null;
+        if (!useUserStore.getState().isAccountSessionCurrent(session)) return;
+        void get().syncAccountAssets(token).catch(() => undefined);
     }, 600);
 }
 

@@ -38,7 +38,9 @@ import { fetchSystemAgentSkillFile } from "@/services/api/agent-skills";
 import { imageToDataUrl } from "@/services/image-storage";
 import { useAssetStore } from "@/stores/use-asset-store";
 import { useAgentSkillStore } from "@/stores/use-agent-skill-store";
-import { useConfigStore, useEffectiveConfig } from "@/stores/use-config-store";
+import { captureGatewayExecution, useConfigStore, useEffectiveConfig } from "@/stores/use-config-store";
+import { captureAccountSession, isAccountSessionCurrent, useUserStore } from "@/stores/use-user-store";
+import { ModelPicker } from "@/components/model-picker";
 import { useThemeStore } from "@/stores/use-theme-store";
 import { createCanvasAgentState, runCanvasAgent } from "../agent/canvas-agent-runtime";
 import { useCodexAgent } from "../agent/use-codex-agent";
@@ -141,7 +143,15 @@ export function CanvasAssistantPanel({
     const { message: appMessage } = App.useApp();
     // 渠道由网关（new-api）接管时只保留「创作 Agent」：Codex 需要本地服务，不在这里用
     const gatewayLocked = useConfigStore((state) => state.gatewayLocked);
-    const mode = gatewayLocked ? "api" : agentConfig.mode || "api";
+    const runtimeMode = useUserStore((state) => state.runtimeMode);
+    const identityReady = useUserStore((state) => state.isReady);
+    const [pageSession] = useState(captureAccountSession);
+    const pageMounted = useRef(true);
+    const pageActive = () => pageMounted.current && isAccountSessionCurrent(pageSession);
+    const codexAllowed = runtimeMode === "standalone" && identityReady && !gatewayLocked;
+    const mode = codexAllowed ? agentConfig.mode || "api" : "api";
+    const agentTextModel = agentConfig.textModel || effectiveConfig.textModel || "";
+    const agentTextChannelId = agentConfig.textModel ? agentConfig.textChannelId : effectiveConfig.textChannelId;
     const abortRef = useRef<AbortController | null>(null);
     const consumedInitialRequestRef = useRef<typeof initialRequest>(null);
     const pendingDeleteRef = useRef<PendingDeleteConfirmation | null>(null);
@@ -175,11 +185,19 @@ export function CanvasAssistantPanel({
         activeSessionIdRef.current = resolvedActiveSessionId;
     }, [resolvedActiveSessionId, sessions]);
 
-    useEffect(() => () => {
-        abortRef.current?.abort();
-        pendingDeleteRef.current?.resolve(false);
-        pendingDeleteRef.current = null;
+    useEffect(() => {
+        pageMounted.current = true;
+        return () => {
+            pageMounted.current = false;
+            abortRef.current?.abort();
+            pendingDeleteRef.current?.resolve(false);
+            pendingDeleteRef.current = null;
+        };
     }, []);
+
+    useEffect(() => {
+        if (!identityReady || runtimeMode === "pending") abortRef.current?.abort();
+    }, [identityReady, runtimeMode, mode]);
 
     const activeSession = visibleSessions.find((session) => session.id === resolvedActiveSessionId) || visibleSessions[0] || null;
     const historySessions = visibleSessions.filter((session) => session.messages.length > 0);
@@ -217,6 +235,7 @@ export function CanvasAssistantPanel({
     }, [selectedNodeKey]);
 
     const commitSessions = (nextSessions: CanvasAssistantSession[], nextActiveSessionId = activeSessionIdRef.current) => {
+        if (!pageActive()) return;
         sessionsRef.current = nextSessions;
         activeSessionIdRef.current = nextActiveSessionId;
         const selected = nextSessions.find((session) => session.id === nextActiveSessionId);
@@ -291,6 +310,7 @@ export function CanvasAssistantPanel({
 
     const executeCanvasTool = async (action: CanvasAgentAction, messageReferenceNodeIds: string[], activeSkills: CanvasAgentSkillSelection[], provider: "api" | "codex", signal: AbortSignal): Promise<CanvasAgentToolResult> => {
         signal.throwIfAborted();
+        if (!pageActive()) throw new DOMException("账号已变化", "AbortError");
         if (action.name === "read_skill_file") {
             const skillId = typeof action.arguments.skillId === "string" ? action.arguments.skillId : "";
             const filePath = typeof action.arguments.path === "string" ? action.arguments.path : "";
@@ -338,6 +358,7 @@ export function CanvasAssistantPanel({
     });
     const codex = useCodexAgent({
         canvasId,
+        enabled: codexAllowed && mode === "codex",
         onBootstrap: () => { if (mode === "api") switchMode(); else setView("chat"); },
         executeTool: async (action, signal) => {
             if (action.name === "arrange_nodes" && !(await confirmCodex("允许 Codex 整理画布？", <pre className="whitespace-pre-wrap break-words text-xs">{JSON.stringify(action.arguments, null, 2)}</pre>, signal))) return { ok: false, code: "action_not_requested", message: "未允许整理画布" };
@@ -365,7 +386,7 @@ export function CanvasAssistantPanel({
         },
     });
     const switchMode = () => {
-        if (isRunning) return;
+        if (isRunning || !codexAllowed) return;
         const next = mode === "api" ? "codex" : "api";
         if (activeSessionIdRef.current) lastSessionIds.current[mode] = activeSessionIdRef.current;
         drafts.current[mode] = { prompt, references: composerReferenceIds, skills: selectedSkills };
@@ -404,7 +425,7 @@ export function CanvasAssistantPanel({
     ) : undefined;
 
     const sendMessage = async (text: string, savedReferences?: CanvasAssistantReference[], skillOverride?: CanvasAgentSkillSelection[] | null, showSelectedSkills = skillOverride === undefined && selectedSkills.length > 0) => {
-        if (abortRef.current) return;
+        if (abortRef.current || !pageActive() || !identityReady || runtimeMode === "pending") return;
         if (mode === "codex" && codex.status !== "ready") { setView("connect"); appMessage.info("请先连接本地 Codex 服务"); return; }
         const session = activeSession || createSession(mode);
         const activeSkills = skillOverride !== undefined ? skillOverride || [] : selectedSkills.length ? selectedSkills : session.activeSkills || [];
@@ -450,12 +471,13 @@ export function CanvasAssistantPanel({
 
         const requestConfig = {
             ...effectiveConfig,
-            model: effectiveConfig.textModel || effectiveConfig.model,
+            model: agentTextModel,
+            textModel: agentTextModel,
             apiMode: agentConfig.textApiMode,
             textStreaming: agentConfig.textStreaming === true,
             textReasoningEnabled: agentConfig.textReasoningEnabled === true,
-            activeChannelId: effectiveConfig.textChannelId || effectiveConfig.activeChannelId,
-            textChannelId: effectiveConfig.textChannelId,
+            activeChannelId: agentTextChannelId || "",
+            textChannelId: agentTextChannelId || "",
         };
         const jsonToolFallbackKey = [requestConfig.apiMode || "chat", requestConfig.textChannelId || requestConfig.activeChannelId || requestConfig.baseUrl, requestConfig.model].join("|");
         if (mode === "api" && !isAiConfigReady(requestConfig, requestConfig.model)) {
@@ -471,6 +493,7 @@ export function CanvasAssistantPanel({
         abortRef.current = controller;
         setIsRunning(true);
         try {
+            const executionConfig = mode === "api" ? captureGatewayExecution(requestConfig) : requestConfig;
             const modelReferences = await Promise.all(
                 references.map(async (reference) => {
                     if (!reference.dataUrl) return reference;
@@ -486,8 +509,10 @@ export function CanvasAssistantPanel({
                 onThread: (codexThreadId, codexServiceId) => updateSession(session.id, (current) => ({ ...current, codexThreadId, codexServiceId })),
                 onText: (text) => updateMessage(session.id, assistantId, { text }),
             }) : runCanvasAgent;
+            if (!pageActive()) return;
+            controller.signal.throwIfAborted();
             const result = await run({
-                config: requestConfig,
+                config: executionConfig,
                 initialState: session.agentState,
                 protocolMessages: session.protocolMessages,
                 userText: text,
@@ -597,7 +622,7 @@ export function CanvasAssistantPanel({
                     <div className="flex items-center gap-2 text-sm font-medium">
                         <Bot className="size-4" />
                         {view === "history" ? "历史记录" : mode === "codex" ? "Codex" : "创作 Agent"}
-                        {gatewayLocked ? null : (
+                        {!codexAllowed ? null : (
                             <Tooltip title={mode === "codex" ? "切换回创作 Agent" : "切换到 Codex"}>
                                 <Button size="small" className="!h-7 !rounded-md !px-2.5 !shadow-none" style={{ font: "inherit", color: theme.node.text, background: "transparent", borderColor: theme.node.stroke }} icon={<ArrowLeftRight className="size-3.5" />} disabled={isRunning} onClick={switchMode}>{mode === "codex" ? "创作 Agent" : "Codex"}</Button>
                             </Tooltip>
@@ -714,6 +739,13 @@ export function CanvasAssistantPanel({
                     onCancel={() => setSettingsOpen(false)}
                     footer={<Button type="primary" onClick={() => setSettingsOpen(false)}>完成</Button>}
                 >
+                    {mode !== "codex" ? <div className="space-y-2 py-2">
+                        <div className="flex items-center justify-between gap-3">
+                            <div className="text-sm font-medium">文本模型</div>
+                            <Button type="text" size="small" onClick={() => onAgentConfigChange({ textModel: undefined, textChannelId: undefined })}>使用默认文本模型</Button>
+                        </div>
+                        <ModelPicker config={effectiveConfig} capability="text" value={agentTextModel} channelId={agentTextChannelId} fullWidth onChange={(textModel, textChannelId) => onAgentConfigChange({ textModel, textChannelId })} />
+                    </div> : null}
                     {mode !== "codex" ? <div className="flex items-center justify-between gap-6 py-2">
                         <div className="min-w-0">
                             <div className="text-sm font-medium">文本接口</div>

@@ -30,6 +30,7 @@ const stopped = () => new DOMException("Agent 已停止", "AbortError");
 
 export function useCodexAgent(options: {
     canvasId: string;
+    enabled: boolean;
     executeTool: (action: CanvasAgentAction, signal: AbortSignal) => Promise<CanvasAgentToolResult>;
     onApproval: (request: CodexRpcEvent, signal: AbortSignal) => Promise<unknown>;
     onBootstrap: () => void;
@@ -57,6 +58,7 @@ export function useCodexAgent(options: {
         setError("");
     };
     const connect = async (next: CodexConnection) => {
+        if (!latest.current.enabled) return false;
         disconnect();
         const attempt = connectionAttempt.current;
         setStatus("connecting");
@@ -80,11 +82,18 @@ export function useCodexAgent(options: {
         }
     };
     useEffect(() => {
+        if (!options.enabled) {
+            disconnect();
+            setModels([]);
+            return;
+        }
+        setEnabled(true);
         try {
             const stored = JSON.parse(localStorage.getItem(CONNECTION_KEY) || "null");
             if (stored && typeof stored.endpoint === "string" && typeof stored.token === "string") setConnectionState(stored);
         } catch { /* 本地配置不可用时使用默认值 */ }
         const bootstrap = () => {
+            if (!latest.current.enabled) return;
             const hash = window.location.hash.slice(1);
             const params = new URLSearchParams(hash);
             if (!params.has("agentUrl") && !params.has("agentToken")) return;
@@ -97,16 +106,16 @@ export function useCodexAgent(options: {
                 return;
             }
             void connect({ endpoint: params.get("agentUrl")!, token: params.get("agentToken")! }).then((connected) => {
-                if (connected) latest.current.onBootstrap();
+                if (connected && latest.current.enabled) latest.current.onBootstrap();
             });
         };
         bootstrap();
         window.addEventListener("hashchange", bootstrap);
         return () => { connectionAttempt.current += 1; window.removeEventListener("hashchange", bootstrap); };
-    }, []);
+    }, [options.enabled]);
 
     useEffect(() => {
-        if (!enabled || !connection.token || !options.canvasId) return;
+        if (!options.enabled || !enabled || !connection.token || !options.canvasId) return;
         try { normalizeCodexEndpoint(connection.endpoint); }
         catch (reason) { setError((reason as Error).message); setStatus("error"); return; }
         setStatus("connecting");
@@ -132,6 +141,7 @@ export function useCodexAgent(options: {
             link.close();
         };
         const handleRpc = (event: CodexRpcEvent) => {
+            if (!latest.current.enabled || client.current !== link) return;
             const pending = active.current;
             const params = event.params;
             if (event.method === "serverRequest/resolved") {
@@ -181,6 +191,7 @@ export function useCodexAgent(options: {
         };
         dispatch.current = handleRpc;
         const handleTool = (event: CodexToolEvent) => {
+            if (!latest.current.enabled || client.current !== link) return;
             const pending = event.source === "codex" ? active.current : null;
             const controller = new AbortController();
             const signal = AbortSignal.any([link.signal, controller.signal, ...(pending ? [pending.controller.signal] : [])]);
@@ -188,7 +199,7 @@ export function useCodexAgent(options: {
             toolQueue = toolQueue.then(async () => {
                 try {
                     signal.throwIfAborted();
-                    if (client.current !== link || (event.source === "codex" && !pending)) throw stopped();
+                    if (!latest.current.enabled || client.current !== link || (event.source === "codex" && !pending)) throw stopped();
                     const action = normalizeCanvasAgentAction(event.name, event.arguments, event.requestId);
                     let result: CanvasAgentToolResult;
                     if (pending && action.name === "arrange_nodes" && !canvasAgentAllowsArrangement(pending.input.userText)) {
@@ -231,13 +242,14 @@ export function useCodexAgent(options: {
         return () => {
             active.current?.finish(stopped());
             approvals.forEach((controller) => controller.abort());
+            toolControllers.forEach((controller) => controller.abort());
             if (client.current === link) { client.current = null; dispatch.current = null; }
             link.close();
         };
-    }, [options.canvasId, connection.endpoint, connection.token, retry, enabled]);
+    }, [options.canvasId, options.enabled, connection.endpoint, connection.token, retry, enabled]);
 
     const getClient = () => {
-        if (!client.current?.connected() || status !== "ready") throw new Error(error || "请先连接本地 Agent");
+        if (!latest.current.enabled || !client.current?.connected() || status !== "ready") throw new Error(error || "请先连接本地 Agent");
         return client.current;
     };
     const run = async (input: RunInput): Promise<RunCanvasAgentResult> => {

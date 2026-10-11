@@ -1,34 +1,86 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { App } from "antd";
 
+import { assertAccountSession } from "@/lib/account-scoped-storage";
 import { fetchUserConfig } from "@/services/api/user-config";
-import { fetchGatewayConfig } from "@/services/api/gateway";
-import { fetchImageModels } from "@/services/api/image";
 import { replaceWorkflowChannels } from "@/services/workflow-channel-storage";
 import { STORAGE_SYNC_FAILED_EVENT, defaultUserStorageProvider, defaultUserWebDAVStorageProvider, saveUserStorageProvider, saveUserWebDAVStorageProvider } from "@/services/image-storage";
-import { defaultConfig, useConfigStore, type AiConfig } from "@/stores/use-config-store";
-import { useUserStore } from "@/stores/use-user-store";
+import { hydrateAccountConfig, resetAccountConfig, useConfigStore, type AiConfig } from "@/stores/use-config-store";
+import { useUserStore, type AccountSession } from "@/stores/use-user-store";
 import { useChannelTranslationStore } from "@/stores/use-channel-translation-store";
+import { useThemeStore } from "@/stores/use-theme-store";
+
+/** 消息只用于通知与导航，绝不作为账号鉴权来源。 */
+export function isCanvasHostMessage(event: Pick<MessageEvent, "origin" | "source">) {
+    return window.parent !== window && event.origin === window.location.origin && event.source === window.parent;
+}
+
+export function requestCanvasHostNavigation(target: "keys" | "wallet" | "login") {
+    if (window.parent === window) return;
+    window.parent.postMessage({ type: "canvas:host-navigate", target }, window.location.origin);
+}
+
+export function notifyCanvasRoute() {
+    if (window.parent === window) return;
+    const { pathname, search, hash } = window.location;
+    if (pathname !== "/canvas" && !pathname.startsWith("/canvas/")) return;
+    window.parent.postMessage({ type: "canvas:navigate", path: `${pathname}${search}${hash}` }, window.location.origin);
+}
+
+let bootstrapPromise: Promise<void> | null = null;
+
+/** 服务端明确 standalone 才放行直连；同账号续期不重置 epoch、作品或配置。 */
+export function bootstrapCanvasIdentity(): Promise<void> {
+    if (bootstrapPromise) return bootstrapPromise;
+    const identityRevision = useUserStore.getState().identityRevision;
+    const promise = (async () => {
+        try {
+            await useConfigStore.getState().refreshGateway();
+            if (useUserStore.getState().identityRevision !== identityRevision) return;
+            const gateway = useConfigStore.getState().gateway;
+            if (!gateway) return;
+            if (gateway.embedded) {
+                if (!gateway.authenticated || !gateway.userId) {
+                    useUserStore.getState().clearGatewaySession();
+                    requestCanvasHostNavigation("login");
+                    return;
+                }
+                useUserStore.getState().setGatewaySession(gateway.userId);
+            } else {
+                if (window.parent !== window || useUserStore.getState().runtimeMode === "embedded") return;
+                useUserStore.getState().setRuntimeMode("standalone");
+            }
+            await useUserStore.getState().hydrateUser();
+        } finally {
+            bootstrapPromise = null;
+        }
+    })();
+    bootstrapPromise = promise;
+    return promise;
+}
 
 export function ClientRootInit({ children }: { children: ReactNode }) {
     const { message } = App.useApp();
+    const queryClient = useQueryClient();
     const handledConfigParams = useRef(false);
     const pathname = usePathname();
+    const runtimeMode = useUserStore((state) => state.runtimeMode);
+    const identityRevision = useUserStore((state) => state.identityRevision);
+    const accountKey = useUserStore((state) => state.accountSessionKey());
+    const isReady = useUserStore((state) => state.isReady);
     const token = useUserStore((state) => state.token);
     const user = useUserStore((state) => state.user);
-    const hydrateUser = useUserStore((state) => state.hydrateUser);
-    const loadPublicSettings = useConfigStore((state) => state.loadPublicSettings);
+    const [preparedSession, setPreparedSession] = useState<AccountSession | null>(null);
     const publicSettings = useConfigStore((state) => state.publicSettings);
-    const channelMode = useConfigStore((state) => state.config.channelMode);
+    const loadPublicSettings = useConfigStore((state) => state.loadPublicSettings);
     const updateConfig = useConfigStore((state) => state.updateConfig);
     const openConfigDialog = useConfigStore((state) => state.openConfigDialog);
     const isLoginPage = pathname === "/login" || pathname === "/admin/login";
-    const adminRemoteTokenRef = useRef("");
-    const accountSessionRef = useRef({ token, userId: user?.id || "" });
 
     useEffect(() => {
         const onSyncFailed = (event: Event) => {
@@ -40,151 +92,102 @@ export function ClientRootInit({ children }: { children: ReactNode }) {
     }, [message]);
 
     useEffect(() => {
-        void loadPublicSettings();
+        void loadPublicSettings().catch(() => undefined);
     }, [loadPublicSettings]);
 
-    // 嵌入 new-api 时渠道配置由网关注入：上游地址固定、密钥是该用户自己的令牌，
-    // 用户无需在本应用里配置任何渠道信息。未通过网关访问时返回 locked=false，
-    // 行为与独立部署一致。
     useEffect(() => {
-        if (isLoginPage) return;
-        let cancelled = false;
-        void fetchGatewayConfig()
-            .then(async (gateway) => {
-                if (cancelled || !gateway?.locked || !gateway.baseUrl) return;
-                const apiKey = gateway.apiKey || "";
-                // 网关接管渠道：地址与密钥以网关下发为准，并把 localChannels 重置成
-                // 单一渠道。请求实际走 localChannels[0].baseUrl，只改顶层字段的话，
-                // 有历史配置的用户仍会打到旧地址、不经本站中转计费。
-                updateConfig("channelMode", "local");
-                updateConfig("baseUrl", gateway.baseUrl);
-                updateConfig("apiKey", apiKey);
-                updateConfig("localChannels", [
-                    {
-                        id: "gateway",
-                        protocol: "openai" as const,
-                        name: "网关中转",
-                        baseUrl: gateway.baseUrl,
-                        apiKey,
-                        models: [],
-                        modelCapabilities: {},
-                    },
-                ]);
-                useConfigStore.setState({ gatewayLocked: true });
-                // 网关已接管但没有可用令牌时不再继续：界面会提示去站点创建令牌
-                if (!apiKey) return;
-                // 拉取该令牌分组下的模型，填充模型选择器——网关模式下用户不配置
-                // 渠道，此前选择器只能是空的或写死的上游模型名。
-                try {
-                    const models = await fetchImageModels(useConfigStore.getState().config);
-                    if (cancelled || models.length === 0) return;
-                    updateConfig("models", models.join(", "));
-                    useConfigStore.setState((state) => ({
-                        config: {
-                            ...state.config,
-                            localChannels: state.config.localChannels.map((channel) =>
-                                channel.id === "gateway" ? { ...channel, models } : channel
-                            ),
-                        },
-                    }));
-                } catch {
-                    // 拉取失败不阻塞：用户仍可在配置弹窗里手动拉取
-                }
-            })
-            .catch(() => {
-                // 网关未启用时保持本地配置
-            });
-        return () => {
-            cancelled = true;
+        const refresh = () => { void bootstrapCanvasIdentity().catch(() => undefined); };
+        const onHostMessage = (event: MessageEvent) => {
+            if (!isCanvasHostMessage(event) || !event.data || typeof event.data !== "object") return;
+            if (event.data.type === "new-api:canvas-session") refresh();
+            if (event.data.type === "new-api:canvas-theme" && (event.data.theme === "dark" || event.data.theme === "light")) useThemeStore.getState().setTheme(event.data.theme);
         };
-    }, [isLoginPage, updateConfig]);
+        window.addEventListener("message", onHostMessage);
+        window.addEventListener("online", refresh);
+        if (window.parent !== window) window.parent.postMessage({ type: "canvas:ready" }, window.location.origin);
+        refresh();
+        return () => {
+            window.removeEventListener("message", onHostMessage);
+            window.removeEventListener("online", refresh);
+        };
+    }, []);
 
     useEffect(() => {
-        if (!isLoginPage) void hydrateUser();
-    }, [hydrateUser, isLoginPage]);
+        notifyCanvasRoute();
+        window.addEventListener("hashchange", notifyCanvasRoute);
+        window.addEventListener("popstate", notifyCanvasRoute);
+        return () => {
+            window.removeEventListener("hashchange", notifyCanvasRoute);
+            window.removeEventListener("popstate", notifyCanvasRoute);
+        };
+    }, [pathname]);
 
-	useEffect(() => {
-		if (!token || adminRemoteTokenRef.current === token) return;
-		if (user?.role !== "admin") return;
-		adminRemoteTokenRef.current = token;
-		if (channelMode !== "remote") updateConfig("channelMode", "remote");
-	}, [channelMode, token, updateConfig, user?.role]);
+    useEffect(() => useUserStore.subscribe((state, previous) => {
+        if (state.identityRevision === previous.identityRevision) return;
+        resetAccountConfig();
+        // QueryClient 生命周期长于账户子树，不能让新账户命中旧账户的设置/列表缓存。
+        void queryClient.cancelQueries();
+        queryClient.clear();
+    }), [queryClient]);
 
-	useLayoutEffect(() => {
-		const previous = accountSessionRef.current;
-		const userId = user?.id || "";
-		if ((previous.token && !token) || (previous.userId && userId && previous.userId !== userId)) {
-			useConfigStore.setState({ config: defaultConfig });
-		} else {
-			updateConfig("workflowSyncTouched", false);
-		}
-		accountSessionRef.current = { token, userId };
-	}, [token, updateConfig, user?.id]);
+    useEffect(() => {
+        const session = useUserStore.getState().captureAccountSession();
+        if (!session) return;
+        let cancelled = false;
+        void (async () => {
+            await hydrateAccountConfig();
+            assertAccountSession(session);
+            if (useUserStore.getState().runtimeMode === "embedded") await useConfigStore.getState().loadGatewayModels();
+            assertAccountSession(session);
+            if (!cancelled) setPreparedSession(session);
+        })().catch(() => undefined);
+        return () => { cancelled = true; };
+    }, [accountKey, identityRevision, isReady]);
 
-	useEffect(() => {
-        if (!token || !user?.id) return;
-        const accountToken = token;
+    useEffect(() => {
+        if (runtimeMode !== "standalone" || !token || user?.role !== "admin") return;
+        updateConfig("channelMode", "remote");
+    }, [runtimeMode, token, updateConfig, user?.role]);
+
+    useEffect(() => {
+        const session = useUserStore.getState().captureAccountSession();
+        if (!session || !token || !user?.id || !preparedSession || !useUserStore.getState().isAccountSessionCurrent(preparedSession)) return;
         const accountId = user.id;
         const translationRevision = useChannelTranslationStore.getState().revisions[accountId] || 0;
-        let canceled = false;
-		void fetchUserConfig(accountToken)
-			.then(async (payload) => {
-				if (canceled || useUserStore.getState().token !== accountToken || useUserStore.getState().user?.id !== accountId) return;
-				let workflowsReady = true;
-				const syncS3 = payload.modelConfig?.syncStorageConfig === true;
-                const syncWebDAV = payload.modelConfig?.syncWebDAVStorageConfig === true;
-                if (payload.modelConfig) {
-                    const { workflowChannels, channelTranslations, ...modelConfig } = payload.modelConfig;
-					await useChannelTranslationStore.getState().replace(accountId, channelTranslations || [], translationRevision);
-					if (canceled || useUserStore.getState().token !== accountToken || useUserStore.getState().user?.id !== accountId) return;
-					if (workflowChannels !== undefined) {
-						try {
-							await replaceWorkflowChannels(accountId, workflowChannels);
-						} catch {
-							workflowsReady = false;
-						}
-					}
-                    if (canceled || useUserStore.getState().token !== accountToken || useUserStore.getState().user?.id !== accountId) return;
-					Object.entries(modelConfig)
-						.forEach(([key, value]) => updateConfig(key as keyof AiConfig, value as never));
-				}
-				updateConfig("workflowSyncTouched", workflowsReady);
-				updateConfig("syncStorageConfig", syncS3);
-                updateConfig("syncWebDAVStorageConfig", syncWebDAV);
-                if (syncS3 && payload.storageProvider?.s3) {
-                    saveUserStorageProvider({
-                        ...defaultUserStorageProvider(),
-                        ...payload.storageProvider.s3,
-                        type: "s3",
-                    });
-                }
-                if (syncWebDAV && payload.storageProvider?.webdav) {
-                    saveUserWebDAVStorageProvider({
-                        ...defaultUserWebDAVStorageProvider(),
-                        ...payload.storageProvider.webdav,
-                        type: "webdav",
-                    });
-                }
-            })
-            .catch(() => {});
-        return () => {
-            canceled = true;
-        };
-    }, [token, updateConfig, user?.id]);
+        let cancelled = false;
+        void fetchUserConfig(token).then(async (payload) => {
+            if (cancelled) return;
+            assertAccountSession(session);
+            // 内置偏好由账户 scoped config 恢复，不允许旧服务器配置覆盖网关渠道与密钥。
+            if (runtimeMode === "standalone" && payload.modelConfig) {
+                const { workflowChannels, channelTranslations, ...modelConfig } = payload.modelConfig;
+                await useChannelTranslationStore.getState().replace(accountId, channelTranslations || [], translationRevision);
+                assertAccountSession(session);
+                if (cancelled) return;
+                if (workflowChannels !== undefined) await replaceWorkflowChannels(accountId, workflowChannels);
+                assertAccountSession(session);
+                if (cancelled) return;
+                Object.entries(modelConfig).forEach(([key, value]) => updateConfig(key as keyof AiConfig, value as never));
+                updateConfig("workflowSyncTouched", true);
+            }
+            assertAccountSession(session);
+            const config = useConfigStore.getState().config;
+            if (config.syncStorageConfig && payload.storageProvider?.s3) saveUserStorageProvider({ ...defaultUserStorageProvider(), ...payload.storageProvider.s3, type: "s3" });
+            if (config.syncWebDAVStorageConfig && payload.storageProvider?.webdav) saveUserWebDAVStorageProvider({ ...defaultUserWebDAVStorageProvider(), ...payload.storageProvider.webdav, type: "webdav" });
+        }).catch(() => undefined);
+        return () => { cancelled = true; };
+    }, [accountKey, identityRevision, preparedSession, runtimeMode, token, updateConfig, user?.id]);
 
     useEffect(() => {
+        if (runtimeMode !== "standalone" || !isReady || !preparedSession || !useUserStore.getState().isAccountSessionCurrent(preparedSession)) return;
         if (handledConfigParams.current) return;
-        const searchParams = new URLSearchParams(window.location.search);
-        const baseUrl = searchParams.get("baseUrl") || searchParams.get("baseurl");
-        const apiKey = searchParams.get("apiKey") || searchParams.get("apikey");
-        if (!baseUrl && !apiKey) return;
-        if (!publicSettings) return;
+        const params = new URLSearchParams(window.location.search);
+        const baseUrl = params.get("baseUrl") || params.get("baseurl");
+        const apiKey = params.get("apiKey") || params.get("apikey");
+        if ((!baseUrl && !apiKey) || !publicSettings) return;
         handledConfigParams.current = true;
-        searchParams.delete("baseUrl");
-        searchParams.delete("baseurl");
-        searchParams.delete("apiKey");
-        searchParams.delete("apikey");
-        window.history.replaceState(null, "", `${window.location.pathname}${searchParams.size ? `?${searchParams}` : ""}${window.location.hash}`);
+        for (const key of ["baseUrl", "baseurl", "apiKey", "apikey"]) params.delete(key);
+        window.history.replaceState(null, "", `${window.location.pathname}${params.size ? `?${params}` : ""}${window.location.hash}`);
         if (!publicSettings.modelChannel.allowCustomChannel) {
             openConfigDialog(false);
             message.error("后台未允许用户自定义渠道，请联系管理员进行配置");
@@ -194,7 +197,10 @@ export function ClientRootInit({ children }: { children: ReactNode }) {
         if (baseUrl) updateConfig("baseUrl", baseUrl);
         if (apiKey) updateConfig("apiKey", apiKey);
         openConfigDialog(false);
-    }, [message, openConfigDialog, publicSettings, updateConfig]);
+    }, [isReady, message, openConfigDialog, preparedSession, publicSettings, runtimeMode, updateConfig]);
 
-    return <>{children}</>;
+    // 模式待定、内置身份撤销与账号配置未就绪时，不挂载任何业务子树或登录表单。
+    if (runtimeMode === "pending" || runtimeMode === "embedded" && !isReady) return null;
+    if (!isLoginPage && (!isReady || !preparedSession || preparedSession.identityRevision !== identityRevision || preparedSession.accountKey !== accountKey)) return null;
+    return <Fragment key={`${runtimeMode}:${accountKey}:${identityRevision}`}>{children}</Fragment>;
 }

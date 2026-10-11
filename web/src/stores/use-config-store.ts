@@ -2,11 +2,15 @@
 
 import { useMemo } from "react";
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { persist, type PersistStorage, type StorageValue } from "zustand/middleware";
 
+import { localForageStorage } from "@/lib/localforage-storage";
+import { accountScopedKey } from "@/lib/account-scoped-storage";
+import { gatewayChannelId, gatewayModelSupports, gatewayTokenId } from "@/lib/gateway-models";
 import { directAIProviderForProtocol, isWorkflowProtocol, type DirectAIProvider, type ModelChannelProtocol } from "@/lib/model-channel";
 import type { WorkflowRef, WorkflowSummary } from "@/lib/workflow-channel";
 import { apiGet } from "@/services/api/request";
+import { fetchGatewayConfig, fetchGatewayModels, type GatewayConfig, type GatewayModel } from "@/services/api/gateway";
 import type { AdminPublicSettings } from "@/services/api/admin";
 import { useUserStore } from "@/stores/use-user-store";
 
@@ -17,6 +21,7 @@ export type LocalModelChannel = {
     baseUrl: string;
     apiKey: string;
     models: string[];
+    gatewayModels?: GatewayModel[];
     // 声明这条渠道只服务某一种能力；不填表示按模型自动判定（沿用旧行为）。
     // 每个能力各配一条渠道时，各自的地址与密钥互不影响。
     capability?: ModelCapability;
@@ -32,7 +37,17 @@ export type VideoMultiPromptItem = { prompt: string; duration: string };
 export type VideoElementReference = { id: string; kind: "image" | "video" | "audio"; name: string; type: string; dataUrl?: string; url?: string; storageKey?: string; bytes?: number; width?: number; height?: number; durationMs?: number };
 export type VideoElementItem = { name: string; description: string; references: VideoElementReference[] };
 
+export type GatewayExecutionContext = {
+    accountKey: string;
+    tokenId: number;
+    channelId: string;
+    model: string;
+};
+
 export type AiConfig = {
+    gatewayExecution?: GatewayExecutionContext;
+    /** 记录每类调用令牌是自动挑选（true）还是用户手动指定（false）；缺省按自动处理。 */
+    gatewayAutoChannels?: Partial<Record<ModelCapability, boolean>>;
     channelMode: "remote" | "local";
     baseUrl: string;
     apiKey: string;
@@ -180,6 +195,22 @@ export const defaultConfig: AiConfig = {
     audioChannelId: "",
 };
 
+type GatewayModelCatalog = {
+    status: "loading" | "ready" | "error";
+    models: GatewayModel[];
+    error?: string;
+};
+
+const gatewayCapabilities = ["image", "video", "text", "audio"] as const;
+/** 一次身份引导最多拉取多少枚令牌的模型目录，避免令牌很多时打爆主站。 */
+const GATEWAY_CATALOG_TOKEN_LIMIT = 20;
+let gatewayRevision = 0;
+let gatewayRefreshSequence = 0;
+let configAccount = "";
+let configHydrationRevision = 0;
+let applyingAccountConfig = false;
+const gatewayModelRequests = new Map<string, Promise<void>>();
+
 type ConfigStore = {
     config: AiConfig;
     publicSettings: AdminPublicSettings | null;
@@ -188,17 +219,84 @@ type ConfigStore = {
     shouldPromptContinue: boolean;
     /** 渠道由受信网关（new-api）下发并锁定：上游地址与密钥不可由用户修改 */
     gatewayLocked: boolean;
+    /** 网关内置模式配置；独立部署或未接入时为空 */
+    gateway: GatewayConfig | null;
+    gatewayLoading: boolean;
+    gatewayError: boolean;
+    gatewayCatalogs: Record<number, GatewayModelCatalog>;
+    loadGatewayModels: (tokenId?: number, force?: boolean) => Promise<void>;
     updateConfig: <K extends keyof AiConfig>(key: K, value: AiConfig[K]) => void;
     loadPublicSettings: () => Promise<void>;
     isAiConfigReady: (config: AiConfig, model: string) => boolean;
     openConfigDialog: (shouldPromptContinue?: boolean) => void;
     setConfigDialogOpen: (isOpen: boolean) => void;
     clearPromptContinue: () => void;
+    refreshGateway: () => Promise<void>;
+    selectGatewayToken: (capability: ModelCapability, tokenId: number) => Promise<void>;
+    /** 退出登录或换号时清空网关状态，避免沿用上一账号的令牌与模型 */
+    resetGateway: () => void;
 };
+
+/**
+ * 请求路由是否必须按内置模式处理：身份未确认（pending）时也要 fail closed，
+ * 不能因为引导未完成就退回直连或画布账号代理。
+ */
+export function gatewayEmbeddedActive(): boolean {
+    return useUserStore.getState().runtimeMode !== "standalone";
+}
+
+/** 网关是否已确认处于内置模式。只用于配置与展示解析，不用于请求路由。 */
+export function gatewayConfigEmbedded(): boolean {
+    return useConfigStore.getState().gateway?.embedded === true;
+}
+
+export function gatewayRelayBasePath(): string {
+    const baseUrl = useConfigStore.getState().gateway?.baseUrl;
+    if (!baseUrl || !baseUrl.startsWith("/") || baseUrl.startsWith("//")) throw new Error("站内创作服务尚未就绪");
+    return baseUrl;
+}
+
+export function restoreGatewayExecution<T extends AiConfig>(config: T, context: GatewayExecutionContext): T {
+    const user = useUserStore.getState();
+    const gateway = useConfigStore.getState().gateway;
+    if (user.runtimeMode !== "embedded" || !gateway?.authenticated || !user.gatewayUserId || context.accountKey !== user.accountSessionKey() || gateway.userId !== user.gatewayUserId) {
+        throw new Error("账号已切换或登录已失效，请重新打开当前账号的作品");
+    }
+    if (gatewayTokenId(context.channelId) !== context.tokenId || !gateway.tokens.some((token) => token.id === context.tokenId)) {
+        throw new Error("任务使用的令牌已不可用，请在主站检查令牌状态");
+    }
+    return { ...config, model: context.model, activeChannelId: context.channelId, channelMode: "local", baseUrl: gateway.baseUrl, apiKey: "", gatewayExecution: { ...context } };
+}
+
+export function captureGatewayExecution<T extends AiConfig>(config: T): T {
+    if (!gatewayEmbeddedActive()) return config;
+    if (config.gatewayExecution) {
+        if (config.gatewayExecution.model !== config.model || config.activeChannelId && config.activeChannelId !== config.gatewayExecution.channelId) {
+            throw new Error("模型与原调用令牌不匹配，请重新选择");
+        }
+        config = restoreGatewayExecution(config, config.gatewayExecution);
+    }
+    const channelId = channelIdForActiveModel(config);
+    const tokenId = gatewayTokenId(channelId);
+    const catalog = tokenId ? useConfigStore.getState().gatewayCatalogs[tokenId] : undefined;
+    if (!tokenId || catalog?.status !== "ready" || !catalog.models.some((model) => model.id === config.model)) {
+        throw new Error("请选择当前令牌下可用的模型，模型列表加载失败时请重试");
+    }
+    return restoreGatewayExecution(config, { accountKey: useUserStore.getState().accountSessionKey(), tokenId, channelId, model: config.model });
+}
+
+export function gatewayRelayHeaders(config: AiConfig, contentType?: string): Record<string, string> {
+    const execution = (config.gatewayExecution ? restoreGatewayExecution(config, config.gatewayExecution) : captureGatewayExecution(config)).gatewayExecution;
+    if (!execution) throw new Error("站内调用配置尚未就绪");
+    return {
+        "X-Canvas-Token-Id": String(execution.tokenId),
+        ...(contentType ? { "Content-Type": contentType } : {}),
+    };
+}
 
 function resolveEffectiveConfig(config: AiConfig, modelChannel: AdminPublicSettings["modelChannel"] | null, canUseRemoteChannel: boolean) {
     // 网关锁定渠道时上游与密钥由 new-api 下发，不再看站点是否允许自定义渠道
-    const gatewayLocked = useConfigStore.getState().gatewayLocked;
+    const gatewayLocked = useConfigStore.getState().gateway?.locked ?? useConfigStore.getState().gatewayLocked;
     const channelMode = gatewayLocked ? "local" : canUseRemoteChannel ? (modelChannel?.allowCustomChannel ? config.channelMode : "remote") : "local";
     if (channelMode === "local" || !modelChannel) {
         const localChannels = normalizeLocalChannels(config);
@@ -364,9 +462,16 @@ export function filterModelsByCapability(models: string[], capability?: ModelCap
     return capability ? models.filter((model) => modelMatchesCapability(model, capability, protocol, modelCapabilities)) : models;
 }
 
-export function filterChannelModelsByCapability(channels: Array<{ protocol?: LocalModelChannel["protocol"]; models: string[]; modelCapabilities?: ModelCapabilities; capability?: ModelCapability }>, capability: ModelCapability, allowedModels?: string[]) {
+export function selectableChannelModels(channel: { protocol?: LocalModelChannel["protocol"]; models: string[]; modelCapabilities?: ModelCapabilities; capability?: ModelCapability; gatewayModels?: GatewayModel[] }, capability?: ModelCapability): string[] {
+    if (isWorkflowProtocol(channel.protocol || "") || capability && channel.capability && channel.capability !== capability) return [];
+    if (!capability) return channel.models;
+    if (channel.gatewayModels) return channel.gatewayModels.filter((model) => gatewayModelSupports(model, capability, modelMatchesCapability(model.id, capability))).map((model) => model.id);
+    return filterModelsByCapability(channel.models, capability, channel.protocol || "", channel.modelCapabilities);
+}
+
+export function filterChannelModelsByCapability(channels: Array<{ protocol?: LocalModelChannel["protocol"]; models: string[]; modelCapabilities?: ModelCapabilities; capability?: ModelCapability; gatewayModels?: GatewayModel[] }>, capability: ModelCapability, allowedModels?: string[]) {
     const allowed = allowedModels ? new Set(allowedModels) : null;
-    return normalizeModelList(channels.flatMap((channel) => isWorkflowProtocol(channel.protocol || "") || (channel.capability && channel.capability !== capability) ? [] : filterModelsByCapability(channel.models, capability, channel.protocol || "", channel.modelCapabilities))).filter((model) => !allowed || allowed.has(model));
+    return normalizeModelList(channels.flatMap((channel) => selectableChannelModels(channel, capability))).filter((model) => !allowed || allowed.has(model));
 }
 
 export function selectableModelsByCapability(config: AiConfig, capability?: ModelCapability) {
@@ -379,6 +484,13 @@ export function resolveModelForCapability(config: AiConfig, currentModel: string
     const configuredModel = capability === "image" ? config.imageModel : capability === "video" ? config.videoModel : capability === "audio" ? config.audioModel : config.textModel;
     const fallbackModel = capability === "image" ? defaultConfig.imageModel : capability === "video" ? defaultConfig.videoModel : capability === "audio" ? defaultConfig.audioModel : defaultConfig.textModel;
     const selectableModels = selectableModelsByCapability(config, capability);
+    if (gatewayConfigEmbedded()) {
+        const channelId = config[`${capability}ChannelId`];
+        const channel = config.localChannels.find((item) => item.id === channelId);
+        const available = channel ? selectableChannelModels(channel, capability) : [];
+        if (currentModel) return currentModel;
+        return configuredModel || available[0] || "";
+    }
     const channels = config.channelMode === "remote" ? config.publicChannels : config.localChannels;
     const matches = (model: string | undefined) => Boolean(model && (selectableModels.length || channels.some((channel) => channel.models?.includes(model) && channel.modelCapabilities?.[model]) ? selectableModels.includes(model) : modelMatchesCapability(model, capability)));
     if (matches(currentModel)) return currentModel!;
@@ -386,9 +498,116 @@ export function resolveModelForCapability(config: AiConfig, currentModel: string
     return selectableModels[0] || (matches(fallbackModel) ? fallbackModel : "");
 }
 
-function isAiConfigReady(config: AiConfig, model: string) {
+function isAiConfigReady(config: AiConfig, model: string): boolean {
+    if (gatewayEmbeddedActive()) {
+        try {
+            captureGatewayExecution({ ...config, model, gatewayExecution: undefined });
+            return true;
+        } catch {
+            return false;
+        }
+    }
     const channel = localChannelForActiveModel({ ...config, model });
     return Boolean(model.trim()) && (config.channelMode === "remote" || Boolean(channel?.baseUrl.trim() && channel?.apiKey.trim()));
+}
+
+function gatewayConfigPatch(config: AiConfig, gateway: GatewayConfig, catalogs: Record<number, GatewayModelCatalog>): AiConfig {
+    const channels: LocalModelChannel[] = (gateway.tokens || []).map((token) => {
+        const catalog = catalogs[token.id];
+        const models = catalog?.status === "ready" ? catalog.models : [];
+        return {
+            id: gatewayChannelId(token.id), protocol: "openai", name: `${token.name || "未命名令牌"} · ${token.group}`,
+            baseUrl: gateway.baseUrl, apiKey: "", models: models.map((model) => model.id), gatewayModels: models,
+        };
+    });
+    const next: AiConfig = {
+        ...config, channelMode: "local", baseUrl: gateway.baseUrl, apiKey: "", gatewayExecution: undefined,
+        models: normalizeModelList(channels.flatMap((channel) => channel.models)), localChannels: channels, publicChannels: [],
+        activeChannelId: "", imageWorkflowRef: undefined, videoWorkflowRef: undefined, audioWorkflowRef: undefined,
+    };
+    const modelsFor = (channelId: string, capability: ModelCapability) => {
+        const channel = channels.find((item) => item.id === channelId);
+        return channel ? selectableChannelModels(channel, capability) : [];
+    };
+    // 目录尚未拉完时不改默认，否则会在结果回来前反复换令牌。
+    const catalogPending = !Object.keys(catalogs).length || Object.values(catalogs).some((catalog) => catalog.status === "loading");
+    const autoChannels: Partial<Record<ModelCapability, boolean>> = { ...config.gatewayAutoChannels };
+    for (const capability of gatewayCapabilities) {
+        const channelKey = `${capability}ChannelId` as const;
+        const modelKey = `${capability}Model` as const;
+        const current = gatewayTokenId(next[channelKey]) ? next[channelKey] : "";
+        // 自动挑选的令牌若没有该类模型就换一枚有模型的；用户手动指定的保留原样并提示。
+        const auto = config.gatewayAutoChannels?.[capability] !== false;
+        const needsRepair = !current || (auto && !catalogPending && modelsFor(current, capability).length === 0);
+        if (needsRepair) {
+            const better = channels.find((channel) => selectableChannelModels(channel, capability).length > 0)?.id || channels[0]?.id || "";
+            if (better !== current) autoChannels[capability] = true;
+            next[channelKey] = better;
+        }
+        const available = modelsFor(next[channelKey], capability);
+        if (!available.includes(next[modelKey])) next[modelKey] = available[0] || "";
+        next[`${capability}Models`] = filterChannelModelsByCapability(channels, capability);
+    }
+    next.gatewayAutoChannels = autoChannels;
+    return next;
+}
+
+const accountConfigStorage: PersistStorage<ConfigStore> = {
+    getItem: async () => null,
+    setItem: async (_name, value) => {
+        const key = configAccount;
+        const user = useUserStore.getState();
+        if (!key || applyingAccountConfig || user.runtimeMode === "pending" || user.runtimeMode === "embedded" && !user.gatewayUserId || key !== accountScopedKey(CONFIG_STORE_KEY, user.accountSessionKey())) return;
+        const config = value.state.config;
+        const data = gatewayEmbeddedActive()
+            ? { ...config, baseUrl: "", apiKey: "", models: [], localChannels: [], publicChannels: [], gatewayExecution: undefined, activeChannelId: "" }
+            : config;
+        await localForageStorage.setItem(key, JSON.stringify({ ...value, state: { config: data } }));
+    },
+    removeItem: async () => {},
+};
+
+export async function hydrateAccountConfig(): Promise<void> {
+    const user = useUserStore.getState();
+    if (user.runtimeMode === "pending" || user.runtimeMode === "embedded" && !user.gatewayUserId) return;
+    const accountKey = user.accountSessionKey();
+    const key = accountScopedKey(CONFIG_STORE_KEY, accountKey);
+    if (configAccount === key) return;
+    const revision = ++configHydrationRevision;
+    const identityRevision = user.identityRevision;
+    configAccount = "";
+    const stored = await localForageStorage.getItem(key);
+    let parsed: { state?: { config?: Partial<AiConfig> } } | null = null;
+    try {
+        const legacy = !stored && user.runtimeMode === "standalone" && !accountKey && typeof window !== "undefined" ? window.localStorage.getItem(CONFIG_STORE_KEY) : null;
+        parsed = JSON.parse(stored || legacy || "null");
+    } catch {}
+    if (revision !== configHydrationRevision || identityRevision !== useUserStore.getState().identityRevision || accountKey !== useUserStore.getState().accountSessionKey()) return;
+    applyingAccountConfig = true;
+    try {
+        const current = useConfigStore.getState();
+        const merged = useConfigStore.persist.getOptions().merge?.({ config: parsed?.state?.config || {} }, current) || current;
+        const config = current.gateway?.embedded ? gatewayConfigPatch(merged.config, current.gateway, current.gatewayCatalogs) : merged.config;
+        useConfigStore.setState({ config });
+        configAccount = key;
+    } finally {
+        applyingAccountConfig = false;
+    }
+}
+
+export function resetAccountConfig(): void {
+    configAccount = "";
+    configHydrationRevision++;
+    applyingAccountConfig = true;
+    try {
+        useConfigStore.setState({ config: defaultConfig, isConfigOpen: false, shouldPromptContinue: false });
+    } finally {
+        applyingAccountConfig = false;
+    }
+}
+
+export async function saveAccountConfig(): Promise<void> {
+    await accountConfigStorage.setItem(CONFIG_STORE_KEY, { state: useConfigStore.getState(), version: 0 });
 }
 
 export const useConfigStore = create<ConfigStore>()(
@@ -400,6 +619,10 @@ export const useConfigStore = create<ConfigStore>()(
             isConfigOpen: false,
             shouldPromptContinue: false,
             gatewayLocked: false,
+            gateway: null,
+            gatewayLoading: false,
+            gatewayError: false,
+            gatewayCatalogs: {},
             updateConfig: (key, value) =>
                 set((state) => ({
                     config: {
@@ -420,10 +643,98 @@ export const useConfigStore = create<ConfigStore>()(
             openConfigDialog: (shouldPromptContinue = false) => set({ isConfigOpen: true, shouldPromptContinue }),
             setConfigDialogOpen: (isConfigOpen) => set({ isConfigOpen }),
             clearPromptContinue: () => set({ shouldPromptContinue: false }),
+            refreshGateway: async () => {
+                const sequence = ++gatewayRefreshSequence;
+                set({ gatewayLoading: true, gatewayError: false });
+                try {
+                    const gateway = await fetchGatewayConfig();
+                    if (sequence !== gatewayRefreshSequence) return;
+                    if (get().gateway?.userId !== gateway.userId || get().gateway?.authenticated !== gateway.authenticated) {
+                        gatewayRevision++;
+                        gatewayModelRequests.clear();
+                        set({ gatewayCatalogs: {} });
+                    }
+                    set((state) => ({
+                        gateway, gatewayLocked: gateway.locked,
+                        ...(gateway.embedded && configAccount === `${CONFIG_STORE_KEY}:gateway:${gateway.userId}` ? { config: gatewayConfigPatch(state.config, gateway, state.gatewayCatalogs) } : {}),
+                    }));
+                } catch (error) {
+                    if (sequence === gatewayRefreshSequence) set({ gatewayError: true });
+                    throw error;
+                } finally {
+                    if (sequence === gatewayRefreshSequence) set({ gatewayLoading: false });
+                }
+            },
+            loadGatewayModels: async (tokenId, force = false) => {
+                const gateway = get().gateway;
+                const user = useUserStore.getState();
+                if (!gateway?.embedded || !gateway.authenticated || gateway.userId !== user.gatewayUserId) return;
+                // 不指定令牌时把每枚令牌的目录都拉回来：只有知道哪枚令牌有哪类模型，
+                // 才能把图片/视频/文本/音频各自默认到真正可用的令牌上。
+                const ids = tokenId
+                    ? [tokenId]
+                    : gateway.tokens.slice(0, GATEWAY_CATALOG_TOKEN_LIMIT).map((token) => token.id);
+                await Promise.all(ids.map(async (id) => {
+                    if (!gateway.tokens.some((token) => token.id === id)) return;
+                    const key = `${gateway.userId}:${id}`;
+                    const existing = gatewayModelRequests.get(key);
+                    if (existing) return existing;
+                    if (!force && get().gatewayCatalogs[id]?.status === "ready") return;
+                    const revision = gatewayRevision;
+                    const identityRevision = user.identityRevision;
+                    const accountKey = user.accountSessionKey();
+                    set((state) => {
+                        const catalogs = { ...state.gatewayCatalogs, [id]: { status: "loading" as const, models: [] } };
+                        return { gatewayCatalogs: catalogs, config: gatewayConfigPatch(state.config, gateway, catalogs) };
+                    });
+                    const request = (async () => {
+                        let catalog: GatewayModelCatalog;
+                        try {
+                            catalog = { status: "ready", models: await fetchGatewayModels(gateway.baseUrl, id) };
+                        } catch (error) {
+                            catalog = { status: "error", models: [], error: error instanceof Error ? error.message : "模型加载失败，请重试" };
+                        }
+                        if (revision !== gatewayRevision || identityRevision !== useUserStore.getState().identityRevision || accountKey !== useUserStore.getState().accountSessionKey() || get().gateway?.userId !== gateway.userId) return;
+                        set((state) => ({ gatewayCatalogs: { ...state.gatewayCatalogs, [id]: catalog }, config: gatewayConfigPatch(state.config, state.gateway!, { ...state.gatewayCatalogs, [id]: catalog }) }));
+                    })().finally(() => {
+                        if (gatewayModelRequests.get(key) === request) gatewayModelRequests.delete(key);
+                    });
+                    gatewayModelRequests.set(key, request);
+                    await request;
+                }));
+            },
+            selectGatewayToken: async (capability, tokenId) => {
+                const gateway = get().gateway;
+                if (!gateway?.tokens.some((token) => token.id === tokenId)) throw new Error("所选令牌不可用");
+                const channelId = gatewayChannelId(tokenId);
+                // 用户手动指定后不再自动改回，选择失效时由界面明确提示。
+                set((state) => ({
+                    config: {
+                        ...state.config,
+                        [`${capability}ChannelId`]: channelId,
+                        [`${capability}Model`]: state.config[`${capability}ChannelId`] === channelId ? state.config[`${capability}Model`] : "",
+                        gatewayAutoChannels: { ...state.config.gatewayAutoChannels, [capability]: false },
+                    },
+                }));
+                await get().loadGatewayModels(tokenId);
+                set((state) => {
+                    if (state.config[`${capability}ChannelId`] !== channelId || state.config[`${capability}Model`]) return {};
+                    const channel = state.config.localChannels.find((item) => item.id === channelId);
+                    return { config: { ...state.config, [`${capability}Model`]: channel ? selectableChannelModels(channel, capability)[0] || "" : "" } };
+                });
+            },
+            resetGateway: () => {
+                gatewayRevision++;
+                gatewayRefreshSequence++;
+                gatewayModelRequests.clear();
+                set({ gateway: null, gatewayLocked: true, gatewayLoading: false, gatewayError: false, gatewayCatalogs: {} });
+            },
         }),
         {
             name: CONFIG_STORE_KEY,
-            partialize: (state) => ({ config: state.config }),
+            storage: accountConfigStorage,
+            skipHydration: true,
+            partialize: (state) => ({ config: state.config }) as StorageValue<ConfigStore>["state"],
             merge: (persisted, current) => {
                 const persistedState = (persisted || {}) as Partial<ConfigStore>;
                 const persistedConfig = (persistedState.config || {}) as Partial<AiConfig>;
@@ -545,6 +856,7 @@ export function normalizeLocalChannels(config: Partial<AiConfig>): LocalModelCha
         models: Array.isArray(channel.models) ? channel.models.filter(Boolean) : [],
         capability: normalizeChannelCapability(channel.capability),
         modelCapabilities: channel.modelCapabilities || {},
+        ...(channel.gatewayModels ? { gatewayModels: channel.gatewayModels } : {}),
         ...(isWorkflowProtocol(channel.protocol || "") ? {
             uploadApiKey: channel.uploadApiKey || "",
             bridgeId: channel.bridgeId || "",
@@ -553,13 +865,15 @@ export function normalizeLocalChannels(config: Partial<AiConfig>): LocalModelCha
             workflowSummaries: Array.isArray(channel.workflowSummaries) ? channel.workflowSummaries : [],
         } : {}),
     }));
-    if (!normalized.length) {
+    if (!normalized.length && !gatewayConfigEmbedded()) {
         normalized.push({ id: "local-default", protocol: "openai", name: "本地直连", baseUrl: config.baseUrl || defaultConfig.baseUrl, apiKey: config.apiKey || "", models: Array.isArray(config.models) ? config.models.filter(Boolean) : [] });
     }
     return normalized;
 }
 
-export function channelIdForActiveModel(config: AiConfig) {
+export function channelIdForActiveModel(config: AiConfig): string {
+    // 内置模式下节点可以显式指定令牌；显式选择必须原样使用，失效时报错而不是静默换令牌。
+    if (gatewayConfigEmbedded() && config.activeChannelId) return config.activeChannelId;
     const channels = (config.channelMode === "remote" ? config.publicChannels : normalizeLocalChannels(config)).filter((channel) => !isWorkflowProtocol(channel.protocol || ""));
     const selectedChannelId = config.model === config.imageModel ? config.imageChannelId : config.model === config.videoModel ? config.videoChannelId : config.model === config.audioModel ? config.audioChannelId : config.model === config.textModel ? config.textChannelId : "";
     const selectedChannel = channels.find((channel) => channel.id === selectedChannelId);
@@ -583,6 +897,7 @@ export function channelIdForActiveModel(config: AiConfig) {
 export function localChannelForActiveModel(config: AiConfig) {
     const channels = normalizeLocalChannels(config).filter((channel) => !isWorkflowProtocol(channel.protocol));
     const preferredId = channelIdForActiveModel(config);
+    if (gatewayConfigEmbedded()) return channels.find((channel) => channel.id === preferredId);
     return channels.find((channel) => channel.id === preferredId && channel.models.includes(config.model)) || channels.find((channel) => channel.models.includes(config.model)) || channels.find((channel) => channel.id === preferredId) || channels[0];
 }
 

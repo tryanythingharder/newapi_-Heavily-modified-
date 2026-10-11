@@ -3,6 +3,7 @@
 import { App, Button, Checkbox, Empty, Image, Input, Modal, Select, Space, Switch, Tag, Typography } from "antd";
 import { AlertCircle, ArrowDown, ArrowUp, Bot, CheckCircle2, Copy, Download, Edit3, FilePlus2, Globe2, Layers3, LoaderCircle, LockKeyhole, Play, Plus, Sparkles, Trash2, WandSparkles } from "lucide-react";
 import localforage from "localforage";
+import { createPageHistoryStorage, usePageHistoryScope, type PageHistoryStorage } from "./page-history-storage";
 import { nanoid } from "nanoid";
 import { saveAs } from "file-saver";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -16,7 +17,7 @@ import { createCanvasImageTask, requestEdit, requestGeneration, requestImageQues
 import { saveImageGenerationLogs } from "@/services/api/generation-logs";
 import { deleteUserWorkflow, draftUserWorkflow, fetchUserConfig, fetchUserWorkflows, saveUserWorkflow, type CreativeWorkflowRecord } from "@/services/api/user-config";
 import { deleteStoredImages, imageToDataUrl, uploadImage } from "@/services/image-storage";
-import { channelProtocolForConfig, defaultConfig, localChannelForActiveModel, normalizeLocalChannels, useConfigStore, useEffectiveConfig, type AiConfig } from "@/stores/use-config-store";
+import { captureGatewayExecution, channelProtocolForConfig, defaultConfig, localChannelForActiveModel, normalizeLocalChannels, useConfigStore, useEffectiveConfig, type AiConfig } from "@/stores/use-config-store";
 import { useThemeStore } from "@/stores/use-theme-store";
 import { useUserStore } from "@/stores/use-user-store";
 import type { ReferenceImage } from "@/types/image";
@@ -184,9 +185,9 @@ type GenerationCategory = { id: string; name: string; createdAt: number };
 const WORKFLOW_STORE_KEY = "infinite-canvas:creative-workflows";
 const SERIES_DRAFT_STORE_PREFIX = "infinite-canvas:series-drafts:";
 const CATEGORY_STORE_KEY = "infinite-canvas:image_generation_categories";
-const workflowStore = localforage.createInstance({ name: "infinite-canvas", storeName: "creative_workflows" });
-const imageLogStore = localforage.createInstance({ name: "infinite-canvas", storeName: "image_generation_logs" });
-const categoryStore = localforage.createInstance({ name: "infinite-canvas", storeName: "image_generation_categories" });
+const workflowDriver = localforage.createInstance({ name: "infinite-canvas", storeName: "creative_workflows" });
+const imageLogDriver = localforage.createInstance({ name: "infinite-canvas", storeName: "image_generation_logs" });
+const categoryDriver = localforage.createInstance({ name: "infinite-canvas", storeName: "image_generation_categories" });
 
 const variableTypeOptions: Array<{ value: WorkflowVariableType; label: string }> = [
     { value: "text", label: "短文本" },
@@ -201,21 +202,35 @@ const workflowModeOptions: Array<{ value: WorkflowMode; label: string }> = [
     { value: "multi_image_series", label: "多图生成" },
 ];
 
-export function CreativeWorkflowWorkspace({
-    embedded = false,
-    hideTaskList = false,
-    onGenerationLogSaved,
-    onWorkflowTaskStarted,
-    onWorkflowTaskSuccess,
-    onWorkflowTaskFailure,
-}: {
+type CreativeWorkflowWorkspaceProps = {
     embedded?: boolean;
     hideTaskList?: boolean;
     onGenerationLogSaved?: () => void;
     onWorkflowTaskStarted?: (task: WorkflowExternalTaskStart) => void;
     onWorkflowTaskSuccess?: (task: WorkflowExternalTaskSuccess) => void;
     onWorkflowTaskFailure?: (task: WorkflowExternalTaskFailure) => void;
-} = {}) {
+};
+
+export function CreativeWorkflowWorkspace(props: CreativeWorkflowWorkspaceProps = {}) {
+    const identityRevision = useUserStore((state) => state.identityRevision);
+    const accountKey = useUserStore((state) => state.accountSessionKey());
+    const ready = useUserStore((state) => state.isReady && state.runtimeMode !== "pending");
+    return ready ? <AccountWorkflowWorkspace key={`${accountKey}:${identityRevision}`} {...props} /> : null;
+}
+
+function AccountWorkflowWorkspace({
+    embedded = false,
+    hideTaskList = false,
+    onGenerationLogSaved,
+    onWorkflowTaskStarted,
+    onWorkflowTaskSuccess,
+    onWorkflowTaskFailure,
+}: CreativeWorkflowWorkspaceProps = {}) {
+    const { session: pageSession, active: pageActive } = usePageHistoryScope();
+    const workflowStore = useMemo(() => createPageHistoryStorage(workflowDriver, pageSession.accountKey, pageActive), [pageSession, pageActive]);
+    const imageLogStore = useMemo(() => createPageHistoryStorage(imageLogDriver, pageSession.accountKey, pageActive), [pageSession, pageActive]);
+    const categoryStore = useMemo(() => createPageHistoryStorage(categoryDriver, pageSession.accountKey, pageActive), [pageSession, pageActive]);
+    const runnerRevision = useRef(0);
     const { message, modal } = App.useApp();
     const theme = canvasThemes[useThemeStore((state) => state.theme)];
     const effectiveConfig = useEffectiveConfig();
@@ -223,6 +238,7 @@ export function CreativeWorkflowWorkspace({
     const openConfigDialog = useConfigStore((state) => state.openConfigDialog);
     const token = useUserStore((state) => state.token);
     const isUserReady = useUserStore((state) => state.isReady);
+    const runtimeMode = useUserStore((state) => state.runtimeMode);
     const [workflows, setWorkflows] = useState<CreativeWorkflow[]>([]);
     const [editingWorkflow, setEditingWorkflow] = useState<CreativeWorkflow | null>(null);
     const [runningWorkflow, setRunningWorkflow] = useState<CreativeWorkflow | null>(null);
@@ -271,7 +287,7 @@ export function CreativeWorkflowWorkspace({
     const agentModelInfo = useMemo(() => describeModelSelection(effectiveConfig, agentModel, agentChannelId), [agentChannelId, agentModel, effectiveConfig]);
 
     useEffect(() => {
-        if (!isUserReady) return;
+        if (!isUserReady || !pageActive()) return;
         void refreshWorkflows();
     }, [isUserReady, token]);
 
@@ -295,41 +311,41 @@ export function CreativeWorkflowWorkspace({
         if (token) {
             try {
                 const config = await fetchUserConfig(token);
+                if (!pageActive()) return;
                 workflowSyncEnabledRef.current = config.syncCapabilities?.workflows === true;
                 if (!workflowSyncEnabledRef.current) throw new Error("workflow sync unavailable");
                 const remote = await fetchUserWorkflows<CreativeWorkflow>(token);
+                if (!pageActive()) return;
                 const workflows = remote.map(recordToWorkflow).sort((a, b) => b.updatedAt - a.updatedAt);
-                if (workflows.length) {
-                    setWorkflows(workflows);
-                    await workflowStore.setItem(WORKFLOW_STORE_KEY, workflows);
-                    return;
-                }
-                const local = await workflowStore.getItem<CreativeWorkflow[]>(WORKFLOW_STORE_KEY);
-                const seed = local?.length ? local.map(normalizeWorkflow) : createStarterWorkflows(effectiveConfig);
-                const saved = await Promise.all(seed.map((workflow) => saveUserWorkflow(token, workflowToRecord(normalizeWorkflow(workflow)))));
-                setWorkflows(saved.map(recordToWorkflow).sort((a, b) => b.updatedAt - a.updatedAt));
+                setWorkflows(workflows);
+                await workflowStore.setItem(WORKFLOW_STORE_KEY, workflows);
                 return;
             } catch {
                 // Use local workflows when account sync is unavailable.
             }
         }
+        if (!pageActive()) return;
         const stored = await workflowStore.getItem<CreativeWorkflow[]>(WORKFLOW_STORE_KEY);
-        if (stored?.length) {
+        if (!pageActive()) return;
+        if (stored) {
             setWorkflows(stored.map(normalizeWorkflow).sort((a, b) => b.updatedAt - a.updatedAt));
             return;
         }
+        // 起始模板由应用提供，不属于任何账号的私有资料，各账号首次进入都应有。
         const seed = createStarterWorkflows(effectiveConfig);
         setWorkflows(seed);
         await workflowStore.setItem(WORKFLOW_STORE_KEY, seed);
     };
 
     const saveWorkflows = async (items: CreativeWorkflow[]) => {
+        if (!pageActive()) return;
         const sorted = [...items].sort((a, b) => b.updatedAt - a.updatedAt);
         setWorkflows(sorted);
         await workflowStore.setItem(WORKFLOW_STORE_KEY, sorted);
     };
 
     const openRunner = (workflow: CreativeWorkflow) => {
+        const revision = ++runnerRevision.current;
         seriesDraftsLoadedRef.current = false;
         setRunningWorkflow(workflow);
         setInputValues(createDefaultInputValues(workflow));
@@ -337,6 +353,7 @@ export function CreativeWorkflowWorkspace({
         setSeriesDrafts([]);
         if (workflow.mode === "multi_image_series") {
             void workflowStore.getItem<SeriesPromptDraft[]>(seriesDraftStorageKey(workflow.id)).then((drafts) => {
+                if (!pageActive() || runnerRevision.current !== revision) return;
                 setSeriesDrafts((drafts || []).map(normalizeSeriesDraft));
                 seriesDraftsLoadedRef.current = true;
             });
@@ -756,7 +773,7 @@ export function CreativeWorkflowWorkspace({
         seriesTitle?: string;
         seriesIndex?: number;
     }) => {
-        const category = await ensureWorkflowCategory(workflow.name);
+        const category = await ensureWorkflowCategory(categoryStore, workflow.name);
         const taskLogs = Array.from({ length: count }, (_, index) => {
             const id = nanoid();
             const clientTaskId = `client_workflow_image_task_${taskId}_${index}`;
@@ -854,7 +871,7 @@ export function CreativeWorkflowWorkspace({
                     };
                 }),
             );
-            const category = await ensureWorkflowCategory(workflow.name);
+            const category = await ensureWorkflowCategory(categoryStore, workflow.name);
             const log = buildImageHistoryLog({
                 workflow,
                 prompt,
@@ -2093,7 +2110,7 @@ function buildImageHistoryLog({
     };
 }
 
-async function ensureWorkflowCategory(name: string) {
+async function ensureWorkflowCategory(categoryStore: PageHistoryStorage, name: string) {
     const trimmed = name.trim();
     if (!trimmed) return null;
     const categories = (await categoryStore.getItem<GenerationCategory[]>(CATEGORY_STORE_KEY)) || [];
