@@ -27,6 +27,7 @@ export type HeaderNavModule =
   | 'pricing'
   | 'imagePlayground'
   | 'infiniteCanvas'
+  | 'detection'
 
 export type HeaderNavModules = {
   home: boolean
@@ -35,6 +36,7 @@ export type HeaderNavModules = {
   rankings: ModuleAccess
   imagePlayground: ModuleAccess
   infiniteCanvas: ModuleAccess
+  detection: ModuleAccess
   docs: boolean
   about: boolean
   [key: string]: boolean | ModuleAccess
@@ -47,6 +49,7 @@ const DEFAULT_HEADER_NAV_MODULES: HeaderNavModules = {
   rankings: { enabled: true, requireAuth: false },
   imagePlayground: { enabled: true, requireAuth: false },
   infiniteCanvas: { enabled: true, requireAuth: false },
+  detection: { enabled: true, requireAuth: false },
   docs: true,
   about: true,
 }
@@ -56,6 +59,7 @@ const DEFAULTS: Record<HeaderNavModule, ModuleAccess> = {
   rankings: DEFAULT_HEADER_NAV_MODULES.rankings,
   imagePlayground: DEFAULT_HEADER_NAV_MODULES.imagePlayground,
   infiniteCanvas: DEFAULT_HEADER_NAV_MODULES.infiniteCanvas,
+  detection: DEFAULT_HEADER_NAV_MODULES.detection,
 }
 
 function cloneHeaderNavDefaults(): HeaderNavModules {
@@ -65,6 +69,7 @@ function cloneHeaderNavDefaults(): HeaderNavModules {
     rankings: { ...DEFAULT_HEADER_NAV_MODULES.rankings },
     imagePlayground: { ...DEFAULT_HEADER_NAV_MODULES.imagePlayground },
     infiniteCanvas: { ...DEFAULT_HEADER_NAV_MODULES.infiniteCanvas },
+    detection: { ...DEFAULT_HEADER_NAV_MODULES.detection },
   }
 }
 
@@ -138,6 +143,10 @@ export function parseHeaderNavModules(raw: unknown): HeaderNavModules {
     }
     if (key === 'infiniteCanvas') {
       result.infiniteCanvas = parseAccess(value, result.infiniteCanvas)
+      return
+    }
+    if (key === 'detection') {
+      result.detection = parseAccess(value, result.detection)
       return
     }
 

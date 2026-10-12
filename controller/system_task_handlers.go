@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/detection_setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 )
 
@@ -21,6 +22,7 @@ func RegisterScheduledSystemTasks() {
 	service.RegisterSystemTaskHandler(modelUpdateHandler{})
 	service.RegisterSystemTaskHandler(midjourneyPollHandler{})
 	service.RegisterSystemTaskHandler(asyncTaskPollHandler{})
+	service.RegisterSystemTaskHandler(detectionPullHandler{})
 }
 
 // channelTestHandler runs the scheduled "test all channels" job. Enablement and
@@ -149,6 +151,55 @@ func (asyncTaskPollHandler) NewPayload() any { return nil }
 func (asyncTaskPollHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
 	summary := service.RunTaskPollingOnce(ctx, service.NewSystemTaskProgressReporter(task, runnerID))
 	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, summary, nil)
+}
+
+// detectionPullHandler runs the scheduled external degradation-check source
+// pull and the built-in checks (calling this instance's own relay with the
+// target's token). Enablement requires the detection feature to be on and at
+// least one enabled target with auto pull or auto built-in check.
+type detectionPullHandler struct{}
+
+func (detectionPullHandler) Type() string { return model.SystemTaskTypeDetectionPull }
+
+func (detectionPullHandler) Enabled() bool {
+	if !detection_setting.GetDetectionSetting().Enabled {
+		return false
+	}
+	hasPull, err := model.HasAutoPullDetectionTargets()
+	if err != nil {
+		return false
+	}
+	if hasPull {
+		return true
+	}
+	hasCheck, err := model.HasAutoCheckDetectionTargets()
+	if err != nil {
+		return false
+	}
+	return hasCheck
+}
+
+func (detectionPullHandler) Interval() time.Duration {
+	return time.Duration(detection_setting.GetDetectionSetting().PullInterval()) * time.Minute
+}
+
+func (detectionPullHandler) NewPayload() any { return nil }
+
+func (detectionPullHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	pullSummary, err := service.RunDetectionPullOnce(ctx)
+	if err != nil {
+		finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusFailed, nil, err)
+		return
+	}
+	checkSummary, err := service.RunDetectionChecksOnce(ctx)
+	if err != nil {
+		finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusFailed, nil, err)
+		return
+	}
+	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, map[string]any{
+		"pull":  pullSummary,
+		"check": checkSummary,
+	}, nil)
 }
 
 func finishSystemTaskHandler(task *model.SystemTask, runnerID string, status model.SystemTaskStatus, result any, runErr error) {

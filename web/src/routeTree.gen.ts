@@ -29,6 +29,7 @@ import { Route as errors503RouteImport } from './routes/(errors)/503'
 import { Route as AuthenticatedChat2linkRouteImport } from './routes/_authenticated/chat2link'
 import { Route as AuthenticatedSystemSettingsRouteRouteImport } from './routes/_authenticated/system-settings/route'
 import { Route as AboutIndexRouteImport } from './routes/about/index'
+import { Route as DetectionIndexRouteImport } from './routes/detection/index'
 import { Route as ImagePlaygroundIndexRouteImport } from './routes/image-playground/index'
 import { Route as InfiniteCanvasIndexRouteImport } from './routes/infinite-canvas/index'
 import { Route as OauthProviderRouteImport } from './routes/oauth/$provider'
@@ -40,6 +41,7 @@ import { Route as AuthenticatedChannelsIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedChatChatIdRouteImport } from './routes/_authenticated/chat/$chatId'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard/index'
 import { Route as AuthenticatedDashboardSectionRouteImport } from './routes/_authenticated/dashboard/$section'
+import { Route as AuthenticatedDetectionManageIndexRouteImport } from './routes/_authenticated/detection-manage/index'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
 import { Route as AuthenticatedKeysIndexRouteImport } from './routes/_authenticated/keys/index'
 import { Route as AuthenticatedModelsIndexRouteImport } from './routes/_authenticated/models/index'
@@ -176,6 +178,11 @@ const AboutIndexRoute = AboutIndexRouteImport.update({
   path: '/about/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DetectionIndexRoute = DetectionIndexRouteImport.update({
+  id: '/detection/',
+  path: '/detection/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ImagePlaygroundIndexRoute = ImagePlaygroundIndexRouteImport.update({
   id: '/image-playground/',
   path: '/image-playground/',
@@ -232,6 +239,12 @@ const AuthenticatedDashboardSectionRoute =
   AuthenticatedDashboardSectionRouteImport.update({
     id: '/dashboard/$section',
     path: '/dashboard/$section',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDetectionManageIndexRoute =
+  AuthenticatedDetectionManageIndexRouteImport.update({
+    id: '/detection-manage/',
+    path: '/detection-manage/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedErrorsErrorRoute =
@@ -468,6 +481,7 @@ export interface FileRoutesByFullPath {
   '/chat2link': typeof AuthenticatedChat2linkRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/about/': typeof AboutIndexRoute
+  '/detection/': typeof DetectionIndexRoute
   '/image-playground/': typeof ImagePlaygroundIndexRoute
   '/infinite-canvas/': typeof InfiniteCanvasIndexRoute
   '/pricing/': typeof PricingIndexRoute
@@ -482,6 +496,7 @@ export interface FileRoutesByFullPath {
   '/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
   '/channels/': typeof AuthenticatedChannelsIndexRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/detection-manage/': typeof AuthenticatedDetectionManageIndexRoute
   '/keys/': typeof AuthenticatedKeysIndexRoute
   '/models/': typeof AuthenticatedModelsIndexRoute
   '/playground-canvas/': typeof AuthenticatedPlaygroundCanvasIndexRoute
@@ -534,6 +549,7 @@ export interface FileRoutesByTo {
   '/chat2link': typeof AuthenticatedChat2linkRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/about': typeof AboutIndexRoute
+  '/detection': typeof DetectionIndexRoute
   '/image-playground': typeof ImagePlaygroundIndexRoute
   '/infinite-canvas': typeof InfiniteCanvasIndexRoute
   '/pricing': typeof PricingIndexRoute
@@ -548,6 +564,7 @@ export interface FileRoutesByTo {
   '/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
   '/channels': typeof AuthenticatedChannelsIndexRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
+  '/detection-manage': typeof AuthenticatedDetectionManageIndexRoute
   '/keys': typeof AuthenticatedKeysIndexRoute
   '/models': typeof AuthenticatedModelsIndexRoute
   '/playground-canvas': typeof AuthenticatedPlaygroundCanvasIndexRoute
@@ -604,6 +621,7 @@ export interface FileRoutesById {
   '/_authenticated/chat2link': typeof AuthenticatedChat2linkRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/about/': typeof AboutIndexRoute
+  '/detection/': typeof DetectionIndexRoute
   '/image-playground/': typeof ImagePlaygroundIndexRoute
   '/infinite-canvas/': typeof InfiniteCanvasIndexRoute
   '/pricing/': typeof PricingIndexRoute
@@ -618,6 +636,7 @@ export interface FileRoutesById {
   '/_authenticated/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
   '/_authenticated/channels/': typeof AuthenticatedChannelsIndexRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/_authenticated/detection-manage/': typeof AuthenticatedDetectionManageIndexRoute
   '/_authenticated/keys/': typeof AuthenticatedKeysIndexRoute
   '/_authenticated/models/': typeof AuthenticatedModelsIndexRoute
   '/_authenticated/playground-canvas/': typeof AuthenticatedPlaygroundCanvasIndexRoute
@@ -673,6 +692,7 @@ export interface FileRouteTypes {
     | '/chat2link'
     | '/oauth/$provider'
     | '/about/'
+    | '/detection/'
     | '/image-playground/'
     | '/infinite-canvas/'
     | '/pricing/'
@@ -687,6 +707,7 @@ export interface FileRouteTypes {
     | '/usage-logs/audit'
     | '/channels/'
     | '/dashboard/'
+    | '/detection-manage/'
     | '/keys/'
     | '/models/'
     | '/playground-canvas/'
@@ -739,6 +760,7 @@ export interface FileRouteTypes {
     | '/chat2link'
     | '/oauth/$provider'
     | '/about'
+    | '/detection'
     | '/image-playground'
     | '/infinite-canvas'
     | '/pricing'
@@ -753,6 +775,7 @@ export interface FileRouteTypes {
     | '/usage-logs/audit'
     | '/channels'
     | '/dashboard'
+    | '/detection-manage'
     | '/keys'
     | '/models'
     | '/playground-canvas'
@@ -808,6 +831,7 @@ export interface FileRouteTypes {
     | '/_authenticated/chat2link'
     | '/oauth/$provider'
     | '/about/'
+    | '/detection/'
     | '/image-playground/'
     | '/infinite-canvas/'
     | '/pricing/'
@@ -822,6 +846,7 @@ export interface FileRouteTypes {
     | '/_authenticated/usage-logs/audit'
     | '/_authenticated/channels/'
     | '/_authenticated/dashboard/'
+    | '/_authenticated/detection-manage/'
     | '/_authenticated/keys/'
     | '/_authenticated/models/'
     | '/_authenticated/playground-canvas/'
@@ -869,6 +894,7 @@ export interface RootRouteChildren {
   errors503Route: typeof errors503Route
   OauthProviderRoute: typeof OauthProviderRoute
   AboutIndexRoute: typeof AboutIndexRoute
+  DetectionIndexRoute: typeof DetectionIndexRoute
   ImagePlaygroundIndexRoute: typeof ImagePlaygroundIndexRoute
   InfiniteCanvasIndexRoute: typeof InfiniteCanvasIndexRoute
   PricingIndexRoute: typeof PricingIndexRoute
@@ -1019,6 +1045,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/detection/': {
+      id: '/detection/'
+      path: '/detection'
+      fullPath: '/detection/'
+      preLoaderRoute: typeof DetectionIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/image-playground/': {
       id: '/image-playground/'
       path: '/image-playground'
@@ -1094,6 +1127,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard/$section'
       fullPath: '/dashboard/$section'
       preLoaderRoute: typeof AuthenticatedDashboardSectionRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/detection-manage/': {
+      id: '/_authenticated/detection-manage/'
+      path: '/detection-manage'
+      fullPath: '/detection-manage/'
+      preLoaderRoute: typeof AuthenticatedDetectionManageIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/errors/$error': {
@@ -1451,6 +1491,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedUsageLogsAuditRoute: typeof AuthenticatedUsageLogsAuditRoute
   AuthenticatedChannelsIndexRoute: typeof AuthenticatedChannelsIndexRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
+  AuthenticatedDetectionManageIndexRoute: typeof AuthenticatedDetectionManageIndexRoute
   AuthenticatedKeysIndexRoute: typeof AuthenticatedKeysIndexRoute
   AuthenticatedModelsIndexRoute: typeof AuthenticatedModelsIndexRoute
   AuthenticatedPlaygroundCanvasIndexRoute: typeof AuthenticatedPlaygroundCanvasIndexRoute
@@ -1479,6 +1520,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedUsageLogsAuditRoute: AuthenticatedUsageLogsAuditRoute,
   AuthenticatedChannelsIndexRoute: AuthenticatedChannelsIndexRoute,
   AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
+  AuthenticatedDetectionManageIndexRoute:
+    AuthenticatedDetectionManageIndexRoute,
   AuthenticatedKeysIndexRoute: AuthenticatedKeysIndexRoute,
   AuthenticatedModelsIndexRoute: AuthenticatedModelsIndexRoute,
   AuthenticatedPlaygroundCanvasIndexRoute:
@@ -1514,6 +1557,7 @@ const rootRouteChildren: RootRouteChildren = {
   errors503Route: errors503Route,
   OauthProviderRoute: OauthProviderRoute,
   AboutIndexRoute: AboutIndexRoute,
+  DetectionIndexRoute: DetectionIndexRoute,
   ImagePlaygroundIndexRoute: ImagePlaygroundIndexRoute,
   InfiniteCanvasIndexRoute: InfiniteCanvasIndexRoute,
   PricingIndexRoute: PricingIndexRoute,

@@ -28,6 +28,7 @@ export type HeaderNavModulesConfig = {
   rankings: HeaderNavAccessConfig
   imagePlayground: HeaderNavAccessConfig
   infiniteCanvas: HeaderNavAccessConfig
+  detection: HeaderNavAccessConfig
   docs: boolean
   about: boolean
   [key: string]: boolean | HeaderNavAccessConfig
@@ -59,6 +60,10 @@ export const HEADER_NAV_DEFAULT: HeaderNavModulesConfig = {
     enabled: true,
     requireAuth: false,
   },
+  detection: {
+    enabled: true,
+    requireAuth: false,
+  },
   docs: true,
   about: true,
 }
@@ -77,6 +82,7 @@ export const SIDEBAR_MODULES_DEFAULT: SidebarModulesAdminConfig = {
     audit: true,
     midjourney: true,
     task: true,
+    detection: true,
   },
   personal: {
     enabled: true,
@@ -92,6 +98,7 @@ export const SIDEBAR_MODULES_DEFAULT: SidebarModulesAdminConfig = {
     user: true,
     setting: true,
     subscription: true,
+    detection: true,
   },
 }
 
@@ -112,6 +119,7 @@ const cloneHeaderNavDefault = (): HeaderNavModulesConfig => ({
   rankings: { ...HEADER_NAV_DEFAULT.rankings },
   imagePlayground: { ...HEADER_NAV_DEFAULT.imagePlayground },
   infiniteCanvas: { ...HEADER_NAV_DEFAULT.infiniteCanvas },
+  detection: { ...HEADER_NAV_DEFAULT.detection },
 })
 
 const parseAccessModule = (
@@ -162,6 +170,7 @@ export function parseHeaderNavModules(
       rankings: { ...base.rankings },
       imagePlayground: { ...base.imagePlayground },
       infiniteCanvas: { ...base.infiniteCanvas },
+      detection: { ...base.detection },
     }
 
     Object.entries(parsed).forEach(([key, raw]) => {
@@ -179,6 +188,10 @@ export function parseHeaderNavModules(
       }
       if (key === 'infiniteCanvas') {
         result.infiniteCanvas = parseAccessModule(raw, base.infiniteCanvas)
+        return
+      }
+      if (key === 'detection') {
+        result.detection = parseAccessModule(raw, base.detection)
         return
       }
 

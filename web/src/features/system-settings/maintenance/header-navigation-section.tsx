@@ -59,6 +59,8 @@ const headerNavSchema = z.object({
   imagePlaygroundRequireAuth: z.boolean(),
   infiniteCanvasEnabled: z.boolean(),
   infiniteCanvasRequireAuth: z.boolean(),
+  detectionEnabled: z.boolean(),
+  detectionRequireAuth: z.boolean(),
   docs: z.boolean(),
   about: z.boolean(),
 })
@@ -109,6 +111,14 @@ const toFormValues = (config: HeaderNavModulesConfig): HeaderNavFormValues => ({
     config.infiniteCanvas?.requireAuth === undefined
       ? HEADER_NAV_DEFAULT.infiniteCanvas.requireAuth
       : Boolean(config.infiniteCanvas.requireAuth),
+  detectionEnabled:
+    config.detection?.enabled === undefined
+      ? HEADER_NAV_DEFAULT.detection.enabled
+      : Boolean(config.detection.enabled),
+  detectionRequireAuth:
+    config.detection?.requireAuth === undefined
+      ? HEADER_NAV_DEFAULT.detection.requireAuth
+      : Boolean(config.detection.requireAuth),
   docs:
     config.docs === undefined ? HEADER_NAV_DEFAULT.docs : Boolean(config.docs),
   about:
@@ -160,6 +170,11 @@ export function HeaderNavigationSection({
         ...(config.infiniteCanvas ?? HEADER_NAV_DEFAULT.infiniteCanvas),
         enabled: values.infiniteCanvasEnabled,
         requireAuth: values.infiniteCanvasRequireAuth,
+      },
+      detection: {
+        ...(config.detection ?? HEADER_NAV_DEFAULT.detection),
+        enabled: values.detectionEnabled,
+        requireAuth: values.detectionRequireAuth,
       },
     }
 
@@ -213,6 +228,7 @@ export function HeaderNavigationSection({
       | 'rankingsEnabled'
       | 'imagePlaygroundEnabled'
       | 'infiniteCanvasEnabled'
+      | 'detectionEnabled'
     title: string
     description: string
     requireAuthTitle: string
@@ -260,6 +276,17 @@ export function HeaderNavigationSection({
       requireAuthTitle: t('Require login to use the infinite canvas'),
       requireAuthDescription: t(
         'Visitors must authenticate before accessing the infinite canvas.'
+      ),
+    },
+    {
+      enabledKey: 'detectionEnabled',
+      requireAuthKey: 'detectionRequireAuth',
+      requireAuthDependsOn: 'detectionEnabled',
+      title: t('Degradation Check'),
+      description: t('Degradation check results overview page.'),
+      requireAuthTitle: t('Require login to view degradation checks'),
+      requireAuthDescription: t(
+        'Visitors must authenticate before accessing the degradation check page.'
       ),
     },
   ]

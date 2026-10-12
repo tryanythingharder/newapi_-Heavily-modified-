@@ -43,6 +43,10 @@ func SetApiRouter(router *gin.Engine) {
 			perfMetricsRoute.GET("", controller.GetPerfMetrics)
 		}
 		apiRouter.GET("/rankings", middleware.HeaderNavModuleAuth("rankings"), controller.GetRankings)
+		apiRouter.GET("/detection/targets", middleware.HeaderNavModuleAuth("detection"), controller.GetDetectionOverview)
+		apiRouter.GET("/detection/target/:id/records", middleware.HeaderNavModuleAuth("detection"), controller.GetDetectionTargetRecords)
+		apiRouter.GET("/detection/record/:id/report", controller.GetDetectionRecordReport)
+		apiRouter.POST("/detection/push", middleware.DetectionPushAuth(), middleware.CriticalRateLimit(), anonymousRequestBodyLimit, controller.PushDetectionRecord)
 		apiRouter.GET("/image_playground/preset.json", controller.GetImagePlaygroundPreset)
 		apiRouter.GET("/verification", middleware.EmailVerificationRateLimit(), middleware.TurnstileCheck(), controller.SendEmailVerification)
 		apiRouter.GET("/reset_password", middleware.CriticalRateLimit(), middleware.TurnstileCheck(), controller.SendPasswordResetEmail)
@@ -371,6 +375,20 @@ func SetApiRouter(router *gin.Engine) {
 			prefillGroupRoute.POST("/", controller.CreatePrefillGroup)
 			prefillGroupRoute.PUT("/", controller.UpdatePrefillGroup)
 			prefillGroupRoute.DELETE("/:id", controller.DeletePrefillGroup)
+		}
+
+		detectionAdminRoute := apiRouter.Group("/detection")
+		detectionAdminRoute.Use(middleware.AdminAuth())
+		{
+			detectionAdminRoute.GET("/records", controller.GetAllDetectionRecords)
+			detectionAdminRoute.POST("/record", controller.AddDetectionRecord)
+			detectionAdminRoute.DELETE("/record/:id", controller.DeleteDetectionRecord)
+			detectionAdminRoute.POST("/target", controller.CreateDetectionTarget)
+			detectionAdminRoute.PUT("/target", controller.UpdateDetectionTarget)
+			detectionAdminRoute.DELETE("/target/:id", controller.DeleteDetectionTarget)
+			detectionAdminRoute.POST("/target/:id/pull", controller.PullDetectionTargetNow)
+			detectionAdminRoute.POST("/target/:id/check", controller.StartDetectionCheck)
+			detectionAdminRoute.POST("/secret/reset", middleware.RootAuth(), controller.ResetDetectionPushSecret)
 		}
 
 		mjRoute := apiRouter.Group("/mj")

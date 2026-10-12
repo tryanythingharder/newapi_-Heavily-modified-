@@ -24,12 +24,14 @@ import {
   FileText,
   FlaskConical,
   Frame,
+  Gauge,
   ImagePlus,
   Key,
   LayoutDashboard,
   ListTodo,
   MessageSquare,
   PlugZap,
+  Radar,
   Radio,
   ServerCog,
   Settings,
@@ -67,6 +69,12 @@ export function useSidebarData(): SidebarData {
   const infiniteCanvasModule = parseHeaderNavModulesFromStatus(
     status as Record<string, unknown> | null
   ).infiniteCanvas
+
+  // 降智检测：后端总开关 + 导航模块开关
+  const detectionEnabled = Boolean(status?.detection_enabled)
+  const detectionModule = parseHeaderNavModulesFromStatus(
+    status as Record<string, unknown> | null
+  ).detection
 
   return {
     navGroups: [
@@ -140,6 +148,15 @@ export function useSidebarData(): SidebarData {
             configUrls: ['/usage-logs/drawing', '/usage-logs/task'],
             icon: ListTodo,
           },
+          ...(detectionEnabled && detectionModule?.enabled
+            ? [
+                {
+                  title: t('Degradation Check'),
+                  url: '/detection',
+                  icon: Gauge,
+                },
+              ]
+            : []),
         ],
       },
       {
@@ -191,6 +208,12 @@ export function useSidebarData(): SidebarData {
             title: t('Subscriptions'),
             url: '/subscriptions',
             icon: CreditCard,
+          },
+          {
+            title: t('Degradation Check Admin'),
+            url: '/detection-manage',
+            icon: Radar,
+            requiredRole: ROLE.ADMIN,
           },
           {
             title: t('System Info'),

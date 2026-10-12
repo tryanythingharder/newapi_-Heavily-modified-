@@ -122,6 +122,10 @@ export function SidebarModulesSection({
         title: t('Task logs'),
         description: t('Background job tracker for queued work.'),
       },
+      detection: {
+        title: t('Degradation Check'),
+        description: t('Degradation check results overview page.'),
+      },
     },
     personal: {
       topup: {
@@ -161,6 +165,10 @@ export function SidebarModulesSection({
       subscription: {
         title: t('Subscription Management'),
         description: t('Manage subscription plans and pricing.'),
+      },
+      detection: {
+        title: t('Degradation Check Admin'),
+        description: t('Manage degradation check targets and records.'),
       },
     },
   }

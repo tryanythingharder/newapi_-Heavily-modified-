@@ -86,6 +86,22 @@ export function useTopNavLinks(): TopNavLink[] {
     links.push({ title: t('Rankings'), href: '/rankings', requiresAuth })
   }
 
+  // Degradation check (hidden until the backend feature switch is on)
+  const detection = modules?.detection
+  if (
+    Boolean(status?.detection_enabled) &&
+    detection &&
+    typeof detection === 'object' &&
+    detection.enabled
+  ) {
+    const requiresAuth = detection.requireAuth && !isAuthed
+    links.push({
+      title: t('Degradation Check'),
+      href: '/detection',
+      requiresAuth,
+    })
+  }
+
   // Image playground (embedded; hidden until the backend has an upstream)
   const imagePlayground = modules?.imagePlayground
   if (
