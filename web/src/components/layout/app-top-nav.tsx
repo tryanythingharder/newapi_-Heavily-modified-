@@ -2,26 +2,37 @@
 
 import { withBasePath } from "@/lib/base-path";
 import { Menu } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { navigationTools, type NavigationToolSlug } from "@/constant/navigation-tools";
-import { AppConfigModal } from "@/components/layout/app-config-modal";
 import { openCanvasOnboarding } from "@/components/canvas-onboarding";
 import { GatewayTokenSelector } from "@/components/gateway-token-selector";
 import { MobileNavDrawer } from "@/components/layout/mobile-nav-drawer";
 import { UserStatusActions } from "@/components/layout/user-status-actions";
 import { cn } from "@/lib/utils";
 import { useConfigStore } from "@/stores/use-config-store";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+// 配置弹窗有 800+ 行且引入大量 service。它是顶栏的常驻子节点，若静态引入会进入每个页面的
+// 初始 chunk；改为首次打开时再加载，加载后保持挂载以保留关闭动画。
+const AppConfigModal = dynamic(() => import("@/components/layout/app-config-modal").then((module) => module.AppConfigModal), { ssr: false });
 
 export function AppTopNav() {
     const pathname = usePathname();
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
     const gatewayEmbedded = useConfigStore((state) => state.gateway?.embedded === true);
+    const isConfigOpen = useConfigStore((state) => state.isConfigOpen);
+    const [configModalMounted, setConfigModalMounted] = useState(false);
     const hideHeader = /^\/canvas\/[^/]+/.test(pathname);
     const slug = pathname.split("/").filter(Boolean)[0];
     const activeToolSlug = navigationTools.some((tool) => tool.slug === slug) ? (slug as NavigationToolSlug) : undefined;
+
+    // 首次打开配置弹窗时挂载，之后保持挂载（关闭动画依赖它仍在树上）。
+    useEffect(() => {
+        if (isConfigOpen) setConfigModalMounted(true);
+    }, [isConfigOpen]);
 
     return (
         <>
@@ -93,7 +104,7 @@ export function AppTopNav() {
             ) : null}
 
             <MobileNavDrawer open={mobileNavOpen} activeToolSlug={activeToolSlug} onClose={() => setMobileNavOpen(false)} />
-            <AppConfigModal />
+            {configModalMounted ? <AppConfigModal /> : null}
         </>
     );
 }

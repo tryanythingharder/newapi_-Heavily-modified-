@@ -30,5 +30,26 @@ export default function nextConfig(phase: string): NextConfig {
             NEXT_PUBLIC_APP_VERSION: localVersion,
             NEXT_PUBLIC_APP_RELEASES: JSON.stringify(releases),
         },
+        // 只显式声明按需引入的重型包：Next 对 antd 有内建规则，但这里统一写出来更稳。
+        // cpus 限制构建期 worker 数：容器内存较小时（本机 Docker VM 4GB），
+        // 默认的每核一个 worker 会在收集 page data 阶段把内存打满导致崩溃。
+        experimental: {
+            optimizePackageImports: ["antd", "@ant-design/icons", "lucide-react", "@ant-design/pro-components"],
+            cpus: 2,
+        },
+        // public/ 下的资源（尤其预构建的 3D 导演台，约 2.2MB）默认没有缓存头，
+        // 浏览器每次导航都要重新校验。带哈希的产物设 immutable，未带哈希的模型文件设长缓存。
+        async headers() {
+            return [
+                {
+                    source: "/director/assets/:path*",
+                    headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+                },
+                {
+                    source: "/director/models/:path*",
+                    headers: [{ key: "Cache-Control", value: "public, max-age=604800" }],
+                },
+            ];
+        },
     };
 }

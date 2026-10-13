@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { App } from "antd";
 
 import { assertAccountSession } from "@/lib/account-scoped-storage";
+import { BootstrapShell } from "@/components/layout/bootstrap-shell";
 import { fetchUserConfig } from "@/services/api/user-config";
 import { replaceWorkflowChannels } from "@/services/workflow-channel-storage";
 import { STORAGE_SYNC_FAILED_EVENT, defaultUserStorageProvider, defaultUserWebDAVStorageProvider, saveUserStorageProvider, saveUserWebDAVStorageProvider } from "@/services/image-storage";
@@ -137,9 +138,12 @@ export function ClientRootInit({ children }: { children: ReactNode }) {
         void (async () => {
             await hydrateAccountConfig();
             assertAccountSession(session);
-            if (useUserStore.getState().runtimeMode === "embedded") await useConfigStore.getState().loadGatewayModels();
-            assertAccountSession(session);
+            // 本地账号配置就绪即可放行渲染；模型目录要走网络（每枚令牌一次 /models），
+            // 不阻塞首屏，改为后台拉取，拉回后由 store 更新触发重渲染。
             if (!cancelled) setPreparedSession(session);
+            if (useUserStore.getState().runtimeMode === "embedded") {
+                void useConfigStore.getState().loadGatewayModels().catch(() => undefined);
+            }
         })().catch(() => undefined);
         return () => { cancelled = true; };
     }, [accountKey, identityRevision, isReady]);
@@ -199,8 +203,9 @@ export function ClientRootInit({ children }: { children: ReactNode }) {
         openConfigDialog(false);
     }, [isReady, message, openConfigDialog, preparedSession, publicSettings, runtimeMode, updateConfig]);
 
-    // 模式待定、内置身份撤销与账号配置未就绪时，不挂载任何业务子树或登录表单。
-    if (runtimeMode === "pending" || runtimeMode === "embedded" && !isReady) return null;
-    if (!isLoginPage && (!isReady || !preparedSession || preparedSession.identityRevision !== identityRevision || preparedSession.accountKey !== accountKey)) return null;
+    // 模式待定、内置身份撤销与账号配置未就绪时，不挂载任何业务子树或登录表单，
+    // 改为渲染不读取账号数据的加载外壳（此前直接 return null，慢网络下是纯白屏）。
+    if (runtimeMode === "pending" || runtimeMode === "embedded" && !isReady) return <BootstrapShell />;
+    if (!isLoginPage && (!isReady || !preparedSession || preparedSession.identityRevision !== identityRevision || preparedSession.accountKey !== accountKey)) return <BootstrapShell />;
     return <Fragment key={`${runtimeMode}:${accountKey}:${identityRevision}`}>{children}</Fragment>;
 }
