@@ -357,7 +357,13 @@ func RelayTaskSubmit(c *gin.Context, info *relaycommon.RelayInfo) (*TaskSubmitRe
 	// or 202 Accepted, and parseSubmitResponse receives the exact status code.
 	if resp.StatusCode/100 != 2 {
 		responseBody, _ := io.ReadAll(resp.Body)
-		return nil, service.TaskErrorWrapper(fmt.Errorf("%s", string(responseBody)), "fail_to_fetch_task", resp.StatusCode)
+		// 上游报错原文只写服务端日志：直接回给客户端会把上游内部任务 id、错误码、
+		// 错误原文（网络层失败时还可能是上游地址）暴露给终端用户。
+		// 管理员仍可在日志里看到完整原文用于排查。
+		common.SysLog(common.LogText("task upstream rejected the submission (status %d): %s", resp.StatusCode, string(responseBody)))
+		return nil, service.TaskErrorWrapperLocal(
+			fmt.Errorf("上游拒绝了本次任务提交（HTTP %d）", resp.StatusCode),
+			"fail_to_fetch_task", resp.StatusCode)
 	}
 
 	// 10. Parse only. The controller presents the response after the durable
