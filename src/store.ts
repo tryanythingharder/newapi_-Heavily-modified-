@@ -72,6 +72,7 @@ import { ALL_FAVORITES_COLLECTION_ID, DEFAULT_FAVORITE_COLLECTION_ID, createDefa
 import { createPersistedState, mergePersistedAgentConversations, migratePersistedState, normalizePersistedState } from './lib/persistedState'
 import { addImageSizeParam, createTaskDonePatch, createTaskErrorPatch, deriveAgentImageActualParams, deriveGalleryActualParams, firstActualParams, hasActualParams, hasActualSizeParam, mapActualParamsByImage, mapRevisedPromptsByImage, markInterruptedOpenAIRunningTasks } from './lib/taskState'
 import { stripInjectedCodexCliSizePrompt } from './lib/size'
+import { enqueueSyncItem, pullUserData, withSyncSuppressed } from './lib/userDataSync'
 
 const FAL_RECOVERY_POLL_MS = 10_000
 const CUSTOM_RECOVERY_POLL_MS = 10_000
@@ -905,6 +906,7 @@ export const useStore = create<AppState>()(
       favoriteCollections: [createDefaultFavoriteCollection()],
       setFavoriteCollections: (favoriteCollections) => set((state) => {
         const nextCollections = ensureDefaultFavoriteCollection(normalizeFavoriteCollections(favoriteCollections))
+        enqueueFavoriteCollectionSync(state.favoriteCollections, nextCollections)
         return {
           favoriteCollections: nextCollections,
           defaultFavoriteCollectionId: resolveDefaultFavoriteCollectionId(nextCollections, state.defaultFavoriteCollectionId),
@@ -1104,7 +1106,70 @@ function getPersistableTask(task: TaskRecord): TaskRecord {
 }
 
 function putTask(task: TaskRecord): Promise<IDBValidKey> {
-  return dbPutTask(getPersistableTask(task))
+  // 每次任务落盘都排一次同步（覆盖新增与状态更新）。载荷用可持久化版本，
+  // 避免把 rawResponsePayload 这类大字段传上主站。拉取期间的写回会被抑制。
+  const persistable = getPersistableTask(task)
+  enqueueSyncItem({ kind: 'task', itemId: persistable.id, payload: persistable, updatedAt: Date.now() })
+  return dbPutTask(persistable)
+}
+
+// 收藏夹是小集合，逐条比对即可：新增/改名的推送，被移除的推一条 deleted。
+function enqueueFavoriteCollectionSync(previous: FavoriteCollection[], next: FavoriteCollection[]) {
+  const now = Date.now()
+  const previousById = new Map(previous.map((collection) => [collection.id, collection]))
+  for (const collection of next) {
+    const before = previousById.get(collection.id)
+    if (before && before.name === collection.name && before.updatedAt === collection.updatedAt) continue
+    enqueueSyncItem({ kind: 'favorite', itemId: collection.id, payload: collection, updatedAt: now })
+  }
+  const nextIds = new Set(next.map((collection) => collection.id))
+  for (const collection of previous) {
+    if (nextIds.has(collection.id)) continue
+    enqueueSyncItem({ kind: 'favorite', itemId: collection.id, payload: null, updatedAt: now, deleted: true })
+  }
+}
+
+/**
+ * 拉回主站上其他设备同步过来的收藏夹与任务元数据。
+ *
+ * 只同步元数据，**不含图片本体**：补进来的任务在本机没有对应图片，画廊用占位
+ * 处理（见 MissingImagePlaceholder 相关渲染）。
+ *
+ * 合并策略：本地没有的记录直接补上；本地已有的以本地为准，不覆盖。
+ * 全程静默——主站未启用或请求失败时什么都不做，不影响本地行为。
+ */
+async function mergeSyncedUserData() {
+  const items = await pullUserData()
+  if (!items || items.length === 0) return
+  await withSyncSuppressed(async () => {
+    const localTaskIds = new Set(useStore.getState().tasks.map((task) => task.id))
+    const remoteTasks: TaskRecord[] = []
+    const remoteFavorites: FavoriteCollection[] = []
+    const removedFavoriteIds = new Set<string>()
+    for (const item of items) {
+      if (item.kind === 'task') {
+        if (item.deleted) continue
+        const task = item.payload as TaskRecord | null
+        if (!task || typeof task.id !== 'string' || localTaskIds.has(task.id)) continue
+        remoteTasks.push(task)
+      } else {
+        if (item.deleted) {
+          removedFavoriteIds.add(item.itemId)
+          continue
+        }
+        const collection = item.payload as FavoriteCollection | null
+        if (collection && typeof collection.id === 'string') remoteFavorites.push(collection)
+      }
+    }
+    if (remoteTasks.length > 0) {
+      for (const task of remoteTasks) await putTask(task)
+      useStore.getState().setTasks([...useStore.getState().tasks, ...remoteTasks])
+    }
+    if (removedFavoriteIds.size > 0 || remoteFavorites.length > 0) {
+      const kept = useStore.getState().favoriteCollections.filter((collection) => !removedFavoriteIds.has(collection.id))
+      useStore.getState().setFavoriteCollections(mergeFavoriteCollections(kept, remoteFavorites).collections)
+    }
+  })
 }
 
 export function getCodexCliPromptKey(settings: AppSettings): string {
@@ -1529,6 +1594,8 @@ export async function initStore() {
     .map((task) => putTask(task)))
   useStore.getState().setTasks(tasks)
   showSupportPromptForExistingLocalData(tasks)
+  // 主站上的跨设备数据在本地状态稳定后再合并，避免与上面的规范化互相覆盖。
+  void mergeSyncedUserData()
   for (const task of tasks) {
     if (
       task.apiProvider === 'fal' &&

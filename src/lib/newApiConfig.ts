@@ -93,8 +93,8 @@ const invalidateSession = () => {
   cachedSession = null
 }
 
-const requestDashboardWithRefresh = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
-  const session = await ensureDashboardSession()
+// 供同源面板接口复用：带 401 自动重刷一次的 dashboard 请求。
+export const requestDashboardWithRefresh = async <T>(path: string, init: RequestInit = {}): Promise<T> => {  const session = await ensureDashboardSession()
   try {
     return await requestDashboard<T>(session, path, init)
   } catch (err) {
