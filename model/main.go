@@ -378,6 +378,7 @@ func migrateDB() error {
 		&CasbinRule{},
 		&AuthzRole{},
 		&UserAccessToken{},
+		&PlaygroundSyncItem{},
 	)
 	if err != nil {
 		return err

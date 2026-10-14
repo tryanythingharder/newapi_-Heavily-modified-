@@ -38,3 +38,19 @@ func GetImagePlaygroundUpstream() string {
 func ImagePlaygroundEnabled() bool {
 	return GetImagePlaygroundUpstream() != ""
 }
+
+// ImagePlaygroundSyncEnabledEnv names the environment variable that turns the
+// per-user favorites/task-metadata sync on or off. Defaults to enabled: the
+// feature only stores small JSON metadata and the client degrades silently when
+// the endpoints are unavailable.
+const ImagePlaygroundSyncEnabledEnv = "IMAGE_PLAYGROUND_SYNC_ENABLED"
+
+// ImagePlaygroundSyncEnabled reports whether the playground may sync its
+// per-user favorites and task metadata to this gateway.
+func ImagePlaygroundSyncEnabled() bool {
+	raw := strings.TrimSpace(os.Getenv(ImagePlaygroundSyncEnabledEnv))
+	if raw == "" {
+		return true
+	}
+	return !strings.EqualFold(raw, "false") && raw != "0"
+}

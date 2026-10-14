@@ -48,6 +48,10 @@ func SetApiRouter(router *gin.Engine) {
 		apiRouter.GET("/detection/record/:id/report", controller.GetDetectionRecordReport)
 		apiRouter.POST("/detection/push", middleware.DetectionPushAuth(), middleware.CriticalRateLimit(), anonymousRequestBodyLimit, controller.PushDetectionRecord)
 		apiRouter.GET("/image_playground/preset.json", controller.GetImagePlaygroundPreset)
+		// 图像工场的按用户元数据同步（收藏夹 + 任务记录，不含图片本体）。
+		// TokenOrUserAuth 同时接受 dashboard 会话与 sk- 令牌，且不走 access token 路由表。
+		apiRouter.GET("/image_playground/user-data", middleware.TokenOrUserAuth(), controller.GetImagePlaygroundUserData)
+		apiRouter.POST("/image_playground/user-data", middleware.TokenOrUserAuth(), controller.PutImagePlaygroundUserData)
 		apiRouter.GET("/verification", middleware.EmailVerificationRateLimit(), middleware.TurnstileCheck(), controller.SendEmailVerification)
 		apiRouter.GET("/reset_password", middleware.CriticalRateLimit(), middleware.TurnstileCheck(), controller.SendPasswordResetEmail)
 		apiRouter.POST("/user/reset", middleware.CriticalRateLimit(), anonymousRequestBodyLimit, controller.ResetPassword)
