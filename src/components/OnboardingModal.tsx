@@ -369,6 +369,10 @@ export default function OnboardingModal() {
               关闭本引导后，在底部输入框用一句中文描述你想要的画面（如"黄昏沙滩上的灯塔，油画风格"），点右下角蓝色箭头即可生成。<br />
               <span className="text-gray-500 dark:text-gray-400">生成的图片会出现在画廊里，可收藏、下载或复用配置。有什么想调的（尺寸/质量/格式）都在输入框下方那一排。</span>
             </div>
+            <div className="mb-6 rounded-xl bg-blue-50/70 px-4 py-3 text-[12.5px] leading-relaxed text-blue-700 dark:bg-blue-500/[0.08] dark:text-blue-300">
+              <b className="block text-blue-800 dark:text-blue-200">收藏夹和历史记录会跟着账号走</b>
+              换设备或换浏览器后，用同一账号登录就能看到之前的记录（图片本体存在生成它的那台设备上，同步过来的记录会标注「原图不在本设备」）。
+            </div>
           </>
         )}
 
