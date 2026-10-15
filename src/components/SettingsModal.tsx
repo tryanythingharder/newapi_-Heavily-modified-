@@ -1187,15 +1187,6 @@ export default function SettingsModal() {
                 </svg>
                 数据管理
               </button>
-              <button
-                onClick={() => setActiveTab('about')}
-                className={`whitespace-nowrap flex-shrink-0 flex items-center gap-2.5 px-3 py-2.5 text-sm rounded-xl transition-colors ${activeTab === 'about' ? 'bg-white dark:bg-white/[0.08] shadow-sm text-blue-600 dark:text-blue-400 font-medium' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100/80 dark:hover:bg-white/[0.04]'}`}
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                关于
-              </button>
             </nav>
           </div>
 
@@ -1214,6 +1205,15 @@ export default function SettingsModal() {
 
             {activeTab === 'api' && (
               <div className="space-y-4">
+                {activeProfileLocked && (
+                  <div data-selectable-text className="flex items-start gap-3 rounded-2xl bg-blue-500/[0.06] px-3.5 py-3 text-sm leading-6 text-gray-600 dark:bg-blue-500/[0.1] dark:text-gray-300">
+                    <svg className="mt-0.5 h-5 w-5 shrink-0 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>本站点已预置接口地址与服务商，无需手动填写。令牌与模型请在首页底部切换，下方设置用于微调生成行为。</span>
+                  </div>
+                )}
+                {!activeProfileLocked && (
                 <div>
                   <div className="mb-1.5 flex items-center gap-1.5">
                     <span className="block text-sm text-gray-600 dark:text-gray-300">当前配置</span>
@@ -1403,6 +1403,8 @@ export default function SettingsModal() {
                       </>
                     )}
                   </div>
+                </div>
+                )}
                   {activePresetDescription && (
                     <div data-selectable-text className="mt-2.5 flex items-start gap-3 rounded-xl border border-transparent bg-black/[0.04] px-3.5 py-3 text-sm leading-6 text-gray-600 dark:bg-white/[0.06] dark:text-gray-300">
                       <svg className="mt-0.5 h-5 w-5 shrink-0 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -1411,33 +1413,36 @@ export default function SettingsModal() {
                       <MarkdownRenderer content={activePresetDescription} className="min-w-0 flex-1" />
                     </div>
                   )}
+
+              {/* 1. 配置名称（预置锁定时整行隐藏） */}
+              {!activeProfileLocked && (
+                <label className="block">
+                  <span className="mb-1.5 block text-sm text-gray-600 dark:text-gray-300">配置名称</span>
+                  <input
+                    value={activeProfile.name}
+                    onChange={(e) => updateActiveProfile({ name: e.target.value })}
+                    onBlur={(e) => commitActiveProfilePatch({ name: e.target.value })}
+                    type="text"
+                    disabled={activeProfileLocked}
+                    className="w-full rounded-xl border border-transparent bg-black/[0.04] px-3 py-2.5 text-sm text-gray-700 outline-none transition focus:border-blue-300 dark:bg-white/[0.06] dark:text-gray-200 dark:focus:border-blue-500/50"
+                  />
+                </label>
+              )}
+
+              {/* 2. 服务商类型（预置锁定时整行隐藏） */}
+              {!activeProfileLocked && (
+                <div className="block">
+                  <span className="mb-1.5 block text-sm text-gray-600 dark:text-gray-300">服务商类型</span>
+                  <Select
+                    value={activeProfile.provider}
+                    onChange={handleProviderTypeChange}
+                    onReorder={handleProviderReorder}
+                    options={providerOptions}
+                    disabled={presetConfigOnly || activeProfileLocked}
+                    className="w-full rounded-xl border border-transparent bg-black/[0.04] px-3 py-2.5 text-sm text-gray-700 outline-none transition focus:border-blue-300 dark:bg-white/[0.06] dark:text-gray-200 dark:focus:border-blue-500/50"
+                  />
                 </div>
-
-              {/* 1. 配置名称 */}
-              <label className="block">
-                <span className="mb-1.5 block text-sm text-gray-600 dark:text-gray-300">配置名称</span>
-                <input
-                  value={activeProfile.name}
-                  onChange={(e) => updateActiveProfile({ name: e.target.value })}
-                  onBlur={(e) => commitActiveProfilePatch({ name: e.target.value })}
-                  type="text"
-                  disabled={activeProfileLocked}
-                  className="w-full rounded-xl border border-transparent bg-black/[0.04] px-3 py-2.5 text-sm text-gray-700 outline-none transition focus:border-blue-300 dark:bg-white/[0.06] dark:text-gray-200 dark:focus:border-blue-500/50"
-                />
-              </label>
-
-              {/* 2. 服务商类型 */}
-              <div className="block">
-                <span className="mb-1.5 block text-sm text-gray-600 dark:text-gray-300">服务商类型</span>
-                <Select
-                  value={activeProfile.provider}
-                  onChange={handleProviderTypeChange}
-                  onReorder={handleProviderReorder}
-                  options={providerOptions}
-                  disabled={presetConfigOnly || activeProfileLocked}
-                  className="w-full rounded-xl border border-transparent bg-black/[0.04] px-3 py-2.5 text-sm text-gray-700 outline-none transition focus:border-blue-300 dark:bg-white/[0.06] dark:text-gray-200 dark:focus:border-blue-500/50"
-                />
-              </div>
+              )}
 
               {/* 3. API URL（预置锁定时整行隐藏：用户不可修改部署端指定的地址） */}
               {activeProviderUsesApiUrl && !activeProfileLocked && (
@@ -1741,8 +1746,8 @@ export default function SettingsModal() {
                 </div>
               )}
 
-              {/* 12. 请求超时 */}
-              {activeProviderIsOpenAICompatible && (
+              {/* 12. 请求超时（预置锁定时整行隐藏） */}
+              {activeProviderIsOpenAICompatible && !activeProfileLocked && (
                 <label className="block">
                   <span className="mb-1.5 block text-sm text-gray-600 dark:text-gray-300">请求超时 (秒)</span>
                   <input
@@ -1889,37 +1894,33 @@ export default function SettingsModal() {
               </div>
             )}
 
-            {activeTab === 'about' && (
-              <div className="flex h-full min-h-[300px] flex-col items-center justify-center pb-8 px-6">
-                {/*
-                  归属声明：MIT 许可要求保留来源署名，请勿移除。
-                  原作者要求二次部署保留或改写为“基于开源项目修改”的说明（见上游源码原注释）。
-                */}
-                <p className="max-w-[420px] text-center text-[13px] leading-relaxed text-gray-500 dark:text-gray-400">
-                  本站点基于开源项目{' '}
-                  <a
-                    href="https://github.com/CookSleep/gpt_image_playground"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-blue-500 hover:underline"
-                  >
-                    GPT Image Playground
-                  </a>
-                  {' '}(
-                  <a
-                    href="https://github.com/CookSleep/gpt_image_playground/blob/main/LICENSE"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-blue-500 hover:underline"
-                  >
-                    MIT
-                  </a>
-                  ) 修改。
-                </p>
-              </div>
-            )}
           </div>
         </div>
+      </div>
+
+      {/* 归属声明：MIT 许可要求保留来源署名，请勿移除。 */}
+      <div className="shrink-0 border-t border-gray-100 px-5 py-2 text-center dark:border-white/[0.08]">
+        <p className="text-[11px] leading-relaxed text-gray-400 dark:text-gray-600">
+          本站点基于开源项目{' '}
+          <a
+            href="https://github.com/CookSleep/gpt_image_playground"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-400/80 hover:underline dark:text-blue-500/70"
+          >
+            GPT Image Playground
+          </a>
+          {' '}(
+          <a
+            href="https://github.com/CookSleep/gpt_image_playground/blob/main/LICENSE"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-400/80 hover:underline dark:text-blue-500/70"
+          >
+            MIT
+          </a>
+          ) 修改。
+        </p>
       </div>
       </div>
 
