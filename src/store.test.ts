@@ -137,6 +137,7 @@ import { callAgentResponsesApi, callBatchImageSingle } from './lib/agentApi'
 import { getFalQueuedImageResult } from './lib/falAiImageApi'
 import { removeKeyedBackgroundFromDataUrl } from './lib/transparentImage'
 import { clearData, clearFailedTasks, deleteFavoriteCollection, editOutputs, getErrorToastMessage, getPersistedState, getTaskApiProfile, importData, initStore, regenerateAgentAssistantMessage, removeMultipleTasks, removeTask, restoreExplicitPresetConfig, reuseConfig, stopAgentResponse, submitAgentMessage, submitTask, taskMatchesFilterStatus, taskMatchesSearchQuery, useStore } from './store'
+import { isDeletedLocally, resetUserDataSyncQueue } from './lib/userDataSync'
 
 const commitTaskDeletionImplementation = vi.mocked(commitTaskDeletion).getMockImplementation()!
 const deleteDbImageImplementation = vi.mocked(deleteDbImage).getMockImplementation()!
@@ -3900,6 +3901,34 @@ describe('task deletion', () => {
 
     expect(useStore.getState().selectedTaskIds).toEqual([])
     expect(showToast).not.toHaveBeenCalled()
+  })
+
+  it('records a deletion tombstone so the task cannot be resurrected by sync', async () => {
+    resetUserDataSyncQueue()
+    const deleted = task({ id: 'task-tombstoned' })
+    await putDbTask(deleted)
+    useStore.setState({ tasks: [deleted] })
+
+    await removeTask(deleted)
+
+    // 墓碑已记录，合并同步数据时会跳过该 id，不会把它补回来。
+    expect(isDeletedLocally('task', deleted.id)).toBe(true)
+    resetUserDataSyncQueue()
+  })
+
+  it('records deletion tombstones for every task cleared via clearData', async () => {
+    resetUserDataSyncQueue()
+    const first = task({ id: 'task-cleared-1' })
+    const second = task({ id: 'task-cleared-2' })
+    await putDbTask(first)
+    await putDbTask(second)
+    useStore.setState({ tasks: [first, second] })
+
+    await clearData({ clearConfig: false, clearTasks: true })
+
+    expect(isDeletedLocally('task', first.id)).toBe(true)
+    expect(isDeletedLocally('task', second.id)).toBe(true)
+    resetUserDataSyncQueue()
   })
 
   it('removes gallery output images stored while the task is being deleted', async () => {

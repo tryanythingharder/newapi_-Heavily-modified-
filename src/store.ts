@@ -72,7 +72,7 @@ import { ALL_FAVORITES_COLLECTION_ID, DEFAULT_FAVORITE_COLLECTION_ID, createDefa
 import { createPersistedState, mergePersistedAgentConversations, migratePersistedState, normalizePersistedState } from './lib/persistedState'
 import { addImageSizeParam, createTaskDonePatch, createTaskErrorPatch, deriveAgentImageActualParams, deriveGalleryActualParams, firstActualParams, hasActualParams, hasActualSizeParam, mapActualParamsByImage, mapRevisedPromptsByImage, markInterruptedOpenAIRunningTasks } from './lib/taskState'
 import { stripInjectedCodexCliSizePrompt } from './lib/size'
-import { enqueueSyncItem, pullUserData, withSyncSuppressed } from './lib/userDataSync'
+import { enqueueSyncItem, flushSyncQueue, forgetDeletion, isDeletedLocally, pullUserData, reconcileDeletionTombstones, withSyncSuppressed } from './lib/userDataSync'
 
 const FAL_RECOVERY_POLL_MS = 10_000
 const CUSTOM_RECOVERY_POLL_MS = 10_000
@@ -1129,6 +1129,15 @@ function enqueueFavoriteCollectionSync(previous: FavoriteCollection[], next: Fav
   }
 }
 
+// 任务删除同样要推墓碑：主站只保存未删除的条目，不推的话下次进入拉取会把
+// 已删记录原样补回来。载荷传 null，与收藏夹删除保持一致。
+function enqueueTaskDeletionSync(taskIds: Iterable<string>) {
+  const now = Date.now()
+  for (const taskId of taskIds) {
+    enqueueSyncItem({ kind: 'task', itemId: taskId, payload: null, updatedAt: now, deleted: true })
+  }
+}
+
 /**
  * 拉回主站上其他设备同步过来的收藏夹与任务元数据。
  *
@@ -1140,7 +1149,11 @@ function enqueueFavoriteCollectionSync(previous: FavoriteCollection[], next: Fav
  */
 async function mergeSyncedUserData() {
   const items = await pullUserData()
-  if (!items || items.length === 0) return
+  // null = 拉取失败（未登录/主站未启用/网络故障），保留本地状态与墓碑等待下次。
+  if (!items) return
+  // 拉取成功：核对本地删除墓碑——已生效的清掉，主站仍留着的补推。
+  reconcileDeletionTombstones(items)
+  if (items.length === 0) return
   await withSyncSuppressed(async () => {
     const localTaskIds = new Set(useStore.getState().tasks.map((task) => task.id))
     const remoteTasks: TaskRecord[] = []
@@ -1151,6 +1164,8 @@ async function mergeSyncedUserData() {
         if (item.deleted) continue
         const task = item.payload as TaskRecord | null
         if (!task || typeof task.id !== 'string' || localTaskIds.has(task.id)) continue
+        // 本机已删除的任务不再补回，否则「删了又回来」。
+        if (isDeletedLocally('task', task.id)) continue
         remoteTasks.push(task)
       } else {
         if (item.deleted) {
@@ -1158,7 +1173,10 @@ async function mergeSyncedUserData() {
           continue
         }
         const collection = item.payload as FavoriteCollection | null
-        if (collection && typeof collection.id === 'string') remoteFavorites.push(collection)
+        if (!collection || typeof collection.id !== 'string') continue
+        // 本机已删除的收藏夹同样不再补回。
+        if (isDeletedLocally('favorite', collection.id)) continue
+        remoteFavorites.push(collection)
       }
     }
     if (remoteTasks.length > 0) {
@@ -4364,7 +4382,10 @@ async function removeTasks(taskIds: string[], updateState?: TaskDeletionStateUpd
   }
   const updatedConversations = new Map(cleanup.updatedConversations.map((conversation) => [conversation.id, conversation]))
   for (const conversation of domainUpdatedConversations) updatedConversations.set(conversation.id, conversation)
-  await persistTaskDeletionCleanup(deletedTasks.map((task) => task.id), {
+  const deletedTaskIds = deletedTasks.map((task) => task.id)
+  // 先排墓碑再落盘：本地删除成功即视为删除意图成立，与主站的同步由队列防抖批量推送。
+  enqueueTaskDeletionSync(deletedTaskIds)
+  await persistTaskDeletionCleanup(deletedTaskIds, {
     ...cleanup,
     updatedConversations: [...updatedConversations.values()],
   })
@@ -4427,6 +4448,8 @@ export async function clearData(options: ClearOptions = { clearConfig: true, cle
   if (useStore.getState().batchProgress) endBatch(activeBatchId)
 
   if (options.clearTasks) {
+    // 清空同样要把删除传播到主站，否则重新进入时同步会把任务补回来。
+    const clearedTaskIds = useStore.getState().tasks.map((task) => task.id)
     await dbClearTasks()
     await dbClearAgentConversations()
     await clearImages()
@@ -4440,6 +4463,9 @@ export async function clearData(options: ClearOptions = { clearConfig: true, cle
     })
     clearInputImages()
     clearMaskDraft()
+    enqueueTaskDeletionSync(clearedTaskIds)
+    // 清空是重操作，用户往往紧接着就离开页面，立即冲刷避免墓碑卡在防抖里。
+    await flushSyncQueue()
   }
 
   if (options.clearConfig) {
@@ -4698,12 +4724,18 @@ export async function importData(input: File | File[], options: ImportOptions = 
       }
 
       for (const task of importedTasks) {
+        // 从备份重新导入同一任务属于「刻意恢复」，先撤销墓碑，否则它会被永久挡住。
+        forgetDeletion('task', task.id)
         await putTask(task)
       }
 
       const tasks = await getAllTasks()
       const state = useStore.getState()
       const importedFavoriteCollections = selected.flatMap((part) => part.manifest.favoriteCollections ?? [])
+      // 与任务同理：导入回来的收藏夹视为刻意恢复，撤销墓碑。
+      for (const collection of importedFavoriteCollections) {
+        if (collection && typeof collection.id === 'string') forgetDeletion('favorite', collection.id)
+      }
       const mergedFavorites = mergeFavoriteCollections(state.favoriteCollections, importedFavoriteCollections)
       const favoriteCollections = mergedFavorites.collections
       const importedDefaultFavoriteCollectionId = selected
