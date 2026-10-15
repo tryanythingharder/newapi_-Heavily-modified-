@@ -31,8 +31,10 @@ export default function NewApiTokenChip() {
 
   const [snapshot, setSnapshot] = useState<NewApiSnapshot | null>(null)
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'auth' | 'error'>('loading')
-  const [selectedTokenId, setSelectedTokenId] = useState<number | null>(null)
   const [picking, setPicking] = useState(false)
+
+  // 选中的令牌 id 记在 profile 上，重进图像工场后仍能恢复
+  const selectedTokenId = activeProfile.newApiTokenId ?? null
 
   const loadSnapshot = useCallback(() => {
     setLoadState('loading')
@@ -50,6 +52,15 @@ export default function NewApiTokenChip() {
   useEffect(() => {
     loadSnapshot()
   }, [loadSnapshot])
+
+  // 令牌被删除或已停用时清掉记忆，避免下拉里找不到对应项而显示成裸 id
+  useEffect(() => {
+    if (loadState !== 'ready' || !snapshot || selectedTokenId === null) return
+    if (snapshot.tokens.some((token) => token.id === selectedTokenId && token.status === 1)) return
+    setSettings({
+      profiles: settings.profiles.map((profile) => profile.id === activeProfile.id ? { ...profile, newApiTokenId: undefined } : profile),
+    })
+  }, [activeProfile.id, loadState, selectedTokenId, setSettings, settings.profiles, snapshot])
 
   const selectedToken = snapshot?.tokens.find((token) => token.id === selectedTokenId) ?? null
   // 选中的令牌决定生效分组，进而决定可用模型列表
@@ -74,19 +85,20 @@ export default function NewApiTokenChip() {
 
   const handlePick = async (value: string) => {
     if (value === NEW_API_MANUAL_TOKEN) {
-      setSelectedTokenId(null)
+      setSettings({
+        profiles: settings.profiles.map((profile) => profile.id === activeProfile.id ? { ...profile, newApiTokenId: undefined } : profile),
+      })
       return
     }
     const token = snapshot?.tokens.find((item) => String(item.id) === value)
     if (!token || picking) return
-    setSelectedTokenId(token.id)
     setPicking(true)
     try {
       const key = await fetchTokenRawKey(token.id)
       const group = snapshot ? resolveTokenGroup(token, snapshot.userGroup) : ''
       const models = await fetchGroupImageModels(group)
       // 密钥与模型（列表 + 选中项）都属于锁定时仍由用户自选的字段
-      const patch: Partial<ApiProfile> = { apiKey: key }
+      const patch: Partial<ApiProfile> = { apiKey: key, newApiTokenId: token.id }
       if (models.length > 0) {
         patch.model = models.join(', ')
         patch.selectedModel = models[0]

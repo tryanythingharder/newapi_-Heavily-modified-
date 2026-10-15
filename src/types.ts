@@ -84,6 +84,8 @@ export interface ApiProfile {
   model: string
   /** 首页选中的模型；不在列表中时回退到第一个 */
   selectedModel?: string
+  /** 底部令牌胶囊记住的 new-api 令牌 id；密钥本身随 apiKey 保存 */
+  newApiTokenId?: number
   imageGenerationModel?: string
   timeout: number
   apiMode: ApiMode

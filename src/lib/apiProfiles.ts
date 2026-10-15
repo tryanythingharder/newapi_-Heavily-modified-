@@ -575,6 +575,7 @@ export function normalizeApiProfile(
     apiKey: typeof record.apiKey === 'string' ? record.apiKey : defaults.apiKey,
     model: (typeof record.model === 'string' && normalizeModelList(record.model)) || defaults.model,
     selectedModel: typeof record.selectedModel === 'string' && record.selectedModel.trim() ? record.selectedModel.trim() : undefined,
+    newApiTokenId: typeof record.newApiTokenId === 'number' && Number.isFinite(record.newApiTokenId) ? record.newApiTokenId : undefined,
     imageGenerationModel: typeof record.imageGenerationModel === 'string'
       ? record.imageGenerationModel.trim()
       : '',
@@ -1148,8 +1149,12 @@ function getPresetDeploymentFields(input: unknown, id: string, source: object) {
 }
 
 // 锁定预置参数时仍由用户自选的使用偏好（apiKey/model 单独处理，不在其中）。
+// selectedModel 是模型列表里选中的那一项，newApiTokenId 是令牌胶囊记住的选择，
+// 二者都属于用户自选，重进套用预置时不应被重置。
 // 用户未设置过的可选字段保持 undefined，沿用部署值。
 const USER_PREFERENCE_PROFILE_KEYS = [
+  'selectedModel',
+  'newApiTokenId',
   'streamImages',
   'streamPartialImages',
   'responseFormatB64Json',

@@ -662,14 +662,22 @@ describe('mergePresetImportedSettings', () => {
     })
   })
 
-  it('keeps the local model while updating other locked preset parameters', () => {
+  it('keeps the local model and user selections while updating other locked preset parameters', () => {
     const current = mergeDefaultImportedSettings(DEFAULT_SETTINGS, createConfig('model-v1', 'old/generate')).settings
+    current.profiles[0].model = 'model-v1, model-v1b'
+    current.profiles[0].selectedModel = 'model-v1b'
+    current.profiles[0].newApiTokenId = 42
     const merged = mergeDefaultImportedSettings(current, createConfig('model-v2', 'v2/generate'), {
       lockPresetParams: true,
     }).settings
 
-    // 锁定只保护部署参数；model 由用户自选，保留本地值
-    expect(merged.profiles[0]).toMatchObject({ id: 'source-profile', model: 'model-v1' })
+    // 锁定只保护部署参数；模型列表、选中的模型与令牌胶囊由用户自选，保留本地值
+    expect(merged.profiles[0]).toMatchObject({
+      id: 'source-profile',
+      model: 'model-v1, model-v1b',
+      selectedModel: 'model-v1b',
+      newApiTokenId: 42,
+    })
     expect(merged.customProviders[0]).toMatchObject({ id: 'source-provider', submit: { path: 'v2/generate' } })
   })
 

@@ -124,7 +124,7 @@ export default function OnboardingModal() {
       const model = selectedModel
       const state = useStore.getState()
       const profiles = state.settings.profiles.map((profile) =>
-        profile.id === state.settings.activeProfileId ? { ...profile, apiKey: key, model } : profile,
+        profile.id === state.settings.activeProfileId ? { ...profile, apiKey: key, model, newApiTokenId: selectedToken.id } : profile,
       )
       await state.setSettings({ profiles })
       setApplied(true)
