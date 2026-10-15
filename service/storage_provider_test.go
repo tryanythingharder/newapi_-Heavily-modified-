@@ -1,7 +1,9 @@
 package service
 
 import (
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/tigerowo/infinite-canvas/model"
 )
@@ -89,5 +91,53 @@ func TestNewWebDAVClientValidatesEndpoint(t *testing.T) {
 	}
 	if _, err := newWebDAVClient(model.StorageProvider{Endpoint: "https://dav.example.com/webdav"}); err != nil {
 		t.Fatalf("valid WebDAV endpoint should be accepted: %v", err)
+	}
+}
+
+func TestPresignS3GetURL(t *testing.T) {
+	provider := model.StorageProvider{
+		Type:            model.StorageProviderTypeS3,
+		Endpoint:        "https://account.r2.cloudflarestorage.com",
+		Region:          "auto",
+		Bucket:          "newapi-canvas",
+		AccessKeyID:     "AKIDEXAMPLE",
+		SecretAccessKey: "SECRETEXAMPLE",
+	}
+	target, err := presignS3GetURL(provider, "canvas/user-1/2026/10/15/ref.jpg", time.Hour)
+	if err != nil {
+		t.Fatalf("presignS3GetURL() error: %v", err)
+	}
+	for _, want := range []string{
+		"https://account.r2.cloudflarestorage.com/newapi-canvas/canvas/user-1/2026/10/15/ref.jpg?",
+		"X-Amz-Algorithm=AWS4-HMAC-SHA256",
+		"X-Amz-Credential=AKIDEXAMPLE%2F",
+		"%2Fauto%2Fs3%2Faws4_request",
+		"X-Amz-Expires=3600",
+		"X-Amz-SignedHeaders=host",
+		"X-Amz-Signature=",
+	} {
+		if !strings.Contains(target, want) {
+			t.Errorf("presigned URL missing %q: %s", want, target)
+		}
+	}
+	// 不同密钥必须产生不同签名，避免签名形同虚设。
+	other, err := presignS3GetURL(model.StorageProvider{
+		Type: provider.Type, Endpoint: provider.Endpoint, Region: provider.Region,
+		Bucket: provider.Bucket, AccessKeyID: provider.AccessKeyID, SecretAccessKey: "OTHER",
+	}, "canvas/user-1/2026/10/15/ref.jpg", time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if other == target {
+		t.Error("signature does not depend on the secret key")
+	}
+}
+
+func TestPresignS3GetURLRejectsInvalidEndpoint(t *testing.T) {
+	if _, err := presignS3GetURL(model.StorageProvider{Type: model.StorageProviderTypeS3, Endpoint: "://bad"}, "k", time.Hour); err == nil {
+		t.Fatal("invalid endpoint should fail")
+	}
+	if _, err := presignS3GetURL(model.StorageProvider{Type: model.StorageProviderTypeS3, Endpoint: "https://"}, "k", time.Hour); err == nil {
+		t.Fatal("endpoint without host should fail")
 	}
 }

@@ -168,15 +168,49 @@ func signFileAccess(id string, exp int64) string {
 
 // SignedFileURL 为一个文件生成带过期签名的公开读取路径，供第三方按 URL
 // 拉取参考素材；调用方需已通过所有者校验。
+//
+// 素材若存于 S3/R2，优先签发对象存储自己的预签名链接：模型跑在上游，只能按 URL
+// 拉取，而本地签名链接指向部署自身（如 http://127.0.0.1:3000），上游拉不到。预签名
+// 把授权放在查询串里，私有桶同样可被上游直接读取，因此无需开放桶的公网访问。
 func SignedFileURL(id string) (string, int64, error) {
 	if id == "" {
 		return "", 0, errors.New("文件不存在")
 	}
 	exp := time.Now().Add(SignedFileAccessTTL).Unix()
+	if target, ok := presignedStorageURL(id, SignedFileAccessTTL); ok {
+		return target, exp, nil
+	}
 	query := url.Values{}
 	query.Set("exp", strconv.FormatInt(exp, 10))
 	query.Set("sig", signFileAccess(id, exp))
 	return config.BrowserPath("/media/files/"+url.PathEscape(id)+"/content")+"?"+query.Encode(), exp, nil
+}
+
+// presignedStorageURL 为存于 S3/R2 的素材签发预签名 GET 链接；不适用时返回 false，
+// 由调用方回退到本地签名链接。
+func presignedStorageURL(id string, ttl time.Duration) (string, bool) {
+	object, err := repository.GetStorageObject(id)
+	if err != nil || object.ObjectKey == "" {
+		return "", false
+	}
+	providers := []model.StorageProvider{}
+	if object.CreatedBy != "" && object.CreatedBy != "anonymous" {
+		if userConfig, found, loadErr := repository.GetUserConfig(object.CreatedBy); loadErr == nil && found {
+			providers = append(providers, userStorageProvidersForOwner(userConfig.StorageProvider, object.CreatedBy)...)
+		}
+	}
+	if settings, loadErr := repository.GetSettings(); loadErr == nil {
+		providers = append(providers, normalizePrivateStorageSetting(settings.Private.Storage).Providers...)
+	}
+	provider, ok := findStorageProviderForObject(object, providers)
+	if !ok || provider.Type != model.StorageProviderTypeS3 || !storageProviderConfigured(provider) {
+		return "", false
+	}
+	target, err := presignS3GetURL(provider, object.ObjectKey, ttl)
+	if err != nil {
+		return "", false
+	}
+	return target, true
 }
 
 // VerifyFileAccess 校验签名链接未过期且未被篡改。
@@ -906,6 +940,46 @@ func objectURL(provider model.StorageProvider, objectKey string) string {
 		return ""
 	}
 	return strings.TrimRight(provider.PublicBaseURL, "/") + "/" + strings.TrimLeft(objectKey, "/")
+}
+
+// presignS3GetURL 用 AWS4 查询串签名生成 S3/R2 预签名 GET 链接。签名只覆盖 host
+// 头与查询串，因此链接可被上游直接匿名读取，私有桶也无需开放公网访问。
+func presignS3GetURL(provider model.StorageProvider, objectKey string, ttl time.Duration) (string, error) {
+	endpoint, err := url.Parse(strings.TrimRight(provider.Endpoint, "/"))
+	if err != nil {
+		return "", err
+	}
+	if endpoint.Host == "" {
+		return "", errors.New("对象存储 Endpoint 无效")
+	}
+	region := provider.Region
+	if region == "" {
+		region = "auto"
+	}
+	expires := int(ttl / time.Second)
+	if expires <= 0 {
+		expires = int(SignedFileAccessTTL / time.Second)
+	}
+	nowTime := time.Now().UTC()
+	amzDate := nowTime.Format("20060102T150405Z")
+	dateStamp := nowTime.Format("20060102")
+	scope := dateStamp + "/" + region + "/s3/aws4_request"
+	canonicalURI := "/" + provider.Bucket + "/" + strings.ReplaceAll(url.PathEscape(strings.TrimLeft(objectKey, "/")), "%2F", "/")
+
+	query := url.Values{}
+	query.Set("X-Amz-Algorithm", "AWS4-HMAC-SHA256")
+	query.Set("X-Amz-Credential", provider.AccessKeyID+"/"+scope)
+	query.Set("X-Amz-Date", amzDate)
+	query.Set("X-Amz-Expires", strconv.Itoa(expires))
+	query.Set("X-Amz-SignedHeaders", "host")
+	canonicalQuery := query.Encode()
+
+	canonicalHeaders := "host:" + endpoint.Host + "\n"
+	canonicalRequest := "GET\n" + canonicalURI + "\n" + canonicalQuery + "\n" + canonicalHeaders + "\n" + "host" + "\n" + "UNSIGNED-PAYLOAD"
+	stringToSign := "AWS4-HMAC-SHA256\n" + amzDate + "\n" + scope + "\n" + sha256Hex([]byte(canonicalRequest))
+	signature := hex.EncodeToString(hmacSHA256(signingKey(provider.SecretAccessKey, dateStamp, region), []byte(stringToSign)))
+
+	return endpoint.Scheme + "://" + endpoint.Host + canonicalURI + "?" + canonicalQuery + "&X-Amz-Signature=" + signature, nil
 }
 
 func normalizeUserStorageProvider(input StorageObjectProviderInput, ctx context.Context) model.StorageProvider {
