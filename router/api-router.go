@@ -253,6 +253,15 @@ func SetApiRouter(router *gin.Engine) {
 			customOAuthRoute.PUT("/:id", controller.UpdateCustomOAuthProvider)
 			customOAuthRoute.DELETE("/:id", controller.DeleteCustomOAuthProvider)
 		}
+		// 内置创作服务（无限画布）的对象存储配置：画布自己的后台在内置模式下不可达，
+		// 由主站代签身份读写，使全站用户无需自行配置存储。
+		infiniteCanvasRoute := apiRouter.Group("/infinite_canvas")
+		infiniteCanvasRoute.Use(middleware.RootAuth())
+		{
+			infiniteCanvasRoute.GET("/storage", controller.GetInfiniteCanvasStorage)
+			infiniteCanvasRoute.PUT("/storage", controller.PutInfiniteCanvasStorage)
+			infiniteCanvasRoute.POST("/storage/measure", controller.MeasureInfiniteCanvasStorage)
+		}
 		performanceRoute := apiRouter.Group("/performance")
 		performanceRoute.Use(middleware.RootAuth())
 		{

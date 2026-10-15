@@ -174,6 +174,11 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/ratio_sync/channels":              accessTokenScopeRule("option:read"),
 	"POST /api/ratio_sync/fetch":                accessTokenScopeRule("option:write"),
 
+	// router/api-router.go: /api/infinite_canvas（创作服务对象存储，root 级）
+	"GET /api/infinite_canvas/storage":          accessTokenScopeRule("option:read"),
+	"PUT /api/infinite_canvas/storage":          accessTokenScopeRule("option:write"),
+	"POST /api/infinite_canvas/storage/measure": accessTokenScopeRule("option:write"),
+
 	// router/api-router.go: /api/performance, /api/system-task, /api/system-info
 	"GET /api/performance/stats":                   accessTokenScopeRule("ops:read"),
 	"DELETE /api/performance/disk_cache":           accessTokenScopeRule("ops:write"),

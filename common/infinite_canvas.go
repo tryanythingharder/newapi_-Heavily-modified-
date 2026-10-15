@@ -1,6 +1,9 @@
 package common
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"net/http"
 	"os"
 	"strings"
@@ -8,6 +11,20 @@ import (
 
 	"github.com/gin-gonic/gin"
 )
+
+// SignInfiniteCanvasIdentity returns the HMAC-SHA256 signature the embedded
+// infinite canvas expects on its gateway identity assertion, hex encoded.
+//
+// The field order is a wire contract with the canvas service (its
+// gatewayIdentitySignature): the caller must pass the fields in the same order
+// it puts them on the wire. Existing callers sign either the session payload
+// ("canvas-session-v2", encoded) or the identity tuple
+// (userId, username, role, timestamp).
+func SignInfiniteCanvasIdentity(secret string, fields ...string) string {
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte(strings.Join(fields, "\n")))
+	return hex.EncodeToString(mac.Sum(nil))
+}
 
 // InfiniteCanvasUpstreamEnv names the environment variable holding the base URL
 // of the embedded infinite canvas (无限画布) upstream.

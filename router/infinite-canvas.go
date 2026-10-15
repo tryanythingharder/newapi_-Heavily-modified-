@@ -20,9 +20,7 @@ package router
 
 import (
 	"crypto/hmac"
-	"crypto/sha256"
 	"encoding/base64"
-	"encoding/hex"
 	"net"
 	"net/http"
 	"net/http/httputil"
@@ -196,7 +194,7 @@ func primeInfiniteCanvasSession(c *gin.Context) {
 		return
 	}
 	encoded := base64.RawURLEncoding.EncodeToString(payload)
-	value := "v2." + encoded + "." + signInfiniteCanvasIdentity(common.SessionSecret, "canvas-session-v2", encoded)
+	value := "v2." + encoded + "." + common.SignInfiniteCanvasIdentity(common.SessionSecret, "canvas-session-v2", encoded)
 	http.SetCookie(c.Writer, &http.Cookie{
 		Name: infiniteCanvasIdentityCookie, Value: value, Path: infiniteCanvasPrefix,
 		MaxAge: max(int(expiresAt-time.Now().Unix()), 1), Expires: time.Unix(expiresAt, 0),
@@ -214,7 +212,7 @@ func infiniteCanvasSessionUser(c *gin.Context) (*model.UserBase, bool) {
 	if len(parts) != 3 || parts[0] != "v2" {
 		return nil, false
 	}
-	expected := signInfiniteCanvasIdentity(common.SessionSecret, "canvas-session-v2", parts[1])
+	expected := common.SignInfiniteCanvasIdentity(common.SessionSecret, "canvas-session-v2", parts[1])
 	if !hmac.Equal([]byte(expected), []byte(parts[2])) {
 		return nil, false
 	}
@@ -242,7 +240,7 @@ func applyInfiniteCanvasGatewayIdentity(c *gin.Context, user *model.UserBase) {
 	c.Request.Header.Set("X-Canvas-Username", username)
 	c.Request.Header.Set("X-Canvas-Role", role)
 	c.Request.Header.Set("X-Canvas-Ts", timestamp)
-	c.Request.Header.Set("X-Canvas-Sign", signInfiniteCanvasIdentity(common.GetInfiniteCanvasGatewaySecret(), userID, username, role, timestamp))
+	c.Request.Header.Set("X-Canvas-Sign", common.SignInfiniteCanvasIdentity(common.GetInfiniteCanvasGatewaySecret(), userID, username, role, timestamp))
 }
 
 func writeInfiniteCanvasConfig(c *gin.Context, user *model.UserBase, authenticated bool) {
@@ -380,12 +378,6 @@ func infiniteCanvasRelayRouteAllowed(method, path string) bool {
 func infiniteCanvasError(c *gin.Context, status int, code, message string) {
 	c.Header("Cache-Control", "private, no-store")
 	c.JSON(status, gin.H{"code": 1, "data": nil, "msg": message, "error": gin.H{"code": code, "message": message, "type": "canvas_error"}})
-}
-
-func signInfiniteCanvasIdentity(secret string, fields ...string) string {
-	mac := hmac.New(sha256.New, []byte(secret))
-	mac.Write([]byte(strings.Join(fields, "\n")))
-	return hex.EncodeToString(mac.Sum(nil))
 }
 
 func newInfiniteCanvasReverseProxy() *httputil.ReverseProxy {
