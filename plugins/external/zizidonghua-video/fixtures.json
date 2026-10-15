@@ -22,7 +22,10 @@
       "expected": {
         "url": "https://zizidonghua.com/v8/videos/generations",
         "method": "POST",
-        "headers": { "Authorization": "Bearer sk-test", "Content-Type": "application/json" },
+        "headers": {
+          "Authorization": "Bearer sk-test",
+          "Content-Type": "application/json"
+        },
         "body": {
           "model": "doubao-seedance-2-720p",
           "prompt": "雨夜霓虹街道",
@@ -57,7 +60,10 @@
       "expected": {
         "url": "https://zizidonghua.com/v8/videos/generations",
         "method": "POST",
-        "headers": { "Authorization": "Bearer sk-test", "Content-Type": "application/json" },
+        "headers": {
+          "Authorization": "Bearer sk-test",
+          "Content-Type": "application/json"
+        },
         "body": {
           "model": "doubao-seedance-2-720p",
           "prompt": "从首帧过渡到尾帧",
@@ -65,8 +71,14 @@
           "aspect_ratio": "16:9",
           "mode": "fl2v",
           "reference_images": [
-            { "url": "https://a.example/first.png", "role": "first_frame" },
-            { "url": "https://a.example/last.png", "role": "last_frame" }
+            {
+              "url": "https://a.example/first.png",
+              "role": "first_frame"
+            },
+            {
+              "url": "https://a.example/last.png",
+              "role": "last_frame"
+            }
           ]
         }
       }
@@ -83,22 +95,41 @@
             "model": "doubao-seedance-2-video-720p",
             "prompt": "延续参考视频的运镜",
             "seconds": 8,
-            "images": ["https://a.example/i.png"],
-            "metadata": { "referenceVideos": ["https://a.example/r.mp4"] }
+            "images": [
+              "https://a.example/i.png"
+            ],
+            "metadata": {
+              "referenceVideos": [
+                "https://a.example/r.mp4"
+              ]
+            }
           }
         }
       ],
       "expected": {
         "url": "https://zizidonghua.com/v8/videos/generations",
         "method": "POST",
-        "headers": { "Authorization": "Bearer sk-test", "Content-Type": "application/json" },
+        "headers": {
+          "Authorization": "Bearer sk-test",
+          "Content-Type": "application/json"
+        },
         "body": {
           "model": "doubao-seedance-2-video-720p",
           "prompt": "延续参考视频的运镜",
           "duration": 8,
           "mode": "ref2v",
-          "reference_images": [{ "url": "https://a.example/i.png", "role": "reference_image" }],
-          "reference_videos": [{ "url": "https://a.example/r.mp4", "role": "reference_video" }]
+          "reference_images": [
+            {
+              "url": "https://a.example/i.png",
+              "role": "reference_image"
+            }
+          ],
+          "reference_videos": [
+            {
+              "url": "https://a.example/r.mp4",
+              "role": "reference_video"
+            }
+          ]
         }
       }
     },
@@ -110,13 +141,20 @@
           "model": "doubao-seedance-2-720p",
           "baseUrl": "https://zizidonghua.com",
           "apiKey": "sk-test",
-          "requestBody": { "model": "doubao-seedance-2-720p", "prompt": "x", "seconds": "20" }
+          "requestBody": {
+            "model": "doubao-seedance-2-720p",
+            "prompt": "x",
+            "seconds": "20"
+          }
         }
       ],
       "expected": {
         "url": "https://zizidonghua.com/v8/videos/generations",
         "method": "POST",
-        "headers": { "Authorization": "Bearer sk-test", "Content-Type": "application/json" },
+        "headers": {
+          "Authorization": "Bearer sk-test",
+          "Content-Type": "application/json"
+        },
         "body": {
           "model": "doubao-seedance-2-720p",
           "prompt": "x",
@@ -126,20 +164,26 @@
       }
     },
     {
-      "name": "minimax h3 族：不传 resolution，缺省时长 5",
+      "name": "minimax h3 族：对外名 MiniMax-H3-480p 发上游换成 zzdh 真名，不传 resolution，缺省时长 5",
       "hook": "buildSubmitRequest",
       "args": [
         {
-          "model": "zzdh-Minimax-h3-480p",
+          "model": "MiniMax-H3-480p",
           "baseUrl": "https://zizidonghua.com",
           "apiKey": "sk-test",
-          "requestBody": { "model": "zzdh-Minimax-h3-480p", "prompt": "夜晚的城市" }
+          "requestBody": {
+            "model": "MiniMax-H3-480p",
+            "prompt": "夜晚的城市"
+          }
         }
       ],
       "expected": {
         "url": "https://zizidonghua.com/v8/videos/generations",
         "method": "POST",
-        "headers": { "Authorization": "Bearer sk-test", "Content-Type": "application/json" },
+        "headers": {
+          "Authorization": "Bearer sk-test",
+          "Content-Type": "application/json"
+        },
         "body": {
           "model": "zzdh-Minimax-h3-480p",
           "prompt": "夜晚的城市",
@@ -149,15 +193,15 @@
       }
     },
     {
-      "name": "限时优惠族：16:9 映射为 horizontal，且不传 resolution/generate_audio",
+      "name": "限时优惠族：对外名换回 zzdh 真名，16:9 映射为 horizontal，且不传 resolution/generate_audio",
       "hook": "buildSubmitRequest",
       "args": [
         {
-          "model": "zzdh-minimax-h3-限时优惠-文生-480p",
+          "model": "MiniMax-H3-限时优惠-文生-480p",
           "baseUrl": "https://zizidonghua.com",
           "apiKey": "sk-test",
           "requestBody": {
-            "model": "zzdh-minimax-h3-限时优惠-文生-480p",
+            "model": "MiniMax-H3-限时优惠-文生-480p",
             "prompt": "x",
             "seconds": "5",
             "ratio": "16:9",
@@ -169,7 +213,10 @@
       "expected": {
         "url": "https://zizidonghua.com/v8/videos/generations",
         "method": "POST",
-        "headers": { "Authorization": "Bearer sk-test", "Content-Type": "application/json" },
+        "headers": {
+          "Authorization": "Bearer sk-test",
+          "Content-Type": "application/json"
+        },
         "body": {
           "model": "zzdh-minimax-h3-限时优惠-文生-480p",
           "prompt": "x",
@@ -179,15 +226,15 @@
       }
     },
     {
-      "name": "限时优惠族：9:16 映射为 vertical",
+      "name": "限时优惠族：对外名换回 zzdh 真名，9:16 映射为 vertical",
       "hook": "buildSubmitRequest",
       "args": [
         {
-          "model": "zzdh-minimax-h3-限时优惠-文生-768p",
+          "model": "MiniMax-H3-限时优惠-文生-768p",
           "baseUrl": "https://zizidonghua.com",
           "apiKey": "sk-test",
           "requestBody": {
-            "model": "zzdh-minimax-h3-限时优惠-文生-768p",
+            "model": "MiniMax-H3-限时优惠-文生-768p",
             "prompt": "x",
             "seconds": "5",
             "ratio": "9:16"
@@ -197,7 +244,10 @@
       "expected": {
         "url": "https://zizidonghua.com/v8/videos/generations",
         "method": "POST",
-        "headers": { "Authorization": "Bearer sk-test", "Content-Type": "application/json" },
+        "headers": {
+          "Authorization": "Bearer sk-test",
+          "Content-Type": "application/json"
+        },
         "body": {
           "model": "zzdh-minimax-h3-限时优惠-文生-768p",
           "prompt": "x",
@@ -209,52 +259,106 @@
     {
       "name": "extractUsage：按秒族返回钳制后的时长（会被当乘数）",
       "hook": "extractUsage",
-      "args": [{ "requestBody": { "model": "doubao-seedance-2-720p", "prompt": "x", "seconds": "20" } }],
-      "expected": { "seconds": 15 }
+      "args": [
+        {
+          "requestBody": {
+            "model": "doubao-seedance-2-720p",
+            "prompt": "x",
+            "seconds": "20"
+          }
+        }
+      ],
+      "expected": {
+        "seconds": 15
+      }
     },
     {
-      "name": "extractUsage：缺省时长回退到族默认值",
+      "name": "extractUsage：对外名 MiniMax-H3-480p 缺省时长回退到族默认值",
       "hook": "extractUsage",
-      "args": [{ "requestBody": { "model": "zzdh-Minimax-h3-480p", "prompt": "x" } }],
-      "expected": { "seconds": 5 }
+      "args": [
+        {
+          "requestBody": {
+            "model": "MiniMax-H3-480p",
+            "prompt": "x"
+          }
+        }
+      ],
+      "expected": {
+        "seconds": 5
+      }
     },
     {
       "name": "查询响应：平台包络 {code,data}",
       "hook": "parseTaskResult",
       "args": [
         {},
-        { "code": "success", "data": { "task_id": "t1", "status": "SUCCESS", "url": "https://a.example/v.mp4" } }
+        {
+          "code": "success",
+          "data": {
+            "task_id": "t1",
+            "status": "SUCCESS",
+            "url": "https://a.example/v.mp4"
+          }
+        }
       ],
-      "expected": { "status": "SUCCESS", "url": "https://a.example/v.mp4" }
+      "expected": {
+        "status": "SUCCESS",
+        "url": "https://a.example/v.mp4"
+      }
     },
     {
       "name": "查询响应：OpenAI 扁平信封 + metadata.url",
       "hook": "parseTaskResult",
       "args": [
         {},
-        { "id": "t2", "status": "completed", "metadata": { "url": "https://a.example/v.mp4" } }
+        {
+          "id": "t2",
+          "status": "completed",
+          "metadata": {
+            "url": "https://a.example/v.mp4"
+          }
+        }
       ],
-      "expected": { "status": "SUCCESS", "url": "https://a.example/v.mp4" }
+      "expected": {
+        "status": "SUCCESS",
+        "url": "https://a.example/v.mp4"
+      }
     },
     {
       "name": "查询响应：失败态带出原因",
       "hook": "parseTaskResult",
       "args": [
         {},
-        { "id": "t3", "status": "failed", "error": { "message": "素材数量超限" } }
+        {
+          "id": "t3",
+          "status": "failed",
+          "error": {
+            "message": "素材数量超限"
+          }
+        }
       ],
-      "expected": { "status": "FAILURE", "reason": "素材数量超限" }
+      "expected": {
+        "status": "FAILURE",
+        "reason": "素材数量超限"
+      }
     },
     {
       "name": "decodeRequest 接受 88API 合同",
       "hook": "protocols",
-      "path": ["openai_video", "decodeRequest"],
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
       "args": [
         {
           "model": "doubao-seedance-2-720p",
           "body": {
             "kind": "json",
-            "value": { "model": "doubao-seedance-2-720p", "prompt": "x", "seconds": "6" }
+            "value": {
+              "model": "doubao-seedance-2-720p",
+              "prompt": "x",
+              "seconds": "6"
+            }
           }
         }
       ],
@@ -262,7 +366,47 @@
         "kind": "submit",
         "model": "doubao-seedance-2-720p",
         "action": "text_to_video",
-        "requestBody": { "model": "doubao-seedance-2-720p", "prompt": "x", "seconds": "6" }
+        "requestBody": {
+          "model": "doubao-seedance-2-720p",
+          "prompt": "x",
+          "seconds": "6"
+        }
+      }
+    },
+    {
+      "name": "render：上游原始响应里的真名换回对外名，不外泄渠道",
+      "hook": "protocols",
+      "path": [
+        "openai_video",
+        "render"
+      ],
+      "args": [
+        {
+          "protocol": "openai_video",
+          "operation": "retrieve"
+        },
+        {
+          "task_id": "task_x",
+          "status": "SUCCESS",
+          "progress": "100%",
+          "properties": {
+            "origin_model_name": "MiniMax-H3-480p"
+          },
+          "data": {
+            "code": "Success",
+            "data": {
+              "model": "zzdh-Minimax-h3-480p",
+              "status": "SUCCESS"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "code": "Success",
+        "data": {
+          "model": "MiniMax-H3-480p",
+          "status": "SUCCESS"
+        }
       }
     }
   ]

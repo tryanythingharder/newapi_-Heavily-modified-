@@ -85,22 +85,58 @@ const MODELS = [
   "seedance-2.5-优惠版-720p",
   "seedance-2.5-优惠版-1080p",
   // —— MiniMax H3 族（15）——
-  "zzdh-Minimax-h3-480p",
-  "zzdh-Minimax-h3-720p",
-  "zzdh-Minimax-h3-1080p",
-  "zzdh-Minimax-h3-2k",
+  "MiniMax-H3-480p",
+  "MiniMax-H3-720p",
+  "MiniMax-H3-1080p",
+  "MiniMax-H3-2k",
   "MiniMax-H3-MAX",
-  "zzdh-minimax-h3-限时优惠-文生-480p",
-  "zzdh-minimax-h3-限时优惠-文生-768p",
-  "zzdh-minimax-h3-限时优惠-首尾帧-480p",
-  "zzdh-minimax-h3-限时优惠-首尾帧-768p",
-  "zzdh-minimax-h3-限时优惠-多参考图生-480p",
-  "zzdh-minimax-h3-限时优惠-多参考图生-768p",
-  "zzdh-minimax-h3-限时优惠-多图多音频-480p",
-  "zzdh-minimax-h3-限时优惠-多图多音频-768p",
-  "zzdh-minimax-h3-限时优惠-对口型-480p",
-  "zzdh-minimax-h3-限时优惠-对口型-768p",
+  "MiniMax-H3-限时优惠-文生-480p",
+  "MiniMax-H3-限时优惠-文生-768p",
+  "MiniMax-H3-限时优惠-首尾帧-480p",
+  "MiniMax-H3-限时优惠-首尾帧-768p",
+  "MiniMax-H3-限时优惠-多参考图生-480p",
+  "MiniMax-H3-限时优惠-多参考图生-768p",
+  "MiniMax-H3-限时优惠-多图多音频-480p",
+  "MiniMax-H3-限时优惠-多图多音频-768p",
+  "MiniMax-H3-限时优惠-对口型-480p",
+  "MiniMax-H3-限时优惠-对口型-768p",
 ];
+
+// 对外展示名 → 上游真实模型名。上游只认这些带渠道前缀的 SKU，
+// 但那个前缀会暴露上游来源，所以只在发请求时换回真名，对外一律用中性名。
+const UPSTREAM_MODEL = {
+  "MiniMax-H3-480p": "zzdh-Minimax-h3-480p",
+  "MiniMax-H3-720p": "zzdh-Minimax-h3-720p",
+  "MiniMax-H3-1080p": "zzdh-Minimax-h3-1080p",
+  "MiniMax-H3-2k": "zzdh-Minimax-h3-2k",
+  "MiniMax-H3-限时优惠-文生-480p": "zzdh-minimax-h3-限时优惠-文生-480p",
+  "MiniMax-H3-限时优惠-文生-768p": "zzdh-minimax-h3-限时优惠-文生-768p",
+  "MiniMax-H3-限时优惠-首尾帧-480p": "zzdh-minimax-h3-限时优惠-首尾帧-480p",
+  "MiniMax-H3-限时优惠-首尾帧-768p": "zzdh-minimax-h3-限时优惠-首尾帧-768p",
+  "MiniMax-H3-限时优惠-多参考图生-480p": "zzdh-minimax-h3-限时优惠-多参考图生-480p",
+  "MiniMax-H3-限时优惠-多参考图生-768p": "zzdh-minimax-h3-限时优惠-多参考图生-768p",
+  "MiniMax-H3-限时优惠-多图多音频-480p": "zzdh-minimax-h3-限时优惠-多图多音频-480p",
+  "MiniMax-H3-限时优惠-多图多音频-768p": "zzdh-minimax-h3-限时优惠-多图多音频-768p",
+  "MiniMax-H3-限时优惠-对口型-480p": "zzdh-minimax-h3-限时优惠-对口型-480p",
+  "MiniMax-H3-限时优惠-对口型-768p": "zzdh-minimax-h3-限时优惠-对口型-768p",
+};
+// 反向表：上游真名 → 对外名。
+const PUBLIC_MODEL = Object.fromEntries(
+  Object.entries(UPSTREAM_MODEL).map(([pub, up]) => [up, pub]),
+);
+
+// 上游真名 → 对外名，深度替换响应里任何位置出现的上游模型名。
+// 只做精确整串匹配，不会碰到 URL 或提示词等其它文本。
+function toPublicModel(value) {
+  if (typeof value === "string") return PUBLIC_MODEL[value] || value;
+  if (Array.isArray(value)) return value.map(toPublicModel);
+  if (object(value)) {
+    const out = {};
+    for (const key of Object.keys(value)) out[key] = toPublicModel(value[key]);
+    return out;
+  }
+  return value;
+}
 
 // 族特性。minSeconds/maxSeconds 用来把画布写死的时长档位钳到上游合法区间
 // （画布面板只给 6/10/12/16/20，而多数模型上限是 15，不钳会直接 400）。
@@ -141,15 +177,15 @@ function requiresReferenceVideo(model) {
 
 export const meta = {
   apiVersion: 1,
-  key: "zizidonghua-video",
-  name: "zizidonghua 视频",
-  icon: "text:Z",
-  version: "1.0.0",
+  key: "video-task",
+  name: "视频任务插件",
+  icon: "text:视",
+  version: "1.3.0",
   author: { name: "自定义" },
   website: "https://zizidonghua.com/api-docs/video-generation",
   description: {
-    en: "Video task plugin for the zizidonghua.cn channel (Seedance + MiniMax H3 families)",
-    zh: "zizidonghua 渠道专用视频任务插件（Seedance 与 MiniMax H3 两族）",
+    en: "Video task plugin (Seedance + MiniMax H3 families)",
+    zh: "视频任务插件（Seedance 与 MiniMax H3 两族）",
   },
   baseUrl: CONFIG.baseUrl,
   models: MODELS,
@@ -272,6 +308,15 @@ function referenceImagesFor(n, spec) {
   return n.images.map((url) => ({ url, role: "reference_image" }));
 }
 
+/** 把对外展示名换成上游真实模型名。
+ *  优先用渠道 model_mapping 解析出的上游名（ctx.upstreamModel，管理员可改，无需动插件），
+ *  没配映射时回落到内置表；seedance 族等未登记的模型原样透传。 */
+function upstreamModelOf(ctx, model) {
+  const mapped = trimmed(ctx && ctx.upstreamModel);
+  if (mapped && mapped !== model) return mapped;
+  return UPSTREAM_MODEL[model] || model;
+}
+
 export function buildSubmitRequest(ctx) {
   const n = normalizeIncoming(ctx.requestBody || {});
   const spec = specOf(n.model);
@@ -285,7 +330,7 @@ export function buildSubmitRequest(ctx) {
     if (!n.model.toLowerCase().includes("对口型")) throw new Error("field prompt is required");
   }
 
-  const body = { model: n.model, prompt: n.prompt, duration };
+  const body = { model: upstreamModelOf(ctx, n.model), prompt: n.prompt, duration };
 
   const aspectRatio = aspectRatioFor(n.ratio, spec);
   if (aspectRatio) body.aspect_ratio = aspectRatio;
@@ -318,18 +363,10 @@ export function buildSubmitRequest(ctx) {
 export function parseSubmitResponse(_ctx, response) {
   const body = response.body;
   const status = typeof response.statusCode === "number" ? response.statusCode : 0;
-  // 上游拒绝时把原因原样带出来，否则调用方只会看到「提交结果未知」。
+  // 上游拒绝时带出状态码即可：原文里可能含上游品牌、内部任务 id 与错误码，
+  // 回给客户端等于暴露上游来源（宿主另在服务端日志里记完整原文）。
   if (status < 200 || status > 299) {
-    const detail = object(body) && object(body.error) && typeof body.error.message === "string"
-      ? body.error.message
-      : object(body) && typeof body.message === "string"
-        ? body.message
-        : object(body) && typeof body.msg === "string"
-          ? body.msg
-          : typeof body === "string" && body.trim()
-            ? body.trim()
-            : "";
-    throw new Error("zizidonghua rejected the submission (" + status + ")" + (detail ? ": " + detail : ""));
+    throw new Error("上游拒绝了本次任务提交（HTTP " + status + "）");
   }
   if (!object(body)) throw new Error("upstream submit response must be an object");
   const taskId = body.id || body.task_id;
@@ -475,7 +512,11 @@ export const protocols = {
       };
     },
     render: function (_ctx, task) {
-      if (object(task.data)) return task.data;
+      if (object(task.data)) {
+        // 上游原始响应原样存在 task.data 里，其中的 model 字段是上游真名，
+        // 直接回给客户端会暴露来源；展示前深度换回对外名。
+        return toPublicModel(task.data);
+      }
       const statuses = {
         NOT_START: "queued",
         SUBMITTED: "queued",
