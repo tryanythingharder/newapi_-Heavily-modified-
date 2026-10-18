@@ -72,7 +72,7 @@ export function supportsVideoFrameReferences(modelName: string, protocol = "") {
 
 export function supportsVideoAudioGeneration(modelName: string, protocol = "") {
     const model = modelKey(modelName);
-    if (protocol === "88api") return model === "veo-3-1" || model === "veo-3-1-fast" || model === "sd2-5 480p" || model === "sd2-5 720p" || model.startsWith("kling-3-0-turbo-");
+    if (protocol === "88api") return model === "veo-3-1" || model === "veo-3-1-fast" || model === "sd2-5 480p" || model === "sd2-5 720p" || model === "seedance-2-5" || model === "seedance2-5" || model.startsWith("kling-3-0-turbo-");
     if (model.includes("motion-control")) return false;
     return (
         isCogVideoX3Model(model) ||

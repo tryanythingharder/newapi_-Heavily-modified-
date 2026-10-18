@@ -425,7 +425,7 @@ async function create88APIVideoRequestBody(config: AiConfig, model: string, prom
     const key = modelKey(model);
     const veo = key.includes("veo");
     const geminiOmni = key.includes("gemini-omni");
-    if (geminiOmni && videos.length > 1) throw new VideoRequestError("88API Gemini Omni 仅支持一个参考视频");
+    if (geminiOmni && videos.length > 1) throw new VideoRequestError("Gemini Omni 仅支持一个参考视频");
     // MiniMax 和 Wan 的顶层 images 会被当作首尾帧（最多两张），普通参考图必须走
     // metadata.referenceImages；Veo/Gemini Omni 的参考视频按文档放顶层字段。
     const usesMetadataImages = /minimax/i.test(model) || /^wan/i.test(model);
@@ -910,7 +910,7 @@ async function referenceTo88APIUrl(reference: ReferenceImage | ReferenceVideo | 
         "dataUrl" in reference ? imageReferenceToFile(reference) : mediaReferenceToFile(reference)
     );
     if (shared) return shared;
-    throw new VideoRequestError("88API 参考素材必须具有可公开访问的网络地址，请先配置对象存储或上传素材");
+    throw new VideoRequestError("参考素材必须具有可公开访问的网络地址，请先配置对象存储或上传素材");
 }
 
 async function imageToAgnesReference(image: ReferenceImage) {

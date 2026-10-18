@@ -19,6 +19,13 @@ export const modelChannelDefaultBaseUrls = Object.fromEntries([
 
 export const tokenDanceAppUrl = "https://infinite-canvas";
 
+// 界面展示用协议名：厂商专用标识不直接暴露，避免看起来像单独一套渠道。
+const protocolDisplayLabels: Record<string, string> = { "88api": "通用视频" };
+
+export function modelChannelProtocolLabel(protocol: string) {
+    return protocolDisplayLabels[protocol] || protocol || "openai";
+}
+
 export function modelChannelAttributionHeaders(protocol: string) {
     return protocol === "tokendance" ? { "X-App-URL": tokenDanceAppUrl } : {};
 }
