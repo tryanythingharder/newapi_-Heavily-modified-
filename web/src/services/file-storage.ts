@@ -13,7 +13,14 @@ export type UploadedFile = { url: string; storageKey: string; bytes: number; mim
 
 const store = localforage.createInstance({ name: "infinite-canvas", storeName: "media_files" });
 const objectUrls = new Map<string, string>();
+const serverUrls = new Map<string, string>();
 let storageConfigPromise: Promise<StorageConfig> | null = null;
+
+// 早期素材节点里存的是画布代理地址；配好对象存储公开域名后要重新解析，
+// 不能因为已有代理地址就跳过公开地址查询。
+function isProxyFileUrl(url: string) {
+    return url.includes("/api/files/") && url.includes("/content");
+}
 
 export async function uploadMediaFile(input: string | Blob, prefix = "file", syncId?: string, tokenOverride?: string): Promise<UploadedFile> {
     const blob = typeof input === "string" ? await (await fetch(input)).blob() : input;
@@ -138,7 +145,9 @@ export async function resolveMediaUrl(storageKey?: string, fallback = "") {
     }
     if (storageKey.startsWith("server:")) {
         const id = storageKey.slice("server:".length);
-        if (fallback && !fallback.startsWith("blob:") && !fallback.includes("direct=1") && !fallback.startsWith(withBasePath("/webdav-media/"))) return fallback;
+        if (fallback && !fallback.startsWith("blob:") && !fallback.includes("direct=1") && !fallback.startsWith(withBasePath("/webdav-media/")) && !isProxyFileUrl(fallback)) return fallback;
+        const cachedUrl = serverUrls.get(id);
+        if (cachedUrl) return cachedUrl;
         const { getStorageObjectInfo } = await import("@/services/api/storage");
         const info = await getStorageObjectInfo(id).catch(() => null);
         if (!info) return fallback;
@@ -152,6 +161,7 @@ export async function resolveMediaUrl(storageKey?: string, fallback = "") {
             }
         }
         const url = info.publicUrl || withBasePath(`/api/files/${encodeURIComponent(id)}/content`);
+        serverUrls.set(id, url);
         return url;
     }
     return fallback;

@@ -24,6 +24,15 @@ func GetStorageObject(id string) (model.StorageObject, error) {
 	return object, err
 }
 
+// SetStorageObjectPublicURL 回填对象记录的公开访问地址。
+func SetStorageObjectPublicURL(id, publicURL string) error {
+	db, err := DB()
+	if err != nil {
+		return err
+	}
+	return db.Model(&model.StorageObject{}).Where("id = ?", id).UpdateColumn("public_url", publicURL).Error
+}
+
 // DeleteStorageObjectRecord 删除存储对象记录（软删除）。
 func DeleteStorageObjectRecord(id string) error {
 	db, err := DB()

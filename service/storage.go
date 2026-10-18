@@ -231,14 +231,14 @@ func StorageObjectInfo(ctx context.Context, id string) (model.StorageObject, err
 		return model.StorageObject{}, ErrStorageObjectAccessDenied
 	}
 	if err != nil || !GatewayEmbedded() {
-		return object, err
+		return withStorageObjectPublicURL(object), err
 	}
 	user, authenticated := UserFromContext(ctx)
 	if authenticated && user.ID != "" && user.Role != model.UserRoleGuest && object.CreatedBy == user.ID {
-		return object, nil
+		return withStorageObjectPublicURL(object), nil
 	}
 	if signedFileAccess(ctx) == object.ID {
-		return object, nil
+		return withStorageObjectPublicURL(object), nil
 	}
 
 	// 全局 Asset 仅由管理员发布；用户自己的 AssetData、对象 UUID 和 PublicURL
@@ -252,16 +252,44 @@ func StorageObjectInfo(ctx context.Context, id string) (model.StorageObject, err
 	for _, asset := range assets {
 		for _, reference := range []string{asset.URL, asset.CoverURL} {
 			if reference != "" && reference == object.PublicURL {
-				return object, nil
+				return withStorageObjectPublicURL(object), nil
 			}
 			parsed, err := url.Parse(reference)
 			if err == nil && parsed.Scheme == "" && parsed.Host == "" &&
 				(parsed.Path == contentPath || parsed.Path == config.BrowserPath(contentPath)) {
-				return object, nil
+				return withStorageObjectPublicURL(object), nil
 			}
 		}
 	}
 	return model.StorageObject{}, ErrStorageObjectAccessDenied
+}
+
+// withStorageObjectPublicURL 为早期上传、记录里没有公开地址的对象按当前存储配置
+// 补算一次并回写，让配置公开域名之前的素材也直接走对象存储而不是画布代理。
+func withStorageObjectPublicURL(object model.StorageObject) model.StorageObject {
+	if object.PublicURL != "" || object.ObjectKey == "" || object.ProviderID == "" {
+		return object
+	}
+	providers := []model.StorageProvider{}
+	if object.CreatedBy != "" && object.CreatedBy != "anonymous" {
+		if userConfig, found, err := repository.GetUserConfig(object.CreatedBy); err == nil && found {
+			providers = append(providers, userStorageProvidersForOwner(userConfig.StorageProvider, object.CreatedBy)...)
+		}
+	}
+	if settings, err := repository.GetSettings(); err == nil {
+		providers = append(providers, normalizePrivateStorageSetting(settings.Private.Storage).Providers...)
+	}
+	provider, ok := findStorageProviderForObject(object, providers)
+	if !ok {
+		return object
+	}
+	target := objectURL(provider, object.ObjectKey)
+	if target == "" {
+		return object
+	}
+	object.PublicURL = target
+	_ = repository.SetStorageObjectPublicURL(object.ID, target)
+	return object
 }
 
 // SaveCurrentUserStorageProvider 保存用户配置的存储提供商。

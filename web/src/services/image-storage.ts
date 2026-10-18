@@ -235,6 +235,12 @@ export function clearStorageConfigCache() {
     storageConfigPromise = null;
 }
 
+// 早期素材节点里存的是画布代理地址；配好对象存储公开域名后要重新解析，
+// 不能因为已有代理地址就跳过公开地址查询。
+function isProxyFileUrl(url: string) {
+    return url.includes("/api/files/") && url.includes("/content");
+}
+
 export async function resolveImageUrl(storageKey?: string, fallback = "") {
     if (!storageKey) return fallback;
     if (storageKey.startsWith("server:webdav:")) {
@@ -248,7 +254,7 @@ export async function resolveImageUrl(storageKey?: string, fallback = "") {
     }
     if (storageKey.startsWith("server:")) {
         const id = storageKey.slice("server:".length);
-        if (fallback && !fallback.startsWith("blob:") && !fallback.includes("direct=1")) return fallback;
+        if (fallback && !fallback.startsWith("blob:") && !fallback.includes("direct=1") && !isProxyFileUrl(fallback)) return fallback;
         const localUrl = await resolveLocalImageUrl(storageKey).catch(() => "");
         if (localUrl) return localUrl;
         const cachedUrl = serverUrls.get(id);
