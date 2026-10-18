@@ -805,6 +805,8 @@ func putS3Object(provider model.StorageProvider, objectKey string, contentType s
 		return err
 	}
 	request.Header.Set("Content-Type", contentType)
+	// 对象按随机 UUID 命名且从不覆盖，可安全长缓存；配了公开域名后由 CF/R2 直接命中。
+	request.Header.Set("Cache-Control", "public, max-age=31536000, immutable")
 	response, err := SafeProxyHTTPClient().Do(request)
 	if err != nil {
 		return err
