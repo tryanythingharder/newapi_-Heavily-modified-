@@ -264,10 +264,11 @@ func StorageObjectInfo(ctx context.Context, id string) (model.StorageObject, err
 	return model.StorageObject{}, ErrStorageObjectAccessDenied
 }
 
-// withStorageObjectPublicURL 为早期上传、记录里没有公开地址的对象按当前存储配置
-// 补算一次并回写，让配置公开域名之前的素材也直接走对象存储而不是画布代理。
+// withStorageObjectPublicURL 按当前存储配置校正对象的公开访问地址：早期上传的
+// 记录没有地址，或公开域名后来改过，都在读取时补算并回写一次，让素材直接走
+// 对象存储而不是画布代理。
 func withStorageObjectPublicURL(object model.StorageObject) model.StorageObject {
-	if object.PublicURL != "" || object.ObjectKey == "" || object.ProviderID == "" {
+	if object.ObjectKey == "" || object.ProviderID == "" {
 		return object
 	}
 	providers := []model.StorageProvider{}
@@ -284,7 +285,7 @@ func withStorageObjectPublicURL(object model.StorageObject) model.StorageObject 
 		return object
 	}
 	target := objectURL(provider, object.ObjectKey)
-	if target == "" {
+	if target == "" || target == object.PublicURL {
 		return object
 	}
 	object.PublicURL = target
