@@ -1496,6 +1496,8 @@ function publicHttpUrl(value?: string) {
         const url = new URL(value, typeof window === "undefined" ? undefined : window.location.origin);
         if (!["http:", "https:"].includes(url.protocol)) return "";
         if (["localhost", "127.0.0.1", "::1"].includes(url.hostname)) return "";
+        // 画布自己的文件代理需要登录态，上游拉不到，不能当公网地址。
+        if (/\/api\/files\/[^/]+\/content$/.test(url.pathname)) return "";
         return url.href;
     } catch {
         return "";

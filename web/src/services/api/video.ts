@@ -871,7 +871,7 @@ async function requestSharedFileUrl(id: string) {
     const payload = (await response.json().catch(() => null)) as { code?: number; msg?: string; data?: { url?: string } } | null;
     const url = payload?.data?.url;
     if (!response.ok || payload?.code !== 0 || !url) throw new Error(payload?.msg || "参考素材链接生成失败");
-    return new URL(url, window.location.origin).href;
+    return new URL(url, typeof window === "undefined" ? undefined : window.location.origin).href;
 }
 
 async function imageReferenceToFormValue(image: ReferenceImage) {
@@ -903,6 +903,8 @@ async function referenceTo88APIUrl(reference: ReferenceImage | ReferenceVideo | 
         ? await resolveImageUrl(reference.storageKey, reference.url || reference.dataUrl)
         : await resolveMediaUrl(reference.storageKey, reference.url);
     for (const value of [reference.url, resolvedUrl, "dataUrl" in reference ? reference.dataUrl : ""]) {
+        // 画布代理地址需要登录态，上游拉不到，必须换成签名公开链接。
+        if (isCanvasProxyFileUrl(value)) continue;
         const url = publicHttpUrl(value);
         if (url) return url;
     }
@@ -911,6 +913,17 @@ async function referenceTo88APIUrl(reference: ReferenceImage | ReferenceVideo | 
     );
     if (shared) return shared;
     throw new VideoRequestError("参考素材必须具有可公开访问的网络地址，请先配置对象存储或上传素材");
+}
+
+// 画布自己的文件代理：/api/files/{id}/content，需要登录 Cookie，不能交给上游。
+function isCanvasProxyFileUrl(value?: string) {
+    if (!value) return false;
+    try {
+        const url = new URL(value, typeof window === "undefined" ? undefined : window.location.origin);
+        return /\/api\/files\/[^/]+\/content$/.test(url.pathname);
+    } catch {
+        return false;
+    }
 }
 
 async function imageToAgnesReference(image: ReferenceImage) {
@@ -937,6 +950,8 @@ function publicHttpUrl(value?: string) {
         const url = new URL(value, typeof window === "undefined" ? undefined : window.location.origin);
         if (!["http:", "https:"].includes(url.protocol)) return "";
         if (["localhost", "127.0.0.1", "::1"].includes(url.hostname)) return "";
+        // 画布自己的文件代理需要登录态，上游拉不到，不能当公网地址。
+        if (isCanvasProxyFileUrl(url.href)) return "";
         return url.href;
     } catch {
         return "";

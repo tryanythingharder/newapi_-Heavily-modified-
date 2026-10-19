@@ -106,3 +106,34 @@ test("无参考的文生视频不带任何媒体字段", async () => {
     assert.equal(submitted[0].body.model, "seedance-2.0官方版");
     assert.equal(submitted[0].body.resolution, "480p");
 });
+
+test("画布代理地址不会被当成公网参考图，改为签名公开链接", async () => {
+    const originalFetch = globalThis.fetch;
+    const signed = "https://signed.example/abc";
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/v1/files") && url.includes("/public-url")) {
+            return new Response(JSON.stringify({ code: 0, data: { url: signed } }), { status: 200, headers: { "content-type": "application/json" } });
+        }
+        if (url.includes("/api/v1/files")) {
+            return new Response(JSON.stringify({ code: 0, data: { id: "new-file" } }), { status: 200, headers: { "content-type": "application/json" } });
+        }
+        throw new Error(`unexpected fetch: ${url}`);
+    }) as typeof fetch;
+    try {
+        await createVideoGenerationTask(withModel("seedance-2.0官方版"), "换背景", {
+            references: [{
+                id: "img-proxy",
+                name: "proxy.png",
+                type: "image/png",
+                url: "/canvas/api/files/a49bee0d-7609-497a-ad71-16363c00c6d0/content",
+                dataUrl: "",
+                storageKey: "server:a49bee0d-7609-497a-ad71-16363c00c6d0",
+            }],
+        });
+        const submit = submitted.find((entry) => entry.url.endsWith("/videos"));
+        assert.deepEqual(submit?.body.images, [signed]);
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});
