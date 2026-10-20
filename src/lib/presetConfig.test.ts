@@ -118,6 +118,38 @@ describe('preset config policy', () => {
     expect(enforced.profiles[2].isDefault).toBe(true)
   })
 
+  // 部署方在预置里声明接口支持流式时，这是接口能力而不是用户偏好：本地存着 false
+  // 的用户也要用流式，否则反向代理会在长时间生图时把连接掐断。
+  it('forces streaming on a preset profile that declares it, even over a saved preference', async () => {
+    vi.stubEnv('VITE_LOCK_PRESET_CONFIG_PARAMS', 'true')
+    const { createDefaultOpenAIProfile, normalizeSettings } = await import('./apiProfiles')
+    const policy = await import('./presetConfig')
+    const preset = createDefaultOpenAIProfile({ id: 'newapi-site', isDefault: true, streamImages: true })
+    policy.setPresetConfig({ customProviders: [], profiles: [preset] })
+
+    const enforced = policy.enforcePresetConfigPolicy(normalizeSettings({
+      profiles: [{ ...createDefaultOpenAIProfile({ id: 'newapi-site', isDefault: true }), streamImages: false }],
+      activeProfileId: 'newapi-site',
+    }))
+
+    expect(policy.isPresetStreamImagesForced('newapi-site')).toBe(true)
+    expect(enforced.profiles[0].streamImages).toBe(true)
+  })
+
+  it('leaves streaming alone when the preset does not declare it', async () => {
+    const { createDefaultOpenAIProfile, normalizeSettings } = await import('./apiProfiles')
+    const policy = await import('./presetConfig')
+    policy.setPresetConfig({ customProviders: [], profiles: [createDefaultOpenAIProfile({ id: 'preset-a', isDefault: true })] })
+
+    const enforced = policy.enforcePresetConfigPolicy(normalizeSettings({
+      profiles: [{ ...createDefaultOpenAIProfile({ id: 'preset-a', isDefault: true }), streamImages: true }],
+      activeProfileId: 'preset-a',
+    }))
+
+    expect(policy.isPresetStreamImagesForced('preset-a')).toBe(false)
+    expect(enforced.profiles[0].streamImages).toBe(true)
+  })
+
   it('restores removed presets when deletion is prevented', async () => {
     vi.stubEnv('VITE_PREVENT_PRESET_CONFIG_DELETION', 'true')
     const { createDefaultFalProfile, createDefaultOpenAIProfile, normalizeSettings } = await import('./apiProfiles')

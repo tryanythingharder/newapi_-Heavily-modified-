@@ -38,6 +38,7 @@ import {
   isPresetProviderDeletionPrevented,
   isPresetProfileLocked,
   isPresetProviderLocked,
+  isPresetStreamImagesForced,
 } from '../lib/presetConfig'
 import { copyTextToClipboard, getClipboardFailureMessage } from '../lib/clipboard'
 import { createCustomProfileImportUrl } from '../lib/profileImportUrl'
@@ -1641,7 +1642,8 @@ export default function SettingsModal() {
                       <button
                         type="button"
                         onClick={() => updateActiveProfile({ streamImages: !activeProfile.streamImages }, true)}
-                        className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${activeProfile.streamImages ? 'bg-blue-500' : 'bg-gray-300 dark:bg-gray-600'}`}
+                        disabled={isPresetStreamImagesForced(activeProfile.id)}
+                        className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors disabled:cursor-not-allowed ${activeProfile.streamImages ? 'bg-blue-500' : 'bg-gray-300 dark:bg-gray-600'} ${isPresetStreamImagesForced(activeProfile.id) ? 'opacity-60' : ''}`}
                         role="switch"
                         aria-checked={!!activeProfile.streamImages}
                         aria-label="流式传输"
@@ -1650,7 +1652,9 @@ export default function SettingsModal() {
                       </button>
                     </div>
                     <div data-selectable-text className="text-xs text-gray-500 dark:text-gray-500">
-                      开启后请求以流式传输，并非所有服务商和网关都支持此功能。官方接口在流式模式下不发送心跳，需要配合请求中间步骤图像来维持连接，避免超时断开。官方接口仅支持单图流式传输，因此数量大于 1 时会将多图生成拆分为并发单图。
+                      {isPresetStreamImagesForced(activeProfile.id)
+                        ? '当前接口由部署方声明支持流式，已固定开启：网关会先回送事件流并在生成期间持续发送心跳，避免反向代理在长时间生图时断开连接。'
+                        : '开启后请求以流式传输，并非所有服务商和网关都支持此功能。官方接口在流式模式下不发送心跳，需要配合请求中间步骤图像来维持连接，避免超时断开。官方接口仅支持单图流式传输，因此数量大于 1 时会将多图生成拆分为并发单图。'}
                     </div>
                   </div>
                   <div className={`block ${activeProfile.streamImages ? '' : 'opacity-60'}`}>

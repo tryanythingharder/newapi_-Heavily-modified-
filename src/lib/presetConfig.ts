@@ -61,6 +61,15 @@ export function isPresetProfile(id: string) {
   return presetProfiles.some((profile) => profile.id === id)
 }
 
+/**
+ * 部署方在预置里把 streamImages 设为 true，表示该接口端到端支持流式（网关会把
+ * 非流式上游结果转成 SSE 事件）。这是接口能力，不是用户口味，所以它优先于本地
+ * 保存的开关——否则每个用户都要各自打开一次才能避免代理层超时。
+ */
+export function isPresetStreamImagesForced(id: string) {
+  return presetProfiles.some((profile) => profile.id === id && profile.streamImages === true)
+}
+
 export function isPresetProvider(id: string) {
   return presetProviders.some((provider) => provider.id === id)
 }
@@ -117,6 +126,7 @@ export function enforcePresetConfigPolicy(
       model: profile.model,
       selectedModel: profile.selectedModel,
       ...pickUserProfilePreferences(profile),
+      ...(isPresetStreamImagesForced(profile.id) ? { streamImages: true } : {}),
       provider: paramsLocked || presetConfigOnly ? preset.provider : profile.provider,
       isDefault: profile.id === defaultPresetProfileId ? true : undefined,
     }
