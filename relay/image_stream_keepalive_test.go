@@ -10,6 +10,10 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/relay/channel"
+	"github.com/QuantumNous/new-api/relay/channel/claude"
+	"github.com/QuantumNous/new-api/relay/channel/newapi"
+	"github.com/QuantumNous/new-api/relay/channel/openai"
+	"github.com/QuantumNous/new-api/relay/channel/sub2api"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relaykit/types"
 
@@ -89,4 +93,15 @@ func TestWriteImageStreamErrorEmitsSSEEvent(t *testing.T) {
 	assert.Contains(t, body, "event: error")
 	assert.Contains(t, body, "upstream exploded")
 	assert.Contains(t, body, "[DONE]")
+}
+
+// The New API and Sub2API channel types wrap the OpenAI adaptor and delegate
+// DoResponse to it, so their image requests can stream too; adaptors with no
+// image stream path must stay synchronous.
+func TestImageStreamCapableAdaptor(t *testing.T) {
+	assert.True(t, imageStreamCapableAdaptor(&openai.Adaptor{}))
+	assert.True(t, imageStreamCapableAdaptor(&newapi.Adaptor{}))
+	assert.True(t, imageStreamCapableAdaptor(&sub2api.Adaptor{}))
+	assert.False(t, imageStreamCapableAdaptor(&claude.Adaptor{}))
+	assert.False(t, imageStreamCapableAdaptor(nil))
 }

@@ -7,6 +7,9 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/relay/channel"
+	"github.com/QuantumNous/new-api/relay/channel/newapi"
+	"github.com/QuantumNous/new-api/relay/channel/openai"
+	"github.com/QuantumNous/new-api/relay/channel/sub2api"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relay/helper"
 	"github.com/QuantumNous/new-api/relaykit/dto"
@@ -54,6 +57,20 @@ func WriteImageStreamError(c *gin.Context, newAPIError *types.NewAPIError) {
 	}
 	_ = helper.ResponseChunkData(c, dto.ResponsesStreamResponse{Type: "error"}, string(payload))
 	_ = helper.StringData(c, "[DONE]")
+}
+
+// imageStreamCapableAdaptor reports whether an adaptor can render an image
+// response as SSE frames. The New API and Sub2API channels wrap the OpenAI
+// adaptor and delegate DoResponse to it, so a request through those channel
+// types streams just as well; every other adaptor has no image stream path and
+// must keep the synchronous JSON response.
+func imageStreamCapableAdaptor(adaptor channel.Adaptor) bool {
+	switch adaptor.(type) {
+	case *openai.Adaptor, *newapi.Adaptor, *sub2api.Adaptor:
+		return true
+	default:
+		return false
+	}
 }
 
 // doImageRequestKeepingStreamAlive issues the upstream image request while
