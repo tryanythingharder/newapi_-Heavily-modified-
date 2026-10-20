@@ -453,15 +453,19 @@ export function parseTaskResult() { return {status:"SUCCESS"}; }
 			info.Billing = &imageReservation{limit: 1 << 30}
 			pinMappingOrderPlugin(t, c, source)
 
-			result, taskErr := RelayTaskSubmit(c, info)
-			if tc.wantCode != "" {
-				require.NotNil(t, taskErr)
-				assert.Equal(t, tc.wantCode, taskErr.Code)
-				assert.Equal(t, tc.status, taskErr.StatusCode)
-				assert.Contains(t, taskErr.Message, "upstream body")
-				assert.Nil(t, result)
-				return
-			}
+				result, taskErr := RelayTaskSubmit(c, info)
+				if tc.wantCode != "" {
+					require.NotNil(t, taskErr)
+					assert.Equal(t, tc.wantCode, taskErr.Code)
+					assert.Equal(t, tc.status, taskErr.StatusCode)
+					// The upstream body is logged server-side only: echoing it back
+					// would leak upstream task ids, error codes and, on network
+					// failures, the upstream address to the caller.
+					assert.Contains(t, taskErr.Message, "HTTP "+strconv.Itoa(tc.status))
+					assert.NotContains(t, taskErr.Message, "upstream body")
+					assert.Nil(t, result)
+					return
+				}
 			require.Nil(t, taskErr, "submission error: %+v", taskErr)
 			require.NotNil(t, result)
 			assert.Equal(t, "job-42", result.UpstreamTaskID)

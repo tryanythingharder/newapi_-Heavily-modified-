@@ -101,6 +101,12 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 					"error": newAPIError.ToClaudeError(),
 				})
 			default:
+				// An image request that already answered with SSE headers cannot
+				// take a JSON error body: the client is parsing events.
+				if relay.ImageStreamKeepaliveStarted(c) {
+					relay.WriteImageStreamError(c, newAPIError)
+					break
+				}
 				c.JSON(newAPIError.StatusCode, gin.H{
 					"error": newAPIError.ToOpenAIError(),
 				})

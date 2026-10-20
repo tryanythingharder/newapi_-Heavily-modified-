@@ -34,6 +34,12 @@ type imagePlaygroundPresetProfile struct {
 	BaseURL   string `json:"baseUrl"`
 	APIMode   string `json:"apiMode"`
 	IsDefault bool   `json:"isDefault"`
+	// StreamImages asks for SSE image responses. The gateway answers with SSE
+	// headers immediately and keeps them alive while the upstream draws, which
+	// is what stops a Cloudflare-proxied deployment from turning every slow
+	// generation into a 524. It stays a user-adjustable preference on the
+	// client, so this only changes the default.
+	StreamImages bool `json:"streamImages,omitempty"`
 }
 
 type imagePlaygroundPresetConfig struct {
@@ -51,12 +57,13 @@ func GetImagePlaygroundPreset(c *gin.Context) {
 	preset := imagePlaygroundPresetConfig{
 		Profiles: []imagePlaygroundPresetProfile{
 			{
-				ID:        "newapi-site",
-				Name:      "本站图像接口",
-				Provider:  "openai",
-				BaseURL:   common.EmbeddedAppRelayBaseURL,
-				APIMode:   "images",
-				IsDefault: true,
+				ID:           "newapi-site",
+				Name:         "本站图像接口",
+				Provider:     "openai",
+				BaseURL:      common.EmbeddedAppRelayBaseURL,
+				APIMode:      "images",
+				IsDefault:    true,
+				StreamImages: true,
 			},
 		},
 	}

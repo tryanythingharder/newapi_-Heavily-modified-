@@ -11,6 +11,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/logger"
+	"github.com/QuantumNous/new-api/relay/channel/openai"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relay/helper"
 	"github.com/QuantumNous/new-api/relaykit/dto"
@@ -131,7 +132,12 @@ func ImageHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *type
 
 	statusCodeMappingStr := c.GetString("status_code_mapping")
 
-	resp, err := adaptor.DoRequest(c, info, requestBody)
+	// A client that asked for a stream gets its SSE headers immediately, so a
+	// proxy in front of us (Cloudflare answers 524 after 100s without a
+	// response) cannot cut the connection while the upstream is still drawing.
+	// Only the OpenAI adaptor can render a non-streaming upstream result as SSE.
+	_, streamCapableAdaptor := adaptor.(*openai.Adaptor)
+	resp, err := doImageRequestKeepingStreamAlive(c, info, adaptor, requestBody, streamCapableAdaptor && imageReq.Stream != nil && *imageReq.Stream)
 	if err != nil {
 		return types.NewOpenAIError(err, types.ErrorCodeDoRequestFailed, http.StatusInternalServerError)
 	}
