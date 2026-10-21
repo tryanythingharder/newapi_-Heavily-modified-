@@ -259,6 +259,31 @@ func (info *RelayInfo) RequestedImageCount() int {
 	return 1
 }
 
+// ForwardsImageStreamUpstream reports whether stream=true may be sent to the
+// upstream for an image request.
+//
+// New API and Sub2API channels relay to another gateway, and some of those
+// gateways answer with text/event-stream but never terminate the stream with
+// [DONE]. The caller then reads a truncated image stream and the request fails
+// even though the upstream produced the image. Those channel types therefore
+// keep the upstream request non-streaming by default: the gateway still answers
+// its own client with SSE (it converts the upstream JSON itself), so the only
+// thing lost is upstream-side partial previews. A channel that is known to
+// terminate its stream properly opts back in with allow_upstream_image_stream.
+func (info *RelayInfo) ForwardsImageStreamUpstream() bool {
+	if info == nil || info.ChannelMeta == nil {
+		return true
+	}
+	if info.ChannelSetting.AllowUpstreamImageStream {
+		return true
+	}
+	switch info.ChannelType {
+	case constant.ChannelTypeNewAPI, constant.ChannelTypeSub2API:
+		return false
+	}
+	return true
+}
+
 func (info *RelayInfo) InitChannelMeta(c *gin.Context) {
 	info.ResponseModel = nil
 	info.FinalRequestRelayFormat = ""

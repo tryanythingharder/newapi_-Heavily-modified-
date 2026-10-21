@@ -35,6 +35,13 @@ type ChannelSettings struct {
 	// TLSInsecureSkipVerify accepts upstream certificates that fail
 	// verification, such as self-signed ones, for this channel only.
 	TLSInsecureSkipVerify bool `json:"tls_insecure_skip_verify,omitempty"`
+	// AllowUpstreamImageStream forwards stream=true to the upstream on image
+	// requests. New API and Sub2API channels strip it by default because some
+	// relay upstreams answer with text/event-stream but never terminate the
+	// stream with [DONE]; the client then reads a truncated image stream. The
+	// gateway still answers the client with SSE either way (it converts the
+	// upstream JSON itself), so stripping only costs upstream partial previews.
+	AllowUpstreamImageStream bool `json:"allow_upstream_image_stream,omitempty"`
 }
 
 // BindsTaskPlugin reports whether the channel is bound to the task plugin,

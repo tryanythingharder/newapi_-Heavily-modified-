@@ -542,8 +542,15 @@ func (a *Adaptor) ConvertImageRequest(c *gin.Context, info *relaycommon.RelayInf
 
 		// 写入所有非文件字段
 		if mf != nil {
+			forwardStreamFields := info.ForwardsImageStreamUpstream()
 			for key, values := range mf.Value {
 				if key == "model" {
+					continue
+				}
+				// A relay upstream that never terminates its SSE stream would hand
+				// the client a truncated image stream; the gateway keeps that
+				// upstream request non-streaming and renders the SSE itself.
+				if !forwardStreamFields && (key == "stream" || key == "partial_images") {
 					continue
 				}
 				for _, value := range values {

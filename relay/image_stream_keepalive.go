@@ -17,6 +17,7 @@ import (
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"github.com/gin-gonic/gin"
+	"github.com/tidwall/sjson"
 )
 
 // ImageStreamKeepaliveContextKey marks that an image request already answered
@@ -57,6 +58,17 @@ func WriteImageStreamError(c *gin.Context, newAPIError *types.NewAPIError) {
 	}
 	_ = helper.ResponseChunkData(c, dto.ResponsesStreamResponse{Type: "error"}, string(payload))
 	_ = helper.StringData(c, "[DONE]")
+}
+
+// stripImageStreamFields removes the streaming hints from a pass-through image
+// request body. The upstream must answer with a plain JSON image response; the
+// gateway renders the SSE stream for its own client.
+func stripImageStreamFields(body []byte) ([]byte, error) {
+	stripped, err := sjson.DeleteBytes(body, "stream")
+	if err != nil {
+		return nil, err
+	}
+	return sjson.DeleteBytes(stripped, "partial_images")
 }
 
 // imageStreamCapableAdaptor reports whether an adaptor can render an image

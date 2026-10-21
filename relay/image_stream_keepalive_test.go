@@ -1,6 +1,7 @@
 package relay
 
 import (
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -9,12 +10,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/relay/channel"
 	"github.com/QuantumNous/new-api/relay/channel/claude"
 	"github.com/QuantumNous/new-api/relay/channel/newapi"
 	"github.com/QuantumNous/new-api/relay/channel/openai"
 	"github.com/QuantumNous/new-api/relay/channel/sub2api"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
 
 	"github.com/gin-gonic/gin"
@@ -104,4 +107,37 @@ func TestImageStreamCapableAdaptor(t *testing.T) {
 	assert.True(t, imageStreamCapableAdaptor(&sub2api.Adaptor{}))
 	assert.False(t, imageStreamCapableAdaptor(&claude.Adaptor{}))
 	assert.False(t, imageStreamCapableAdaptor(nil))
+}
+
+// Relay channels keep the upstream request non-streaming: some of them answer
+// with text/event-stream but never send [DONE], which truncates the client's
+// stream. Direct providers still get the flag so partial previews keep working.
+func TestForwardsImageStreamUpstream(t *testing.T) {
+	info := func(channelType int, allow bool) *relaycommon.RelayInfo {
+		return &relaycommon.RelayInfo{ChannelMeta: &relaycommon.ChannelMeta{
+			ChannelType:    channelType,
+			ChannelSetting: dto.ChannelSettings{AllowUpstreamImageStream: allow},
+		}}
+	}
+
+	assert.False(t, info(constant.ChannelTypeNewAPI, false).ForwardsImageStreamUpstream())
+	assert.False(t, info(constant.ChannelTypeSub2API, false).ForwardsImageStreamUpstream())
+	assert.True(t, info(constant.ChannelTypeNewAPI, true).ForwardsImageStreamUpstream(), "explicit opt-in wins")
+	assert.True(t, info(constant.ChannelTypeOpenAI, false).ForwardsImageStreamUpstream())
+	assert.True(t, (&relaycommon.RelayInfo{}).ForwardsImageStreamUpstream(), "unknown channel forwards")
+	assert.True(t, (*relaycommon.RelayInfo)(nil).ForwardsImageStreamUpstream())
+}
+
+func TestStripImageStreamFields(t *testing.T) {
+	body := []byte(`{"model":"gpt-image-2","prompt":"a cat","stream":true,"partial_images":1,"size":"1024x1024"}`)
+
+	stripped, err := stripImageStreamFields(body)
+	require.NoError(t, err)
+
+	var decoded map[string]any
+	require.NoError(t, json.Unmarshal(stripped, &decoded))
+	assert.NotContains(t, decoded, "stream")
+	assert.NotContains(t, decoded, "partial_images")
+	assert.Equal(t, "a cat", decoded["prompt"])
+	assert.Equal(t, "1024x1024", decoded["size"])
 }

@@ -51,6 +51,12 @@ func ImageHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *type
 		return types.NewErrorWithStatusCode(err, types.ErrorCodeInvalidRequest, http.StatusBadRequest, types.ErrOptionWithSkipRetry())
 	}
 
+	// Resolved before the body is built: whether the client gets an SSE answer
+	// (see doImageRequestKeepingStreamAlive) and whether the same stream flag is
+	// allowed to reach the upstream are two different questions.
+	wantStream := imageStreamCapableAdaptor(adaptor) && imageReq.Stream != nil && *imageReq.Stream
+	stripUpstreamStream := wantStream && !info.ForwardsImageStreamUpstream()
+
 	var requestBody io.Reader
 	var jsonData []byte
 
@@ -60,14 +66,28 @@ func ImageHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *type
 			return types.NewErrorWithStatusCode(err, types.ErrorCodeReadRequestBodyFailed, http.StatusBadRequest, types.ErrOptionWithSkipRetry())
 		}
 		if strings.Contains(c.Request.Header.Get("Content-Type"), "multipart/form-data") {
+			// A raw multipart body cannot be edited field by field here; the
+			// operator opted into pass-through, so the stream flag travels as-is.
 			requestBody = common.NewReplayableBodyReader(storage)
 		} else {
 			jsonData, err = storage.Bytes()
 			if err != nil {
 				return types.NewErrorWithStatusCode(err, types.ErrorCodeReadRequestBodyFailed, http.StatusBadRequest, types.ErrOptionWithSkipRetry())
 			}
+			if stripUpstreamStream {
+				jsonData, err = stripImageStreamFields(jsonData)
+				if err != nil {
+					return types.NewErrorWithStatusCode(err, types.ErrorCodeConvertRequestFailed, http.StatusBadRequest, types.ErrOptionWithSkipRetry())
+				}
+			}
 		}
 	} else {
+		if stripUpstreamStream {
+			// The upstream keeps its plain JSON answer and the gateway renders
+			// the SSE stream for the client.
+			request.Stream = nil
+			request.PartialImages = nil
+		}
 		convertedRequest, err := adaptor.ConvertImageRequest(c, info, *request)
 		if err != nil {
 			// An adaptor that already classified its rejection (status code
@@ -134,7 +154,7 @@ func ImageHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *type
 	// A client that asked for a stream gets its SSE headers immediately, so a
 	// proxy in front of us (Cloudflare answers 524 after 100s without a
 	// response) cannot cut the connection while the upstream is still drawing.
-	resp, err := doImageRequestKeepingStreamAlive(c, info, adaptor, requestBody, imageStreamCapableAdaptor(adaptor) && imageReq.Stream != nil && *imageReq.Stream)
+	resp, err := doImageRequestKeepingStreamAlive(c, info, adaptor, requestBody, wantStream)
 	if err != nil {
 		return types.NewOpenAIError(err, types.ErrorCodeDoRequestFailed, http.StatusInternalServerError)
 	}
