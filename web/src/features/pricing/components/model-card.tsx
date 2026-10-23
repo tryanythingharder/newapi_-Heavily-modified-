@@ -108,6 +108,25 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
   )
   let priceSummary: ReactNode
   if (dynamicSummary) {
+    const cacheReadEntries = dynamicSummary.secondaryEntries.filter(
+      (entry) => entry.field === 'cacheReadPrice' && entry.unit === 'token'
+    )
+    // 只按次计费的任务模型没有按量单价，卡片要退回到「每次请求」的价格，
+    // 否则会只剩「动态定价」而看不到金额。
+    const requestEntries =
+      dynamicSummary.primaryEntries.length === 0
+        ? dynamicSummary.secondaryEntries.filter(
+            (entry) => entry.unit === 'request'
+          )
+        : []
+    const summaryEntries = [
+      ...dynamicSummary.primaryEntries.slice(
+        0,
+        dynamicSummary.providerCount ? 2 : undefined
+      ),
+      ...requestEntries,
+      ...cacheReadEntries,
+    ]
     if (dynamicSummary.isSpecialExpression) {
       priceSummary = (
         <div className='col-span-full min-w-0'>
@@ -119,11 +138,10 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
           </code>
         </div>
       )
-    } else if (dynamicSummary.primaryEntries.length > 0) {
+    } else if (summaryEntries.length > 0) {
       priceSummary = (
         <>
-          {dynamicSummary.primaryEntries
-            .slice(0, dynamicSummary.providerCount ? 2 : undefined)
+          {summaryEntries
             .map((entry) => {
               const unitLabelKey = getDynamicPriceUnitLabelKey(entry)
               const unitLabel = taskUsageUnitLabel(
@@ -180,10 +198,9 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
             </span>
           )}
           {dynamicSummary.isTaskUsage &&
+            dynamicSummary.tierCount > 1 &&
             dynamicSummary.tier?.label &&
-            !dynamicSummary.primaryEntries.some(
-              (entry) => entry.formattedRange
-            ) && (
+            !summaryEntries.some((entry) => entry.formattedRange) && (
               <span className='text-muted-foreground col-span-full text-xs break-words'>
                 ({dynamicSummary.tier.label})
               </span>

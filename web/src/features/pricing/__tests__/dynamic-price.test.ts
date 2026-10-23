@@ -404,6 +404,26 @@ describe('task dynamic pricing', () => {
     assert.equal(getTaskUsagePriceUnitLabelKey('credit'), 'credit')
   })
 
+  test('shows a per-request task price and hides fields it does not bill on', () => {
+    const model = pricingModel({
+      billing_mode: 'tiered_expr',
+      billing_expr: 'tier("base", 6 + u("seconds") * 0)',
+      billing_usage_schema: {
+        seconds: { type: 'number', unit: 'second' },
+      },
+    })
+
+    const summary = getDynamicPricingSummary(model, summaryOptions)
+
+    assert.ok(summary)
+    assert.equal(summary.primaryEntries.length, 0)
+    const requestEntry = summary.secondaryEntries[0]
+    assert.ok(requestEntry)
+    assert.equal(requestEntry.label, 'Price per request')
+    assert.equal(requestEntry.unit, 'request')
+    assert.equal(requestEntry.value, 6)
+  })
+
   test('leaves token models without a usage schema unchanged', () => {
     const model = pricingModel({})
 
@@ -793,6 +813,7 @@ describe('shared plugin price summaries', () => {
     ).toEqual(['credits', 'images'])
     expect(getCardExamplePrice(model, summaryOptions)).toEqual({
       label: 'Beta sample',
+      total: 3,
       formatted: '$3',
     })
   })

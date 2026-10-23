@@ -713,6 +713,14 @@ function PriceSection(props: {
   ]
 
   if (dynamicSummary) {
+    // 只按次计费的任务模型没有按量单价，基础价格要显示每次请求价，
+    // 否则会退化成「动态定价」而看不到金额。
+    const summaryEntries =
+      dynamicSummary.primaryEntries.length > 0
+        ? dynamicSummary.primaryEntries
+        : dynamicSummary.secondaryEntries.filter(
+            (entry) => entry.unit === 'request'
+          )
     if (dynamicSummary.isSpecialExpression) {
       return (
         <section>
@@ -757,14 +765,14 @@ function PriceSection(props: {
             {t('Token or per-call pricing')}
           </p>
         )}
-        {dynamicSummary.primaryEntries.length > 0 ? (
+        {summaryEntries.length > 0 ? (
           <div
             className={cn(
               'grid gap-2',
-              dynamicSummary.primaryEntries.length > 1 && 'grid-cols-2'
+              summaryEntries.length > 1 && 'grid-cols-2'
             )}
           >
-            {dynamicSummary.primaryEntries.map((entry) => {
+            {summaryEntries.map((entry) => {
               const unitLabelKey = getDynamicPriceUnitLabelKey(entry)
               const unitLabel = taskUsageUnitLabel(
                 entry,

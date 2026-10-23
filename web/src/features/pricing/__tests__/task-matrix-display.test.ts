@@ -140,6 +140,35 @@ describe('conditional task price display', () => {
     ).toBe(true)
   })
 
+  test.each([
+    {
+      expression: 'tier("base", u("count") * 0 + u("seconds") * 0.7)',
+      unitPrices: { seconds: 0.7 },
+    },
+    {
+      expression: 'tier("free", u("count") * 0 + u("seconds") * 0)',
+      unitPrices: { count: 0, seconds: 0 },
+    },
+  ])(
+    'shows a usage price that is zero in every tier only when no other usage price is set: $expression',
+    ({ expression, unitPrices }) => {
+      expect(
+        getTaskPricingDisplayTiers(expression, {
+          count: { type: 'number', unit: 'count' },
+          seconds: { type: 'number', unit: 'second' },
+        }).map((tier) => tier.unitPrices)
+      ).toEqual([unitPrices])
+    }
+  )
+
+  test('hides per-unit prices when a tier is priced only by its additional charge', () => {
+    const expression =
+      'u("resolution") == "480P" ? tier("480P", 6 + u("seconds") * 0) : u("resolution") == "720P" ? tier("720P", 7 + u("seconds") * 0) : tier("1080P", 8 + u("seconds") * 0)'
+    const tiers = getTaskPricingDisplayTiers(expression, resolutionSchema)
+    expect(tiers.map((tier) => tier.constant)).toEqual([6, 7, 8])
+    expect(tiers.map((tier) => tier.unitPrices)).toEqual([{}, {}, {}])
+  })
+
   test('treats a nested condition on an undeclared enum value as never matching', () => {
     const tiers = getTaskPricingDisplayTiers(expression, {
       ...schema,

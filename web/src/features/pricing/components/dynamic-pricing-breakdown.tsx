@@ -397,7 +397,9 @@ export function DynamicPricingBreakdown({
       ) {
         fields.push({
           id: 'constant',
-          label: 'Additional charge',
+          // 没有任何按量单价时，这个常量就是整次请求的价格，叫「加收费用」会误导。
+          label:
+            fields.length === 0 ? 'Price per request' : 'Additional charge',
           labelKind: 'i18n',
           unit: 'request',
           value: (tier: BreakdownTier) =>

@@ -78,6 +78,7 @@ export type DynamicPriceEntry = {
 
 export type CardExamplePrice = {
   label: string
+  total: number
   formatted: string
 }
 
@@ -324,16 +325,22 @@ export function getDynamicPriceEntries(
       ]
     })
     if (tier.constant > 0) {
-      usageEntries.push({
+      // 档位带附加费用时，0 单价的按量字段只是没参与计费，列出来就成了
+      // 「$0/秒」这种噪音；全部为 0 时这个常量就是每次请求的总价。
+      const pricedEntries = usageEntries.filter((entry) => entry.value > 0)
+      pricedEntries.push({
         key: 'constant',
         field: 'constant',
-        label: 'Additional charge',
-        shortLabel: 'Additional charge',
+        label:
+          pricedEntries.length === 0 ? 'Price per request' : 'Additional charge',
+        shortLabel:
+          pricedEntries.length === 0 ? 'Per-call' : 'Additional charge',
         labelKind: 'i18n',
         value: tier.constant,
         formatted: formatTaskUsageUnitPrice(tier.constant, options),
         unit: 'request',
       })
+      return pricedEntries
     }
     return usageEntries
   }
@@ -353,20 +360,23 @@ export function getDynamicPriceEntries(
       return []
     }
 
+    let label = variable.label
+    let shortLabel = variable.shortLabel
+    if (variable.key === 'cc') {
+      if (typeof (tier as ParsedTier).cacheCreate1hPrice === 'number') {
+        label = 'Cache Creation (5m)'
+        shortLabel = 'Cache Write (5m)'
+      } else if (typeof (tier as ParsedTier).cacheCreate12hPrice === 'number') {
+        label = 'Cache Creation (30m)'
+        shortLabel = 'Cache Write (30m)'
+      }
+    }
     return [
       {
         key: variable.key,
         field: variable.field,
-        label:
-          variable.key === 'cc' &&
-          typeof (tier as ParsedTier).cacheCreate1hPrice === 'number'
-            ? 'Cache Creation (5m)'
-            : variable.label,
-        shortLabel:
-          variable.key === 'cc' &&
-          typeof (tier as ParsedTier).cacheCreate1hPrice === 'number'
-            ? 'Cache Write (5m)'
-            : variable.shortLabel,
+        label,
+        shortLabel,
         labelKind: 'i18n' as const,
         value,
         formatted: formatDynamicUnitPrice(value, options),
@@ -542,6 +552,18 @@ export function getDynamicPricingSummary(
         priceRanges.set(field, { min, max })
       }
     }
+    // 按次计费时各档位的常量就是整次请求的价格，档位之间不同就显示成一个区间，
+    // 否则卡片只能看到兜底档的价格。
+    const constants = tiers
+      .filter(isTaskPricingTier)
+      .map((taskTier) => Number(taskTier.constant))
+      .filter((value) => Number.isFinite(value) && value > 0)
+    if (constants.length > 0) {
+      priceRanges.set('constant', {
+        min: Math.min(...constants),
+        max: Math.max(...constants),
+      })
+    }
     entries = entries.map((entry) => {
       const range = priceRanges.get(entry.field)
       if (!range) return entry
@@ -620,6 +642,7 @@ export function getCardExamplePrice(
 
   return {
     label: firstExample.label,
+    total: result.total,
     formatted: formatTaskUsageUnitPrice(result.total, options),
   }
 }

@@ -120,7 +120,12 @@ export function ModelPriceCell(props: {
     const hasRequestPrice = dynamic.primaryEntries.some(
       (entry) => entry.unit === 'request' || entry.unit === 'image'
     )
-    metrics = dynamic.primaryEntries
+    // 只按次计费的任务模型没有按量单价，价格列要显示每次请求价。
+    const cellEntries =
+      dynamic.primaryEntries.length > 0
+        ? dynamic.primaryEntries
+        : dynamic.secondaryEntries.filter((entry) => entry.unit === 'request')
+    metrics = cellEntries
       .slice(0, hasRequestPrice ? 3 : 2)
       .map((entry) => {
         const unit = getDynamicPriceUnitLabelKey(entry)

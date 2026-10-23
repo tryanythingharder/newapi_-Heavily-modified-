@@ -87,6 +87,25 @@ describe('task billing expressions', () => {
     })
   })
 
+  test('drops zero usage prices when a tier is priced per request', () => {
+    const config: TaskVisualConfig = {
+      tiers: [
+        {
+          label: 'base',
+          conditions: [],
+          constant: 3.5,
+          unitPrices: { seconds: 0, clips: 0 },
+        },
+      ],
+    }
+
+    assert.equal(
+      generateTaskExprFromConfig(config, schema),
+      'tier("base", 3.5)'
+    )
+    assertConfigRoundTrip(config)
+  })
+
   test('preserves request-rule factors around a canonical task expression', () => {
     const baseExpression = generateTaskExprFromConfig(
       {

@@ -421,7 +421,9 @@ function taskTier(
     if ((definition.unit === 'token') !== scaled) return null
     unitPrices[field] = nonnegativePriceLiteral(term.right) ?? 0
   }
-  if (Object.keys(unitPrices).length === 0) return null
+  // 只按次计费的档位只有附加费用，没有按量单价：允许它解析成「每次请求价」，
+  // 否则市场页和可视化编辑器都会退回原始表达式。
+  if (Object.keys(unitPrices).length === 0 && !hasConstant) return null
   return { label: node.args[0].value, conditions, constant, unitPrices }
 }
 

@@ -348,6 +348,10 @@ function generateTaskTierBody(
   if (tier.constant > 0) parts.push(String(tier.constant))
   for (const [field, definition] of numberFields) {
     const price = tier.unitPrices[field] ?? 0
+    // 有附加费用的档位里，0 单价的字段不参与计费，写进表达式只会让价格表和
+    // 模型市场多出一列「$0/秒」。纯按量计费（没有附加费用）保持原样，否则
+    // 全零档位会生成空表达式。
+    if (tier.constant > 0 && price === 0) continue
     if (definition.unit === 'token') {
       parts.push(
         `u(${JSON.stringify(field)}) * ${price} / ${TASK_TOKEN_PRICE_SCALE}`
@@ -356,7 +360,7 @@ function generateTaskTierBody(
     }
     parts.push(`u(${JSON.stringify(field)}) * ${price}`)
   }
-  return parts.join(' + ')
+  return parts.length > 0 ? parts.join(' + ') : '0'
 }
 
 function generateTaskTierCall(
