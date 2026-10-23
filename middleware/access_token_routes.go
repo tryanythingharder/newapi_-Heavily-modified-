@@ -179,6 +179,20 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"PUT /api/infinite_canvas/storage":          accessTokenScopeRule("option:write"),
 	"POST /api/infinite_canvas/storage/measure": accessTokenScopeRule("option:write"),
 
+	// router/api-router.go: /api/detection（降智检测，fork 新增）
+	// 展示页两条与 /api/pricing 同为 HeaderNavModuleAuth，其余为管理员运维接口。
+	"GET /api/detection/targets":            accessTokenAnyRule,
+	"GET /api/detection/target/:id/records": accessTokenAnyRule,
+	"GET /api/detection/records":            accessTokenScopeRule("ops:read"),
+	"POST /api/detection/record":            accessTokenScopeRule("ops:write"),
+	"DELETE /api/detection/record/:id":      accessTokenScopeRule("ops:write"),
+	"POST /api/detection/target":            accessTokenScopeRule("ops:write"),
+	"PUT /api/detection/target":             accessTokenScopeRule("ops:write"),
+	"DELETE /api/detection/target/:id":      accessTokenScopeRule("ops:write"),
+	"POST /api/detection/target/:id/pull":   accessTokenScopeRule("ops:write"),
+	"POST /api/detection/target/:id/check":  accessTokenScopeRule("ops:write"),
+	"POST /api/detection/secret/reset":      accessTokenScopeRule("ops:write"),
+
 	// router/api-router.go: /api/performance, /api/system-task, /api/system-info
 	"GET /api/performance/stats":                   accessTokenScopeRule("ops:read"),
 	"DELETE /api/performance/disk_cache":           accessTokenScopeRule("ops:write"),
@@ -247,6 +261,8 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/log/search":                       accessTokenScopeRule("log:read"),
 	"GET /api/log/self":                         accessTokenScopeRule("usage:read"),
 	"GET /api/log/self/search":                  accessTokenScopeRule("usage:read"),
+	"GET /api/log/export":                       accessTokenScopeRule("log:read"),
+	"GET /api/log/self/export":                  accessTokenScopeRule("usage:read"),
 	"GET /api/data/":                            accessTokenScopeRule("log:read"),
 	"GET /api/data/users":                       accessTokenScopeRule("log:read"),
 	"GET /api/data/self":                        accessTokenScopeRule("usage:read"),

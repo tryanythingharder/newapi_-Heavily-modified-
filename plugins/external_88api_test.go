@@ -223,10 +223,10 @@ func Test88APIPlugin(t *testing.T) {
 		}
 	})
 
-	t.Run("host validation normalizes Wan before usage checks", func(t *testing.T) {
+	t.Run("the plugin bounds the Wan duration before usage checks", func(t *testing.T) {
 		for _, mode := range []string{"native request", "decoded request"} {
 			t.Run(mode, func(t *testing.T) {
-				request := map[string]any{"model": "wan3.0-video", "prompt": "Clouds moving", "seconds": "8", "metadata": map[string]any{"resolution": "720p"}}
+				request := map[string]any{"model": "wan3.0-video", "prompt": "Clouds moving", "seconds": "999", "metadata": map[string]any{"resolution": "720p"}}
 				if mode == "decoded request" {
 					decoded := video88Call(t, plugin, "protocols", []string{"openai_video", "decodeRequest"}, map[string]any{
 						"model": "wan3.0-video", "body": map[string]any{"kind": "json", "value": request},
@@ -247,15 +247,14 @@ func Test88APIPlugin(t *testing.T) {
 				}
 				adaptor := taskplugin.New(plugin)
 				adaptor.Init(info)
+				// The host no longer interprets request quantities; the plugin owns
+				// them. A length the model does not offer must still be bounded
+				// before it becomes a billing multiplier.
 				err := adaptor.ValidateRequestAndSetAction(c, info)
-				if mode == "native request" {
-					assert.NotNil(t, err, "generic requests must not bypass host enum validation")
-					return
-				}
 				require.Nil(t, err)
 				facts, usageErr := adaptor.ExtractUsageFactsValidated(c, info)
 				require.NoError(t, usageErr)
-				assert.Equal(t, map[string]any{"seconds": float64(8), "resolution": "720P"}, facts)
+				assert.Equal(t, map[string]any{"seconds": float64(30), "resolution": "720P"}, facts)
 			})
 		}
 	})

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
+	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/gin-gonic/gin"
 )
 
@@ -35,6 +36,11 @@ func SetUpLogger(server *gin.Engine) {
 		if strings.HasPrefix(requestPath, "/api/oauth/") || strings.HasPrefix(requestPath, "/oauth/") ||
 			strings.TrimSuffix(requestPath, "/") == "/wallet" || strings.TrimSuffix(requestPath, "/") == "/sign-in" {
 			path = requestPath
+		} else if param.Request.URL.RawQuery != "" {
+			// Other endpoints keep the query for diagnostics, with credential-shaped
+			// parameters masked.
+			query := param.Request.URL.Query().Encode()
+			path = param.Request.URL.EscapedPath() + relaycommon.SanitizeURLForLog("?"+query)
 		}
 		return fmt.Sprintf("[GIN] %s | %s | %s | %3d | %13v | %15s | %7s %s\n",
 			param.TimeStamp.Format("2006/01/02 - 15:04:05"),

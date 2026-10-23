@@ -74,6 +74,14 @@ var accessTokenExemptRoutes = []string{
 	// Fork additions: the image playground preset is public configuration
 	// served without dashboard authentication.
 	"GET /api/image_playground/preset.json",
+	// Fork additions: the playground user-data sync authenticates through
+	// TokenOrUserAuth, which never consults the access-token rule table.
+	"GET /api/image_playground/user-data",
+	"POST /api/image_playground/user-data",
+	// Fork additions: degradation-check pushes carry their own secret, and a
+	// shared report link is deliberately anonymous.
+	"POST /api/detection/push",
+	"GET /api/detection/record/:id/report",
 }
 
 // accessTokenHelperRoutes are declared through handlePermissionRoute outside
