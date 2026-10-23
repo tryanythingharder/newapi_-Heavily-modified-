@@ -1,4 +1,5 @@
 import { withBasePath } from "@/lib/base-path";
+import { VIDEO_CONTENT_UNAVAILABLE } from "@/services/video-content-retry";
 import axios from "axios";
 import { nanoid } from "nanoid";
 import { WorkflowRequestError } from "./workflow-generation";
@@ -365,9 +366,10 @@ export async function cacheProtectedVideo(config: AiConfig, model: string, task:
     if (!isCompletedVideoStatus(task.status) || task.storageKey || (!needsTaskContent && !needsContentURL)) return task;
     const taskId = task.task_id || task.id || task.video_id || "";
     const response = await fetch(contentRequest ? url : `${aiApiUrl(config, `/videos/${encodeURIComponent(taskId)}/content`)}?model=${encodeURIComponent(model)}`, contentRequest || { headers: aiHeaders(config) });
-    if (!response.ok) throw new VideoRequestError(`视频内容下载失败：${response.status}`, task);
+    // 任务已完成、只是成片取不回来：带上专用错误码，调用方据此有界重试而不是直接判失败。
+    if (!response.ok) throw new VideoRequestError(`视频内容下载失败：${response.status}`, task, response.status, VIDEO_CONTENT_UNAVAILABLE);
     const blob = await response.blob();
-    if (contentRequest && (!blob.size || /json|^text\//i.test(blob.type))) throw new VideoRequestError("视频内容接口没有返回媒体文件", task);
+    if (contentRequest && (!blob.size || /json|^text\//i.test(blob.type))) throw new VideoRequestError("视频内容接口没有返回媒体文件", task, undefined, VIDEO_CONTENT_UNAVAILABLE);
     const media = await uploadMediaFile(contentRequest && !blob.type.startsWith("video/") ? new Blob([blob], { type: "video/mp4" }) : blob, "generated-video", `video-content:${videoSyncKey(config, task)}`);
     return { ...task, url: media.url, video_url: media.url, storageKey: media.storageKey };
 }

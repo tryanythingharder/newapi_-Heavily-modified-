@@ -30,6 +30,7 @@ import { createVideoGenerationTask, deleteVideoGenerationTask, listVideoGenerati
 import { comfyOutputStorageKey, getWorkflowTask, isRetryableWorkflowError, submitWorkflowTask, workflowMediaSource } from "@/services/api/workflow-generation";
 import { useAssetStore } from "@/stores/use-asset-store";
 import { captureGatewayExecution, restoreGatewayExecution, channelProtocolForConfig, normalizeLocalChannels, useConfigStore, useEffectiveConfig, type AiConfig, type VideoElementItem, type VideoElementReference } from "@/stores/use-config-store";
+import { decidePollFailure, isVideoContentUnavailableError } from "@/services/video-content-retry";
 import { useThemeStore } from "@/stores/use-theme-store";
 import { useUserStore } from "@/stores/use-user-store";
 import type { ReferenceImage } from "@/types/image";
@@ -72,6 +73,8 @@ type GenerationResult = {
     error?: string;
     errorDetail?: string;
     lastPolledAt?: number;
+    /** 任务已完成但成片连续取回失败的次数；用于有界重试，避免无限「生成中」。 */
+    contentFailures?: number;
 };
 
 type GenerationLog = {
@@ -1065,7 +1068,16 @@ function VideoWorkbench() {
             }
             if (isCompletedVideoTask(task)) {
                 if (!task.video_url && !task.url) {
-                    const nextLog = { ...baseLog, status: "失败" as const, error: "视频生成完成但没有返回视频地址", errorDetail: errorDetail(new VideoRequestError("视频生成完成但没有返回视频地址", task)) };
+                    // 上游已完成但成片地址还没拿到（下载/转存失败会被自动同步吞掉）。
+                    // 有界重试：前几次继续轮询，超过上限再给出明确原因，避免无限「生成中」。
+                    const outcome = decidePollFailure({ contentUnavailable: true, transient: false, contentFailures: log.contentFailures, reason: "上游没有返回可用的视频地址" });
+                    if (outcome.action === "keep-generating") {
+                        await saveGenerationLog({ ...baseLog, status: "生成中" as const, contentFailures: outcome.contentFailures, error: undefined, errorDetail: undefined }, active);
+                        if (!active()) return;
+                        setResults((value) => updateResultByLogId(value, log.id, { progress: task.progress, durationMs: baseLog.durationMs, lastPolledAt: baseLog.lastPolledAt }));
+                        return;
+                    }
+                    const nextLog = { ...baseLog, status: "失败" as const, contentFailures: outcome.contentFailures, error: outcome.message, errorDetail: errorDetail(new VideoRequestError("视频生成完成但没有返回视频地址", task)) };
                     await finalizeGenerationLog(nextLog, active);
                     if (!active()) return;
                     setResults((value) => updateResultByLogId(value, log.id, { status: "failed", task, error: nextLog.error, errorDetail: nextLog.errorDetail, durationMs: nextLog.durationMs, lastPolledAt: nextLog.lastPolledAt }));
@@ -1076,27 +1088,34 @@ function VideoWorkbench() {
                 const uploaded = workflowVideo ? await uploadMediaFile(workflowVideo, "workflow-video", undefined, context.token) : null;
                 if (!active()) return;
                 const video = uploaded ? { ...videoFromTaskResponse(task, durationMs), url: uploaded.url, storageKey: uploaded.storageKey, bytes: uploaded.bytes, mimeType: uploaded.mimeType, width: uploaded.width || 1280, height: uploaded.height || 720 } : videoFromTaskResponse(task, durationMs);
-                const nextLog = { ...baseLog, status: "成功" as const, video, error: undefined, errorDetail: undefined };
+                const nextLog = { ...baseLog, status: "成功" as const, contentFailures: undefined, video, error: undefined, errorDetail: undefined };
                 await finalizeGenerationLog(nextLog, active);
                 if (!active()) return;
                 setResults((value) => value.filter((item) => item.taskLogId !== log.id && item.id !== log.id));
                 return;
             }
-            await saveGenerationLog(baseLog, active);
+            await saveGenerationLog({ ...baseLog, contentFailures: undefined }, active);
             if (!active()) return;
             setResults((value) => updateResultByLogId(value, log.id, { task, progress: task.progress, durationMs, lastPolledAt: baseLog.lastPolledAt }));
         } catch (error) {
             if (!active() || error instanceof Error && error.name === "AbortError") return;
             const nextLog = { ...log, durationMs: Date.now() - startedAt, lastPolledAt: Date.now(), error: errorMessage(error), errorDetail: errorDetail(error) };
-            if (isTransientVideoPollError(error)) {
-                await saveGenerationLog({ ...nextLog, status: "生成中" }, active);
+            // 成片取不回来时按上限重试；其它暂时性错误继续等；其余立即失败。
+            const outcome = decidePollFailure({
+                contentUnavailable: isVideoContentUnavailableError(error),
+                transient: isTransientVideoPollError(error),
+                contentFailures: log.contentFailures,
+                reason: errorMessage(error),
+            });
+            if (outcome.action === "keep-generating") {
+                await saveGenerationLog({ ...nextLog, status: "生成中", contentFailures: outcome.contentFailures }, active);
                 if (!active()) return;
                 setResults((value) => updateResultByLogId(value, log.id, { error: nextLog.error, errorDetail: nextLog.errorDetail, durationMs: nextLog.durationMs, lastPolledAt: nextLog.lastPolledAt }));
                 return;
             }
-            await finalizeGenerationLog({ ...nextLog, status: "失败" }, active);
+            await finalizeGenerationLog({ ...nextLog, status: "失败", contentFailures: outcome.contentFailures, error: outcome.message }, active);
             if (!active()) return;
-            setResults((value) => updateResultByLogId(value, log.id, { status: "failed", error: nextLog.error, errorDetail: nextLog.errorDetail, durationMs: nextLog.durationMs, lastPolledAt: nextLog.lastPolledAt }));
+            setResults((value) => updateResultByLogId(value, log.id, { status: "failed", error: outcome.message, errorDetail: nextLog.errorDetail, durationMs: nextLog.durationMs, lastPolledAt: nextLog.lastPolledAt }));
         } finally {
             pollingLogIdsRef.current.delete(log.id);
         }
