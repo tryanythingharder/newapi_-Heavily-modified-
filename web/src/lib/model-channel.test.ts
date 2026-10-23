@@ -35,7 +35,7 @@ test("public parameter translation eligibility keeps exact protocol matching", (
     assert.equal(directAIProviderForProtocol("autodl"), "autodl");
     assert.equal(directAIProviderForProtocol("ark"), "ark");
     assert.equal(directAIProviderForProtocol("tokendance"), "tokendance");
-    for (const protocol of ["openai", "gemini", "grok2api", "minimax", "mimo", "88api", "KIE", " kie ", "APIMart", "ARK", " ark ", "", "unknown"]) {
+    for (const protocol of ["openai", "gemini", "grok2api", "minimax", "mimo", "KIE", " kie ", "APIMart", "ARK", " ark ", "", "unknown"]) {
         assert.equal(directAIProviderForProtocol(protocol), null, protocol);
     }
 });

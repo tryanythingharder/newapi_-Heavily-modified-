@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -66,6 +65,9 @@ func serveParameterTranslation(w http.ResponseWriter, r *http.Request, body []by
 		Fail(w, "当前渠道没有该模型的自定义配置，请刷新渠道设置")
 		return true
 	}
+	if r.Header.Get("X-Canvas-Node-Request") == "true" && r.Context().Err() != nil {
+		return true
+	}
 	if credits > 0 {
 		if err := service.ConsumeUserCredits(user.ID, request.Model, credits, path); err != nil {
 			FailError(w, err)
@@ -77,7 +79,7 @@ func serveParameterTranslation(w http.ResponseWriter, r *http.Request, body []by
 	result, err := translation.Execute(r.Context(), input.Kind, onProgress)
 	logContext = parameterTranslationLog(logContext, translation)
 	if err != nil {
-		if credits > 0 {
+		if credits > 0 && (r.Header.Get("X-Canvas-Node-Request") != "true" || r.Context().Err() == nil) {
 			_ = service.RefundUserCredits(user.ID, request.Model, credits, path)
 		}
 		saveAIProxyLog(logContext, result.StatusCode, result.ResponseBody, err.Error())
@@ -138,6 +140,12 @@ func serveParameterTranslationVideo(w http.ResponseWriter, r *http.Request, body
 	result, err := translation.Send(r.Context(), "video", false, "")
 	logContext = parameterTranslationLog(logContext, translation)
 	if err != nil {
+		if id := readClientVideoTaskID(r); id != "" {
+			if task, found, _ := service.GetUserVideoTask(user.ID, id); found && task.Status == "cancelled" {
+				Fail(w, "任务已停止")
+				return true
+			}
+		}
 		if credits > 0 {
 			refundVideoCredits(user.ID, request.Model, credits, "/videos")
 		}
@@ -148,8 +156,6 @@ func serveParameterTranslationVideo(w http.ResponseWriter, r *http.Request, body
 	videoURL := ""
 	if len(result.URLs) > 0 {
 		videoURL = result.URLs[0]
-	} else if len(result.Body) > 0 {
-		videoURL = "data:" + strings.Split(result.ContentType, ";")[0] + ";base64," + base64.StdEncoding.EncodeToString(result.Body)
 	}
 	userChannelID := r.Header.Get(userModelChannelHeader)
 	seconds, size := "", ""
@@ -173,6 +179,11 @@ func serveParameterTranslationVideo(w http.ResponseWriter, r *http.Request, body
 		return true
 	}
 	saveAIProxyLog(logContext, result.StatusCode, result.ResponseBody, "")
+	if len(result.Body) > 0 {
+		w.Header().Set("Content-Type", result.ContentType)
+		_, _ = w.Write(result.Body)
+		return true
+	}
 	OK(w, service.VideoTaskResponse(task))
 	return true
 }

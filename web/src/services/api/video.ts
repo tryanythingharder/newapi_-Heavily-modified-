@@ -3,7 +3,7 @@ import { VIDEO_CONTENT_UNAVAILABLE } from "@/services/video-content-retry";
 import axios from "axios";
 import { nanoid } from "nanoid";
 import { WorkflowRequestError } from "./workflow-generation";
-import { BrowserParameterTranslation, findParameterTranslation, translationBody, translationHeaders, translationMediaAddress, type MatchedTranslation, type TranslationInput, type TranslationResult } from "./channel-parameter-translation";
+import { BrowserParameterTranslation, findParameterTranslation, normalizeTranslationAspectRatio, translationBody, translationHeaders, translationMediaAddress, type MatchedTranslation, type TranslationInput, type TranslationResult } from "./channel-parameter-translation";
 
 import { dataUrlToFile, readFileAsDataUrl } from "@/lib/image-utils";
 import { isMiniMaxH3Config, normalizeMiniMaxH3Duration, normalizeMiniMaxH3Ratio, normalizeMiniMaxH3Resolution } from "@/lib/minimax-video";
@@ -29,7 +29,7 @@ export type VideoGenerationResult = { id: string; url: string; durationMs: numbe
 type LocalVideoTranslationSnapshot = { match:MatchedTranslation; input:TranslationInput; baseUrl:string; protocol:AiConfig["localChannels"][number]["protocol"]; taskIds:string[]; completed:Record<string,TranslationResult> };
 export type CreatedVideoGenerationTask = { task: VideoResponse; pollId: string; startedAt: number; requestBody: unknown };
 export type VideoProgressHandler = (progress: number, task: VideoResponse) => void;
-export type VideoTaskCreateOptions = { clientTaskId?: string; source?: "video-workbench" | "canvas"; sourceId?: string };
+export type VideoTaskCreateOptions = { signal?: AbortSignal; onServerTask?: () => void; clientTaskId?: string; source?: "video-workbench" | "canvas"; sourceId?: string };
 export const VIDEO_POLL_INTERVAL_MS = 5000;
 
 /** 从上游错误里取出 HTTP 状态与错误码，供调用方区分认证失效、暂时错误和永久失败。 */
@@ -164,9 +164,11 @@ export async function createVideoGenerationTask(config: AiConfig, prompt: string
                 createUrl = aiApiUrl(config, "/videos/generations");
             }
         }
+        createOptions.signal?.throwIfAborted();
+        if (accountProxy) createOptions.onServerTask?.();
         const created = directProvider
-            ? await (await import("@/services/api/direct-ai")).createDirectVideoTask(config, directProvider, body)
-            : unwrapVideoResponseForConfig(config, model, (await axios.post<ApiVideoResponse>(createUrl, requestBody, { headers })).data);
+            ? await (await import("@/services/api/direct-ai")).createDirectVideoTask(config, directProvider, body, createOptions.signal)
+            : unwrapVideoResponseForConfig(config, model, (await axios.post<ApiVideoResponse>(createUrl, requestBody, { headers, signal: accountProxy ? undefined : createOptions.signal })).data);
         if (!created.id && !created.video_id) throw new Error("视频接口没有返回任务 ID");
         refreshRemoteUser(config);
         const task = await syncGeneratedVideo(created, config);
@@ -182,14 +184,14 @@ export async function createVideoGenerationTask(config: AiConfig, prompt: string
 
 async function createTranslatedVideoTask(config: AiConfig, match: MatchedTranslation, prompt: string, references: Required<VideoReferenceInput>, options: VideoTaskCreateOptions, onProgress?: VideoProgressHandler): Promise<CreatedVideoGenerationTask> {
     const imageURL = async (image: ReferenceImage) => publicHttpUrl(image.url) || publicHttpUrl(image.dataUrl) || imageToDataUrl(image);
-    const mediaURL = async (media: ReferenceVideo | ReferenceAudio) => translationMediaAddress(await resolveMediaUrl(media.storageKey, media.url));
+    const mediaURL = async (media: ReferenceAudio) => translationMediaAddress(await resolveMediaUrl(media.storageKey, media.url));
     const input: TranslationInput = {
         kind: "video",
         variables: {
             model: config.model,
             prompt,
             size: config.size,
-            aspectRatio: config.size,
+            aspectRatio: normalizeTranslationAspectRatio(config.size),
             resolution: config.vquality,
             seconds: Number(config.videoSeconds),
             mode: config.videoMode,
@@ -197,7 +199,7 @@ async function createTranslatedVideoTask(config: AiConfig, match: MatchedTransla
             generateAudio: boolConfig(config.videoGenerateAudio, true),
             watermark: boolConfig(config.videoWatermark, false),
             images: await Promise.all(references.references.map(imageURL)),
-            videos: await Promise.all(references.videoReferences.map(mediaURL)),
+            videos: await Promise.all(references.videoReferences.map((reference) => elementReferenceToInputUrl({ ...reference, kind: "video" }))),
             audios: await Promise.all(references.audioReferences.map(mediaURL)),
             firstFrame: references.firstFrame ? await imageURL(references.firstFrame) : "",
             lastFrame: references.lastFrame ? await imageURL(references.lastFrame) : "",
@@ -206,21 +208,26 @@ async function createTranslatedVideoTask(config: AiConfig, match: MatchedTransla
     const startedAt = Date.now();
     let task: VideoResponse;
     if (match.accountProxy) {
-        const response = await axios.post<ApiVideoResponse>(withBasePath("/api/v1/videos"), translationBody(config, input), {
+        options.signal?.throwIfAborted();
+        options.onServerTask?.();
+        const clientTaskId = options.clientTaskId || `client_video_task_${nanoid()}`;
+        const response = await axios.post<Blob>(withBasePath("/api/v1/videos"), translationBody(config, input), {
+            responseType: "blob",
             headers: {
                 ...translationHeaders(config, match),
-                ...(options.clientTaskId ? { "X-Client-Video-Task-ID": options.clientTaskId } : {}),
+                "X-Client-Video-Task-ID": clientTaskId,
                 ...(options.source ? { "X-Video-Task-Source": options.source } : {}),
                 ...(options.sourceId ? { "X-Video-Task-Source-ID": options.sourceId } : {}),
             },
             timeout: match.timeout * 1000,
         });
-        task = unwrapVideoResponseForConfig(config, config.model, response.data);
+        if (response.data.type.includes("json")) task = unwrapVideoResponseForConfig(config, config.model, JSON.parse(await response.data.text()));
+        else task = await cacheProtectedVideo(config, config.model, await pollVideoGenerationTask(clientTaskId), undefined, new Response(response.data));
     } else {
         const translation = await BrowserParameterTranslation.create(config, match, input);
         let result: TranslationResult;
         try {
-            result = await translation.send();
+            result = await translation.send(false, "", options.signal);
         } finally {
             translation.dispose();
         }
@@ -242,7 +249,7 @@ async function createTranslatedVideoTask(config: AiConfig, match: MatchedTransla
     return { task, pollId: task.id, startedAt, requestBody: translationBody(config, input) };
 }
 
-async function pollLocalTranslatedVideo(config: AiConfig, task: VideoResponse): Promise<VideoResponse> {
+async function pollLocalTranslatedVideo(config: AiConfig, task: VideoResponse, signal?: AbortSignal): Promise<VideoResponse> {
     if (isCompletedVideoStatus(task.status) || isFailedVideoStatus(task.status)) return task;
     const snapshot = task.translationSnapshot!;
     const channel = config.localChannels.find((item) => item.id === snapshot.match.channelId);
@@ -253,7 +260,7 @@ async function pollLocalTranslatedVideo(config: AiConfig, task: VideoResponse): 
     let progress = 0;
     try {
         for (const id of snapshot.taskIds) {
-            const result = completed[id] || (await translation.send(true, id));
+            const result = completed[id] || (await translation.send(true, id, signal));
             progress += result.progress;
             if (result.status === "completed") completed[id] = result;
         }
@@ -285,7 +292,7 @@ export async function pollCreatedVideoGenerationTask(config: AiConfig, task: Vid
         if (initialDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, initialDelayMs));
         for (; ;) {
             const polled: VideoResponse = await pollOnce();
-            const video = polled.parameter_translation ? polled : await cacheProtectedVideo(config, model, await cacheProtectedGeminiVideo(config, model, polled));
+            const video = polled.parameter_translation ? await syncGeneratedVideo(polled, config, true) : await cacheProtectedVideo(config, model, await cacheProtectedGeminiVideo(config, model, polled));
             onPoll?.(video);
             if (isFailedVideoStatus(video.status)) throw new VideoRequestError(video.error?.message || "视频生成失败", video);
             if (typeof video.progress === "number") onProgress?.(video.progress, video);
@@ -309,15 +316,15 @@ export async function pollCreatedVideoGenerationTask(config: AiConfig, task: Vid
     }
 }
 
-export async function pollVideoGenerationTaskStatus(config: AiConfig, task: VideoResponse) {
-    if (task.translationSnapshot) return syncGeneratedVideo(await pollLocalTranslatedVideo(config,task),config,true);
+export async function pollVideoGenerationTaskStatus(config: AiConfig, task: VideoResponse, signal?: AbortSignal) {
+    if (task.translationSnapshot) return syncGeneratedVideo(await pollLocalTranslatedVideo(config,task,signal),config,true);
     const model = config.model || config.videoModel;
     const pollId = videoPollId(model, task);
     if (!pollId) throw new VideoRequestError("视频接口没有返回任务 ID", task);
     const directProvider = !usesAccountProxy(config) ? directAIProviderForConfig(config) : null;
     const result: VideoResponse = directProvider && !task.parameter_translation
-        ? await (await import("@/services/api/direct-ai")).pollDirectVideoTask(config, directProvider, pollId)
-        : unwrapVideoResponseForConfig(config, model, (await axios.get<ApiVideoResponse>(aiVideoPollUrl(config, model, pollId), { headers: aiHeaders(config), params: usesAccountProxy(config) ? { model } : undefined })).data);
+        ? await (await import("@/services/api/direct-ai")).pollDirectVideoTask(config, directProvider, pollId, signal)
+        : unwrapVideoResponseForConfig(config, model, (await axios.get<ApiVideoResponse>(aiVideoPollUrl(config, model, pollId), { headers: aiHeaders(config), params: usesAccountProxy(config) ? { model } : undefined, signal })).data);
     return syncGeneratedVideo(result.parameter_translation ? result : await cacheProtectedGeminiVideo(config, model, await cacheProtectedVideo(config, model, result)), config, true);
 }
 
@@ -329,12 +336,15 @@ function videoSyncKey(config: AiConfig, task: VideoResponse) {
 async function syncGeneratedVideo(task: VideoResponse, config: AiConfig, contentResolved = false): Promise<VideoResponse> {
     const url = task.video_url || task.url || "";
     if (task.storageKey || isFailedVideoStatus(task.status) || (!isCompletedVideoStatus(task.status) && !url)) return task;
-    const media = await autoSyncToCloud(`video:${videoSyncKey(config, task)}`, async () => {
-        const model = config.model || config.videoModel;
-        const cached = contentResolved ? task : await cacheProtectedGeminiVideo(config, model, await cacheProtectedVideo(config, model, task));
-        if (cached.storageKey) return { url: cached.video_url || cached.url || url, storageKey: cached.storageKey };
-        return url ? uploadRemoteMediaToServer(url, "video") : null;
-    });
+    if (task.parameter_translation && !url) return cacheProtectedVideo(config, config.model || config.videoModel, task);
+    const media = task.parameter_translation && url.startsWith("data:video/")
+        ? await uploadMediaFile(url, "generated-video", `video:${videoSyncKey(config, task)}`)
+        : await autoSyncToCloud(`video:${videoSyncKey(config, task)}`, async () => {
+            const model = config.model || config.videoModel;
+            const cached = contentResolved ? task : await cacheProtectedGeminiVideo(config, model, await cacheProtectedVideo(config, model, task));
+            if (cached.storageKey) return { url: cached.video_url || cached.url || url, storageKey: cached.storageKey };
+            return url ? uploadRemoteMediaToServer(url, "video") : null;
+        });
     return media ? { ...task, url: media.url, video_url: media.url, storageKey: media.storageKey } : task;
 }
 
@@ -358,19 +368,19 @@ function isGrok2APIVideoConfig(config: AiConfig, model: string) {
     return (normalizedModel === "grok-imagine-video" || normalizedModel === "grok-imagine-video-1.5") && videoChannelProtocol(config, model) === "grok2api";
 }
 
-export async function cacheProtectedVideo(config: AiConfig, model: string, task: VideoResponse, contentRequest?: RequestInit) {
+export async function cacheProtectedVideo(config: AiConfig, model: string, task: VideoResponse, contentRequest?: RequestInit, contentResponse?: Response) {
     const url = task.video_url || task.url || "";
-    const protocol = videoChannelProtocol(config, model);
-    const needsTaskContent = !url && (protocol === "88api" || ("object" in task && task.object === "video"));
+    const needsTaskContent = !url && ("object" in task && task.object === "video");
     const needsContentURL = /\/videos\/[^/?]+\/content(?:[?#]|$)/.test(contentRequest ? new URL(url).pathname : url);
     if (!isCompletedVideoStatus(task.status) || task.storageKey || (!needsTaskContent && !needsContentURL)) return task;
     const taskId = task.task_id || task.id || task.video_id || "";
-    const response = await fetch(contentRequest ? url : `${aiApiUrl(config, `/videos/${encodeURIComponent(taskId)}/content`)}?model=${encodeURIComponent(model)}`, contentRequest || { headers: aiHeaders(config) });
+    const response = contentResponse ?? await fetch(contentRequest ? url : `${aiApiUrl(config, `/videos/${encodeURIComponent(taskId)}/content`)}?model=${encodeURIComponent(model)}`, contentRequest || { headers: aiHeaders(config) });
     // 任务已完成、只是成片取不回来：带上专用错误码，调用方据此有界重试而不是直接判失败。
     if (!response.ok) throw new VideoRequestError(`视频内容下载失败：${response.status}`, task, response.status, VIDEO_CONTENT_UNAVAILABLE);
     const blob = await response.blob();
-    if (contentRequest && (!blob.size || /json|^text\//i.test(blob.type))) throw new VideoRequestError("视频内容接口没有返回媒体文件", task, undefined, VIDEO_CONTENT_UNAVAILABLE);
-    const media = await uploadMediaFile(contentRequest && !blob.type.startsWith("video/") ? new Blob([blob], { type: "video/mp4" }) : blob, "generated-video", `video-content:${videoSyncKey(config, task)}`);
+    const translatedContent = task.parameter_translation && !url;
+    if ((contentRequest || translatedContent) && (!blob.size || /json|^text\//i.test(blob.type))) throw new VideoRequestError("视频内容接口没有返回媒体文件", task, undefined, VIDEO_CONTENT_UNAVAILABLE);
+    const media = await uploadMediaFile((contentRequest || translatedContent) && !blob.type.startsWith("video/") ? new Blob([blob], { type: "video/mp4" }) : blob, "generated-video", `video-content:${videoSyncKey(config, task)}`);
     return { ...task, url: media.url, video_url: media.url, storageKey: media.storageKey };
 }
 
@@ -519,7 +529,6 @@ async function createVideoRequestBody(config: AiConfig, model: string, prompt: s
             ...(lastFrame ? { last_frame_url: lastFrame } : {}),
         };
     }
-    if (videoChannelProtocol(config, model) === "88api") return create88APIVideoRequestBody(config, model, prompt, input);
     if (videoChannelProtocol(config, model) === "ark") return createArkSeedanceVideoRequestBody(config, model, prompt, input);
     const size = normalizeVideoSize(config.size);
     if (isGeminiVideoModel(model) && isGeminiConfig(config, model)) return createGeminiVeoRequestBody(config, model, prompt, input);

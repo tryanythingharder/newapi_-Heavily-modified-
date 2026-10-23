@@ -38,7 +38,9 @@ test("same model on different channels retains the selected channel identity", (
     const config = configFor(model);
     config.localChannels.unshift({ ...config.localChannels[0], id: "other", name: "APIMart" });
     assert.equal(isAPIMartKlingV3Config(config, model), false);
+    // 显式选中的渠道优先于按模型类型的选择，两者指向同一渠道时才切换身份。
     config.videoChannelId = "other";
+    config.activeChannelId = "other";
     assert.equal(isAPIMartKlingV3Config(config, model), true);
 });
 

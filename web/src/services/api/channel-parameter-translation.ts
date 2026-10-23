@@ -6,12 +6,35 @@ import { translationPrograms, translationVariableNames, type TranslationVariable
 import { channelIdForActiveModel, gatewayEmbeddedActive, localChannelForActiveModel, type AiConfig } from "@/stores/use-config-store";
 import { useChannelTranslationStore } from "@/stores/use-channel-translation-store";
 import { useUserStore } from "@/stores/use-user-store";
+import { uploadMediaFile } from "@/services/file-storage";
 import { WorkflowRequestError } from "./workflow-generation";
 
 export type TranslationInput = { kind: "image" | "video" | "audio"; variables: TranslationVariables };
 export type MatchedTranslation = { channelId: string; source: string; timeout: number; accountProxy: boolean };
 export type TranslationResult = { status: string; progress: number; taskIds?: string[]; urls: string[]; storageKey?: string; responseBody?: unknown };
 type RequestPlan = { url: string; headers?: Record<string, unknown>; params?: Record<string, unknown>; body?: unknown; format?: string; responseType?: string };
+
+const TRANSLATION_ASPECT_RATIOS = [
+    ["1:1", 1],
+    ["3:2", 3 / 2],
+    ["2:3", 2 / 3],
+    ["4:3", 4 / 3],
+    ["3:4", 3 / 4],
+    ["16:9", 16 / 9],
+    ["9:16", 9 / 16],
+    ["21:9", 21 / 9],
+] as const;
+
+export function normalizeTranslationAspectRatio(value: string) {
+    const normalized = value.trim().toLowerCase();
+    if (!normalized || normalized === "auto" || normalized === "adaptive" || /^[1-9]\d*:[1-9]\d*$/.test(normalized)) return normalized;
+    const match = normalized.match(/^([1-9]\d*)x([1-9]\d*)$/);
+    if (!match) return value;
+    const ratio = Number(match[1]) / Number(match[2]);
+    return TRANSLATION_ASPECT_RATIOS.reduce((best, current) =>
+        Math.abs(current[1] - ratio) < Math.abs(best[1] - ratio) ? current : best,
+    )[0];
+}
 
 export async function findParameterTranslation(config: AiConfig): Promise<MatchedTranslation | null> {
     // 内置模式下渠道、密钥与计费由网关提供，自定传参脚本会绕过站内中转直连上游。
@@ -151,7 +174,8 @@ export class BrowserParameterTranslation {
     }
     async send(query = false, taskId = "", signal?: AbortSignal): Promise<TranslationResult> {
         const { url, options, responseType } = await this.prepare(query, taskId);
-        signal ||= AbortSignal.timeout(this.match.timeout * 1000);
+        const timeout = AbortSignal.timeout(this.match.timeout * 1000);
+        signal = signal ? AbortSignal.any([signal, timeout]) : timeout;
         const binary = responseType === "blob" || responseType === "arraybuffer";
         let response: Response, blob: Blob | undefined, payload: string | null;
         try {
@@ -195,8 +219,12 @@ export class BrowserParameterTranslation {
             if (binary) {
                 blob ||= await response.blob();
                 if (!blob.size) throw new Error("接口返回了空媒体文件");
-                urls = [await readFileAsDataUrl(new File([blob], "media", { type: resultMime }))];
+                if (this.input.kind !== "video") urls = [await readFileAsDataUrl(new File([blob], "media", { type: resultMime }))];
             } else urls = translationMediaURLs(result.value, this.input.kind, resultMime);
+        }
+        if (this.input.kind === "video" && result.status === "completed" && (binary || urls[0]?.startsWith("data:video/"))) {
+            const media = await uploadMediaFile(binary ? new Blob([blob!], { type: resultMime }) : urls[0], "generated-video");
+            return { status: result.status, progress: result.progress, urls: [media.url], storageKey: media.storageKey };
         }
         if (this.input.kind === "video" && result.status === "completed" && !binary) {
             const source = new URL(url);
@@ -216,8 +244,9 @@ export class BrowserParameterTranslation {
         if (result.status === "completed" && !urls.length) throw new Error("生成已完成，但配置的结果位置没有可用媒体地址");
         return { ...result, urls, responseBody: data };
     }
-    async execute(onProgress?: (progress: number) => void): Promise<TranslationResult> {
-        const signal = AbortSignal.timeout(this.match.timeout * 1000);
+    async execute(onProgress?: (progress: number) => void, externalSignal?: AbortSignal): Promise<TranslationResult> {
+        const timeout = AbortSignal.timeout(this.match.timeout * 1000);
+        const signal = externalSignal ? AbortSignal.any([timeout, externalSignal]) : timeout;
         const result = await this.send(false, "", signal);
         if (result.status === "completed") return result;
         const results: Record<string, TranslationResult> = {};
@@ -247,10 +276,11 @@ export class BrowserParameterTranslation {
     }
 }
 
-export async function executeParameterTranslation(config: AiConfig, match: MatchedTranslation, input: TranslationInput): Promise<TranslationResult> {
+export async function executeParameterTranslation(config: AiConfig, match: MatchedTranslation, input: TranslationInput, signal?: AbortSignal): Promise<TranslationResult> {
     if (match.accountProxy) {
+        const timeout = AbortSignal.timeout(match.timeout * 1000);
         const endpoint = input.kind === "audio" ? "/audio/speech" : Array.isArray(input.variables.images) && input.variables.images.length ? "/images/edits" : "/images/generations";
-        const response = await fetch(withBasePath(`/api/v1${endpoint}`), { method: "POST", headers: translationHeaders(config, match), body: JSON.stringify(translationBody(config, input)), signal: AbortSignal.timeout(match.timeout * 1000) });
+        const response = await fetch(withBasePath(`/api/v1${endpoint}`), { method: "POST", headers: translationHeaders(config, match), body: JSON.stringify(translationBody(config, input)), signal: signal ? AbortSignal.any([timeout, signal]) : timeout });
         const data = response.headers.get("Content-Type")?.includes("json") ? await response.json() : await response.blob();
         if (!response.ok || (data.code && data.code !== 0)) throw new Error(data.msg || data.error?.message || `请求失败（${response.status}）`);
         const urls = data instanceof Blob ? [await readFileAsDataUrl(new File([data], "media", { type: data.type }))] : translationMediaURLs(data, input.kind);
@@ -259,7 +289,7 @@ export async function executeParameterTranslation(config: AiConfig, match: Match
     }
     const translation = await BrowserParameterTranslation.create(config, match, input);
     try {
-        return await translation.execute();
+        return await translation.execute(undefined, signal);
     } finally {
         translation.dispose();
     }

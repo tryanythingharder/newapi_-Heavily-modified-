@@ -61,7 +61,10 @@ let loadedCanvasSession: AccountSession | null = null;
 let canvasWriteQueue = Promise.resolve();
 let canvasHydration: { session: AccountSession; promise: Promise<void> } | null = null;
 const projectSaveTimers = new Map<string, ReturnType<typeof setTimeout>>();
-const projectWrites = new Map<string, Promise<void>>();
+// 每个项目只保留最新一次待写内容；正在进行的写入按项目去重，避免自动保存
+// 请求互相重叠把界面卡住。
+const pendingProjectSaves = new Map<string, { token: string; project: CanvasProject; session: AccountSession }>();
+const savingProjects = new Map<string, Promise<void>>();
 
 function persistCanvasSnapshot(state: PersistedCanvasState, session: AccountSession) {
     const key = accountScopedKey(CANVAS_STORE_KEY, session.accountKey);
@@ -74,29 +77,54 @@ function persistCanvasSnapshot(state: PersistedCanvasState, session: AccountSess
     return next;
 }
 
+async function flushProjectSave(id: string): Promise<void> {
+    if (projectSaveTimers.has(id)) return;
+    const inflight = savingProjects.get(id);
+    if (inflight) return inflight;
+    const pending = pendingProjectSaves.get(id);
+    pendingProjectSaves.delete(id);
+    if (!pending || !accountCanvasSyncEnabled) return;
+    if (!useUserStore.getState().isAccountSessionCurrent(pending.session)) return;
+    if (useUserStore.getState().token !== pending.token) return;
+
+    const write = saveCanvasProject(pending.token, pending.project)
+        .then(() => undefined, () => undefined)
+        .finally(() => savingProjects.delete(id));
+    savingProjects.set(id, write);
+    await write;
+    void flushProjectSave(id);
+}
+
 function queueProjectSave(project: CanvasProject, immediate = false, session = requireAccountSession()): Promise<void> | void {
-    cancelProjectSaves([project.id]);
     const token = useUserStore.getState().token;
-    if (!token || !accountCanvasSyncEnabled) return;
-    const write = () => {
-        const key = `${accountScopedKey(project.id, session.accountKey)}:${session.identityRevision}`;
-        const next = (projectWrites.get(key) || Promise.resolve()).catch(() => undefined).then(async () => {
-            if (!useUserStore.getState().isAccountSessionCurrent(session) || !accountCanvasSyncEnabled) return;
-            await saveCanvasProject(token, project);
-        });
-        projectWrites.set(key, next);
-        void next.finally(() => { if (projectWrites.get(key) === next) projectWrites.delete(key); }).catch(() => undefined);
-        return next;
-    };
-    if (immediate) return write();
-    projectSaveTimers.set(project.id, setTimeout(() => {
-        projectSaveTimers.delete(project.id);
-        void write().catch(() => undefined);
-    }, 400));
+    const previous = projectSaveTimers.get(project.id);
+    if (previous) clearTimeout(previous);
+    projectSaveTimers.delete(project.id);
+    if (!token || !accountCanvasSyncEnabled) {
+        pendingProjectSaves.delete(project.id);
+        return;
+    }
+    pendingProjectSaves.set(project.id, { token, project, session });
+    if (immediate) {
+        // 立即保存要等正在进行的写入结束，否则最新内容会留在 pending 里。
+        return (async () => {
+            const inflight = savingProjects.get(project.id);
+            if (inflight) await inflight;
+            await flushProjectSave(project.id);
+        })();
+    }
+    projectSaveTimers.set(
+        project.id,
+        setTimeout(() => {
+            projectSaveTimers.delete(project.id);
+            void flushProjectSave(project.id);
+        }, 400),
+    );
 }
 
 function cancelProjectSaves(ids: string[]) {
     ids.forEach((id) => {
+        pendingProjectSaves.delete(id);
         const timer = projectSaveTimers.get(id);
         if (timer !== undefined) clearTimeout(timer);
         projectSaveTimers.delete(id);
