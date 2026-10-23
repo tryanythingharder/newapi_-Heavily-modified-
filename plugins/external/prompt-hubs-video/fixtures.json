@@ -1,0 +1,516 @@
+{
+  "unixNow": 1791676800,
+  "cases": [
+    {
+      "name": "1080p + 参考图/参考视频/首帧，尾帧按文档丢弃",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "kling-video-v4",
+          "upstreamModel": "kling-video-v4",
+          "baseUrl": "https://newapi.prompt-hubs.com",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "kling-video-v4",
+            "prompt": "夜晚的城市街道，镜头缓慢推进",
+            "seconds": 8,
+            "resolution": "1080P",
+            "ratio": "16:9",
+            "images": [
+              "https://a.example/1.png"
+            ],
+            "metadata": {
+              "referenceVideos": [
+                "https://a.example/ref.mp4"
+              ],
+              "referenceVideoDurations": [
+                6
+              ],
+              "firstFrame": "https://a.example/first.png",
+              "lastFrame": "https://a.example/last.png"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://newapi.prompt-hubs.com/v1/videos",
+        "method": "POST",
+        "headers": {
+          "Authorization": "Bearer sk-test",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "model": "kling-video-v4",
+          "prompt": "夜晚的城市街道，镜头缓慢推进",
+          "duration_seconds": 8,
+          "resolution": "1080p",
+          "aspect_ratio": "16:9",
+          "referenceImages": [
+            "https://a.example/1.png"
+          ],
+          "referenceVideos": [
+            "https://a.example/ref.mp4"
+          ],
+          "referenceVideoDurations": [
+            6
+          ],
+          "first_frame_url": "https://a.example/first.png"
+        }
+      }
+    },
+    {
+      "name": "缺省 5 秒 / 720p / 16:9",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "kling-video-v4",
+          "upstreamModel": "kling-video-v4",
+          "baseUrl": "https://newapi.prompt-hubs.com",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "kling-video-v4",
+            "prompt": "海边日落"
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://newapi.prompt-hubs.com/v1/videos",
+        "method": "POST",
+        "headers": {
+          "Authorization": "Bearer sk-test",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "model": "kling-video-v4",
+          "prompt": "海边日落",
+          "duration_seconds": 5,
+          "resolution": "720p",
+          "aspect_ratio": "16:9"
+        }
+      }
+    },
+    {
+      "name": "素材总数超过 15 时拒绝",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "kling-video-v4",
+          "baseUrl": "https://newapi.prompt-hubs.com",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "kling-video-v4",
+            "prompt": "超限",
+            "images": [
+              "https://a.example/1.png",
+              "https://a.example/2.png",
+              "https://a.example/3.png",
+              "https://a.example/4.png",
+              "https://a.example/5.png",
+              "https://a.example/6.png",
+              "https://a.example/7.png",
+              "https://a.example/8.png",
+              "https://a.example/9.png",
+              "https://a.example/10.png"
+            ],
+            "videos": [
+              "https://a.example/1.mp4",
+              "https://a.example/2.mp4",
+              "https://a.example/3.mp4",
+              "https://a.example/4.mp4",
+              "https://a.example/5.mp4"
+            ],
+            "referenceAudios": [
+              "https://a.example/1.mp3",
+              "https://a.example/2.mp3",
+              "https://a.example/3.mp3"
+            ]
+          }
+        }
+      ],
+      "expectedError": "exceeds"
+    },
+    {
+      "name": "计费事实：时长/分辨率/参考视频秒数",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "model": "kling-video-v4",
+          "upstreamModel": "kling-video-v4",
+          "requestBody": {
+            "model": "kling-video-v4",
+            "prompt": "x",
+            "seconds": 8,
+            "resolution": "1080P",
+            "metadata": {
+              "referenceVideoDurations": [
+                6
+              ]
+            }
+          },
+          "usagePurpose": "facts"
+        }
+      ],
+      "expected": {
+        "seconds": 8,
+        "resolution": "1080p",
+        "reference_seconds": 6
+      }
+    },
+    {
+      "name": "EstimateBilling 只返回数值乘数",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "model": "kling-video-v4",
+          "upstreamModel": "kling-video-v4",
+          "requestBody": {
+            "model": "kling-video-v4",
+            "prompt": "x",
+            "seconds": 8,
+            "resolution": "1080P",
+            "metadata": {
+              "referenceVideoDurations": [
+                6
+              ]
+            }
+          },
+          "usagePurpose": "billing_ratios"
+        }
+      ],
+      "expected": {
+        "seconds": 8,
+        "reference_seconds": 6
+      }
+    },
+    {
+      "name": "提交返回排队任务",
+      "hook": "parseSubmitResponse",
+      "args": [
+        {},
+        {
+          "statusCode": 200,
+          "body": {
+            "id": "task_123",
+            "status": "queued"
+          }
+        }
+      ],
+      "expected": {
+        "taskId": "task_123",
+        "taskData": {
+          "id": "task_123",
+          "status": "queued"
+        }
+      }
+    },
+    {
+      "name": "提交直接完成时给出 immediate",
+      "hook": "parseSubmitResponse",
+      "args": [
+        {},
+        {
+          "statusCode": 200,
+          "body": {
+            "id": "task_456",
+            "status": "completed"
+          }
+        }
+      ],
+      "expected": {
+        "taskId": "task_456",
+        "taskData": {
+          "id": "task_456",
+          "status": "completed"
+        },
+        "immediate": {
+          "status": "SUCCESS"
+        }
+      }
+    },
+    {
+      "name": "上游拒绝时只带状态码，不泄漏原文",
+      "hook": "parseSubmitResponse",
+      "args": [
+        {},
+        {
+          "statusCode": 500,
+          "body": {
+            "error": {
+              "message": "upstream brand and internal id"
+            }
+          }
+        }
+      ],
+      "expectedError": "HTTP 500"
+    },
+    {
+      "name": "查询请求",
+      "hook": "buildQueryRequest",
+      "args": [
+        {
+          "baseUrl": "https://newapi.prompt-hubs.com",
+          "apiKey": "sk-test",
+          "taskId": "task_123"
+        }
+      ],
+      "expected": {
+        "url": "https://newapi.prompt-hubs.com/v1/videos/task_123",
+        "method": "GET",
+        "headers": {
+          "Authorization": "Bearer sk-test",
+          "Accept": "application/json"
+        }
+      }
+    },
+    {
+      "name": "生成中",
+      "hook": "parseTaskResult",
+      "args": [
+        {},
+        {
+          "status": "in_progress",
+          "progress": 40
+        }
+      ],
+      "expected": {
+        "status": "IN_PROGRESS",
+        "progress": "40%"
+      }
+    },
+    {
+      "name": "生成完成",
+      "hook": "parseTaskResult",
+      "args": [
+        {},
+        {
+          "status": "completed"
+        }
+      ],
+      "expected": {
+        "status": "SUCCESS"
+      }
+    },
+    {
+      "name": "生成失败",
+      "hook": "parseTaskResult",
+      "args": [
+        {},
+        {
+          "status": "failed",
+          "error": {
+            "message": "boom"
+          }
+        }
+      ],
+      "expected": {
+        "status": "FAILURE",
+        "reason": "boom"
+      }
+    },
+    {
+      "name": "成片走网关代理",
+      "hook": "buildContentRequest",
+      "args": [
+        {
+          "baseUrl": "https://newapi.prompt-hubs.com",
+          "apiKey": "sk-test",
+          "upstreamTaskId": "task_123",
+          "artifactKey": "video",
+          "clientRequest": {
+            "method": "GET"
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://newapi.prompt-hubs.com/v1/videos/task_123/content",
+        "method": "GET",
+        "headers": {
+          "Authorization": "Bearer sk-test"
+        }
+      }
+    },
+    {
+      "name": "成功任务提供视频 artifact",
+      "hook": "listArtifacts",
+      "args": [
+        {
+          "status": "SUCCESS"
+        }
+      ],
+      "expected": [
+        {
+          "key": "video",
+          "type": "video",
+          "mimeType": "video/mp4"
+        }
+      ]
+    },
+    {
+      "name": "decodeRequest 归一化画布合同",
+      "hook": "protocols",
+      "path": [
+        "openai_video",
+        "decodeRequest"
+      ],
+      "args": [
+        {
+          "model": "kling-video-v4",
+          "upstreamModel": "kling-video-v4",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "kling-video-v4",
+              "prompt": "海边日落",
+              "seconds": "6",
+              "resolution": "1080P",
+              "ratio": "9:16"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "kling-video-v4",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "kling-video-v4",
+          "prompt": "海边日落",
+          "seconds": 6,
+          "resolution": "1080p",
+          "ratio": "9:16",
+          "metadata": {
+            "referenceImages": [],
+            "referenceVideos": [],
+            "referenceAudios": [],
+            "referenceVideoDurations": [],
+            "firstFrame": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "提交响应同时带 id 和 task_id 时优先 task_id",
+      "hook": "parseSubmitResponse",
+      "args": [
+        {},
+        {
+          "statusCode": 200,
+          "body": {
+            "id": "202610220601376318930468268d9d6zhFfWAiD",
+            "task_id": "task_IjfIAnWRjX5ytKo678WvwZKuDfcxuffW",
+            "status": "queued"
+          }
+        }
+      ],
+      "expected": {
+        "taskId": "task_IjfIAnWRjX5ytKo678WvwZKuDfcxuffW",
+        "taskData": {
+          "id": "202610220601376318930468268d9d6zhFfWAiD",
+          "task_id": "task_IjfIAnWRjX5ytKo678WvwZKuDfcxuffW",
+          "status": "queued"
+        }
+      }
+    },
+    {
+      "name": "提交响应 data 信封解包",
+      "hook": "parseSubmitResponse",
+      "args": [
+        {},
+        {
+          "statusCode": 200,
+          "body": {
+            "code": "success",
+            "data": {
+              "id": "task_env",
+              "task_id": "task_env_1",
+              "status": "queued"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "taskId": "task_env_1",
+        "taskData": {
+          "code": "success",
+          "data": {
+            "id": "task_env",
+            "task_id": "task_env_1",
+            "status": "queued"
+          }
+        }
+      }
+    },
+    {
+      "name": "查询响应 data 信封 + 字符串进度",
+      "hook": "parseTaskResult",
+      "args": [
+        {},
+        {
+          "code": "success",
+          "data": {
+            "status": "in_progress",
+            "progress": "35%"
+          }
+        }
+      ],
+      "expected": {
+        "status": "IN_PROGRESS",
+        "progress": "35%"
+      }
+    },
+    {
+      "name": "查询响应带签名地址时以 credentialless 直取",
+      "hook": "buildContentRequest",
+      "args": [
+        {
+          "baseUrl": "https://newapi.prompt-hubs.com",
+          "apiKey": "sk-test",
+          "upstreamTaskId": "task_abc",
+          "artifactKey": "video",
+          "clientRequest": {
+            "method": "GET"
+          },
+          "data": {
+            "id": "task_abc",
+            "status": "completed",
+            "url": "https://infinite-oss.online/objects/x?expires=1&signature=s"
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://infinite-oss.online/objects/x?expires=1&signature=s",
+        "method": "GET",
+        "credentialless": true
+      }
+    },
+    {
+      "name": "outputs[].content_url 作为兜底地址",
+      "hook": "buildContentRequest",
+      "args": [
+        {
+          "baseUrl": "https://newapi.prompt-hubs.com",
+          "apiKey": "sk-test",
+          "upstreamTaskId": "task_abc",
+          "artifactKey": "video",
+          "clientRequest": {
+            "method": "HEAD"
+          },
+          "data": {
+            "status": "completed",
+            "outputs": [
+              {
+                "type": "video",
+                "content_url": "https://cdn.example/v.mp4?sig=1"
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://cdn.example/v.mp4?sig=1",
+        "method": "GET",
+        "credentialless": true
+      }
+    }
+  ]
+}

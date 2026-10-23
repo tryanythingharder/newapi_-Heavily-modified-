@@ -1,0 +1,307 @@
+{
+  "unixNow": 1791676800,
+  "cases": [
+    {
+      "name": "Minimax-h3-1080p 文生视频 → mode=t2v",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "Minimax-h3-1080p",
+          "upstreamModel": "Minimax-h3-1080p",
+          "baseUrl": "https://junwushen.cn",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "Minimax-h3-1080p",
+            "prompt": "夜晚的城市街道",
+            "seconds": 5,
+            "resolution": "1080p",
+            "ratio": "16:9",
+            "generate_audio": true
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://junwushen.cn/v1/videos",
+        "method": "POST",
+        "headers": { "Authorization": "Bearer sk-test", "Content-Type": "application/json" },
+        "body": {
+          "model": "Minimax-h3-1080p",
+          "prompt": "夜晚的城市街道",
+          "duration": 5,
+          "resolution": "1080p",
+          "aspect_ratio": "16:9",
+          "mode": "t2v",
+          "generate_audio": true
+        }
+      }
+    },
+    {
+      "name": "Minimax-h3-1080p 首尾帧 → mode=fl2v 且关音频",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "Minimax-h3-1080p",
+          "upstreamModel": "Minimax-h3-1080p",
+          "baseUrl": "https://junwushen.cn",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "Minimax-h3-1080p",
+            "prompt": "从首帧过渡到尾帧",
+            "seconds": 5,
+            "resolution": "1080p",
+            "metadata": {
+              "firstFrame": "https://a.example/first.png",
+              "lastFrame": "https://a.example/last.png"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://junwushen.cn/v1/videos",
+        "method": "POST",
+        "headers": { "Authorization": "Bearer sk-test", "Content-Type": "application/json" },
+        "body": {
+          "model": "Minimax-h3-1080p",
+          "prompt": "从首帧过渡到尾帧",
+          "duration": 5,
+          "resolution": "1080p",
+          "aspect_ratio": "16:9",
+          "mode": "fl2v",
+          "generate_audio": false,
+          "reference_images": [
+            { "url": "https://a.example/first.png", "role": "first_frame" },
+            { "url": "https://a.example/last.png", "role": "last_frame" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Minimax-h3-1080p 参考图 → mode=ref2v",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "Minimax-h3-1080p",
+          "baseUrl": "https://junwushen.cn",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "Minimax-h3-1080p",
+            "prompt": "让主体自然运动",
+            "seconds": 5,
+            "images": ["https://a.example/r1.png", "https://a.example/r2.png"]
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://junwushen.cn/v1/videos",
+        "method": "POST",
+        "headers": { "Authorization": "Bearer sk-test", "Content-Type": "application/json" },
+        "body": {
+          "model": "Minimax-h3-1080p",
+          "prompt": "让主体自然运动",
+          "duration": 5,
+          "resolution": "1080p",
+          "aspect_ratio": "16:9",
+          "mode": "ref2v",
+          "generate_audio": true,
+          "reference_images": [
+            { "url": "https://a.example/r1.png", "role": "reference_image" },
+            { "url": "https://a.example/r2.png", "role": "reference_image" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "happy-horse-1.1 → plain 字段",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "happy-horse-1.1",
+          "baseUrl": "https://junwushen.cn",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "happy-horse-1.1",
+            "prompt": "骏马穿过晨雾",
+            "seconds": 5,
+            "resolution": "720p",
+            "ratio": "16:9",
+            "generate_audio": true
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://junwushen.cn/v1/videos",
+        "method": "POST",
+        "headers": { "Authorization": "Bearer sk-test", "Content-Type": "application/json" },
+        "body": {
+          "model": "happy-horse-1.1",
+          "prompt": "骏马穿过晨雾",
+          "resolution": "720p",
+          "duration": 5,
+          "aspect_ratio": "16:9",
+          "audio": true
+        }
+      }
+    },
+    {
+      "name": "MiniMax-H3 → 768p + reference_images[{url}]",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "MiniMax-H3",
+          "baseUrl": "https://junwushen.cn",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "MiniMax-H3",
+            "prompt": "保持人物一致",
+            "seconds": 8,
+            "ratio": "9:16",
+            "images": ["https://a.example/r.png"]
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://junwushen.cn/v1/videos",
+        "method": "POST",
+        "headers": { "Authorization": "Bearer sk-test", "Content-Type": "application/json" },
+        "body": {
+          "model": "MiniMax-H3",
+          "prompt": "保持人物一致",
+          "duration": 8,
+          "resolution": "768p",
+          "aspect_ratio": "9:16",
+          "reference_images": [{ "url": "https://a.example/r.png" }]
+        }
+      }
+    },
+    {
+      "name": "MiniMax-H3-DMC → ratio + referenceImages/Videos/Audios",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "MiniMax-H3-DMC",
+          "baseUrl": "https://junwushen.cn",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "MiniMax-H3-DMC",
+            "prompt": "多模态参考",
+            "seconds": 10,
+            "ratio": "adaptive",
+            "images": ["https://a.example/1.png"],
+            "videos": ["https://a.example/1.mp4"],
+            "audios": ["https://a.example/1.wav"]
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://junwushen.cn/v1/videos",
+        "method": "POST",
+        "headers": { "Authorization": "Bearer sk-test", "Content-Type": "application/json" },
+        "body": {
+          "model": "MiniMax-H3-DMC",
+          "prompt": "多模态参考",
+          "duration": 10,
+          "resolution": "768P",
+          "ratio": "adaptive",
+          "referenceImages": ["https://a.example/1.png"],
+          "referenceVideos": ["https://a.example/1.mp4"],
+          "referenceAudios": ["https://a.example/1.wav"]
+        }
+      }
+    },
+    {
+      "name": "特价seedance-2.5-720p → flat（seconds 字符串 + size）",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "特价seedance-2.5-720p",
+          "baseUrl": "https://junwushen.cn",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "特价seedance-2.5-720p",
+            "prompt": "雨夜霓虹街道",
+            "seconds": 5,
+            "ratio": "9:16",
+            "resolution": "720p"
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://junwushen.cn/v1/videos",
+        "method": "POST",
+        "headers": { "Authorization": "Bearer sk-test", "Content-Type": "application/json" },
+        "body": {
+          "model": "特价seedance-2.5-720p",
+          "prompt": "雨夜霓虹街道",
+          "seconds": "5",
+          "size": "720x1280",
+          "aspect_ratio": "9:16",
+          "resolution": "720p"
+        }
+      }
+    },
+    {
+      "name": "decodeRequest 接受 88API 合同",
+      "hook": "protocols",
+      "path": ["openai_video", "decodeRequest"],
+      "args": [
+        {
+          "model": "Minimax-h3-1080p",
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "Minimax-h3-1080p",
+              "prompt": "夜晚的城市街道",
+              "seconds": 5,
+              "resolution": "1080p",
+              "ratio": "16:9",
+              "generate_audio": true
+            }
+          }
+        }
+      ],
+      "expected": {
+        "kind": "submit",
+        "model": "Minimax-h3-1080p",
+        "action": "text_to_video",
+        "requestBody": {
+          "model": "Minimax-h3-1080p",
+          "prompt": "夜晚的城市街道",
+          "seconds": 5,
+          "resolution": "1080p",
+          "ratio": "16:9",
+          "generate_audio": true
+        }
+      }
+    },
+    {
+      "name": "extractUsage 按秒模型返回时长（会被当乘数）",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "requestBody": { "model": "Minimax-h3-480p", "prompt": "x" }
+        }
+      ],
+      "expected": { "seconds": 5 }
+    },
+    {
+      "name": "extractUsage 按次模型不返回时长（避免被乘算放大）",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "requestBody": { "model": "特价seedance-2.5-720p", "prompt": "x", "seconds": 5 }
+        }
+      ],
+      "expected": {}
+    },
+    {
+      "name": "extractUsage 按次模型固定 30 秒也不返回时长",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "requestBody": { "model": "sd10-seedance-2.5", "prompt": "x" }
+        }
+      ],
+      "expected": {}
+    }
+  ]
+}
