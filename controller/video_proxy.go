@@ -416,7 +416,12 @@ func taskMediaRedirectClient(base *http.Client, proxy string, c *gin.Context, cl
 			return fmt.Errorf("%w: proxy loop", errTaskMediaRequestRejected)
 		}
 		if len(via) > 0 && !sameTaskMediaOrigin(via[len(via)-1].URL, req.URL) {
-			if !credentialless {
+			// Object-storage download links carry their own authorization in the
+			// query string (signature + expiry), so the channel credential is
+			// neither required nor safe to forward to that host. Follow such a
+			// hop after stripping credentials instead of rejecting it; the SSRF
+			// check above already ran for the redirect target.
+			if !credentialless && !isPresignedTaskMediaURL(req.URL) {
 				return fmt.Errorf("%w: credentialed cross-origin redirect", errTaskMediaRequestRejected)
 			}
 			for name := range req.Header {
@@ -450,6 +455,26 @@ func validateTaskMediaURL(rawURL, proxy string) error {
 		fetchSetting.AllowedPorts,
 		fetchSetting.ApplyIPFilterForDomain,
 	)
+}
+
+// isPresignedTaskMediaURL reports whether the URL authorizes itself through the
+// query string, as S3/OSS-style download links do. Those links must not receive
+// the channel credential, but they are still a legitimate redirect target.
+func isPresignedTaskMediaURL(u *url.URL) bool {
+	if u == nil {
+		return false
+	}
+	query := u.Query()
+	for _, name := range []string{
+		"signature", "Signature", "sig",
+		"X-Amz-Signature", "X-Amz-Credential",
+		"X-Goog-Signature", "X-Goog-Credential",
+	} {
+		if strings.TrimSpace(query.Get(name)) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 func sameTaskMediaOrigin(left, right *url.URL) bool {
