@@ -247,6 +247,11 @@ func respondTaskPluginImageError(c *gin.Context, taskErr *dto.TaskError) {
 		if strings.TrimSpace(upstream.Code) != "" {
 			code = upstream.Code
 		}
+		// 这段 message/code 来自上游响应体，统一替换为对外文案
+		if masked, ok := types.UpstreamErrorMessage(); ok {
+			message = masked
+			code = "upstream_error"
+		}
 	}
 	errorType := "new_api_error"
 	if status < http.StatusInternalServerError {

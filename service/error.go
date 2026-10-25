@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -238,6 +239,69 @@ func TaskErrorFromAPIError(apiErr *types.NewAPIError) *taskdto.TaskError {
 		StatusCode: apiErr.StatusCode,
 		Error:      apiErr.Err,
 	}
+}
+
+// MaskStreamErrorChunk 检测流式 data 块是否为上游错误事件；是则把错误文案替换为
+// 对外统一文案并返回 true。正常内容块原样返回 false。
+// 用于聊天/Claude/Gemini 等流式通道：上游可能先回 200，再在 SSE 里塞错误事件，
+// 这类错误不经过 ToOpenAIError，必须在此拦截。
+func MaskStreamErrorChunk(data []byte) ([]byte, bool) {
+	text, ok := types.UpstreamErrorMessage()
+	if !ok || len(data) == 0 || data[0] != '{' {
+		return data, false
+	}
+	// 快速路径：绝大多数正常分块不含 error 字段，避免每块都做 JSON 解析
+	if !bytes.Contains(data, []byte(`"error"`)) {
+		return data, false
+	}
+	var doc map[string]json.RawMessage
+	if err := common.Unmarshal(data, &doc); err != nil {
+		return data, false
+	}
+	// 正常内容块带有这些字段，直接放行，避免误伤模型输出
+	for _, key := range []string{"choices", "candidates", "delta", "content_block", "content", "usage"} {
+		if _, has := doc[key]; has {
+			return data, false
+		}
+	}
+	rawErr, hasErr := doc["error"]
+	if !hasErr || len(rawErr) == 0 || string(rawErr) == "null" {
+		return data, false
+	}
+	maskedText, err := common.Marshal(text)
+	if err != nil {
+		return data, false
+	}
+	var nested map[string]json.RawMessage
+	if err := common.Unmarshal(rawErr, &nested); err == nil && nested != nil {
+		if _, has := nested["message"]; has {
+			nested["message"] = maskedText
+			if encoded, err := common.Marshal(nested); err == nil {
+				doc["error"] = encoded
+			}
+		} else {
+			replacement, err := common.Marshal(map[string]any{
+				"message": text,
+				"type":    "new_api_error",
+				"code":    "upstream_error",
+			})
+			if err != nil {
+				return data, false
+			}
+			doc["error"] = replacement
+		}
+	} else {
+		// error 字段是字符串
+		doc["error"] = maskedText
+	}
+	if _, has := doc["message"]; has {
+		doc["message"] = maskedText
+	}
+	encoded, err := common.Marshal(doc)
+	if err != nil {
+		return data, false
+	}
+	return encoded, true
 }
 
 // MaskUpstreamErrorPayload 把上游 JSON 错误体里的 message 替换为对外统一文案。

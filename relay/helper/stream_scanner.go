@@ -313,6 +313,13 @@ func StreamScannerHandler(c *gin.Context, resp *http.Response, info *relaycommon
 				info.SetFirstResponseTime()
 				info.ReceivedResponseCount++
 
+				// 上游可能在 200 的 SSE 里塞错误事件，这类错误不经过
+				// ToOpenAIError，转发前统一替换为对外文案（日志保留原文）。
+				if masked, isStreamErr := service.MaskStreamErrorChunk([]byte(data)); isStreamErr {
+					logger.LogError(c, common.LogText("upstream stream error (masked for client): %s", common.LocalLogPreview(data)))
+					data = string(masked)
+				}
+
 				select {
 				case dataChan <- data:
 				case <-ctx.Done():

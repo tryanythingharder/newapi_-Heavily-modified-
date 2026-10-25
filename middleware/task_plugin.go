@@ -1411,7 +1411,12 @@ func sanitizedTaskPluginError(status int, detail string) dto.TaskPluginError {
 		}
 	}
 	if detail != "" && taskErr.HTTPStatus < 500 {
-		taskErr.Message = detail
+		// 插件/上游返回的 detail 可能包含渠道地址、上游原文，统一替换为对外文案
+		if masked, ok := types.UpstreamErrorMessage(); ok {
+			taskErr.Message = masked
+		} else {
+			taskErr.Message = detail
+		}
 	}
 	return taskErr
 }
