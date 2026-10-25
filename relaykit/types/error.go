@@ -179,6 +179,55 @@ func (e *NewAPIError) SetMessage(message string) {
 	e.Err = errors.New(message)
 }
 
+// upstreamErrorMaskProvider 由 setting/operation_setting 在 init 阶段注入，
+// 返回（是否启用, 对外统一文案）。这里存函数而不是值，配置热更新后立即生效。
+var upstreamErrorMaskProvider func() (bool, string)
+
+const defaultUpstreamErrorMessage = "上游服务暂时不可用，请稍后重试"
+
+// SetUpstreamErrorMaskProvider 注册上游错误遮罩策略。
+func SetUpstreamErrorMaskProvider(provider func() (bool, string)) {
+	upstreamErrorMaskProvider = provider
+}
+
+// UpstreamErrorMessage 返回当前生效的对外统一文案；未启用时第二个返回值为 false。
+func UpstreamErrorMessage() (string, bool) {
+	if upstreamErrorMaskProvider == nil {
+		return "", false
+	}
+	enabled, text := upstreamErrorMaskProvider()
+	if !enabled {
+		return "", false
+	}
+	if strings.TrimSpace(text) == "" {
+		text = defaultUpstreamErrorMessage
+	}
+	return text, true
+}
+
+// IsUpstreamDerived 判断错误是否来自上游响应体（openai_error / claude_error）。
+// 网关自身产生的错误（new_api_error：额度不足、模型不存在、参数错误等）不在此列，
+// 仍原样返回给客户端，避免用户无法自查请求问题。
+func (e *NewAPIError) IsUpstreamDerived() bool {
+	if e == nil {
+		return false
+	}
+	return e.errorType == ErrorTypeOpenAIError || e.errorType == ErrorTypeClaudeError
+}
+
+// applyUpstreamErrorMask 按全局开关把上游错误原文替换为统一文案。
+func (e *NewAPIError) applyUpstreamErrorMask(message *string) bool {
+	if e == nil || !e.IsUpstreamDerived() {
+		return false
+	}
+	text, ok := UpstreamErrorMessage()
+	if !ok {
+		return false
+	}
+	*message = text
+	return true
+}
+
 // ToOpenAIError masks the upstream addresses in the message; pass those of the
 // channel that produced the error, or none when no channel did.
 func (e *NewAPIError) ToOpenAIError(upstreamURLs ...string) OpenAIError {
@@ -207,6 +256,13 @@ func (e *NewAPIError) ToOpenAIError(upstreamURLs ...string) OpenAIError {
 	}
 	if e.errorCode != ErrorCodeCountTokenFailed {
 		result.Message = kitutil.MaskSensitiveInfo(result.Message, upstreamURLs...)
+	}
+	if e.applyUpstreamErrorMask(&result.Message) {
+		// 上游原文已替换：code/type 也收敛到我方错误格式，避免泄露上游错误码
+		result.Code = "upstream_error"
+		result.Type = "new_api_error"
+		result.Param = ""
+		result.Metadata = nil
 	}
 	if result.Message == "" {
 		result.Message = string(e.errorType)
@@ -237,6 +293,9 @@ func (e *NewAPIError) ToClaudeError(upstreamURLs ...string) ClaudeError {
 	}
 	if e.errorCode != ErrorCodeCountTokenFailed {
 		result.Message = kitutil.MaskSensitiveInfo(result.Message, upstreamURLs...)
+	}
+	if e.applyUpstreamErrorMask(&result.Message) {
+		result.Type = "new_api_error"
 	}
 	if result.Message == "" {
 		result.Message = string(e.errorType)

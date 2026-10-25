@@ -230,3 +230,58 @@ func TaskErrorFromAPIError(apiErr *types.NewAPIError) *taskdto.TaskError {
 		Error:      apiErr.Err,
 	}
 }
+
+// MaskUpstreamErrorPayload 把上游 JSON 错误体里的 message 替换为对外统一文案。
+// 流式通道（如上游 SSE error 事件）不走 ToOpenAIError，需要在这里单独兜住，
+// 否则上游原文会随事件流原样转发给客户端。未启用遮罩或解析失败时原样返回。
+func MaskUpstreamErrorPayload(payload []byte) []byte {
+	text, ok := types.UpstreamErrorMessage()
+	if !ok || len(payload) == 0 {
+		return payload
+	}
+	maskedText, err := common.Marshal(text)
+	if err != nil {
+		return payload
+	}
+	var doc map[string]json.RawMessage
+	if err := common.Unmarshal(payload, &doc); err != nil {
+		return payload
+	}
+	replaced := false
+	if _, has := doc["message"]; has {
+		doc["message"] = maskedText
+		replaced = true
+	}
+	if rawErr, has := doc["error"]; has {
+		var nested map[string]json.RawMessage
+		if err := common.Unmarshal(rawErr, &nested); err == nil {
+			if _, hasMsg := nested["message"]; hasMsg {
+				nested["message"] = maskedText
+				if encoded, err := common.Marshal(nested); err == nil {
+					doc["error"] = encoded
+					replaced = true
+				}
+			}
+		}
+	}
+	if !replaced {
+		// 结构不认识：整体替换成标准错误体，宁可丢失细节也不漏上游原文。
+		fallback, err := common.Marshal(map[string]any{
+			"type": "error",
+			"error": map[string]any{
+				"message": text,
+				"type":    "new_api_error",
+				"code":    "upstream_error",
+			},
+		})
+		if err != nil {
+			return payload
+		}
+		return fallback
+	}
+	encoded, err := common.Marshal(doc)
+	if err != nil {
+		return payload
+	}
+	return encoded
+}

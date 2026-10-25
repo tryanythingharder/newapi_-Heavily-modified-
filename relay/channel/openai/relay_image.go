@@ -149,7 +149,9 @@ func OpenaiImageStreamHandler(c *gin.Context, info *relaycommon.RelayInfo, resp 
 		if isOpenAIImageStreamErrorEvent(raw) {
 			// Record the error as a soft error; the scanner drives the final
 			// EndReason. HasErrors() flags the failure for logging/handling.
+			// 先记录上游原文（日志/自动禁用要用），再替换成统一文案后转发给客户端。
 			sr.Error(fmt.Errorf("%s", extractOpenAIImageStreamErrorMessage(raw)))
+			raw = service.MaskUpstreamErrorPayload(raw)
 		}
 		var chunk struct {
 			Type  string    `json:"type"`

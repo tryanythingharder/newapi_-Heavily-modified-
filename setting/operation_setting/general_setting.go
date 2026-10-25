@@ -1,6 +1,9 @@
 package operation_setting
 
-import "github.com/QuantumNous/new-api/setting/config"
+import (
+	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/setting/config"
+)
 
 // 额度展示类型
 const (
@@ -20,6 +23,11 @@ type GeneralSetting struct {
 	CustomCurrencySymbol string `json:"custom_currency_symbol"`
 	// 自定义货币与美元汇率（1 USD = X Custom）
 	CustomCurrencyExchangeRate float64 `json:"custom_currency_exchange_rate"`
+	// 上游错误原文遮罩：开启后所有上游返回的错误文案统一替换为 UpstreamErrorMessage，
+	// 客户端不再看到上游渠道名、分组名、余额、错误码等内部信息。
+	HideUpstreamErrorMessage bool `json:"hide_upstream_error_message"`
+	// 遮罩后对外展示的统一文案
+	UpstreamErrorMessage string `json:"upstream_error_message"`
 }
 
 // 默认配置
@@ -30,11 +38,17 @@ var generalSetting = GeneralSetting{
 	QuotaDisplayType:           QuotaDisplayTypeUSD,
 	CustomCurrencySymbol:       "¤",
 	CustomCurrencyExchangeRate: 1.0,
+	HideUpstreamErrorMessage:   true,
+	UpstreamErrorMessage:       "上游服务暂时不可用，请稍后重试",
 }
 
 func init() {
 	// 注册到全局配置管理器
 	config.GlobalConfig.Register("general_setting", &generalSetting)
+	// 把遮罩策略注入 relaykit/types：用闭包读取实时配置，热更新后立即生效。
+	types.SetUpstreamErrorMaskProvider(func() (bool, string) {
+		return generalSetting.HideUpstreamErrorMessage, generalSetting.UpstreamErrorMessage
+	})
 }
 
 func GetGeneralSetting() *GeneralSetting {

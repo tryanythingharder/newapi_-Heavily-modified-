@@ -22,9 +22,9 @@ distributor.token_model_forbidden: "This token has no access to model {{.Model}}
 distributor.model_name_required: "Model name not specified, model name cannot be empty"
 distributor.invalid_playground_request: "Invalid playground request: {{.Error}}"
 distributor.group_access_denied: "No permission to access this group"
-distributor.get_channel_failed: "Failed to get available channel for model {{.Model}} under group {{.Group}} (distributor): {{.Error}}"
-distributor.no_available_channel: "No available channel for model {{.Model}} under group {{.Group}} (distributor)"
-distributor.no_available_channel_task_plugin: "No available channel for model {{.Model}} under group {{.Group}}: the model is claimed by a task plugin, which has no enabled channel serving it (distributor)"
+distributor.get_channel_failed: "Failed to get an available channel for model {{.Model}}, please try again later"
+distributor.no_available_channel: "Model {{.Model}} is temporarily unavailable, please try again later"
+distributor.no_available_channel_task_plugin: "Model {{.Model}} is temporarily unavailable, please try again later"
 distributor.invalid_request_parse_model: "unable to parse model"
 quota.user_insufficient: "Insufficient user quota, remaining quota: {{.Remaining}}"
 quota.pre_consume_insufficient: "Not enough quota to pre-consume for this request: {{.Remaining}} remaining, {{.Required}} required"
@@ -36,8 +36,8 @@ relay.shared_task_price_needs_override: "Model {{.Model}} shares its billing exp
 relay.task_channel_disabled: "The channel of this task has been disabled"
 relay.group_saturated: "The current group is at capacity. Please try again later, or upgrade your account for better service."
 relay.group_upstream_saturated: "The upstream of the current group is at capacity. Please try again later"
-relay.retry_get_channel_failed: "Failed to get available channel for model {{.Model}} under group {{.Group}} (retry): {{.Error}}"
-relay.retry_no_available_channel: "No available channel for model {{.Model}} under group {{.Group}} (retry)"
+relay.retry_get_channel_failed: "Failed to get an available channel for model {{.Model}}, please try again later"
+relay.retry_no_available_channel: "Model {{.Model}} is temporarily unavailable, please try again later"
 relay.access_token_unsupported: "Access tokens are not supported here"
 
 # Emails and the name of the token created at registration

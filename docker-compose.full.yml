@@ -35,6 +35,8 @@ services:
       - REDIS_CONN_STRING=redis://:${REDIS_PASSWORD:-123456}@redis:6379
       - TZ=Asia/Shanghai
       - BATCH_UPDATE_ENABLED=true
+      # 错误日志：默认关闭，关闭时失败请求不会写入 logs 表（type=5），后台看不到报错
+      - ERROR_LOG_ENABLED=true
       # 反代链路：cloudflared(宿主机) -> 127.0.0.1:3000 -> docker-proxy -> 容器
       # 显式声明可信代理，替代默认隐式信任的全部 RFC1918/ULA 网段
       - TRUSTED_PROXIES=172.18.0.0/16,127.0.0.0/8,::1
