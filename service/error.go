@@ -192,20 +192,29 @@ func parseStatusCodeMappingValue(value any) (int, bool) {
 }
 
 func TaskErrorWrapperLocal(err error, code string, statusCode int) *taskdto.TaskError {
-	openaiErr := TaskErrorWrapper(err, code, statusCode)
+	openaiErr := taskErrorWrapper(err, code, statusCode, false)
 	openaiErr.LocalError = true
 	return openaiErr
 }
 
 // TaskErrorWrapper masks the upstream addresses of the task channel in network
-// errors; see common.MaskSensitiveInfo.
+// errors; see common.MaskSensitiveInfo. 开启统一遮罩后，文案整体替换为对外统一文案。
 func TaskErrorWrapper(err error, code string, statusCode int, upstreamURLs ...string) *taskdto.TaskError {
+	return taskErrorWrapper(err, code, statusCode, true, upstreamURLs...)
+}
+
+func taskErrorWrapper(err error, code string, statusCode int, mask bool, upstreamURLs ...string) *taskdto.TaskError {
 	text := err.Error()
 	lowerText := strings.ToLower(text)
 	if strings.Contains(lowerText, "post") || strings.Contains(lowerText, "dial") || strings.Contains(lowerText, "http") {
 		common.SysLog(common.LogText("error: %s", text))
 		//text = "请求上游地址失败"
 		text = common.MaskSensitiveInfo(text, upstreamURLs...)
+	}
+	if mask {
+		if masked, ok := types.UpstreamErrorMessage(); ok {
+			text = masked
+		}
 	}
 	//避免暴露内部错误
 	taskError := &taskdto.TaskError{

@@ -206,8 +206,6 @@ func UpstreamErrorMessage() (string, bool) {
 }
 
 // IsUpstreamDerived 判断错误是否来自上游响应体（openai_error / claude_error）。
-// 网关自身产生的错误（new_api_error：额度不足、模型不存在、参数错误等）不在此列，
-// 仍原样返回给客户端，避免用户无法自查请求问题。
 func (e *NewAPIError) IsUpstreamDerived() bool {
 	if e == nil {
 		return false
@@ -215,15 +213,50 @@ func (e *NewAPIError) IsUpstreamDerived() bool {
 	return e.errorType == ErrorTypeOpenAIError || e.errorType == ErrorTypeClaudeError
 }
 
+// passthroughErrorCodes 列出可以原样返回给客户端的错误码。
+// 这些错误由网关自身产生，用户能据此自行修正请求（参数、额度、权限、模型名）。
+// 其余错误——上游响应体、渠道/网络/适配器错误（如 "dial failed to https://上游地址"）——
+// 一律替换为统一文案，避免上游地址、渠道名、分组名、密钥、上游错误码外泄。
+var passthroughErrorCodes = map[ErrorCode]struct{}{
+	ErrorCodeInvalidRequest:             {},
+	ErrorCodeBadRequestBody:             {},
+	ErrorCodeReadRequestBodyFailed:      {},
+	ErrorCodeInvalidApiType:             {},
+	ErrorCodeInsufficientUserQuota:      {},
+	ErrorCodePreConsumeTokenQuotaFailed: {},
+	ErrorCodeModelNotFound:              {},
+	ErrorCodeAccessDenied:               {},
+	ErrorCodeSensitiveWordsDetected:     {},
+	ErrorCodePromptBlocked:              {},
+	ErrorCodeGetChannelFailed:           {},
+	ErrorCodeCountTokenFailed:           {},
+}
+
+// ShouldMaskClientMessage 判断该错误的文案是否必须替换为对外统一文案。
+// 上游响应体（openai_error / claude_error）一律遮罩——上游的 code 可能与我们的
+// 白名单重名（例如它也返回 model_not_found），不能按 code 放行。
+func (e *NewAPIError) ShouldMaskClientMessage() bool {
+	if e == nil {
+		return false
+	}
+	if _, ok := UpstreamErrorMessage(); !ok {
+		return false
+	}
+	if e.IsUpstreamDerived() {
+		return true
+	}
+	if _, ok := passthroughErrorCodes[e.errorCode]; ok {
+		return false
+	}
+	return true
+}
+
 // applyUpstreamErrorMask 按全局开关把上游错误原文替换为统一文案。
 func (e *NewAPIError) applyUpstreamErrorMask(message *string) bool {
-	if e == nil || !e.IsUpstreamDerived() {
+	if !e.ShouldMaskClientMessage() {
 		return false
 	}
-	text, ok := UpstreamErrorMessage()
-	if !ok {
-		return false
-	}
+	text, _ := UpstreamErrorMessage()
 	*message = text
 	return true
 }
