@@ -42,6 +42,11 @@ type ChannelSettings struct {
 	// gateway still answers the client with SSE either way (it converts the
 	// upstream JSON itself), so stripping only costs upstream partial previews.
 	AllowUpstreamImageStream bool `json:"allow_upstream_image_stream,omitempty"`
+	// ImageEditJSONBase64 rewrites multipart image-edit requests into a JSON
+	// body that carries the reference images as base64 data URLs. Some relay
+	// upstreams accept only the JSON form and answer the multipart form with a
+	// 500, so the gateway converts instead of forwarding the client's encoding.
+	ImageEditJSONBase64 bool `json:"image_edit_json_base64,omitempty"`
 }
 
 // BindsTaskPlugin reports whether the channel is bound to the task plugin,

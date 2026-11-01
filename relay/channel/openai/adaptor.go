@@ -2,6 +2,7 @@ package openai
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -523,6 +524,9 @@ func (a *Adaptor) ConvertImageRequest(c *gin.Context, info *relaycommon.RelayInf
 		if isJSONRequest(c) {
 			return request, nil
 		}
+		if info.ChannelSetting.ImageEditJSONBase64 {
+			return convertImageEditMultipartToJSON(c, request)
+		}
 
 		var requestBody bytes.Buffer
 		writer := multipart.NewWriter(&requestBody)
@@ -663,6 +667,112 @@ func isJSONRequest(c *gin.Context) bool {
 		return false
 	}
 	return strings.HasPrefix(c.Request.Header.Get("Content-Type"), "application/json")
+}
+
+// convertImageEditMultipartToJSON rebuilds a multipart image-edit request as a
+// JSON body that carries the reference images as base64 data URLs. Some relay
+// upstreams parse only the JSON form and answer the multipart form with a 500,
+// so the gateway converts the body instead of forwarding the client's encoding.
+func convertImageEditMultipartToJSON(c *gin.Context, request dto.ImageRequest) (any, error) {
+	mf := c.Request.MultipartForm
+	if mf == nil {
+		form, err := common.ParseMultipartFormReusable(c)
+		if err != nil {
+			return nil, fmt.Errorf("failed to parse multipart form: %w", err)
+		}
+		c.Request.MultipartForm = form
+		c.Request.PostForm = url.Values(form.Value)
+		mf = form
+	}
+	if mf == nil {
+		return nil, errors.New("no multipart form data found")
+	}
+
+	payload := make(map[string]any)
+	if raw, err := common.Marshal(request); err == nil {
+		if err := common.Unmarshal(raw, &payload); err != nil {
+			return nil, fmt.Errorf("failed to rebuild image edit payload: %w", err)
+		}
+	}
+	// The typed struct already carries the standard fields with their real
+	// types. Keep provider specific extras the client sent, but leave the
+	// stream switches to the struct so a stripped flag is not resurrected as a
+	// string.
+	for key, values := range mf.Value {
+		if key == "stream" || key == "partial_images" || len(values) == 0 {
+			continue
+		}
+		if _, exists := payload[key]; !exists {
+			payload[key] = values[0]
+		}
+	}
+	delete(payload, "images")
+
+	imageFiles := collectImageEditFiles(mf)
+	if len(imageFiles) == 0 {
+		if _, ok := payload["image"]; !ok {
+			return nil, errors.New("image is required")
+		}
+		c.Request.Header.Set("Content-Type", "application/json")
+		return payload, nil
+	}
+	urls := make([]string, 0, len(imageFiles))
+	for i, fileHeader := range imageFiles {
+		dataURL, err := imageFileToDataURL(fileHeader)
+		if err != nil {
+			return nil, fmt.Errorf("failed to read image file %d: %w", i, err)
+		}
+		urls = append(urls, dataURL)
+	}
+	if len(urls) == 1 {
+		payload["image"] = urls[0]
+	} else {
+		payload["image"] = urls
+	}
+	if maskFiles, ok := mf.File["mask"]; ok && len(maskFiles) > 0 {
+		if dataURL, err := imageFileToDataURL(maskFiles[0]); err == nil {
+			payload["mask"] = dataURL
+		}
+	}
+
+	c.Request.Header.Set("Content-Type", "application/json")
+	return payload, nil
+}
+
+func collectImageEditFiles(mf *multipart.Form) []*multipart.FileHeader {
+	if mf == nil || mf.File == nil {
+		return nil
+	}
+	if files, ok := mf.File["image"]; ok && len(files) > 0 {
+		return files
+	}
+	if files, ok := mf.File["image[]"]; ok && len(files) > 0 {
+		return files
+	}
+	var files []*multipart.FileHeader
+	for name, candidates := range mf.File {
+		if strings.HasPrefix(name, "image[") {
+			files = append(files, candidates...)
+		}
+	}
+	return files
+}
+
+func imageFileToDataURL(fileHeader *multipart.FileHeader) (string, error) {
+	file, err := fileHeader.Open()
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	data, err := io.ReadAll(file)
+	if err != nil {
+		return "", err
+	}
+	mimeType := detectImageMimeType(fileHeader.Filename)
+	if headerType := fileHeader.Header.Get("Content-Type"); strings.HasPrefix(headerType, "image/") {
+		mimeType = headerType
+	}
+	return "data:" + mimeType + ";base64," + base64.StdEncoding.EncodeToString(data), nil
 }
 
 // detectImageMimeType determines the MIME type based on the file extension
