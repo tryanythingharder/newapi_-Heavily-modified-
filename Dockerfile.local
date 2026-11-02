@@ -1,0 +1,52 @@
+# 本地构建用 Dockerfile —— 与仓库根目录 Dockerfile 的唯一区别：
+# 去掉了三个基础镜像的 @sha256 digest 固定值。
+# 原因：当前网络下 BuildKit 无法访问 auth.docker.io 取 token（被拦截），
+# 带 digest 的 FROM 会强制去仓库解析元数据而失败；不带 digest 时可命中本地已拉取的镜像。
+# 其余构建逻辑与官方 Dockerfile 完全一致。
+FROM oven/bun:1.4.0 AS builder
+
+WORKDIR /build/web
+COPY web/package.json web/bun.lock ./
+RUN bun install --frozen-lockfile
+COPY ./web ./
+COPY ./VERSION /build/VERSION
+RUN DISABLE_ESLINT_PLUGIN='true' VITE_REACT_APP_VERSION=$(tr -d '\r' < /build/VERSION) bun run build
+
+FROM golang:1.26-alpine AS builder2
+ENV GO111MODULE=on CGO_ENABLED=0 GOWORK=off
+# Module proxy is overridable so builds behind a network that cannot reach
+# proxy.golang.org can point at a mirror (see Dockerfile.dev for the same
+# reasoning). Default stays the official proxy.
+ARG GOPROXY
+ENV GOPROXY=${GOPROXY:-https://proxy.golang.org,direct}
+
+ARG TARGETOS
+ARG TARGETARCH
+ENV GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64}
+ENV GOEXPERIMENT=greenteagc
+
+WORKDIR /build
+
+ADD go.mod go.sum ./
+# relaykit and tokenkit are local submodules referenced via replace; their
+# go.mod files must be present for go mod download to resolve the main module graph.
+ADD relaykit/go.mod ./relaykit/go.mod
+ADD tokenkit/go.mod ./tokenkit/go.mod
+RUN go mod download
+
+COPY . .
+COPY --from=builder /build/web/dist ./web/dist
+RUN go build -pgo="$(go list -m -f '{{.Dir}}' github.com/Calcium-Ion/moejs)/default.pgo" -ldflags "-s -w -X 'github.com/QuantumNous/new-api/common.Version=$(tr -d '\r' < VERSION)'" -o new-api
+
+FROM debian:bookworm-slim
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates tzdata libasan8 wget \
+    && rm -rf /var/lib/apt/lists/* \
+    && update-ca-certificates
+
+COPY --from=builder2 /build/new-api /
+COPY LICENSE NOTICE THIRD-PARTY-LICENSES.md /licenses/
+EXPOSE 3000
+WORKDIR /data
+ENTRYPOINT ["/new-api"]

@@ -1,0 +1,8 @@
+# 本地覆盖：让 new-api 从本仓库源码构建，而不是拉取上游预编译镜像
+# 用法：docker compose up -d --build
+services:
+  new-api:
+    image: newapi-local:latest
+    build:
+      context: .
+      dockerfile: Dockerfile.local

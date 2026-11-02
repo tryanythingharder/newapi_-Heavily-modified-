@@ -1,0 +1,13 @@
+{
+  "profiles": [
+    {
+      "id": "newapi-site",
+      "name": "本站图像接口",
+      "provider": "openai",
+      "baseUrl": "http://127.0.0.1:3000/v1",
+      "apiMode": "images",
+      "isDefault": true,
+      "streamImages": true
+    }
+  ]
+}

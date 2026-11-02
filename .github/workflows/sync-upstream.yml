@@ -104,7 +104,7 @@ jobs:
         if: steps.merge.outputs.updated == 'merged'
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: '1.4.0'
+          bun-version: '1.4.4'
 
       - name: 前端类型检查与测试
         if: steps.merge.outputs.updated == 'merged'

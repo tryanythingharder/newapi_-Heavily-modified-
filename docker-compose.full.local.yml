@@ -1,0 +1,18 @@
+# 完整版本地覆盖：让 new-api 从 Dockerfile.local 构建。
+# 原因同 Dockerfile.local 顶部注释：本机网络下 BuildKit 无法访问 auth.docker.io，
+# 带 digest pin 的 FROM 会解析失败。
+# 用法：docker compose -f docker-compose.full.yml -f docker-compose.full.local.yml up -d --build
+services:
+  new-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+
+  # 内置应用的中转地址在源码里写死成生产域名（防止用户把内置应用指到别处），
+  # 本地联调时图像工场会一直打生产。这里改成本地预置文件，让浏览器同源访问
+  # 本机网关（页面本身也由 new-api 的 /pgp/ 代理提供）。
+  gpt-image-playground:
+    environment:
+      DEFAULT_API_URL: file:///local-preset.json
+    volumes:
+      - ./local-playground-preset.json:/local-preset.json:ro
