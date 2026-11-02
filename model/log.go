@@ -7,6 +7,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
+	kittypes "github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/types"
 
 	"github.com/gin-gonic/gin"
@@ -112,8 +113,16 @@ func assignDisplayLogIds(logs []*Log, startIdx int) {
 }
 
 func formatUserLogs(logs []*Log, startIdx int) {
+	genericErrorText, maskErrors := kittypes.UpstreamErrorMessage()
 	for i := range logs {
 		logs[i].ChannelName = ""
+		// 上游请求 ID 由上游签发，普通用户不需要也不应看到
+		logs[i].UpstreamRequestId = ""
+		// 错误日志的正文可能带着上游原文（例如上游平台名、上游错误码），
+		// 对普通用户统一替换为对外文案；管理员仍可在后台看原文。
+		if maskErrors && logs[i].Type == LogTypeError {
+			logs[i].Content = genericErrorText
+		}
 		logs[i].Other = formatLogOtherJSON(logs[i].Other, logOtherVisibilityUser)
 	}
 	assignDisplayLogIds(logs, startIdx)

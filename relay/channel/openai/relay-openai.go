@@ -131,6 +131,10 @@ func OaiStreamHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http.Re
 			}
 		}
 		if len(data) > 0 {
+			// 流式回复里出现上游图片直链时同样转存，避免暴露上游域名
+			if strings.Contains(data, "![") || strings.Contains(data, `"url":"http`) {
+				data = string(service.ArchiveImageURLsForRequest(c, common.StringToByteSlice(data)))
+			}
 			if lastStreamData != "" {
 				secondLastStreamData = lastStreamData
 			}
@@ -366,6 +370,9 @@ func OpenaiHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http.Respo
 		}
 		responseBody = geminiRespStr
 	}
+
+	// 上游图片直链（含 markdown 图片）转存到自有对象存储，避免暴露上游域名
+	responseBody = service.ArchiveImageURLsForRequest(c, responseBody)
 
 	service.IOCopyBytesGracefully(c, resp, responseBody)
 

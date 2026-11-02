@@ -38,6 +38,9 @@ func OaiResponsesHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http
 	info.ObserveResponseModel(responsesResponse.Model)
 	responseBody = rewriteSGLangResponsesCreatedAt(info, responseBody, "created_at", responsesResponse.CreatedAt)
 
+	// 上游图片直链（含 markdown 图片）转存到自有对象存储，避免暴露上游域名
+	responseBody = service.ArchiveImageURLsForRequest(c, responseBody)
+
 	// 写入新的 response body
 	service.IOCopyBytesGracefully(c, resp, responseBody)
 

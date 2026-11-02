@@ -31,6 +31,10 @@ const (
 // imageURLFieldPattern 匹配 JSON 里的 "url":"https://…" 字段。
 var imageURLFieldPattern = regexp.MustCompile(`"url"\s*:\s*"(https?://[^"\\\s]+)"`)
 
+// imageMarkdownPattern 匹配 markdown 图片语法里的 URL。聊天与 Responses 响应里，
+// 上游常把图片写成 ![alt](https://上游域名/…)，同样会暴露上游域名。
+var imageMarkdownPattern = regexp.MustCompile(`!\[[^\]\n]*\]\((https?://[^)\s]+)\)`)
+
 // ArchiveImageURLs 把响应体里指向上游的图片 URL 转存到对象存储并就地替换。
 // 未配置对象存储、下载或上传失败时保持原样，不影响正常返回。
 func ArchiveImageURLs(ctx context.Context, body []byte) []byte {
@@ -38,34 +42,41 @@ func ArchiveImageURLs(ctx context.Context, body []byte) []byte {
 	if err != nil || len(body) == 0 {
 		return body
 	}
-	matches := imageURLFieldPattern.FindAllSubmatch(body, -1)
-	if len(matches) == 0 {
+	candidates := imageArchiveCandidates(body)
+	if len(candidates) == 0 {
 		return body
 	}
 	out := body
-	seen := make(map[string]string, len(matches))
 	archived := 0
-	for _, m := range matches {
-		rawURL := string(m[1])
+	for _, rawURL := range candidates {
 		if archived >= archiveMaxImagesPerResponse {
 			break
 		}
-		if replaced, ok := seen[rawURL]; ok {
-			if replaced != "" {
-				out = bytes.ReplaceAll(out, m[1], []byte(replaced))
-			}
-			continue
-		}
 		newURL, err := archiveOneImage(ctx, cfg, rawURL)
 		if err != nil || newURL == "" || newURL == rawURL {
-			seen[rawURL] = ""
 			continue
 		}
-		seen[rawURL] = newURL
-		out = bytes.ReplaceAll(out, m[1], []byte(newURL))
+		out = bytes.ReplaceAll(out, []byte(rawURL), []byte(newURL))
 		archived++
 	}
 	return out
+}
+
+// imageArchiveCandidates 收集响应体里需要转存的图片 URL，按出现顺序去重。
+func imageArchiveCandidates(body []byte) []string {
+	seen := make(map[string]struct{})
+	var urls []string
+	for _, pattern := range []*regexp.Regexp{imageURLFieldPattern, imageMarkdownPattern} {
+		for _, match := range pattern.FindAllSubmatch(body, -1) {
+			rawURL := string(match[1])
+			if _, exists := seen[rawURL]; exists {
+				continue
+			}
+			seen[rawURL] = struct{}{}
+			urls = append(urls, rawURL)
+		}
+	}
+	return urls
 }
 
 // archiveOneImage 下载一张上游图片并转存，返回公开地址。
