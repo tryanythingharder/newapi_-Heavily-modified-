@@ -223,6 +223,7 @@ export type AdminPublicModelChannelSettings = {
 
 export type AdminModelCost = {
     model: string;
+    resolution?: string;
     credits: number;
 };
 
@@ -257,6 +258,7 @@ export type AdminStorageProvider = {
     name: string;
     type: "s3" | "webdav";
     endpoint: string;
+    allowPrivateNetwork?: boolean;
     region: string;
     bucket: string;
     accessKeyId: string;

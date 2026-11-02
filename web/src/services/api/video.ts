@@ -14,7 +14,7 @@ import { boolConfig, isSeedanceVideoConfig, normalizeSeedanceDuration, normalize
 import { isKIEGrokVideoModel, isKIEKlingV3Config, kieKlingOmniVariant } from "./protocols/kling-models";
 import { autoDLBaseUrl, getAutoDLCapabilities } from "@/lib/autodl";
 import { fetchAutoDLWorkflow } from "./autodl";
-import { isAgnesVideoV25Model, isCogVideoX3Model, modelKey, normalizeCogVideoX3Duration, supportsVideoAudioGeneration } from "@/lib/video-model-capabilities";
+import { isAgnesVideoV25Model, isCogVideoX3Model, isWan3VideoModel, modelKey, normalizeCogVideoX3Duration, supportsVideoAudioGeneration, videoDurationOptionsForModel } from "@/lib/video-model-capabilities";
 import { resolveMediaUrl, uploadMediaFile, uploadRemoteMediaToServer } from "@/services/file-storage";
 import { autoSyncToCloud, imageToDataUrl, resolveImageUrl } from "@/services/image-storage";
 import { buildApiUrl, channelIdForActiveModel, channelProtocolForConfig, directAIProviderForConfig, gatewayEmbeddedActive, gatewayRelayBasePath, gatewayRelayHeaders, localChannelForActiveModel, type AiConfig, type VideoElementReference } from "@/stores/use-config-store";
@@ -503,32 +503,7 @@ async function createVideoRequestBody(config: AiConfig, model: string, prompt: s
             ...(lastFrame ? { last_frame_url: lastFrame } : {}),
         };
     }
-    if (videoChannelProtocol(config, model) === "tokendance") {
-        const { autoDLReferenceURL } = await import("./direct-ai");
-        const referenceURL = (reference: ReferenceImage | ReferenceVideo | ReferenceAudio) => autoDLReferenceURL(reference, "TokenDance");
-        const [images, videos, audios, firstFrame, lastFrame] = await Promise.all([
-            Promise.all(input.references.map(referenceURL)),
-            Promise.all(input.videoReferences.map(referenceURL)),
-            Promise.all(input.audioReferences.map(referenceURL)),
-            input.firstFrame ? referenceURL(input.firstFrame) : Promise.resolve(""),
-            input.lastFrame ? referenceURL(input.lastFrame) : Promise.resolve(""),
-        ]);
-        return {
-            model,
-            prompt,
-            seconds: normalizeVideoSecondsForModel(model, config.videoSeconds),
-            size: normalizeSeedanceRatio(config.size),
-            resolution_name: normalizeVideoResolution(config.vquality),
-            video_generate_audio: boolConfig(config.videoGenerateAudio, false),
-            video_watermark: boolConfig(config.videoWatermark, false),
-            character_orientation: normalizeCharacterOrientation(config.videoCharacterOrientation),
-            ...(images.length ? { "input_reference[]": images } : {}),
-            ...(videos.length ? { "video_reference[]": videos } : {}),
-            ...(audios.length ? { "audio_reference[]": audios } : {}),
-            ...(firstFrame ? { first_frame_url: firstFrame } : {}),
-            ...(lastFrame ? { last_frame_url: lastFrame } : {}),
-        };
-    }
+    const tokenDance = videoChannelProtocol(config, model) === "tokendance";
     if (videoChannelProtocol(config, model) === "ark") return createArkSeedanceVideoRequestBody(config, model, prompt, input);
     const size = normalizeVideoSize(config.size);
     if (isGeminiVideoModel(model) && isGeminiConfig(config, model)) return createGeminiVeoRequestBody(config, model, prompt, input);
@@ -558,6 +533,7 @@ async function createVideoRequestBody(config: AiConfig, model: string, prompt: s
 
     const klingV26 = isAPIMartKlingV26VideoConfig(config, model);
     const apimartKlingV3 = isAPIMartKlingV3VideoConfig(config, model);
+    const apimartWan3 = videoChannelProtocol(config, model) === "apimart" && isWan3VideoModel(model);
     const apimartMotionControl = isAPIMartKlingMotionControlVideoConfig(config, model);
     const kieKlingV3 = isKIEKlingV3Config(config, model);
     const kieKlingOmni = kieKlingOmniVariant(config, model);
@@ -597,15 +573,16 @@ async function createVideoRequestBody(config: AiConfig, model: string, prompt: s
                 : normalizeVideoSecondsForModel(model, config.videoSeconds);
             body.append("seconds", seconds);
         }
-        if (isSeedanceVideoConfig(config)) body.append("size", normalizeSeedanceRatio(config.size));
+        if (tokenDance || isSeedanceVideoConfig(config)) body.append("size", normalizeSeedanceRatio(config.size));
         else if (size) body.append("size", size);
         body.append("resolution_name", normalizeVideoResolution(config.vquality));
         if (isKIEGrokVideoModel(config, model)) body.append("mode", normalizeGrokVideoMode(config.videoMode));
         else body.append("preset", "normal");
     }
-    if (motionControl) body.append("character_orientation", normalizeCharacterOrientation(config.videoCharacterOrientation));
-    if (supportsVideoAudioGeneration(model)) body.append("video_generate_audio", String(boolConfig(config.videoGenerateAudio, false)));
-    const imageReferenceLimit = kieKlingOmni === "text-to-video" ? 0 : kieKlingOmni === "reference-to-video" ? input.references.length : kieKlingOmni === "transformation" ? 4 : kling ? 2 : 9;
+    if (tokenDance || motionControl) body.append("character_orientation", normalizeCharacterOrientation(config.videoCharacterOrientation));
+    if (tokenDance || apimartWan3 || supportsVideoAudioGeneration(model)) body.append("video_generate_audio", String(boolConfig(config.videoGenerateAudio, false)));
+    if (tokenDance) body.append("video_watermark", String(boolConfig(config.videoWatermark, false)));
+    const imageReferenceLimit = kieKlingOmni === "text-to-video" ? 0 : kieKlingOmni === "reference-to-video" ? input.references.length : kieKlingOmni === "transformation" ? 4 : kling ? 2 : 10;
     const files = await Promise.all(input.references.slice(0, imageReferenceLimit).map(imageReferenceToFormValue));
     files.forEach((file) => body.append("input_reference[]", file));
     if (!kling && input.firstFrame) body.append("first_frame_url", await imageReferenceToFormValue(input.firstFrame));
@@ -998,16 +975,10 @@ function isGeminiOmniFlashVideoModel(model: string) {
 }
 
 function normalizeVideoSecondsForModel(model: string, value: string) {
+    const options = videoDurationOptionsForModel(model);
+    if (options?.includes(-1) && value.trim() === "-1") return "-1";
     const seconds = Number(normalizeVideoSeconds(value));
-    const key = modelKey(model);
-    if (key.includes("sora-2")) return closestAllowedSeconds(seconds, [4, 8, 12, 16, 20]);
-    if (key.includes("veo3-1") || key.includes("veo-3-1")) return closestAllowedSeconds(seconds, [4, 6, 8]);
-    if (key.includes("minimax-hailuo-02")) return closestAllowedSeconds(seconds, [5, 10]);
-    if (key.includes("minimax-hailuo-2-3")) return closestAllowedSeconds(seconds, [6, 10]);
-    if (key.includes("omni-flash-ext")) return closestAllowedSeconds(seconds, [4, 6, 8, 10]);
-    if (key.includes("wan2-5") || key.includes("wan2.5")) return closestAllowedSeconds(seconds, [5, 10]);
-    if (key === "wan2-6") return closestAllowedSeconds(seconds, [5, 10, 15]);
-    return String(seconds);
+    return options ? closestAllowedSeconds(seconds, options) : String(seconds);
 }
 
 function closestAllowedSeconds(seconds: number, allowed: number[]) {
