@@ -16,6 +16,12 @@
  *   metadata.referenceVideos / videos → reference_videos: [{url, role:"reference_video"}]
  *   metadata.referenceAudios          → reference_audios: [{url}]
  *   ratio                             → aspect_ratio
+ *   size(宽x高)                       → resolution + aspect_ratio（只给 size 时反推，不丢档）
+ *   素材项里的 base64                  → reference_*: [{base64, role}]
+ *   negative_prompt                   → negative_prompt（仅 seedance 族）
+ *
+ * 返回给客户端的只有白名单字段（id/object/model/status/progress/created_at 等），
+ * 上游原始响应整体透传会带出渠道名、内部任务号与品牌域名，一律不透出。
  *
  * 本插件只覆盖你实际要接的两族：seedance 与 minimax（共 53 个模型）。
  * 以后要接别的族，往 MODELS 里加名字即可；字段逻辑按 FAMILIES 里的族走，族不认识时按 seedance 兜底。
@@ -120,22 +126,14 @@ const UPSTREAM_MODEL = {
   "MiniMax-H3-限时优惠-对口型-480p": "zzdh-minimax-h3-限时优惠-对口型-480p",
   "MiniMax-H3-限时优惠-对口型-768p": "zzdh-minimax-h3-限时优惠-对口型-768p",
 };
-// 反向表：上游真名 → 对外名。
-const PUBLIC_MODEL = Object.fromEntries(
-  Object.entries(UPSTREAM_MODEL).map(([pub, up]) => [up, pub]),
-);
+// 上游失败原因可能带渠道名、域名或内部任务号；回给客户端前先过一遍，
+// 命中就直接换成中性文案，原始原因只留在服务端日志里。
+const LEAK_PATTERN = /(zizidonghua|zzdh|geeknow|prompt-?hubs|https?:\/\/|task_[A-Za-z0-9]{6,})/i;
 
-// 上游真名 → 对外名，深度替换响应里任何位置出现的上游模型名。
-// 只做精确整串匹配，不会碰到 URL 或提示词等其它文本。
-function toPublicModel(value) {
-  if (typeof value === "string") return PUBLIC_MODEL[value] || value;
-  if (Array.isArray(value)) return value.map(toPublicModel);
-  if (object(value)) {
-    const out = {};
-    for (const key of Object.keys(value)) out[key] = toPublicModel(value[key]);
-    return out;
-  }
-  return value;
+function publicFailureMessage(reason) {
+  const text = trimmed(reason);
+  if (!text || LEAK_PATTERN.test(text)) return "视频生成失败，请稍后重试或联系客服。";
+  return text;
 }
 
 // 族特性。minSeconds/maxSeconds 用来把画布写死的时长档位钳到上游合法区间
@@ -144,6 +142,7 @@ const FAMILIES = {
   seedance: {
     minSeconds: 1, maxSeconds: 15, defaultSeconds: 5,
     supportsMode: true, supportsResolution: true, supportsReferenceVideos: true, supportsGenerateAudio: true,
+    supportsNegativePrompt: true,
   },
   h3: {
     minSeconds: 1, maxSeconds: 15, defaultSeconds: 5,
@@ -180,7 +179,7 @@ export const meta = {
   key: "video-task",
   name: "视频任务插件",
   icon: "text:视",
-  version: "1.3.0",
+  version: "1.5.0",
   author: { name: "自定义" },
   website: "https://zizidonghua.com/api-docs/video-generation",
   description: {
@@ -212,19 +211,120 @@ function object(value) {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-function urlList(value) {
+/** 素材列表：接受纯字符串、{url}、{base64}，统一成上游的 {url} / {base64} 形状。 */
+function mediaList(value) {
   if (value === undefined || value === null) return [];
   const raw = Array.isArray(value) ? value : [value];
   const out = [];
   for (const item of raw) {
-    const url = trimmed(item && typeof item === "object" ? item.url : item);
-    if (url) out.push(url);
+    if (typeof item === "string") {
+      const url = trimmed(item);
+      if (url) out.push({ url });
+      continue;
+    }
+    if (!object(item)) continue;
+    const url = trimmed(item.url || item.image_url || item.video_url || item.audio_url);
+    if (url) {
+      out.push({ url });
+      continue;
+    }
+    const base64 = trimmed(item.base64);
+    if (base64) out.push({ base64 });
   }
   return out;
 }
 
-function unique(list) {
-  return Array.from(new Set(list));
+function mediaKey(item) {
+  return item.url ? "url:" + item.url : "base64:" + item.base64;
+}
+
+function uniqueMedia(list) {
+  const seen = new Set();
+  const out = [];
+  for (const item of list) {
+    const key = mediaKey(item);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out;
+}
+
+const SIZE_PATTERN = /^(\d{2,5})\s*[x*×]\s*(\d{2,5})$/i;
+
+// 参考视频秒数上限，防止客户端误传一个离谱的时长把用户扣爆。
+const MAX_REFERENCE_SECONDS = 300;
+
+/** 客户端声明的参考视频时长：优先 referenceVideoDurations 数组，其次素材对象自带的 duration。 */
+function referenceSecondsOf(req, metadata) {
+  const declared = req.referenceVideoDurations !== undefined
+    ? req.referenceVideoDurations
+    : req.reference_video_durations !== undefined
+      ? req.reference_video_durations
+      : metadata.referenceVideoDurations;
+
+  const sum = (list) => {
+    let total = 0;
+    for (const value of list) {
+      const number = Number(value);
+      if (Number.isFinite(number) && number > 0) total += Math.floor(number);
+    }
+    return total;
+  };
+
+  const declaredList = Array.isArray(declared) ? declared : [];
+  if (declaredList.length) return Math.min(sum(declaredList), MAX_REFERENCE_SECONDS);
+
+  const inline = [];
+  for (const source of [req.videos, req.reference_videos, req.referenceVideos, metadata.referenceVideos]) {
+    const raw = Array.isArray(source) ? source : source ? [source] : [];
+    for (const item of raw) {
+      if (object(item) && item.duration !== undefined) inline.push(item.duration);
+    }
+  }
+  return Math.min(sum(inline), MAX_REFERENCE_SECONDS);
+}
+
+/** 文档允许用 size（宽x高）代替 resolution；这里把像素推回档位。 */
+function resolutionFromSize(size) {
+  const match = SIZE_PATTERN.exec(size);
+  if (!match) return "";
+  const short = Math.min(Number(match[1]), Number(match[2]));
+  if (short >= 2000) return "4k";
+  if (short >= 1300) return "2k";
+  if (short >= 1000) return "1080p";
+  if (short >= 700) return "720p";
+  if (short >= 400) return "480p";
+  return "";
+}
+
+/** 只给了 size 时，把像素反推成画幅，避免丢 aspect_ratio。 */
+function ratioFromSize(size) {
+  const match = SIZE_PATTERN.exec(size);
+  if (!match) return "";
+  const width = Number(match[1]);
+  const height = Number(match[2]);
+  if (!width || !height) return "";
+  const value = width / height;
+  const candidates = [
+    ["16:9", 16 / 9],
+    ["9:16", 9 / 16],
+    ["4:3", 4 / 3],
+    ["3:4", 3 / 4],
+    ["1:1", 1],
+    ["21:9", 21 / 9],
+  ];
+  let best = "";
+  let bestDelta = Infinity;
+  for (const candidate of candidates) {
+    const delta = Math.abs(value - candidate[1]);
+    if (delta < bestDelta) {
+      bestDelta = delta;
+      best = candidate[0];
+    }
+  }
+  // 只有明显贴近某个常见比例时才推导，否则交给上游默认值。
+  return bestDelta <= 0.02 ? best : "";
 }
 
 function baseUrlOf(ctx) {
@@ -244,7 +344,9 @@ function normalizeIncoming(req) {
   if (!Number.isFinite(seconds) || seconds <= 0) seconds = 0;
 
   const ratio = trimmed(req.ratio || req.aspect_ratio) || "";
+  const size = trimmed(req.size) || "";
   const resolution = trimmed(req.resolution || req.resolution_name) || "";
+  const negativePrompt = trimmed(req.negative_prompt || metadata.negativePrompt) || "";
   const generateAudio =
     req.generate_audio !== undefined ? !!req.generate_audio
       : req.audio !== undefined ? !!req.audio
@@ -252,26 +354,33 @@ function normalizeIncoming(req) {
           : undefined;
 
   // 画布对 minimax/wan 开头的模型会把参考图塞进 metadata.referenceImages，这里两个来源都收。
-  const images = unique(
-    urlList(req.images).concat(urlList(req.referenceImages)).concat(urlList(metadata.referenceImages)),
+  const images = uniqueMedia(
+    mediaList(req.images)
+      .concat(mediaList(req.referenceImages))
+      .concat(mediaList(req.reference_images))
+      .concat(mediaList(metadata.referenceImages)),
   );
-  const videos = unique(
-    urlList(req.videos)
-      .concat(req.video ? urlList(req.video) : [])
-      .concat(urlList(req.reference_videos))
-      .concat(urlList(req.referenceVideos))
-      .concat(urlList(metadata.referenceVideos)),
+  const videos = uniqueMedia(
+    mediaList(req.videos)
+      .concat(mediaList(req.video))
+      .concat(mediaList(req.reference_videos))
+      .concat(mediaList(req.referenceVideos))
+      .concat(mediaList(metadata.referenceVideos)),
   );
-  const audios = unique(
-    urlList(req.reference_audios)
-      .concat(urlList(req.audios))
-      .concat(urlList(req.referenceAudios))
-      .concat(urlList(metadata.referenceAudios)),
+  const audios = uniqueMedia(
+    mediaList(req.reference_audios)
+      .concat(mediaList(req.audios))
+      .concat(mediaList(req.referenceAudios))
+      .concat(mediaList(metadata.referenceAudios)),
   );
-  const firstFrame = trimmed(metadata.firstFrame || req.first_frame_url || req.first_image_url);
-  const lastFrame = trimmed(metadata.lastFrame || req.last_frame_url || req.last_image_url);
+  const firstFrame = trimmed(metadata.firstFrame || req.first_frame || req.first_frame_url || req.first_image_url);
+  const lastFrame = trimmed(metadata.lastFrame || req.last_frame || req.last_frame_url || req.last_image_url);
 
-  return { model, prompt, seconds, ratio, resolution, generateAudio, images, videos, audios, firstFrame, lastFrame };
+  return {
+    model, prompt, seconds, ratio, size, resolution, negativePrompt,
+    generateAudio, images, videos, audios, firstFrame, lastFrame,
+    referenceSeconds: referenceSecondsOf(req, metadata),
+  };
 }
 
 /** 把秒数钳到该族的合法区间。 */
@@ -293,7 +402,7 @@ function aspectRatioFor(ratio, spec) {
   return ratio;
 }
 
-/** 组装 reference_images：首尾帧优先，其次普通参考图。 */
+/** 组装 reference_images：首尾帧优先，其次普通参考图（url / base64 原样带 role）。 */
 function referenceImagesFor(n, spec) {
   if (n.firstFrame && n.lastFrame) {
     return [
@@ -302,10 +411,7 @@ function referenceImagesFor(n, spec) {
     ];
   }
   if (n.firstFrame) return [{ url: n.firstFrame, role: "first_frame" }];
-  if (spec.supportsReferenceVideos === false && n.videos.length) {
-    // h3 族不支持参考视频，忽略掉而不是把请求打回去。
-  }
-  return n.images.map((url) => ({ url, role: "reference_image" }));
+  return n.images.map((item) => Object.assign({}, item, { role: "reference_image" }));
 }
 
 /** 把对外展示名换成上游真实模型名。
@@ -332,25 +438,30 @@ export function buildSubmitRequest(ctx) {
 
   const body = { model: upstreamModelOf(ctx, n.model), prompt: n.prompt, duration };
 
-  const aspectRatio = aspectRatioFor(n.ratio, spec);
+  // 文档：resolution 与 size 二选一。只给 size 时按像素反推档位与画幅，避免丢档。
+  const resolution = n.resolution || resolutionFromSize(n.size);
+  const ratio = n.ratio || ratioFromSize(n.size);
+  const aspectRatio = aspectRatioFor(ratio, spec);
   if (aspectRatio) body.aspect_ratio = aspectRatio;
-  if (spec.supportsResolution && n.resolution) body.resolution = n.resolution;
+  if (spec.supportsResolution && resolution) body.resolution = resolution;
 
   const referenceImages = referenceImagesFor(n, spec);
   if (referenceImages.length) body.reference_images = referenceImages;
 
-  // 有首尾帧必须显式传 mode=fl2v，否则上游会当成参考生。
+  // 文档：mode=ref2v 会把 first_frame/last_frame 角色改回 reference_image，
+  // 所以只要有首帧就必须显式 fl2v；只传一张首帧的图生视频同样走 fl2v。
   if (spec.supportsMode) {
-    if (n.firstFrame && n.lastFrame) body.mode = "fl2v";
+    if (n.firstFrame) body.mode = "fl2v";
     else if (referenceImages.length || n.videos.length) body.mode = "ref2v";
     else body.mode = "t2v";
   }
 
   if (spec.supportsReferenceVideos && n.videos.length) {
-    body.reference_videos = n.videos.map((url) => ({ url, role: "reference_video" }));
+    body.reference_videos = n.videos.map((item) => Object.assign({}, item, { role: "reference_video" }));
   }
-  if (n.audios.length) body.reference_audios = n.audios.map((url) => ({ url }));
+  if (n.audios.length) body.reference_audios = n.audios.map((item) => Object.assign({}, item));
   if (spec.supportsGenerateAudio && n.generateAudio !== undefined) body.generate_audio = n.generateAudio;
+  if (spec.supportsNegativePrompt && n.negativePrompt) body.negative_prompt = n.negativePrompt;
 
   return {
     url: baseUrlOf(ctx) + CONFIG.submitPath,
@@ -369,7 +480,9 @@ export function parseSubmitResponse(_ctx, response) {
     throw new Error("上游拒绝了本次任务提交（HTTP " + status + "）");
   }
   if (!object(body)) throw new Error("upstream submit response must be an object");
-  const taskId = body.id || body.task_id;
+  // 提交响应也可能是 {code:"success", data:{...}} 包络，和查询一样要拆。
+  const payload = object(body.data) && (body.data.id !== undefined || body.data.task_id !== undefined) ? body.data : body;
+  const taskId = payload.id || payload.task_id;
   if (!trimmed(taskId)) throw new Error("task id is empty in upstream submit response");
   return { taskId, taskData: body };
 }
@@ -381,7 +494,9 @@ export function extractUsage(ctx) {
   // （types/price_data.go 的 OtherRatioMultiplier 是所有乘数的乘积），
   // 返回 seconds 会让「单价 × 时长」。按秒计费的族这里返回时长才是对的。
   if (PER_CALL_MODELS.indexOf(n.model) >= 0) return {};
-  return { seconds: clampSeconds(n.seconds, spec) };
+  // 上游对视频参考档按（参考视频时长 + 生成时长）计费，这里合成一个秒数返回。
+  // 必须合成：分成 seconds 和 reference_seconds 两个字段会被宿主连乘，金额直接错掉。
+  return { seconds: clampSeconds(n.seconds, spec) + n.referenceSeconds };
 }
 
 export function extractUsageOnComplete(_task, _result, _body) {
@@ -446,7 +561,10 @@ export function parseTaskResult(_ctx, body) {
   }
   if (mapped === "FAILURE") {
     const error = object(task.error) ? task.error : {};
-    result.reason = trimmed(error.message) || trimmed(task.message) || trimmed(task.reason) || "video generation failed";
+    // 失败原因会落库并在用户任务日志里展示，这里就脱敏，别等渲染时再处理。
+    result.reason = publicFailureMessage(
+      trimmed(error.message) || trimmed(task.message) || trimmed(task.reason),
+    );
   }
   return result;
 }
@@ -512,11 +630,6 @@ export const protocols = {
       };
     },
     render: function (_ctx, task) {
-      if (object(task.data)) {
-        // 上游原始响应原样存在 task.data 里，其中的 model 字段是上游真名，
-        // 直接回给客户端会暴露来源；展示前深度换回对外名。
-        return toPublicModel(task.data);
-      }
       const statuses = {
         NOT_START: "queued",
         SUBMITTED: "queued",
@@ -525,6 +638,8 @@ export const protocols = {
         SUCCESS: "completed",
         FAILURE: "failed",
       };
+      const data = object(task.data) ? task.data : {};
+      const payload = object(data.data) ? data.data : data;
       const output = {
         id: task.task_id,
         object: "video",
@@ -533,10 +648,18 @@ export const protocols = {
         progress: Number(String(task.progress || "0").replace("%", "")),
         created_at: Number(task.created_at || 0),
       };
+      // 只回白名单字段。上游原始响应里有内部任务号、渠道字段和品牌名，
+      // 整体透出等于把来源交给客户端，所以这里逐项挑，不做整体透传。
+      for (const field of ["seconds", "duration", "size", "resolution", "aspect_ratio"]) {
+        if (payload[field] !== undefined && payload[field] !== null) output[field] = payload[field];
+      }
+      for (const field of ["generate_audio", "enable_audio"]) {
+        if (typeof payload[field] === "boolean") output[field] = payload[field];
+      }
       const completedAt = Number(task.finished_at || task.updated_at || 0);
       if (completedAt > 0) output.completed_at = completedAt;
       if (task.status === "FAILURE") {
-        output.error = { code: "video_generation_failed", message: task.fail_reason || "The video generation task failed." };
+        output.error = { code: "video_generation_failed", message: publicFailureMessage(task.fail_reason) };
       }
       return output;
     },

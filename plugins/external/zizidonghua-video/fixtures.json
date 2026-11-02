@@ -374,7 +374,7 @@
       }
     },
     {
-      "name": "render：上游原始响应里的真名换回对外名，不外泄渠道",
+      "name": "render：只回白名单字段，不透出上游包络与真名",
       "hook": "protocols",
       "path": [
         "openai_video",
@@ -402,11 +402,412 @@
         }
       ],
       "expected": {
-        "code": "Success",
-        "data": {
-          "model": "MiniMax-H3-480p",
-          "status": "SUCCESS"
+        "id": "task_x",
+        "object": "video",
+        "model": "MiniMax-H3-480p",
+        "status": "completed",
+        "progress": 100,
+        "created_at": 0
+      }
+    },
+    {
+      "name": "只给 size：按像素反推 resolution 与 aspect_ratio，不丢档",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "doubao-seedance-2-720p",
+          "baseUrl": "https://zizidonghua.com",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "doubao-seedance-2-720p",
+            "prompt": "x",
+            "seconds": 5,
+            "size": "1920x1080"
+          }
         }
+      ],
+      "expected": {
+        "url": "https://zizidonghua.com/v8/videos/generations",
+        "method": "POST",
+        "headers": {
+          "Authorization": "Bearer sk-test",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "model": "doubao-seedance-2-720p",
+          "prompt": "x",
+          "duration": 5,
+          "aspect_ratio": "16:9",
+          "resolution": "1080p",
+          "mode": "t2v"
+        }
+      }
+    },
+    {
+      "name": "参考图 base64 透传：不再被静默丢弃",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "doubao-seedance-2-720p",
+          "baseUrl": "https://zizidonghua.com",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "doubao-seedance-2-720p",
+            "prompt": "x",
+            "seconds": 5,
+            "images": [
+              {
+                "base64": "QUJD"
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://zizidonghua.com/v8/videos/generations",
+        "method": "POST",
+        "headers": {
+          "Authorization": "Bearer sk-test",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "model": "doubao-seedance-2-720p",
+          "prompt": "x",
+          "duration": 5,
+          "reference_images": [
+            {
+              "base64": "QUJD",
+              "role": "reference_image"
+            }
+          ],
+          "mode": "ref2v"
+        }
+      }
+    },
+    {
+      "name": "seedance 透传 negative_prompt",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "doubao-seedance-2-720p",
+          "baseUrl": "https://zizidonghua.com",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "doubao-seedance-2-720p",
+            "prompt": "x",
+            "seconds": 5,
+            "negative_prompt": "模糊、变形"
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://zizidonghua.com/v8/videos/generations",
+        "method": "POST",
+        "headers": {
+          "Authorization": "Bearer sk-test",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "model": "doubao-seedance-2-720p",
+          "prompt": "x",
+          "duration": 5,
+          "mode": "t2v",
+          "negative_prompt": "模糊、变形"
+        }
+      }
+    },
+    {
+      "name": "h3 族不透传 negative_prompt",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "MiniMax-H3-480p",
+          "baseUrl": "https://zizidonghua.com",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "MiniMax-H3-480p",
+            "prompt": "x",
+            "negative_prompt": "模糊"
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://zizidonghua.com/v8/videos/generations",
+        "method": "POST",
+        "headers": {
+          "Authorization": "Bearer sk-test",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "model": "zzdh-Minimax-h3-480p",
+          "prompt": "x",
+          "duration": 5,
+          "mode": "t2v"
+        }
+      }
+    },
+    {
+      "name": "提交响应支持 {code,data} 包络",
+      "hook": "parseSubmitResponse",
+      "args": [
+        {},
+        {
+          "statusCode": 200,
+          "body": {
+            "code": "success",
+            "data": {
+              "task_id": "task_abc"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "taskId": "task_abc",
+        "taskData": {
+          "code": "success",
+          "data": {
+            "task_id": "task_abc"
+          }
+        }
+      }
+    },
+    {
+      "name": "render：失败原因含渠道名时换成中性文案",
+      "hook": "protocols",
+      "path": [
+        "openai_video",
+        "render"
+      ],
+      "args": [
+        {
+          "protocol": "openai_video",
+          "operation": "retrieve"
+        },
+        {
+          "task_id": "task_y",
+          "status": "FAILURE",
+          "fail_reason": "zzdh 渠道余额不足",
+          "properties": {
+            "origin_model_name": "MiniMax-H3-480p"
+          },
+          "data": {}
+        }
+      ],
+      "expected": {
+        "id": "task_y",
+        "object": "video",
+        "model": "MiniMax-H3-480p",
+        "status": "failed",
+        "progress": 0,
+        "created_at": 0,
+        "error": {
+          "code": "video_generation_failed",
+          "message": "视频生成失败，请稍后重试或联系客服。"
+        }
+      }
+    },
+    {
+      "name": "只传一张首帧：mode 必须是 fl2v，否则会被当成参考生",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "doubao-seedance-2-720p",
+          "baseUrl": "https://zizidonghua.com",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "doubao-seedance-2-720p",
+            "prompt": "人物转头",
+            "seconds": 5,
+            "metadata": {
+              "firstFrame": "https://a.example/f.png"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://zizidonghua.com/v8/videos/generations",
+        "method": "POST",
+        "headers": {
+          "Authorization": "Bearer sk-test",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "model": "doubao-seedance-2-720p",
+          "prompt": "人物转头",
+          "duration": 5,
+          "reference_images": [
+            {
+              "url": "https://a.example/f.png",
+              "role": "first_frame"
+            }
+          ],
+          "mode": "fl2v"
+        }
+      }
+    },
+    {
+      "name": "reference_images / first_frame 别名兼容",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "doubao-seedance-2-720p",
+          "baseUrl": "https://zizidonghua.com",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "doubao-seedance-2-720p",
+            "prompt": "x",
+            "seconds": 5,
+            "reference_images": [
+              {
+                "url": "https://a.example/r.png"
+              }
+            ],
+            "first_frame": "https://a.example/f.png"
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://zizidonghua.com/v8/videos/generations",
+        "method": "POST",
+        "headers": {
+          "Authorization": "Bearer sk-test",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "model": "doubao-seedance-2-720p",
+          "prompt": "x",
+          "duration": 5,
+          "reference_images": [
+            {
+              "url": "https://a.example/f.png",
+              "role": "first_frame"
+            }
+          ],
+          "mode": "fl2v"
+        }
+      }
+    },
+    {
+      "name": "查询响应：失败原因含渠道名时脱敏",
+      "hook": "parseTaskResult",
+      "args": [
+        {},
+        {
+          "id": "t4",
+          "status": "failed",
+          "error": {
+            "message": "zzdh 渠道余额不足"
+          }
+        }
+      ],
+      "expected": {
+        "status": "FAILURE",
+        "reason": "视频生成失败，请稍后重试或联系客服。"
+      }
+    },
+    {
+      "name": "视频参考档：参考视频时长计入计费秒数（5+6+4=15）",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "model": "doubao-seedance-2-video-720p",
+          "baseUrl": "https://zizidonghua.com",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "doubao-seedance-2-video-720p",
+            "prompt": "x",
+            "seconds": 5,
+            "metadata": {
+              "referenceVideos": [
+                "https://a.example/v1.mp4",
+                "https://a.example/v2.mp4"
+              ],
+              "referenceVideoDurations": [
+                6,
+                4
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "seconds": 15
+      }
+    },
+    {
+      "name": "视频参考档：素材对象自带的 duration 也算",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "model": "doubao-seedance-2-video-720p",
+          "baseUrl": "https://zizidonghua.com",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "doubao-seedance-2-video-720p",
+            "prompt": "x",
+            "seconds": 5,
+            "metadata": {
+              "referenceVideos": [
+                {
+                  "url": "https://a.example/v1.mp4",
+                  "duration": 6
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "seconds": 11
+      }
+    },
+    {
+      "name": "未声明参考视频时长时只按生成时长计费",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "model": "doubao-seedance-2-video-720p",
+          "baseUrl": "https://zizidonghua.com",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "doubao-seedance-2-video-720p",
+            "prompt": "x",
+            "seconds": 5,
+            "metadata": {
+              "referenceVideos": [
+                "https://a.example/v1.mp4"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "seconds": 5
+      }
+    },
+    {
+      "name": "参考视频时长上限 300 秒",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "model": "doubao-seedance-2-video-720p",
+          "baseUrl": "https://zizidonghua.com",
+          "apiKey": "sk-test",
+          "requestBody": {
+            "model": "doubao-seedance-2-video-720p",
+            "prompt": "x",
+            "seconds": 5,
+            "metadata": {
+              "referenceVideoDurations": [
+                200,
+                200
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "seconds": 305
       }
     }
   ]
