@@ -1241,8 +1241,8 @@ func respondPluginProtocolSubmissionError(c *gin.Context, taskErr *dto.TaskError
 	switch status {
 	case http.StatusBadRequest:
 		message := "Invalid task protocol request"
-		if taskErr != nil && taskErr.Message != "" && (taskErr.Code == "invalid_request" || strings.HasPrefix(taskErr.Code, "invalid_request")) {
-			message = taskErr.Message
+		if safe, ok := service.TaskValidationMessage(taskErr); ok {
+			message = safe
 		}
 		respondPluginProtocolError(c, status, "invalid_request_error", message)
 	case http.StatusUnauthorized:

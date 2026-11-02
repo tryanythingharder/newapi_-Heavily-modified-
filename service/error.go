@@ -204,6 +204,49 @@ func TaskErrorWrapper(err error, code string, statusCode int, upstreamURLs ...st
 	return taskErrorWrapper(err, code, statusCode, true, upstreamURLs...)
 }
 
+// taskValidationError carries a host-owned public message separately from the
+// original error, which remains available to server-side diagnostics only.
+type taskValidationError struct {
+	cause   error
+	message string
+}
+
+func (e *taskValidationError) Error() string { return e.cause.Error() }
+func (e *taskValidationError) Unwrap() error { return e.cause }
+
+// TaskErrorWrapperValidation maps known validation failures to fixed public
+// messages. Build hooks also access credentials and upstream data, so unknown
+// failures stay masked even when general upstream masking is disabled.
+func TaskErrorWrapperValidation(err error, code string, statusCode int) *taskdto.TaskError {
+	message := "Task request failed"
+	if masked, ok := types.UpstreamErrorMessage(); ok {
+		message = masked
+	}
+	if statusCode == http.StatusBadRequest || statusCode == http.StatusRequestEntityTooLarge || statusCode == http.StatusUnsupportedMediaType {
+		if safe, ok := common.SafeUserFacingMessage(err.Error()); ok {
+			message = safe
+			err = &taskValidationError{cause: err, message: safe}
+		}
+	}
+	return &taskdto.TaskError{Code: code, Message: message, StatusCode: statusCode, Error: err}
+}
+
+// TaskValidationMessage only trusts provenance set by the validation wrapper,
+// not a plugin-controlled message, status, error code, or LocalError flag.
+func TaskValidationMessage(taskErr *taskdto.TaskError) (string, bool) {
+	if taskErr == nil {
+		return "", false
+	}
+	if taskErr.StatusCode != http.StatusBadRequest && taskErr.StatusCode != http.StatusRequestEntityTooLarge && taskErr.StatusCode != http.StatusUnsupportedMediaType {
+		return "", false
+	}
+	var validation *taskValidationError
+	if errors.As(taskErr.Error, &validation) {
+		return validation.message, true
+	}
+	return "", false
+}
+
 func taskErrorWrapper(err error, code string, statusCode int, mask bool, upstreamURLs ...string) *taskdto.TaskError {
 	text := err.Error()
 	lowerText := strings.ToLower(text)

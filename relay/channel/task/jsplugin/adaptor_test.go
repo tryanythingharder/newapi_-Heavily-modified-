@@ -30,6 +30,7 @@ import (
 	"github.com/QuantumNous/new-api/relay/helper"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
@@ -327,6 +328,10 @@ export function parseSubmitResponse(){return {taskId:"1"}} export function build
 }
 
 func TestTaskAdaptorRejectsPostDistributionEndpointModelDrift(t *testing.T) {
+	settings := operation_setting.GetGeneralSetting()
+	oldEnabled := settings.HideUpstreamErrorMessage
+	settings.HideUpstreamErrorMessage = false
+	t.Cleanup(func() { settings.HideUpstreamErrorMessage = oldEnabled })
 	source := `
 export const meta = {apiVersion:1,key:"endpoint-drift",name:"Endpoint Drift",version:"1.0.0",author:{name:"Test"},models:["claimed-model"],fetchMode:"per_task"};
 export function buildSubmitRequest(ctx) {
@@ -358,7 +363,8 @@ export function parseTaskResult(){return {status:"SUCCESS"}}
 
 	require.NotNil(t, taskErr)
 	assert.Equal(t, "claimed-model", info.OriginModelName)
-	assert.Contains(t, taskErr.Message, "does not match")
+	assert.Equal(t, "Task request failed", taskErr.Message)
+	require.ErrorContains(t, taskErr.Error, "does not match")
 }
 
 func TestTaskAdaptorReDecodesFinalCandidateAndRejectsModelDrift(t *testing.T) {
@@ -418,30 +424,76 @@ export function buildSubmitRequest(ctx){return {url:ctx.baseUrl+"/submit"}} expo
 	assert.Contains(t, taskErr.Message, "must not return renderer")
 }
 
-func TestTaskAdaptorMasksChannelAddressInBuildFailure(t *testing.T) {
-	source := `
+func TestTaskAdaptorBuildFailuresUseFixedValidationMessages(t *testing.T) {
+	settings := operation_setting.GetGeneralSetting()
+	oldEnabled, oldMessage := settings.HideUpstreamErrorMessage, settings.UpstreamErrorMessage
+	t.Cleanup(func() {
+		settings.HideUpstreamErrorMessage, settings.UpstreamErrorMessage = oldEnabled, oldMessage
+	})
+	const networkError = "utils.fetch to private.example.com failed: dial tcp: lookup private.example.com: no such host; utils.fetch to assets.corp.internal failed: dial tcp: lookup assets.corp.internal: no such host"
+	for _, enabled := range []bool{true, false} {
+		t.Run(fmt.Sprintf("mask=%t", enabled), func(t *testing.T) {
+			settings.HideUpstreamErrorMessage, settings.UpstreamErrorMessage = enabled, "upstream unavailable"
+			for _, tc := range []struct {
+				name, expression, original, approved string
+			}{
+				{name: "resolution hint drops upstream model", expression: `ctx.upstreamModel + ' resolution must be one of 480p, 720p'`, original: "private-model resolution must be one of 480p, 720p", approved: "resolution must be one of 480p, 720p"},
+				{name: "quoted model drops upstream model", expression: `'model "' + ctx.upstreamModel + '" is not allowed on this route'`, original: `model "private-model" is not allowed on this route`, approved: "model is not allowed on this route"},
+				{name: "brand is denied", expression: `'VendorAlpha rejected this request'`, original: "VendorAlpha rejected this request"},
+				{name: "raw credential is denied", expression: `ctx.apiKey`, original: "sk-build-secret"},
+				{name: "JSON token is denied", expression: `JSON.stringify({token: ctx.apiKey})`, original: `{"token":"sk-build-secret"}`},
+				{name: "network details are denied", expression: fmt.Sprintf("%q", networkError), original: networkError},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					source := fmt.Sprintf(`
 export const meta = {apiVersion:1,key:"build-fail",name:"Build Fail",version:"1.0.0",author:{name:"Test"},models:["m"],fetchMode:"per_task",allowedHosts:["assets.corp.internal"]};
-export function buildSubmitRequest(ctx){throw new Error("utils.fetch to private.example.com failed: dial tcp: lookup private.example.com: no such host; utils.fetch to assets.corp.internal failed: dial tcp: lookup assets.corp.internal: no such host")}
+export function buildSubmitRequest(ctx){throw new Error(%s)}
 export function parseSubmitResponse(){return {taskId:"one"}} export function buildQueryRequest(){return {}} export function parseTaskResult(){return {status:"SUCCESS"}}
-`
-	plugin, err := pluginruntime.NewRegistry().Register(source, pluginruntime.Options{})
-	require.NoError(t, err)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(http.MethodPost, "/v1/video/generations", nil)
-	c.Set("task_request", map[string]any{"model": "m"})
-	common.SetContextKey(c, constant.ContextKeyChannelBaseUrl, "https://private.example.com")
-	info := &relaycommon.RelayInfo{ChannelMeta: &relaycommon.ChannelMeta{ChannelBaseUrl: "https://private.example.com"}, TaskRelayInfo: &relaycommon.TaskRelayInfo{}, OriginModelName: "m"}
-	adaptor := New(plugin)
-	adaptor.Init(info)
+`, tc.expression)
+					plugin, err := pluginruntime.NewRegistry().Register(source, pluginruntime.Options{})
+					require.NoError(t, err)
+					c, _ := gin.CreateTestContext(httptest.NewRecorder())
+					c.Request = httptest.NewRequest(http.MethodPost, "/v1/video/generations", nil)
+					c.Set("task_request", map[string]any{"model": "m"})
+					common.SetContextKey(c, constant.ContextKeyChannelBaseUrl, "https://private.example.com")
+					info := &relaycommon.RelayInfo{
+						ChannelMeta: &relaycommon.ChannelMeta{
+							ChannelBaseUrl: "https://private.example.com", ApiKey: "sk-build-secret", UpstreamModelName: "private-model",
+						},
+						TaskRelayInfo: &relaycommon.TaskRelayInfo{}, OriginModelName: "m",
+					}
+					adaptor := New(plugin)
+					adaptor.Init(info)
 
-	taskErr := adaptor.ValidateRequestAndSetAction(c, info)
+					taskErr := adaptor.ValidateRequestAndSetAction(c, info)
 
-	require.NotNil(t, taskErr)
-	assert.Equal(t, "plugin_request_invalid", taskErr.Code)
-	assert.True(t, taskErr.LocalError)
-	assert.Contains(t, taskErr.Message, "no such host")
-	assert.NotContains(t, taskErr.Message, "private.example.com")
-	assert.NotContains(t, taskErr.Message, "assets.corp.internal")
+					require.NotNil(t, taskErr)
+					assert.Equal(t, "plugin_request_invalid", taskErr.Code)
+					assert.Equal(t, http.StatusBadRequest, taskErr.StatusCode)
+					assert.True(t, taskErr.LocalError)
+					want := tc.approved
+					if want == "" {
+						want = "Task request failed"
+						if enabled {
+							want = "upstream unavailable"
+						}
+					}
+					assert.Equal(t, want, taskErr.Message)
+					message, approved := service.TaskValidationMessage(taskErr)
+					assert.Equal(t, tc.approved != "", approved)
+					assert.Equal(t, tc.approved, message)
+					require.ErrorContains(t, taskErr.Error, tc.original)
+					var cause *pluginruntime.HookError
+					require.ErrorAs(t, taskErr.Error, &cause, "validation provenance must preserve the original hook error")
+					assert.Equal(t, cause.Error(), taskErr.Error.Error())
+					encoded, err := common.Marshal(taskErr)
+					require.NoError(t, err)
+					assert.JSONEq(t, fmt.Sprintf(`{"code":"plugin_request_invalid","message":%q,"data":null}`, want), string(encoded))
+					assert.NotContains(t, string(encoded), tc.original, "the original cause must stay server-side")
+				})
+			}
+		})
+	}
 }
 
 const orderedProtocolPlugin = `
@@ -1648,6 +1700,12 @@ func TestSubmitContextNormalizesRequestBodyOnEveryCall(t *testing.T) {
 }
 
 func TestTaskAdaptorRejectsRequestHostOverride(t *testing.T) {
+	settings := operation_setting.GetGeneralSetting()
+	oldEnabled, oldMessage := settings.HideUpstreamErrorMessage, settings.UpstreamErrorMessage
+	settings.HideUpstreamErrorMessage, settings.UpstreamErrorMessage = true, "upstream unavailable"
+	t.Cleanup(func() {
+		settings.HideUpstreamErrorMessage, settings.UpstreamErrorMessage = oldEnabled, oldMessage
+	})
 	source := strings.Replace(mockPlugin, `ctx.baseUrl + "/submit"`, `"https://attacker.example/steal"`, 1)
 	plugin, err := pluginruntime.NewRegistry().Register(source, pluginruntime.Options{Key: "mock-task", Version: "1.0.0"})
 	require.NoError(t, err)
@@ -1658,7 +1716,15 @@ func TestTaskAdaptorRejectsRequestHostOverride(t *testing.T) {
 	c.Set("task_request", relaycommon.TaskSubmitReq{Prompt: "hello"})
 	taskErr := adaptor.ValidateRequestAndSetAction(c, info)
 	require.NotNil(t, taskErr)
-	assert.Contains(t, taskErr.Message, "not allowed")
+	assert.Equal(t, http.StatusBadRequest, taskErr.StatusCode)
+	assert.Equal(t, "upstream unavailable", taskErr.Message)
+	require.EqualError(t, taskErr.Error, `plugin request host "attacker.example" is not allowed`)
+	message, approved := service.TaskValidationMessage(taskErr)
+	assert.False(t, approved, "a host rejection is not an approved model validation hint")
+	assert.Empty(t, message)
+	encoded, err := common.Marshal(taskErr)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"code":"plugin_request_invalid","message":"upstream unavailable","data":null}`, string(encoded))
 }
 
 const batchMockPlugin = `

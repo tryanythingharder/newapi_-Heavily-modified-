@@ -350,10 +350,10 @@ func TestDoubaoSeedanceUsageFacts(t *testing.T) {
 			map[string]any{"tokens": float64(243000), "resolution": "1080p", "video_input": "none"}, ""},
 		{"mini reserves its highest tier when the resolution is left to Ark", mini20, map[string]any{},
 			map[string]any{"tokens": float64(108000), "resolution": "720p", "video_input": "none"}, ""},
-		{"mini rejects 1080p", mini20, map[string]any{"metadata": map[string]any{"resolution": "1080p"}}, nil, mini20 + " resolution must be one of 480p, 720p"},
-		{"mini rejects a 1080p size", mini20, map[string]any{"size": "1920x1080"}, nil, mini20 + " resolution must be one of 480p, 720p"},
-		{"fast rejects 4k", fast20, map[string]any{"metadata": map[string]any{"resolution": "4k"}}, nil, fast20 + " resolution must be one of 480p, 720p"},
-		{"2.5 rejects 4k", v25, map[string]any{"metadata": map[string]any{"resolution": "4K"}}, nil, v25 + " resolution must be one of 480p, 720p, 1080p"},
+		{"mini rejects 1080p", mini20, map[string]any{"metadata": map[string]any{"resolution": "1080p"}}, nil, "resolution must be one of 480p, 720p"},
+		{"mini rejects a 1080p size", mini20, map[string]any{"size": "1920x1080"}, nil, "resolution must be one of 480p, 720p"},
+		{"fast rejects 4k", fast20, map[string]any{"metadata": map[string]any{"resolution": "4k"}}, nil, "resolution must be one of 480p, 720p"},
+		{"2.5 rejects 4k", v25, map[string]any{"metadata": map[string]any{"resolution": "4K"}}, nil, "resolution must be one of 480p, 720p, 1080p"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			request := map[string]any{"model": tc.model, "prompt": "a cat", "seconds": float64(5)}
@@ -372,7 +372,9 @@ func TestDoubaoSeedanceUsageFacts(t *testing.T) {
 			if tc.wantErr != "" {
 				require.NotNil(t, taskErr)
 				assert.Equal(t, http.StatusBadRequest, taskErr.StatusCode)
-				assert.Contains(t, taskErr.Message, tc.wantErr)
+				assert.Equal(t, tc.wantErr, taskErr.Message)
+				assert.NotContains(t, taskErr.Message, tc.model)
+				require.ErrorContains(t, taskErr.Error, tc.model+" "+tc.wantErr)
 				return
 			}
 			require.Nil(t, taskErr)

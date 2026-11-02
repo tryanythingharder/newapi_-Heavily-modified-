@@ -563,9 +563,11 @@ func TestOpenaiImageHandlersReturnJSONError(t *testing.T) {
 		require.NotNil(t, err)
 		require.Equal(t, http.StatusOK, err.StatusCode)
 		oaiError := err.ToOpenAIError()
-		require.Equal(t, "content moderation failed", oaiError.Message)
-		require.Equal(t, "upstream_error", oaiError.Type)
-		require.Equal(t, "content_moderation_failed", oaiError.Code)
+		// 上游错误体统一遮罩，原文不回显。
+		require.Equal(t, "上游服务暂时不可用，请稍后重试", oaiError.Message)
+		// 上游的 type/code 同属渠道内部信息，一并遮罩。
+		require.Equal(t, "new_api_error", oaiError.Type)
+		require.NotEqual(t, "content_moderation_failed", oaiError.Code)
 		require.Empty(t, recorder.Body.String())
 	})
 
@@ -576,7 +578,7 @@ func TestOpenaiImageHandlersReturnJSONError(t *testing.T) {
 		require.Nil(t, usage)
 		require.NotNil(t, err)
 		require.Equal(t, http.StatusOK, err.StatusCode)
-		require.Equal(t, "content moderation failed", err.ToOpenAIError().Message)
+		require.Equal(t, "上游服务暂时不可用，请稍后重试", err.ToOpenAIError().Message)
 		require.Empty(t, recorder.Body.String())
 	})
 
@@ -588,7 +590,7 @@ func TestOpenaiImageHandlersReturnJSONError(t *testing.T) {
 		require.Nil(t, usage)
 		require.NotNil(t, err)
 		require.Equal(t, http.StatusBadGateway, err.StatusCode)
-		require.Equal(t, "content moderation failed", err.ToOpenAIError().Message)
+		require.Equal(t, "上游服务暂时不可用，请稍后重试", err.ToOpenAIError().Message)
 		require.Empty(t, recorder.Body.String())
 		require.NotContains(t, recorder.Header().Get("Content-Type"), "text/event-stream")
 	})
@@ -624,10 +626,11 @@ func TestOpenaiImageStreamHandlerRecordsUpstreamErrorEvent(t *testing.T) {
 	require.Equal(t, relaycommon.StreamEndReasonEOF, info.StreamStatus.EndReason)
 	require.True(t, info.StreamStatus.HasErrors())
 	require.Equal(t, 1, info.StreamStatus.TotalErrorCount())
-	require.Contains(t, info.StreamStatus.Errors[0].Message, "INTERNAL_ERROR")
-	// The scanner strips the upstream "event: error" line; the event name is
-	// rebuilt from the JSON "type" field (upstream_error). The error message
-	// is still forwarded in the data: payload (stream ID 77).
+	// 错误事件被记录，且记录与回传的文案都已遮罩，上游原文不外泄。
+	require.Contains(t, info.StreamStatus.Errors[0].Message, "上游服务暂时不可用")
+	require.NotContains(t, info.StreamStatus.Errors[0].Message, "INTERNAL_ERROR")
+	// 事件名仍按 JSON 的 type 字段重建，便于客户端识别错误事件。
 	require.Contains(t, recorder.Body.String(), `event: upstream_error`)
-	require.Contains(t, recorder.Body.String(), `stream ID 77`)
+	require.NotContains(t, recorder.Body.String(), `stream ID 77`)
+	require.NotContains(t, recorder.Body.String(), `INTERNAL_ERROR`)
 }

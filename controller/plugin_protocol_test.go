@@ -20,6 +20,7 @@ import (
 	"github.com/QuantumNous/new-api/relay"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
@@ -1400,12 +1401,7 @@ func TestRespondPluginProtocolSubmissionErrorPassesValidationMessage(t *testing.
 	c, recorder := newPluginProtocolTestContext(false, false)
 	deps := pluginProtocolTestDeps()
 	deps.submit = func(*gin.Context, *relaycommon.RelayInfo) (*taskSubmissionOutcome, *dto.TaskError) {
-		return nil, &dto.TaskError{
-			Code:       "invalid_request",
-			Message:    "model is required",
-			StatusCode: http.StatusBadRequest,
-			LocalError: true,
-		}
+		return nil, service.TaskErrorWrapperValidation(errors.New("model is required"), "plugin_request_invalid", http.StatusBadRequest)
 	}
 
 	serveTaskPluginProtocol(c, pinned, deps)
@@ -1414,6 +1410,72 @@ func TestRespondPluginProtocolSubmissionErrorPassesValidationMessage(t *testing.
 	assert.Contains(t, recorder.Body.String(), `"message":"model is required"`)
 	assert.Contains(t, recorder.Body.String(), `"code":"invalid_request_error"`)
 	assert.NotContains(t, recorder.Body.String(), "Invalid task protocol request")
+}
+
+func TestTaskPluginValidationErrorEnvelopes(t *testing.T) {
+	settings := operation_setting.GetGeneralSetting()
+	oldEnabled, oldMessage := settings.HideUpstreamErrorMessage, settings.UpstreamErrorMessage
+	settings.HideUpstreamErrorMessage, settings.UpstreamErrorMessage = true, "upstream unavailable"
+	t.Cleanup(func() {
+		settings.HideUpstreamErrorMessage, settings.UpstreamErrorMessage = oldEnabled, oldMessage
+	})
+
+	for _, tc := range []struct {
+		name    string
+		detail  string
+		message string
+	}{
+		{"required field", "model is required", "model is required"},
+		{"private model", "private-endpoint-734 resolution must be one of 480p, 720p", "resolution must be one of 480p, 720p"},
+		{"upstream account", "PrivateVendor account quota exhausted", ""},
+		{"credential", `{"token":"short-secret"}`, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, surface := range []string{"responses", "images"} {
+				t.Run(surface, func(t *testing.T) {
+					c, recorder := newPluginProtocolTestContext(false, false)
+					c.Set(common.RequestIdKey, "validation-regression")
+					cause := errors.New(tc.detail)
+					taskErr := service.TaskErrorWrapperValidation(cause, "plugin_request_invalid", http.StatusBadRequest)
+					require.ErrorIs(t, taskErr.Error, cause)
+					want := tc.message
+					if surface == "responses" {
+						respondPluginProtocolSubmissionError(c, taskErr)
+						if want == "" {
+							want = "Invalid task protocol request"
+						}
+					} else {
+						respondTaskPluginImageError(c, taskErr)
+						if want == "" {
+							want = "upstream unavailable"
+						}
+						want += " (request id: validation-regression)"
+					}
+					var body struct {
+						Error struct {
+							Message string `json:"message"`
+						} `json:"error"`
+					}
+					require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &body))
+					assert.Equal(t, http.StatusBadRequest, recorder.Code)
+					assert.Equal(t, want, body.Error.Message)
+					assert.NotContains(t, recorder.Body.String(), "private-endpoint-734")
+					assert.NotContains(t, recorder.Body.String(), "PrivateVendor")
+					assert.NotContains(t, recorder.Body.String(), "short-secret")
+				})
+			}
+		})
+	}
+
+	t.Run("an upstream error code cannot approve its text", func(t *testing.T) {
+		c, recorder := newPluginProtocolTestContext(false, false)
+		respondPluginProtocolSubmissionError(c, &dto.TaskError{
+			Code: "invalid_request", Message: "PrivateVendor account quota exhausted",
+			StatusCode: http.StatusBadRequest, LocalError: true,
+		})
+		assert.NotContains(t, recorder.Body.String(), "PrivateVendor")
+		assert.Contains(t, recorder.Body.String(), "Invalid task protocol request")
+	})
 }
 
 func TestRespondPluginProtocolSubmissionErrorKeepsGenericNonValidation400(t *testing.T) {
@@ -1725,7 +1787,8 @@ func TestServeTaskPluginImageProtocolWaitsForAsynchronousTask(t *testing.T) {
 		wantMessage string
 	}{
 		{"success", model.TaskStatusSuccess, http.StatusOK, "", ""},
-		{"failure", model.TaskStatusFailure, http.StatusBadRequest, "image_generation_failed", "DataInspectionFailed"},
+		// 失败原因来自上游响应体，对外只给统一遮罩文案。
+		{"failure", model.TaskStatusFailure, http.StatusBadRequest, "image_generation_failed", "上游服务暂时不可用，请稍后重试"},
 		{"timeout", "", http.StatusGatewayTimeout, "task_timeout", "still running"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1765,6 +1828,7 @@ func TestServeTaskPluginImageProtocolWaitsForAsynchronousTask(t *testing.T) {
 			assert.Equal(t, tc.wantCode, errorBody["code"])
 			assert.Contains(t, errorBody["message"], tc.wantMessage)
 			assert.NotContains(t, errorBody["message"], "private.example.com")
+			assert.NotContains(t, errorBody["message"], "DataInspectionFailed")
 		})
 	}
 }
@@ -1783,9 +1847,12 @@ func TestServeTaskPluginImageProtocolSubmissionErrorUsesOpenAIEnvelope(t *testin
 	var response map[string]any
 	require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
 	errorBody := response["error"].(map[string]any)
-	assert.Equal(t, "InvalidParameter", errorBody["code"])
+	// 上游 {code,message} 属于渠道内部信息，一律遮罩，只保留状态与统一文案。
+	assert.Equal(t, "fail_to_fetch_task", errorBody["code"])
 	assert.Equal(t, "invalid_request_error", errorBody["type"])
-	assert.Contains(t, errorBody["message"], "n must be 1")
+	assert.Contains(t, errorBody["message"], "上游服务暂时不可用，请稍后重试")
+	assert.NotContains(t, errorBody["message"], "n must be 1")
+	assert.NotContains(t, errorBody["message"], "InvalidParameter")
 	assert.NotContains(t, errorBody["message"], "request_id")
 }
 

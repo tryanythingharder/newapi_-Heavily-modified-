@@ -87,6 +87,8 @@ func TestImageKeepaliveLeavesNonStreamingRequestsAlone(t *testing.T) {
 }
 
 // The error frame must stay inside the stream the client is already reading.
+// The text originates upstream, so the client gets the unified mask instead of
+// the adapter's own wording.
 func TestWriteImageStreamErrorEmitsSSEEvent(t *testing.T) {
 	c, recorder := newKeepaliveTestContext(t)
 
@@ -94,7 +96,8 @@ func TestWriteImageStreamErrorEmitsSSEEvent(t *testing.T) {
 
 	body := recorder.Body.String()
 	assert.Contains(t, body, "event: error")
-	assert.Contains(t, body, "upstream exploded")
+	assert.Contains(t, body, "上游服务暂时不可用，请稍后重试")
+	assert.NotContains(t, body, "upstream exploded")
 	assert.Contains(t, body, "[DONE]")
 }
 

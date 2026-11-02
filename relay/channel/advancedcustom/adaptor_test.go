@@ -56,7 +56,8 @@ func TestAdaptorUsesExactRouteAndQueryAuth(t *testing.T) {
 
 // An absolute route sends the request to a host other than the channel base
 // URL, and a channel proxy is dialed before the upstream; a failed handshake
-// must hide both.
+// must hide both. The dial error stays available server-side for logs, while
+// the client only ever sees the unified upstream mask.
 func TestAdaptorMasksDialedHostsInDialFailure(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusForbidden)
@@ -89,8 +90,9 @@ func TestAdaptorMasksDialedHostsInDialFailure(t *testing.T) {
 			require.ErrorAs(t, err, &apiErr)
 			require.Contains(t, apiErr.Error(), tc.hidden)
 			message := apiErr.ToOpenAIError(common.UpstreamAddresses(c)...).Message
-			assert.Contains(t, message, "dial failed to ws://***:"+upstreamURL.Port()+"/***/***")
+			assert.Equal(t, "上游服务暂时不可用，请稍后重试", message)
 			assert.NotContains(t, message, tc.hidden)
+			assert.NotContains(t, message, upstreamURL.Port())
 		})
 	}
 }

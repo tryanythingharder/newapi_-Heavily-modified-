@@ -1,10 +1,16 @@
 package service
 
 import (
+	"errors"
+	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 
+	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func withServiceMask(t *testing.T, enabled bool, text string) {
@@ -64,6 +70,36 @@ func TestMaskStreamErrorChunkDisabled(t *testing.T) {
 	}
 	if string(out) != string(in) {
 		t.Fatalf("mask disabled but chunk modified: %s", out)
+	}
+}
+
+func TestTaskValidationMaskCannotBeDisabledOrAppliedToServerErrors(t *testing.T) {
+	for _, enabled := range []bool{true, false} {
+		for _, tc := range []struct {
+			name   string
+			detail string
+			status int
+		}{
+			{"unknown hook error", `Authorization: Basic c2VjcmV0`, http.StatusBadRequest},
+			{"server error with validation wording", "model is required", http.StatusInternalServerError},
+		} {
+			t.Run(fmt.Sprintf("%s/mask=%t", tc.name, enabled), func(t *testing.T) {
+				withServiceMask(t, enabled, "upstream unavailable")
+				cause := errors.New(tc.detail)
+				taskErr := TaskErrorWrapperValidation(cause, "plugin_request_invalid", tc.status)
+				want := "Task request failed"
+				if enabled {
+					want = "upstream unavailable"
+				}
+				assert.Equal(t, want, taskErr.Message)
+				assert.ErrorIs(t, taskErr.Error, cause)
+				_, approved := TaskValidationMessage(taskErr)
+				assert.False(t, approved)
+				encoded, err := common.Marshal(taskErr)
+				require.NoError(t, err)
+				assert.NotContains(t, string(encoded), tc.detail)
+			})
+		}
 	}
 }
 

@@ -921,7 +921,8 @@ func PrepareTaskPluginEndpoint() gin.HandlerFunc {
 					failures[index] = strings.Join(rejectedPlugins[detail], ", ") + ": " + detail
 				}
 			}
-			abortWithOpenAiMessage(c, http.StatusBadRequest, strings.Join(failures, "; "))
+			taskErr := service.TaskErrorWrapperValidation(errors.New(strings.Join(failures, "; ")), "invalid_request", http.StatusBadRequest)
+			abortWithOpenAiMessage(c, taskErr.StatusCode, taskErr.Message)
 			return
 		}
 		pinned.Candidates = accepted
@@ -1584,6 +1585,9 @@ func RespondTaskPluginError(c *gin.Context, taskErr *dto.TaskError) bool {
 		return false
 	}
 	sanitized := sanitizedTaskPluginError(taskErr.StatusCode, taskErr.Message)
+	if message, ok := service.TaskValidationMessage(taskErr); ok {
+		sanitized.Message = message
+	}
 	requestID := c.GetString(common.RequestIdKey)
 	hasRenderer, err := pinned.Plugin.Engine.HasCallablePath(c.Request.Context(), "native", "error")
 	requestValue, exists := c.Get(pluginruntime.ContextKeyRouteRequest)
@@ -1641,20 +1645,19 @@ func abortTaskPluginRouteError(c *gin.Context, status int) {
 }
 
 func abortTaskPluginRouteErrorDetail(c *gin.Context, status int, detail string) {
-	taskErr := sanitizedTaskPluginError(status, detail)
+	sanitized := sanitizedTaskPluginError(status, "")
+	taskErr := &dto.TaskError{Code: sanitized.Code, Message: sanitized.Message, StatusCode: sanitized.HTTPStatus}
+	if detail != "" {
+		taskErr = service.TaskErrorWrapperValidation(errors.New(detail), sanitized.Code, sanitized.HTTPStatus)
+	}
 	c.Abort()
-	if RespondTaskPluginError(c, &dto.TaskError{Code: taskErr.Code, Message: detail, StatusCode: taskErr.HTTPStatus}) {
+	if RespondTaskPluginError(c, taskErr) {
 		return
 	}
-	message := taskErr.Message
 	if requestID := c.GetString(common.RequestIdKey); requestID != "" {
-		message = common.MessageWithRequestId(taskErr.Message, requestID)
+		taskErr.Message = common.MessageWithRequestId(taskErr.Message, requestID)
 	}
-	c.JSON(taskErr.HTTPStatus, &dto.TaskError{
-		Code:       taskErr.Code,
-		Message:    message,
-		StatusCode: taskErr.HTTPStatus,
-	})
+	c.JSON(taskErr.StatusCode, taskErr)
 }
 
 func sanitizedTaskPluginError(status int, detail string) dto.TaskPluginError {

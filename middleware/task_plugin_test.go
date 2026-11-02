@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -24,6 +25,7 @@ import (
 	builtinplugins "github.com/QuantumNous/new-api/plugins"
 	kitdto "github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
@@ -258,7 +260,7 @@ export function parseTaskResult() { return {status: "SUCCESS"}; }
 	recorder = httptest.NewRecorder()
 	router.ServeHTTP(recorder, scoped)
 	assert.Equal(t, http.StatusUnsupportedMediaType, recorder.Code)
-	assert.Contains(t, recorder.Body.String(), "this route requires a JSON body")
+	assert.JSONEq(t, `{"code":"invalid_request","message":"this route requires a JSON body","data":null}`, recorder.Body.String())
 }
 
 func TestPrepareTaskPluginRouteModelScope(t *testing.T) {
@@ -917,7 +919,7 @@ func TestRequestBodyFailuresReportTheirCause(t *testing.T) {
 			path:    "/vendor/jobs",
 			body:    strings.NewReader(oversized),
 			status:  http.StatusRequestEntityTooLarge,
-			message: "request body exceeds 1 MB: request body too large",
+			message: "request body is too large",
 		},
 		{
 			name:    "invalid JSON on an ordinary path",
@@ -936,7 +938,11 @@ func TestRequestBodyFailuresReportTheirCause(t *testing.T) {
 			router.ServeHTTP(recorder, request)
 
 			assert.Equal(t, testCase.status, recorder.Code)
-			assert.Contains(t, recorder.Body.String(), `"message":"`+testCase.message)
+			if testCase.path == "/vendor/jobs" {
+				assert.JSONEq(t, fmt.Sprintf(`{"code":"invalid_request","message":%q,"data":null}`, testCase.message), recorder.Body.String())
+			} else {
+				assert.Contains(t, recorder.Body.String(), `"message":"`+testCase.message)
+			}
 		})
 	}
 }
@@ -1021,6 +1027,10 @@ func TestPrepareTaskPluginEndpointRejectsModelDriftBeforeDistribution(t *testing
 
 	reachedDistribution := false
 	router := gin.New()
+	router.Use(func(c *gin.Context) {
+		c.Set(common.RequestIdKey, "drift-req")
+		c.Next()
+	})
 	router.POST(
 		"/v1/responses",
 		PinTaskPluginEndpoint(),
@@ -1046,7 +1056,8 @@ func TestPrepareTaskPluginEndpointRejectsModelDriftBeforeDistribution(t *testing
 	require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &payload))
 	errObj, _ := payload["error"].(map[string]any)
 	require.NotNil(t, errObj)
-	assert.Contains(t, fmt.Sprint(errObj["message"]), `model "outside-model" is not served by this plugin`)
+	assert.Equal(t, "model is not allowed on this route (request id: drift-req)", errObj["message"])
+	assert.NotContains(t, recorder.Body.String(), "outside-model")
 }
 
 func TestPrepareTaskPluginEndpointAcceptsRegisteredVideoMultipartBody(t *testing.T) {
@@ -1480,6 +1491,72 @@ func TestTaskPluginErrorFallbackIsSanitized(t *testing.T) {
 	}
 }
 
+func TestRespondTaskPluginErrorRequiresValidationProvenance(t *testing.T) {
+	settings := operation_setting.GetGeneralSetting()
+	oldEnabled, oldMessage := settings.HideUpstreamErrorMessage, settings.UpstreamErrorMessage
+	settings.HideUpstreamErrorMessage, settings.UpstreamErrorMessage = true, "upstream unavailable"
+	t.Cleanup(func() {
+		settings.HideUpstreamErrorMessage, settings.UpstreamErrorMessage = oldEnabled, oldMessage
+	})
+
+	cause := errors.New(`model "private-model" is not allowed on this route`)
+	approved := service.TaskErrorWrapperValidation(cause, "plugin_request_invalid", http.StatusBadRequest)
+	// Neither the public message nor a LocalError flag is the approval. The
+	// original error must remain reachable even through another error wrapper.
+	approved.Message = "VendorAlpha sk-render-secret"
+	approved.Error = fmt.Errorf("wrapped: %w", approved.Error)
+	require.ErrorIs(t, approved.Error, cause)
+
+	for _, renderer := range []struct {
+		name, hook string
+		fallback   bool
+	}{
+		{name: "native renderer", hook: `export const native = {error: function(ctx, err) { return {code:err.code, message:err.message, requestId:err.requestId}; }};`},
+		{name: "missing renderer", fallback: true},
+		{name: "failed renderer", hook: `export const native = {error: function() { throw new Error("renderer secret"); }};`, fallback: true},
+	} {
+		t.Run(renderer.name, func(t *testing.T) {
+			plugin := compileTaskRoutePlugin(t, genericTaskPluginSource+"\n"+renderer.hook)
+			for _, tc := range []struct {
+				name    string
+				taskErr *dto.TaskError
+				want    string
+			}{
+				{name: "typed approval survives message changes", taskErr: approved, want: "model is not allowed on this route"},
+				{name: "message code and local flag cannot forge approval", taskErr: &dto.TaskError{
+					Code: "plugin_request_invalid", Message: "model is required", StatusCode: http.StatusBadRequest, LocalError: true,
+					Error: errors.New("model is required"), Data: map[string]any{"token": "sk-render-secret"},
+				}, want: "upstream unavailable"},
+				{name: "unknown validation remains masked", taskErr: service.TaskErrorWrapperValidation(errors.New("VendorAlpha sk-render-secret"), "plugin_request_invalid", http.StatusBadRequest), want: "upstream unavailable"},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					recorder := httptest.NewRecorder()
+					c, _ := gin.CreateTestContext(recorder)
+					c.Request = httptest.NewRequest(http.MethodPost, "/vendor/failure", nil)
+					c.Set(common.RequestIdKey, "provenance-req")
+					c.Set(jsplugin.ContextKeyPinnedRoute, jsplugin.PinnedRoute{Plugin: plugin})
+					c.Set(jsplugin.ContextKeyRouteRequest, jsplugin.RouteRequestContext{
+						Path: "/vendor/failure", Method: http.MethodPost,
+						Params: map[string]string{}, Query: map[string][]string{},
+					})
+
+					require.True(t, RespondTaskPluginError(c, tc.taskErr))
+
+					assert.Equal(t, http.StatusBadRequest, recorder.Code)
+					if renderer.fallback {
+						assert.JSONEq(t, fmt.Sprintf(`{"code":"invalid_request","message":%q,"data":null}`, tc.want+" (request id: provenance-req)"), recorder.Body.String())
+					} else {
+						assert.JSONEq(t, fmt.Sprintf(`{"code":"invalid_request","message":%q,"requestId":"provenance-req"}`, tc.want), recorder.Body.String())
+					}
+					for _, private := range []string{"private-model", "VendorAlpha", "sk-render-secret", "renderer secret"} {
+						assert.NotContains(t, recorder.Body.String(), private)
+					}
+				})
+			}
+		})
+	}
+}
+
 func TestResolvedTaskPluginIDsEnforcesPublicQueryContract(t *testing.T) {
 	valid, ok := resolvedTaskPluginIDs([]any{"task-a", "task-b", "task-a"})
 	require.True(t, ok)
@@ -1564,6 +1641,10 @@ export function parseTaskResult() { return {status: "SUCCESS"}; }
 }
 
 func TestPrepareTaskPluginRouteNativeErrorReceivesHookMessage(t *testing.T) {
+	settings := operation_setting.GetGeneralSetting()
+	oldEnabled := settings.HideUpstreamErrorMessage
+	settings.HideUpstreamErrorMessage = true
+	t.Cleanup(func() { settings.HideUpstreamErrorMessage = oldEnabled })
 	plugin := compileTaskRoutePlugin(t, `
 export const meta = {
   apiVersion: 1, key: "route-error-detail-test", name: "Error", version: "1.0.0",
@@ -1600,6 +1681,12 @@ export function parseTaskResult() { return {status: "SUCCESS"}; }
 }
 
 func TestPrepareTaskPluginRouteRejectsNonObjectResultWithFixedMessage(t *testing.T) {
+	settings := operation_setting.GetGeneralSetting()
+	oldEnabled, oldMessage := settings.HideUpstreamErrorMessage, settings.UpstreamErrorMessage
+	settings.HideUpstreamErrorMessage, settings.UpstreamErrorMessage = true, "upstream unavailable"
+	t.Cleanup(func() {
+		settings.HideUpstreamErrorMessage, settings.UpstreamErrorMessage = oldEnabled, oldMessage
+	})
 	plugin := compileTaskRoutePlugin(t, `
 export const meta = {
   apiVersion: 1, key: "route-result-object-test", name: "Result", version: "1.0.0",
@@ -1627,7 +1714,8 @@ export function parseTaskResult() { return {status: "SUCCESS"}; }
 	var body dto.TaskError
 	require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &body))
 	assert.Equal(t, "invalid_request", body.Code)
-	assert.Equal(t, "plugin returned an invalid route result", body.Message)
+	assert.Equal(t, "upstream unavailable", body.Message)
+	assert.NotContains(t, recorder.Body.String(), "plugin returned an invalid route result")
 }
 
 func TestPrepareTaskPluginRouteSurfacesRequestDecodeDetail(t *testing.T) {
@@ -1658,7 +1746,7 @@ export function parseTaskResult() { return {status: "SUCCESS"}; }
 	var body dto.TaskError
 	require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &body))
 	assert.Equal(t, "invalid_request", body.Code)
-	assert.Contains(t, body.Message, "conflicting Content-Type")
+	assert.Equal(t, "conflicting Content-Type headers", body.Message)
 }
 
 func TestSanitizedTaskPluginErrorIgnoresDetailOn5xx(t *testing.T) {
@@ -1695,30 +1783,57 @@ func TestTaskPluginErrorFallbackMessageIncludesRequestID(t *testing.T) {
 }
 
 func TestPrepareTaskPluginEndpointSurfacesDecodeHookMessage(t *testing.T) {
-	const key = "endpoint-decode-detail-test"
-	_, err := jsplugin.DefaultRegistry.Register(taskProtocolPluginSource(
-		key,
-		"1.0.0",
-		`["claimed-model"]`,
-		"/v1/responses",
-		`throw new Error("model is required");`,
-	), jsplugin.Options{})
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, jsplugin.DefaultRegistry.Unregister(key)) })
-
-	router := gin.New()
-	router.POST("/v1/responses", PinTaskPluginEndpoint(), PrepareTaskPluginEndpoint(), func(c *gin.Context) {
-		c.Status(http.StatusNoContent)
+	settings := operation_setting.GetGeneralSetting()
+	oldEnabled, oldMessage := settings.HideUpstreamErrorMessage, settings.UpstreamErrorMessage
+	settings.HideUpstreamErrorMessage, settings.UpstreamErrorMessage = true, "upstream unavailable"
+	t.Cleanup(func() {
+		settings.HideUpstreamErrorMessage, settings.UpstreamErrorMessage = oldEnabled, oldMessage
 	})
-	request := httptest.NewRequest(http.MethodPost, "/v1/responses", strings.NewReader(`{"model":"claimed-model"}`))
-	request.Header.Set("Content-Type", "application/json")
-	recorder := httptest.NewRecorder()
+	for _, tc := range []struct {
+		name, message, want string
+	}{
+		{name: "approved validation", message: "model is required", want: "model is required"},
+		{name: "brand and credential are denied", message: "VendorAlpha rejected Bearer sk-protocol-secret", want: "upstream unavailable"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const key = "endpoint-decode-detail-test"
+			_, err := jsplugin.DefaultRegistry.Register(taskProtocolPluginSource(
+				key, "1.0.0", `["claimed-model"]`, "/v1/responses",
+				fmt.Sprintf("throw new Error(%q);", tc.message),
+			), jsplugin.Options{})
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, jsplugin.DefaultRegistry.Unregister(key)) })
 
-	router.ServeHTTP(recorder, request)
+			reached := false
+			router := gin.New()
+			router.Use(func(c *gin.Context) {
+				c.Set(common.RequestIdKey, "decode-req")
+				c.Next()
+			})
+			router.POST("/v1/responses", PinTaskPluginEndpoint(), PrepareTaskPluginEndpoint(), func(c *gin.Context) {
+				reached = true
+				c.Status(http.StatusNoContent)
+			})
+			request := httptest.NewRequest(http.MethodPost, "/v1/responses", strings.NewReader(`{"model":"claimed-model"}`))
+			request.Header.Set("Content-Type", "application/json")
+			recorder := httptest.NewRecorder()
 
-	assert.Equal(t, http.StatusBadRequest, recorder.Code)
-	assert.Contains(t, recorder.Body.String(), "model is required")
-	assert.NotContains(t, recorder.Body.String(), "Invalid task protocol request")
+			router.ServeHTTP(recorder, request)
+
+			assert.False(t, reached)
+			assert.Equal(t, http.StatusBadRequest, recorder.Code)
+			var body struct {
+				Error struct {
+					Message string `json:"message"`
+				} `json:"error"`
+			}
+			require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &body))
+			assert.Equal(t, tc.want+" (request id: decode-req)", body.Error.Message)
+			for _, private := range []string{key, "VendorAlpha", "sk-protocol-secret"} {
+				assert.NotContains(t, recorder.Body.String(), private)
+			}
+		})
+	}
 }
 
 func TestPinTaskPluginEndpointRejectsUnsupportedRequestForms(t *testing.T) {
@@ -2013,6 +2128,10 @@ func insertTaskPluginRouteTask(t *testing.T, task *model.Task) {
 }
 
 func TestPrepareTaskPluginEndpointFiltersEachSharedCandidate(t *testing.T) {
+	settings := operation_setting.GetGeneralSetting()
+	oldEnabled := settings.HideUpstreamErrorMessage
+	settings.HideUpstreamErrorMessage = false
+	t.Cleanup(func() { settings.HideUpstreamErrorMessage = oldEnabled })
 	for _, tc := range []struct {
 		name, alpha, beta string
 		wantKeys          []string
@@ -2021,8 +2140,9 @@ func TestPrepareTaskPluginEndpointFiltersEachSharedCandidate(t *testing.T) {
 		{name: "first decoder rejects", alpha: `throw new Error("alpha only accepts 720p")`, beta: `return {model:ctx.model,action:"beta",requestBody:{resolution:"1080p"}}`, wantKeys: []string{"decode-beta"}},
 		{name: "second decoder rejects", alpha: `return {model:ctx.model,action:"alpha"}`, beta: `throw new Error("beta rejects")`, wantKeys: []string{"decode-alpha"}},
 		{name: "both decoders accept", alpha: `return {model:ctx.model,action:"alpha"}`, beta: `return {model:ctx.model,action:"beta"}`, wantKeys: []string{"decode-alpha", "decode-beta"}},
-		{name: "all decoders reject", alpha: `throw new Error("alpha rejects first")`, beta: `throw new Error("beta rejects second")`, wantError: "decode-alpha: alpha rejects first; decode-beta: beta rejects second"},
-		{name: "duplicate failures are grouped", alpha: `throw new Error("unsupported resolution")`, beta: `throw new Error("unsupported resolution")`, wantError: "decode-alpha, decode-beta: unsupported resolution"},
+		{name: "all decoders reject", alpha: `throw new Error("alpha rejects first")`, beta: `throw new Error("beta rejects second")`, wantError: "Task request failed"},
+		{name: "duplicate failures are masked", alpha: `throw new Error("unsupported resolution")`, beta: `throw new Error("unsupported resolution")`, wantError: "Task request failed"},
+		{name: "brand and credential failures are masked", alpha: `throw new Error("VendorAlpha rejected Bearer sk-protocol-secret")`, beta: `throw new Error('{"token":"sk-protocol-secret"}')`, wantError: "Task request failed"},
 		{name: "invalid result is excluded", alpha: `return {kind:"query",model:ctx.model}`, beta: `return {model:ctx.model,action:"beta"}`, wantKeys: []string{"decode-beta"}},
 		{name: "rewritten model is excluded", alpha: `return {model:"another-model"}`, beta: `return {model:ctx.model,action:"beta"}`, wantKeys: []string{"decode-beta"}},
 	} {
@@ -2034,6 +2154,10 @@ func TestPrepareTaskPluginEndpointFiltersEachSharedCandidate(t *testing.T) {
 			}
 			var gotKeys []string
 			router := gin.New()
+			router.Use(func(c *gin.Context) {
+				c.Set(common.RequestIdKey, "shared-decode-req")
+				c.Next()
+			})
 			router.POST("/v1/responses", PinTaskPluginEndpoint(), PrepareTaskPluginEndpoint(), func(c *gin.Context) {
 				pinned := c.MustGet(jsplugin.ContextKeyPinnedEndpoint).(jsplugin.PinnedEndpoint)
 				for _, candidate := range pinned.Candidates {
@@ -2051,7 +2175,16 @@ func TestPrepareTaskPluginEndpointFiltersEachSharedCandidate(t *testing.T) {
 			router.ServeHTTP(recorder, request)
 			if tc.wantError != "" {
 				assert.Equal(t, http.StatusBadRequest, recorder.Code)
-				assert.Contains(t, recorder.Body.String(), tc.wantError)
+				var body struct {
+					Error struct {
+						Message string `json:"message"`
+					} `json:"error"`
+				}
+				require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &body))
+				assert.Equal(t, tc.wantError+" (request id: shared-decode-req)", body.Error.Message)
+				for _, private := range []string{"decode-alpha", "decode-beta", "VendorAlpha", "sk-protocol-secret"} {
+					assert.NotContains(t, recorder.Body.String(), private)
+				}
 				assert.Empty(t, gotKeys)
 			} else {
 				assert.Equal(t, http.StatusNoContent, recorder.Code, recorder.Body.String())
@@ -2172,7 +2305,7 @@ func TestRouteTaskPluginEndpointUsesSelectedChannel(t *testing.T) {
 							}
 							decode := `return {model: ctx.model, action: "generate", requestBody: {normalized: true}};`
 							if tc.decoderRejects {
-								decode = `throw new Error("plugin rejected this request");`
+								decode = `throw new Error("model is required");`
 							} else if tc.originPin {
 								decode = `return {model: ctx.model, originTaskIds: ["task-route-origin"], requestBody: {normalized: true}};`
 							}
@@ -2256,6 +2389,7 @@ func TestRouteTaskPluginEndpointUsesSelectedChannel(t *testing.T) {
 							reached := false
 							router := gin.New()
 							router.POST(path, func(c *gin.Context) {
+								c.Set(common.RequestIdKey, "channel-route-req")
 								common.SetContextKey(c, constant.ContextKeyUsingGroup, "route-test")
 								common.SetContextKey(c, constant.ContextKeyUserId, 7)
 								if tc.pinOrdinary || tc.pinPlugin {
@@ -2320,7 +2454,7 @@ func TestRouteTaskPluginEndpointUsesSelectedChannel(t *testing.T) {
 							assert.Equal(t, status, recorder.Code, recorder.Body.String())
 							assert.Equal(t, status == http.StatusNoContent, reached)
 							if tc.decoderRejects && status == http.StatusBadRequest {
-								assert.Contains(t, recorder.Body.String(), "plugin rejected this request")
+								assert.Contains(t, recorder.Body.String(), `"message":"model is required (request id: channel-route-req)"`)
 							}
 						})
 					}
@@ -2392,6 +2526,10 @@ func performSharedRouteRequest(router http.Handler, method, path, body string) *
 // the first acceptor's model stay candidates for distribution, and /{key}
 // keeps one plugin.
 func TestPrepareTaskPluginRouteDecodesEverySharedSubmitCandidate(t *testing.T) {
+	settings := operation_setting.GetGeneralSetting()
+	oldEnabled := settings.HideUpstreamErrorMessage
+	settings.HideUpstreamErrorMessage = false
+	t.Cleanup(func() { settings.HideUpstreamErrorMessage = oldEnabled })
 	alpha := compileTaskRoutePlugin(t, sharedRouteTestPluginSource("share-alpha", `["probe-model", "alpha-only"]`,
 		`[{method: "POST", path: "/probe/v1/jobs/:kind", type: "submit", decode: "createJob", render: "jobStatus"}]`, ""))
 	beta := compileTaskRoutePlugin(t, sharedRouteTestPluginSource("share-beta", `["probe-model"]`,
@@ -2410,9 +2548,9 @@ func TestPrepareTaskPluginRouteDecodesEverySharedSubmitCandidate(t *testing.T) {
 		{name: "route models scope each candidate", path: "/probe/v1/jobs/video", body: `{"model":"alpha-only"}`, status: http.StatusAccepted,
 			want: `{"plugin":"share-alpha","candidates":["share-alpha"],"model":"alpha-only","request":{"by":"share-alpha","params":{"kind":"video"}}}`},
 		{name: "every candidate rejects", path: "/probe/v1/jobs/video", body: `{"model":"other-model"}`, status: http.StatusBadRequest,
-			want: `{"code":"invalid_request","message":"share-alpha: model \"other-model\" is not served by this plugin; share-beta: model \"other-model\" is not allowed on this route","data":null}`},
+			want: `{"code":"invalid_request","message":"Task request failed","data":null}`},
 		{name: "the key address keeps one plugin", path: "/share-beta/probe/v1/jobs/video", body: `{"model":"probe-model","reject":"share-beta"}`, status: http.StatusBadRequest,
-			want: `{"code":"invalid_request","message":"share-beta rejects this job","data":null}`},
+			want: `{"code":"invalid_request","message":"Task request failed","data":null}`},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			recorder := performSharedRouteRequest(router, http.MethodPost, testCase.path, testCase.body)
@@ -2424,7 +2562,7 @@ func TestPrepareTaskPluginRouteDecodesEverySharedSubmitCandidate(t *testing.T) {
 
 // A case variant or a channel alias of a declared model is matched on a
 // native path as on the host protocols: the task takes the declared spelling
-// or keeps the alias, and a rejection names the client's model.
+// or keeps the alias, while a rejection does not disclose model values.
 func TestPrepareTaskPluginRouteMatchesChannelAliases(t *testing.T) {
 	setupTaskPluginRouteDB(t)
 	require.NoError(t, model.DB.AutoMigrate(&model.Channel{}))
@@ -2465,13 +2603,13 @@ func TestPrepareTaskPluginRouteMatchesChannelAliases(t *testing.T) {
 		{name: "case variant on a shared path", path: "/probe/v1/shared", model: "Shared-Model", status: http.StatusAccepted,
 			want: result{Plugin: "alias-a", Candidates: []string{"alias-a", "alias-b"}, Model: "shared-model"}},
 		{name: "alias of a model outside the route models", path: "/probe/v1/scoped", model: "outside-alias", status: http.StatusBadRequest,
-			want: result{Message: `model "outside-alias" is not allowed on this route`}},
+			want: result{Message: "model is not allowed on this route"}},
 		{name: "declared model outside the route models", path: "/probe/v1/scoped", model: "other-model", status: http.StatusBadRequest,
-			want: result{Message: `model "other-model" is not allowed on this route`}},
+			want: result{Message: "model is not allowed on this route"}},
 		{name: "alias of another plugin's model", path: "/probe/v1/single", model: "shared-alias", status: http.StatusBadRequest,
-			want: result{Message: `model "shared-alias" is not served by this plugin`}},
+			want: result{Message: "model is not allowed on this route"}},
 		{name: "case variant of another plugin's model", path: "/probe/v1/single", model: "Shared-Model", status: http.StatusBadRequest,
-			want: result{Message: `model "Shared-Model" is not served by this plugin`}},
+			want: result{Message: "model is not allowed on this route"}},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			recorder := performSharedRouteRequest(router, http.MethodPost, testCase.path, fmt.Sprintf(`{"model":%q}`, testCase.model))
@@ -2540,7 +2678,7 @@ func TestPrepareTaskPluginRouteReadsQueryStringTaskID(t *testing.T) {
 	}
 	missing := performSharedRouteRequest(router, http.MethodGet, "/probe/v1/query/job", "")
 	assert.Equal(t, http.StatusBadRequest, missing.Code)
-	assert.Contains(t, missing.Body.String(), "task_id is required")
+	assert.JSONEq(t, `{"code":"invalid_request","message":"task_id is required","data":null}`, missing.Body.String())
 	unknown := performSharedRouteRequest(router, http.MethodGet, "/probe/v1/query/job?task_id=task_unknown", "")
 	assert.Equal(t, http.StatusNotFound, unknown.Code)
 }

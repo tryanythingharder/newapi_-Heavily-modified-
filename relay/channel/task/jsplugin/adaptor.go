@@ -227,10 +227,9 @@ func (a *TaskAdaptor) ValidateRequestAndSetAction(c *gin.Context, info *relaycom
 		}
 	}
 	if _, err := a.buildSubmit(c, info); err != nil {
-		// utils.fetch failures in the build hook name the host fetched: the
-		// channel base URL or one of the plugin's allowed hosts, which an
-		// installed plugin may point at private hosts.
-		taskErr := service.TaskErrorWrapper(err, "plugin_request_invalid", http.StatusBadRequest, append(common.UpstreamAddresses(c), a.plugin.Meta.AllowedHosts...)...)
+		// Build hooks can fetch upstream data and access channel credentials.
+		// Only fixed host-owned validation hints may escape the error mask.
+		taskErr := service.TaskErrorWrapperValidation(err, "plugin_request_invalid", http.StatusBadRequest)
 		taskErr.LocalError = true
 		return taskErr
 	}
