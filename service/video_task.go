@@ -236,7 +236,7 @@ func CleanupFinishedLocalTasks() {
 			log.Printf("cleanup finished canvas image tasks failed err=%v", err)
 		}
 	}
-	if _, err := repository.CleanupComfyBridgeRequests(current.Add(-videoTaskFinishedRetention), current.Add(-comfyBridgeInspectTimeout)); err != nil {
+	if err := repository.CleanupComfyBridgeRequests(current.Add(-videoTaskFinishedRetention), current.Add(-comfyBridgeInspectTimeout)); err != nil {
 		log.Printf("cleanup Comfy Bridge requests failed err=%v", err)
 	}
 }
