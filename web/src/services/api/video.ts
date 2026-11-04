@@ -1126,9 +1126,13 @@ function isVideoEnvelope(payload: ApiVideoResponse): payload is ApiVideoEnvelope
 
 function readAxiosError(error: unknown, fallback: string) {
     if (error instanceof VideoRequestError) return { message: error.message, detail: error.detail || error.stack || error.message };
-    if (axios.isAxiosError<{ error?: { message?: string }; msg?: string; code?: number }>(error)) {
+    if (axios.isAxiosError<{ error?: { message?: string }; msg?: string; message?: string; code?: string | number }>(error)) {
         const responseData = error.response?.data;
-        return { message: responseData?.msg || responseData?.error?.message || (error.response?.status ? `${fallback}：${error.response.status}` : fallback), detail: responseData || error.message };
+        // 网关的任务错误是 { code, message } 信封，message 由服务端白名单脱敏后给出；
+        // 少读这个字段会让用户只看到 HTTP 状态码，看不出该怎么改。
+        const payload = typeof responseData === "object" ? responseData : undefined;
+        const text = typeof responseData === "string" ? String(responseData).trim() : "";
+        return { message: payload?.msg || payload?.message || payload?.error?.message || text || (error.response?.status ? `${fallback}：${error.response.status}` : fallback), detail: responseData || error.message };
     }
     return { message: error instanceof Error ? error.message : fallback, detail: error instanceof Error ? error.stack || error.message : error };
 }

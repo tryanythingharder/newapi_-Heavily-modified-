@@ -3750,7 +3750,10 @@ function InfiniteCanvasPage({ projectId }: { projectId: string }) {
                 if (!active()) return;
                 if (submittedTask && !isNodeTaskActive(submittedTask.nodeId, submittedTask.id)) return;
                 const detail = error instanceof Error ? error.message : "生成失败";
-                const errorDetails = mode === "video" ? `${UNKNOWN_SUBMISSION_MESSAGE}\n${detail}` : detail;
+                const status = (error as { status?: number } | null)?.status;
+                // 明确的 4xx 拒绝说明请求根本没提交成功，重试是安全的，不该吓唬用户说结果未知。
+                const rejected = typeof status === "number" && status >= 400 && status < 500;
+                const errorDetails = mode === "video" && !rejected ? `${UNKNOWN_SUBMISSION_MESSAGE}\n${detail}` : detail;
                 message.error(errorDetails);
                 setNodes((prev) => {
                     const isConfigNode = sourceNode?.type === CanvasNodeType.Config;
@@ -4319,7 +4322,9 @@ function InfiniteCanvasPage({ projectId }: { projectId: string }) {
             setNodes((prev) => prev.map((item) => {
                 const isRetryTarget = item.id === retryTargetId;
                 if (!isRetryTarget && !(retryMirrorsRoot && item.id === retryBatchRootId)) return item;
-                return { ...item, metadata: { ...item.metadata, clientTaskId: isRetryTarget ? retryClientTaskId || undefined : undefined, taskBackend: undefined, status: NODE_STATUS_LOADING, errorDetails: undefined, content: undefined, storageKey: "", progress: 0, startedAt: retryStartedAt, ...(item.type === CanvasNodeType.Video ? { videoTaskId: retryVideoTaskId, videoTaskVideoId: undefined, videoTaskTranslation: undefined } : {}), ...(isCanvasImageNodeType(item.type) ? { imageTaskId: isRetryTarget || retryMirrorsRoot && !retryWorkflowRef ? retryImageTaskId : undefined, imageTaskResultId: undefined } : {}), ...(item.type === CanvasNodeType.Audio ? { audioTaskId: retryAudioTaskId, audioTaskResultId: undefined } : {}) } };
+                // 已经出过成片的视频重试时保留原素材：新任务失败不能把桶里那份弄丢。
+                const keepMedia = item.type === CanvasNodeType.Video && Boolean(item.metadata?.storageKey);
+                return { ...item, metadata: { ...item.metadata, clientTaskId: isRetryTarget ? retryClientTaskId || undefined : undefined, taskBackend: undefined, status: NODE_STATUS_LOADING, errorDetails: undefined, content: undefined, storageKey: "", progress: 0, startedAt: retryStartedAt, ...(item.type === CanvasNodeType.Video ? { videoTaskId: retryVideoTaskId, videoTaskVideoId: undefined, videoTaskTranslation: undefined } : {}), ...(isCanvasImageNodeType(item.type) ? { imageTaskId: isRetryTarget || retryMirrorsRoot && !retryWorkflowRef ? retryImageTaskId : undefined, imageTaskResultId: undefined } : {}), ...(item.type === CanvasNodeType.Audio ? { audioTaskId: retryAudioTaskId, audioTaskResultId: undefined } : {}), ...(keepMedia ? { content: item.metadata?.content, storageKey: item.metadata?.storageKey || "" } : {}) } };
             }));
 
             try {

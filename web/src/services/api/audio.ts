@@ -507,9 +507,12 @@ async function assertAudioBlob(blob: Blob) {
 }
 
 function readAxiosError(error: unknown, fallback: string) {
-    if (axios.isAxiosError<{ error?: { message?: string }; msg?: string; code?: number }>(error)) {
+    if (axios.isAxiosError<{ error?: { message?: string }; msg?: string; message?: string; code?: string | number }>(error)) {
         const responseData = error.response?.data;
-        return responseData?.msg || responseData?.error?.message || statusMessage(error.response?.status, fallback);
+        // 网关的任务错误是 { code, message } 信封，message 已是服务端脱敏后的白名单文案。
+        const payload = typeof responseData === "object" ? responseData : undefined;
+        const text = typeof responseData === "string" ? String(responseData).trim() : "";
+        return payload?.msg || payload?.message || payload?.error?.message || text || statusMessage(error.response?.status, fallback);
     }
     return error instanceof Error ? error.message : fallback;
 }
