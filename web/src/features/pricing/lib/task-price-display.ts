@@ -115,6 +115,49 @@ export function taskTierConditions(
   return [usage, time].filter(Boolean).join(' · ')
 }
 
+export type TaskThresholdNote = {
+  field: string
+  label: string
+  text: string
+}
+
+/** Build the "first N free, then P / unit" notes for tiers that carry a
+ * threshold surcharge term (e.g. reference images beyond a free quota).
+ * Identical field/threshold/price combinations across tiers collapse to one
+ * note; distinct ones stay separate so nothing overstates the rule. */
+export function taskThresholdNotes(
+  tiers: ParsedTaskTier[],
+  schema: BillingUsageSchema | undefined,
+  language: string,
+  t: (key: string) => string,
+  formatPrice: (price: number) => string
+): TaskThresholdNote[] {
+  const notes: TaskThresholdNote[] = []
+  const seen = new Set<string>()
+  for (const tier of tiers) {
+    for (const [field, surcharge] of Object.entries(
+      tier.thresholdPrices ?? {}
+    )) {
+      const key = `${field}:${surcharge.threshold}:${surcharge.price}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      const definition = schema?.[field]
+      const label = taskPriceLabel(definition?.description, field, language)
+      const unit = taskUsageUnitLabel(definition, language, t('unit'))
+      notes.push({
+        field,
+        label,
+        text: t('First {{count}} free, then {{price}} / {{unit}}', {
+          count: surcharge.threshold,
+          price: formatPrice(surcharge.price),
+          unit,
+        }),
+      })
+    }
+  }
+  return notes
+}
+
 export function pricingDisplayFallbackKey(
   expression: string,
   schema: BillingUsageSchema | null | undefined

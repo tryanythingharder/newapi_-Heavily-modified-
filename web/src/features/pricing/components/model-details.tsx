@@ -92,6 +92,7 @@ import {
   taskPriceLabel,
   taskUsageUnitLabel,
   taskTierConditions,
+  taskThresholdNotes,
   pricingDisplayFallbackKey,
 } from '../lib/task-price-display'
 import type {
@@ -1202,6 +1203,22 @@ function ProviderGroupPricingSection(
             const formattedPricesByTier =
               formattedPricesByGroup.get(group) ??
               new Map<DynamicPricingTier, Map<string, string>>()
+            const thresholdNotes = taskThresholdNotes(
+              dynamicTiers.filter(
+                (tier): tier is ParsedTaskTier => 'unitPrices' in tier
+              ),
+              props.model.billing_usage_schema,
+              i18n.language,
+              t,
+              (price) =>
+                formatTaskUsageUnitPrice(price, {
+                  tokenUnit: props.tokenUnit,
+                  showRechargePrice,
+                  priceRate: props.priceRate,
+                  usdExchangeRate: props.usdExchangeRate,
+                  groupRatioMultiplier: ratio,
+                })
+            )
 
             return (
               <div key={group} className='overflow-hidden rounded-lg border'>
@@ -1293,6 +1310,13 @@ function ProviderGroupPricingSection(
                     }),
                   ]}
                 />
+                {thresholdNotes.length > 0 && (
+                  <div className='text-muted-foreground border-t px-3 py-2 text-xs'>
+                    {thresholdNotes.map((note) => (
+                      <div key={note.field}>{`${note.label}: ${note.text}`}</div>
+                    ))}
+                  </div>
+                )}
                 {usageExampleRows.length > 0 ? (
                   <div className='border-t'>
                     <div className='text-muted-foreground px-3 pt-2 text-[10px] font-medium tracking-wider uppercase'>

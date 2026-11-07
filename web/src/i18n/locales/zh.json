@@ -7578,6 +7578,7 @@
     "Warning threshold must be greater than 0": "预警阈值必须大于 0",
     "When disabled, the public page and the push API stop serving data.": "关闭后公开页与推送接口将停止提供数据。",
     "Your API has handled": "你的 API 已处理",
-    "requests in total": "次请求"
+    "requests in total": "次请求",
+    "First {{count}} free, then {{price}} / {{unit}}": "前 {{count}} {{unit}}免费，之后 {{price}}/{{unit}}"
   }
 }

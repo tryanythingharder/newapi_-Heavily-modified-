@@ -491,6 +491,61 @@ it('preserves all conditions and leaves multiple possible fallback combinations 
   expect(tiers[1].conditions).toEqual([])
 })
 
+const thresholdSchema: BillingUsageSchema = {
+  duration_seconds: {
+    type: 'number',
+    unit: 'second',
+    description: { en: 'Video duration', zh: '视频时长' },
+  },
+  reference_video_seconds: {
+    type: 'number',
+    unit: 'second',
+    description: { en: 'Reference video duration', zh: '参考视频时长' },
+  },
+  reference_image_count: {
+    type: 'number',
+    unit: 'count',
+    unitLabel: { en: 'image', zh: '张' },
+    description: { en: 'Reference image count', zh: '参考图数量' },
+  },
+  resolution: {
+    enum: ['480p', '768', '1080p', '2K', '4K'],
+    description: { en: 'Output resolution', zh: '分辨率' },
+  },
+}
+
+// minimax_h3 的真实形状：分档秒价 + 参考视频同价加收 + 参考图前 5 张免费。
+const thresholdExpression =
+  'u("resolution") == "480p" ? tier("480p", u("duration_seconds") * 0.08 + u("reference_video_seconds") * 0.08 + (u("reference_image_count") > 5 ? (u("reference_image_count") - 5) * 0.15 : 0)) : u("resolution") == "1080p" ? tier("1080p", u("duration_seconds") * 0.2 + u("reference_video_seconds") * 0.2 + (u("reference_image_count") > 5 ? (u("reference_image_count") - 5) * 0.15 : 0)) : u("resolution") == "2K" ? tier("2K", u("duration_seconds") * 0.28 + u("reference_video_seconds") * 0.28 + (u("reference_image_count") > 5 ? (u("reference_image_count") - 5) * 0.15 : 0)) : u("resolution") == "4K" ? tier("4K", u("duration_seconds") * 0.35 + u("reference_video_seconds") * 0.35 + (u("reference_image_count") > 5 ? (u("reference_image_count") - 5) * 0.15 : 0)) : tier("768", u("duration_seconds") * 0.14 + u("reference_video_seconds") * 0.14)'
+
+it('parses threshold surcharge terms and labels the unique fallback', () => {
+  const tiers = getTaskPricingDisplayTiers(thresholdExpression, thresholdSchema)
+  expect(tiers).toHaveLength(5)
+  expect(tiers[0].label).toBe('480p')
+  expect(tiers[0].thresholdPrices?.reference_image_count).toEqual({
+    threshold: 5,
+    price: 0.15,
+  })
+  expect(tiers[3].thresholdPrices?.reference_image_count).toEqual({
+    threshold: 5,
+    price: 0.15,
+  })
+  expect(tiers[4].label).toBe('768')
+  expect(tiers[4].conditions).toEqual([{ field: 'resolution', value: '768' }])
+  expect(tiers[4].thresholdPrices).toBeUndefined()
+})
+
+it('renders threshold surcharge notes under the task price table', () => {
+  render(
+    <DynamicPricingBreakdown
+      billingExpr={thresholdExpression}
+      usageSchema={thresholdSchema}
+    />
+  )
+  expect(screen.getByText(/First 5 free/)).toBeInTheDocument()
+  expect(screen.queryByText('Other cases')).not.toBeInTheDocument()
+})
+
 it('uses the same recharge conversion and token unit in task condition prices', () => {
   render(
     <DynamicPricingBreakdown

@@ -7578,6 +7578,7 @@
     "Warning threshold must be greater than 0": "Warning threshold must be greater than 0",
     "When disabled, the public page and the push API stop serving data.": "When disabled, the public page and the push API stop serving data.",
     "Your API has handled": "你的 API 已处理",
-    "requests in total": "次请求"
+    "requests in total": "次请求",
+    "First {{count}} free, then {{price}} / {{unit}}": "First {{count}} free, then {{price}} / {{unit}}"
   }
 }

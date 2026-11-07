@@ -58,6 +58,7 @@ import {
   taskPriceLabel,
   taskUsageUnitLabel,
   taskTierConditions,
+  taskThresholdNotes,
   pricingDisplayFallbackKey,
 } from '../lib/task-price-display'
 import type { BillingUsageSchema, BillingUsageUnit } from '../types'
@@ -337,6 +338,14 @@ export function DynamicPricingBreakdown({
 
   const hasTiers = tiers.length > 0
   const hasRules = ruleGroups.length > 0
+  const thresholdNotes = taskThresholdNotes(
+    tiers.filter(isTaskBreakdownTier),
+    usageSchema,
+    i18n.language,
+    t,
+    (price) =>
+      formatTaskUsageUnitPrice(price, { tokenUnit: 'M', ...taskPriceOptions })
+  )
 
   if (!expr) return null
 
@@ -697,6 +706,22 @@ export function DynamicPricingBreakdown({
               })),
             ]}
           />
+        </div>
+      )}
+
+      {thresholdNotes.length > 0 && (
+        <div
+          className={
+            compact
+              ? 'text-muted-foreground px-3 pb-2 text-[10px]'
+              : 'text-muted-foreground mt-1 text-xs'
+          }
+        >
+          {thresholdNotes.map((note) => (
+            <div key={note.field}>
+              {`${note.label}: ${note.text}`}
+            </div>
+          ))}
         </div>
       )}
 

@@ -312,12 +312,17 @@ export function readTimeTokenPricing(
   return { tiers, currentTiers }
 }
 
+export type TaskTierThresholdSurcharge = {
+  threshold: number
+  price: number
+}
 export type TaskTier = {
   conditionText?: string
   label: string
   conditions: { field: string; value: string }[]
   constant: number
   unitPrices: Record<string, number>
+  thresholdPrices?: Record<string, TaskTierThresholdSurcharge>
 }
 
 /** `unreachable` marks a branch that can never match a request, so callers skip
@@ -365,6 +370,56 @@ function taskConditions(
   return reachable ? conditions : 'unreachable'
 }
 
+/** Recognize the "first N free" surcharge term: `u("F") > N ? (u("F") - N) * P : 0`.
+ * Task expressions charge threshold overages (e.g. reference images beyond a
+ * free quota) through this conditional; the structured display needs to read
+ * it back instead of degrading the whole tier to a raw expression. */
+function taskThresholdTerm(
+  node: ExpressionNode,
+  schema: BillingUsageSchema
+): TaskTierThresholdSurcharge & { field: string } | null {
+  if (node.kind !== 'conditional') return null
+  const test = node.condition
+  if (
+    test.kind !== 'binary' ||
+    test.operator !== '>' ||
+    test.left.kind !== 'call' ||
+    test.left.name !== 'u' ||
+    test.left.args[0].kind !== 'literal' ||
+    typeof test.left.args[0].value !== 'string' ||
+    test.right.kind !== 'literal' ||
+    typeof test.right.value !== 'number' ||
+    !Number.isInteger(test.right.value) ||
+    test.right.value < 0
+  ) {
+    return null
+  }
+  const field = test.left.args[0].value
+  const definition = schema[field]
+  if (!definition || definition.type !== 'number') return null
+  const threshold = test.right.value
+  const product = node.yes
+  if (
+    product.kind !== 'binary' ||
+    product.operator !== '*' ||
+    product.left.kind !== 'binary' ||
+    product.left.operator !== '-' ||
+    product.left.left.kind !== 'call' ||
+    product.left.left.name !== 'u' ||
+    product.left.left.args[0].kind !== 'literal' ||
+    product.left.left.args[0].value !== field ||
+    product.left.right.kind !== 'literal' ||
+    product.left.right.value !== threshold ||
+    product.right.kind !== 'literal' ||
+    typeof product.right.value !== 'number' ||
+    product.right.value < 0
+  ) {
+    return null
+  }
+  if (node.no.kind !== 'literal' || node.no.value !== 0) return null
+  return { field, threshold, price: product.right.value }
+}
+
 function taskTier(
   node: ExpressionNode,
   conditions: TaskTier['conditions'],
@@ -381,12 +436,27 @@ function taskTier(
   let constant = 0
   let hasConstant = false
   const unitPrices: Record<string, number> = {}
+  const thresholdPrices: Record<string, TaskTierThresholdSurcharge> = {}
   for (let term of flattenBinary(node.args[1], '+')) {
     const literal = nonnegativePriceLiteral(term)
     if (literal !== null) {
       if (hasConstant) return null
       hasConstant = true
       constant = literal
+      continue
+    }
+    const threshold = taskThresholdTerm(term, schema)
+    if (threshold) {
+      if (
+        Object.hasOwn(unitPrices, threshold.field) ||
+        Object.hasOwn(thresholdPrices, threshold.field)
+      ) {
+        return null
+      }
+      thresholdPrices[threshold.field] = {
+        threshold: threshold.threshold,
+        price: threshold.price,
+      }
       continue
     }
     const scaled = term.kind === 'binary' && term.operator === '/'
@@ -422,9 +492,21 @@ function taskTier(
     unitPrices[field] = nonnegativePriceLiteral(term.right) ?? 0
   }
   // 只按次计费的档位只有附加费用，没有按量单价：允许它解析成「每次请求价」，
-  // 否则市场页和可视化编辑器都会退回原始表达式。
-  if (Object.keys(unitPrices).length === 0 && !hasConstant) return null
-  return { label: node.args[0].value, conditions, constant, unitPrices }
+  // 否则市场页和可视化编辑器都会退回原始表达式。阈值加价（前 N 免费）也算有效定价。
+  if (
+    Object.keys(unitPrices).length === 0 &&
+    !hasConstant &&
+    Object.keys(thresholdPrices).length === 0
+  ) {
+    return null
+  }
+  return {
+    label: node.args[0].value,
+    conditions,
+    constant,
+    unitPrices,
+    ...(Object.keys(thresholdPrices).length > 0 ? { thresholdPrices } : {}),
+  }
 }
 
 /** Keep task summaries limited to schema-backed enum tiers and canonical scaled units.
