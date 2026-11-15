@@ -137,7 +137,8 @@ export function useTopNavLinks(): TopNavLink[] {
   // Docs (supports external links)
   if (modules?.docs !== false) {
     if (docsLink) {
-      links.push({ title: t('Docs'), href: docsLink, external: true })
+      const docsExternal = /^https?:\/\//i.test(docsLink)
+      links.push({ title: t('Docs'), href: docsLink, external: docsExternal })
     } else {
       links.push({ title: t('Docs'), href: '/docs' })
     }

@@ -2848,7 +2848,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "Projets liés",
     "footer.defaultCopyright": "Tous droits réservés.",
-    "footer.new\u0061pi.projectAttributionSuffix": "Tous droits réservés. Conçu et développé par les contributeurs du projet.",
+    "footer.newapi.projectAttributionSuffix": "Tous droits réservés. Conçu et développé par les contributeurs du projet.",
     "For advanced custom channels this applies only to /v1/responses routes without protocol conversion.": "Pour les canaux personnalisés avancés, ceci ne s’applique qu’aux routes /v1/responses sans conversion de protocole.",
     "For channels added after May 10, 2025, no need to remove \".\" from model names during deployment": "Pour les canaux ajoutés après le 10 mai 2025, pas besoin de supprimer \".\" des noms de modèles lors du déploiement",
     "For private deployments, format: https://fastgpt.run/api/openapi": "Pour les déploiements privés, format : https://fastgpt.run/api/openapi",
@@ -7578,6 +7578,7 @@
     "Warning threshold must be greater than 0": "Le seuil d’alerte doit être supérieur à 0",
     "When disabled, the public page and the push API stop serving data.": "Désactivé, la page publique et l'API de push cessent de servir des données.",
     "Your API has handled": "你的 API 已处理",
-    "requests in total": "次请求"
+    "requests in total": "次请求",
+    "Human check failed to load, click to retry": "Échec du chargement de la vérification, cliquez pour réessayer"
   }
 }
