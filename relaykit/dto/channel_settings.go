@@ -47,6 +47,10 @@ type ChannelSettings struct {
 	// upstreams accept only the JSON form and answer the multipart form with a
 	// 500, so the gateway converts instead of forwarding the client's encoding.
 	ImageEditJSONBase64 bool `json:"image_edit_json_base64,omitempty"`
+	// AudioL16ToWAV wraps Gemini TTS audio/l16 PCM responses in a WAV container
+	// and rewrites the mimeType to audio/wav, so browsers can play and users can
+	// download the clip without a PCM decoder.
+	AudioL16ToWAV bool `json:"audio_l16_to_wav,omitempty"`
 }
 
 // BindsTaskPlugin reports whether the channel is bound to the task plugin,
