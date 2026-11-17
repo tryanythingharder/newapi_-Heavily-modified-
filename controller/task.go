@@ -460,6 +460,14 @@ func tasksToDto(tasks []*model.Task, fillUser bool, viewerRole int) []*dto.TaskD
 		item := relay.TaskModel2Dto(task)
 		item.LegacyVideoAvailable = legacyVideoAvailable(task)
 		item.ResultDiscarded = task.PrivateData.ResultDiscarded
+		if viewerRole < common.RoleAdminUser {
+			// 普通用户不需要知道任务落在哪个内部渠道、上游真实模型叫什么
+			item.ChannelId = 0
+			if props, ok := item.Properties.(model.Properties); ok {
+				props.UpstreamModelName = ""
+				item.Properties = props
+			}
+		}
 		if task.Status == model.TaskStatusSuccess {
 			item.ResultURL = ""
 			if taskFailReasonIsLegacyResultURL(task.FailReason) {

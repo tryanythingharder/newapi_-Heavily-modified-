@@ -82,3 +82,17 @@ func TestLogOtherJSONStringDoesNotMutateReceiver(t *testing.T) {
 	require.Equal(t, before, after)
 	require.Equal(t, first, second)
 }
+
+func TestFormatLogOtherJSONHidesUpstreamModelFromUsers(t *testing.T) {
+	raw := `{"request_path":"/v1/images/generations","is_model_mapped":true,"upstream_model_name":"agnes-image-2.5-flash","response_model":"agnes-image-2.5-flash"}`
+
+	userView := formatLogOtherJSON(raw, logOtherVisibilityUser)
+	assert.NotContains(t, userView, "upstream_model_name")
+	assert.NotContains(t, userView, "agnes-image-2.5-flash")
+	assert.NotContains(t, userView, "response_model")
+	assert.Contains(t, userView, "request_path")
+
+	adminView := formatLogOtherJSON(raw, logOtherVisibilityAdmin)
+	assert.Contains(t, adminView, "upstream_model_name")
+	assert.Contains(t, adminView, "agnes-image-2.5-flash")
+}

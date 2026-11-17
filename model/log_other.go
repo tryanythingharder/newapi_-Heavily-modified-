@@ -25,6 +25,14 @@ var legacySensitiveLogOtherKeys = []string{
 	"reject_reason",
 }
 
+// userHiddenLogOtherKeys 只在普通用户视图里剔除，管理员仍需这些字段排查问题。
+// upstream_model_name 是渠道重定向后的真实上游模型名，暴露它等于把上游模型
+// 清单交给用户；response_model 同理，是上游实际返回的模型名。
+var userHiddenLogOtherKeys = []string{
+	"upstream_model_name",
+	"response_model",
+}
+
 type logOtherVisibility int
 
 const (
@@ -251,6 +259,12 @@ func formatLogOtherJSON(value string, visibility logOtherVisibility) string {
 			}
 		}
 		for _, key := range legacySensitiveLogOtherKeys {
+			if _, exists := values[key]; exists {
+				delete(values, key)
+				changed = true
+			}
+		}
+		for _, key := range userHiddenLogOtherKeys {
 			if _, exists := values[key]; exists {
 				delete(values, key)
 				changed = true
