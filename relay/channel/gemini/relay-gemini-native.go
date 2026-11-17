@@ -52,6 +52,8 @@ func GeminiTextGenerationHandler(c *gin.Context, info *relaycommon.RelayInfo, re
 	if info.ChannelSetting.AudioL16ToWAV {
 		responseBody = service.WrapGeminiL16AudioAsWAV(responseBody)
 	}
+	// 模型重定向时把 modelVersion 改回客户端请求的名字
+	responseBody = service.RewriteMappedModelName(responseBody, info.OriginModelName, info.UpstreamModelName)
 
 	service.IOCopyBytesGracefully(c, resp, responseBody)
 
