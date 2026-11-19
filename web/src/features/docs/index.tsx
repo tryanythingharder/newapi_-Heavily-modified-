@@ -127,6 +127,7 @@ const NAV = [
   { id: 'auth', label: '认证' },
   { id: 'endpoints', label: '端点一览' },
   { id: 'images', label: '图片生成' },
+  { id: 'async-image', label: '异步生图' },
   { id: 'video', label: '视频生成' },
   { id: 'models', label: '模型目录' },
   { id: 'errors', label: '错误码' },
@@ -319,6 +320,7 @@ console.log(resp.choices[0].message.content);`}
                     ['POST', '/v1/messages', 'Claude Messages 格式'],
                     ['POST', '/v1/images/generations', '文生图'],
                     ['POST', '/v1/images/edits', '图生图 / 参考图编辑'],
+                    ['GET', '/v1/images/generations/{task_id}', '查询异步生图任务'],
                     ['POST', '/v1/videos', '视频任务提交'],
                     ['GET', '/v1/videos/{id}', '查询视频任务'],
                     ['GET', '/v1/videos/{id}/content', '下载视频'],
@@ -383,6 +385,7 @@ console.log(resp.choices[0].message.content);`}
                     ['n', 'int', '生成张数，默认 1'],
                     ['response_format', 'string', 'url（默认）或 b64_json'],
                     ['stream', 'bool', 'SSE 流式出图（部分模型支持）'],
+                    ['async', 'bool', '异步模式，立即返回 task_id，见下方「异步生图」'],
                   ].map(([name, type, desc]) => (
                     <tr key={name} className='border-b last:border-0'>
                       <td className='py-2 pr-4 font-mono text-xs'>{name}</td>
@@ -398,6 +401,80 @@ console.log(resp.choices[0].message.content);`}
             <p className='text-muted-foreground mt-3 text-sm'>
               图片统一转存到本站 CDN（cdn.relaycat.best），链接长期有效。
             </p>
+
+            <div id='async-image' className='scroll-mt-24'>
+              <h3 className='mt-8 mb-2 font-medium'>异步生图（推荐给下游平台）</h3>
+              <p className='text-muted-foreground mb-2 text-sm'>
+                图片生成通常要 20–120 秒。请求体加 {'"async": true'} 后接口立即返回任务号，
+                由你的平台自行轮询，避免长连接被超时切断。
+              </p>
+              <h4 className='mt-4 mb-1 text-sm font-medium'>1. 提交任务</h4>
+              <CodeBlock
+                lang='bash'
+                code={`curl https://relaycat.best/v1/images/generations \\
+  -H "Authorization: Bearer ***" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model":"gpt-image-2.5","prompt":"一只坐在窗台上的橘猫","async":true}'`}
+              />
+              <CodeBlock
+                lang='json'
+                code={`{
+  "object": "image.task",
+  "task_id": "imgtask_5036116a-1750-4903-8ef5-3f47bee0be74",
+  "status": "pending",
+  "model": "gpt-image-2.5",
+  "created_at": 1795066979
+}`}
+              />
+              <h4 className='mt-4 mb-1 text-sm font-medium'>2. 轮询结果</h4>
+              <CodeBlock
+                lang='bash'
+                code={`curl https://relaycat.best/v1/images/generations/imgtask_5036116a-... \\
+  -H "Authorization: Bearer ***"`}
+              />
+              <CodeBlock
+                lang='json'
+                code={`{
+  "object": "image.task",
+  "task_id": "imgtask_5036116a-...",
+  "status": "succeeded",
+  "created_at": 1795066979,
+  "completed_at": 1795067004,
+  "response": {
+    "created": 1795067004,
+    "data": [{ "url": "https://cdn.relaycat.best/relay/2026/11/19/xxxx.png" }]
+  }
+}`}
+              />
+              <div className='mt-3 overflow-x-auto'>
+                <table className='w-full text-sm'>
+                  <thead>
+                    <tr className='border-b text-left'>
+                      <th className='py-2 pr-4'>status</th>
+                      <th className='py-2'>含义</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[
+                      ['pending', '已入队，等待执行'],
+                      ['processing', '正在生成'],
+                      ['succeeded', '已完成，图片在 response 字段'],
+                      ['failed', '失败，原因在 error.message'],
+                    ].map(([name, desc]) => (
+                      <tr key={name} className='border-b last:border-0'>
+                        <td className='py-2 pr-4 font-mono text-xs'>{name}</td>
+                        <td className='py-2'>{desc}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className='text-muted-foreground mt-3 text-sm'>
+                建议每 3–5 秒轮询一次。单用户最多 20 个排队任务（超出返回 429），
+                结果保留 3 天。异步仅支持 JSON 的 /v1/images/generations；
+                multipart 的 /v1/images/edits 请继续用同步模式。
+              </p>
+            </div>
           </Section>
 
           <Section id='video' title='视频生成'>
