@@ -78,6 +78,8 @@ func SetRelayRouter(router *gin.Engine) {
 		relayV1Router.GET("/responses", controller.ResponsesWebSocket)
 	}
 	relayV1Router.Use(middleware.ModelRequestRateLimit())
+	// 异步生图轮询：不经过 Distribute（无需选渠道），只校验令牌与归属
+	relayV1Router.GET("/images/generations/:task_id", controller.GetAsyncImageTask)
 	{
 		// WebSocket 路由（统一到 Relay）
 		wsRouter := relayV1Router.Group("")

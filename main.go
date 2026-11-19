@@ -207,6 +207,9 @@ func main() {
 		Handler: server,
 	}
 
+	// 异步生图任务执行器
+	service.StartAsyncImageWorker()
+
 	// 邀请返利定时结算：每 10 分钟把到期（48h）的返利转入邀请人 aff_quota
 	go func() {
 		ticker := time.NewTicker(10 * time.Minute)
