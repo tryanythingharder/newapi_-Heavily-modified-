@@ -17,14 +17,23 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Share2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
 import { IconBadge } from '@/components/ui/icon-badge'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { getAffiliateRebates, type AffiliateRebateItem } from '@/lib/api'
 import { formatQuota } from '@/lib/format'
 
 import type { UserWalletData } from '../types'
@@ -45,6 +54,24 @@ export function AffiliateRewardsCard({
   loading,
 }: AffiliateRewardsCardProps) {
   const { t } = useTranslation()
+  const [rebates, setRebates] = useState<AffiliateRebateItem[]>([])
+  const [pendingQuota, setPendingQuota] = useState(0)
+  const [detailOpen, setDetailOpen] = useState(false)
+
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+    getAffiliateRebates()
+      .then((res) => {
+        if (cancelled || !res?.success) return
+        setRebates(res.data?.items ?? [])
+        setPendingQuota(res.data?.pending_quota ?? 0)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [user?.id, user?.aff_quota])
   if (loading) {
     return (
       <Card data-card-hover='false' className='bg-muted/20 py-0'>
@@ -129,6 +156,57 @@ export function AffiliateRewardsCard({
               'Referral reward transfer is disabled until the administrator confirms compliance terms.'
             )}
           </p>
+        ) : null}
+        {pendingQuota > 0 ? (
+          <p className='text-muted-foreground text-xs lg:col-span-3'>
+            {t(
+              'Settling: {{quota}} — credited 48 hours after the invitee redeems a code.',
+              { quota: formatQuota(pendingQuota) }
+            )}
+          </p>
+        ) : null}
+        {rebates.length > 0 ? (
+          <div className='lg:col-span-3'>
+            <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
+              <DialogTrigger asChild>
+                <Button variant='ghost' size='sm' className='h-7 px-2 text-xs'>
+                  {t('Rebate details')}
+                </Button>
+              </DialogTrigger>
+              <DialogContent className='max-h-[70vh] overflow-y-auto sm:max-w-lg'>
+                <DialogHeader>
+                  <DialogTitle>{t('Rebate details')}</DialogTitle>
+                </DialogHeader>
+                <div className='space-y-2'>
+                  {rebates.map((item) => (
+                    <div
+                      key={item.id}
+                      className='flex items-center justify-between gap-2 rounded-md border p-2 text-xs'
+                    >
+                      <div className='min-w-0'>
+                        <div className='truncate font-medium'>{item.invitee}</div>
+                        <div className='text-muted-foreground'>
+                          {t('Top-up')} {formatQuota(item.base_quota)} · {item.rate}%
+                        </div>
+                      </div>
+                      <div className='text-right'>
+                        <div className='font-semibold tabular-nums'>
+                          +{formatQuota(item.rebate_quota)}
+                        </div>
+                        <div className='text-muted-foreground'>
+                          {item.status === 2
+                            ? t('Credited')
+                            : t('Available {{time}}', {
+                                time: new Date(item.available_time * 1000).toLocaleString(),
+                              })}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
         ) : null}
       </CardContent>
     </Card>

@@ -207,6 +207,15 @@ func main() {
 		Handler: server,
 	}
 
+	// 邀请返利定时结算：每 10 分钟把到期（48h）的返利转入邀请人 aff_quota
+	go func() {
+		ticker := time.NewTicker(10 * time.Minute)
+		defer ticker.Stop()
+		for range ticker.C {
+			model.SettleAllAffiliateRebates()
+		}
+	}()
+
 	go func() {
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			common.FatalLog(common.LogText("failed to start HTTP server: %s", err.Error()))

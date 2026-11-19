@@ -48,6 +48,27 @@ export async function getSelf() {
   return res.data
 }
 
+export type AffiliateRebateItem = {
+  id: number
+  invitee: string
+  base_quota: number
+  rate: number
+  rebate_quota: number
+  status: number
+  created_time: number
+  available_time: number
+  settled_time: number
+}
+
+export async function getAffiliateRebates(): Promise<{
+  success: boolean
+  message?: string
+  data?: { items: AffiliateRebateItem[]; pending_quota: number }
+}> {
+  const res = await api.get('/api/user/aff/rebates')
+  return res.data
+}
+
 export async function getUserModels(): Promise<{
   success: boolean
   message?: string
