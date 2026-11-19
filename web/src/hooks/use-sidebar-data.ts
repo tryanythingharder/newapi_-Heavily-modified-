@@ -28,6 +28,7 @@ import {
   ImagePlus,
   Key,
   LayoutDashboard,
+  Gift,
   ListTodo,
   MessageSquare,
   PlugZap,
@@ -167,6 +168,11 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             title: t('Wallet'),
             url: '/wallet',
             icon: Wallet,
+          },
+          {
+            title: t('Invite & Earn'),
+            url: '/invite',
+            icon: Gift,
           },
           {
             title: t('Profile'),

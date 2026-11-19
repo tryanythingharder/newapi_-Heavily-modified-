@@ -7586,6 +7586,21 @@
     "Settling: {{quota}} — credited 48 hours after the invitee redeems a code.": "待结算：{{quota}}（被邀请人兑换后 48 小时到账）",
     "Rebate details": "返利明细",
     "Credited": "已到账",
-    "Available {{time}}": "{{time}} 到账"
+    "Available {{time}}": "{{time}} 到账",
+    "Invite & Earn": "邀请返利",
+    "Total Rebates": "累计返利",
+    "Settling": "待结算",
+    "Your invite link": "你的邀请链接",
+    "Invitation code": "邀请码",
+    "How it works": "规则说明",
+    "Share your invite link; new users register through it.": "分享你的邀请链接，新用户通过链接注册。",
+    "When an invited user tops up with a redemption code for the first time, you earn a percentage of the code value.": "被邀请人首次用兑换码充值时，你按兑换码面值获得一定比例的返利。",
+    "The rebate is held for 48 hours and then credited to your invitation quota automatically.": "返利冻结 48 小时后自动计入你的邀请额度。",
+    "Transfer invitation quota to your balance and use it for API calls.": "把邀请额度转入余额，即可用于调用 API。",
+    "No rebates yet. Share your link to get started.": "还没有返利记录，分享链接开始邀请吧。",
+    "Invited User": "被邀请人",
+    "Rate": "比例",
+    "Rebate": "返利",
+    "Canceled": "已取消"
   }
 }
