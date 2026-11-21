@@ -497,6 +497,53 @@ curl https://relaycat.best/v1/videos/$TASK_ID \\
 curl -L "https://relaycat.best/v1/videos/$TASK_ID/content" \\
   -H "Authorization: Bearer $RELAYCAT_KEY" -o out.mp4`}
             />
+
+            <h3 className='mt-6 mb-2 font-medium'>wan-3.0 参数</h3>
+            <div className='mt-2 overflow-x-auto'>
+              <table className='w-full text-sm'>
+                <thead>
+                  <tr className='border-b text-left'>
+                    <th className='py-2 pr-4'>参数</th>
+                    <th className='py-2 pr-4'>取值</th>
+                    <th className='py-2'>默认</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    ['model', 'wan-3.0', '必填'],
+                    ['prompt', '文本提示词', '必填'],
+                    ['seconds', '3 – 15 的整数', '5'],
+                    ['resolution', '480p / 720p / 1080p', '720p'],
+                    ['aspect_ratio', '16:9 / 9:16 / 1:1 / adaptive', '16:9'],
+                    ['size', '1280x720、720x1280、1920x1080 等（可选，替代 resolution+aspect）', '—'],
+                    ['image', '参考图 URL，最多 10 张', '—'],
+                  ].map(([name, value, def]) => (
+                    <tr key={name} className='border-b last:border-0'>
+                      <td className='py-2 pr-4 font-mono text-xs'>{name}</td>
+                      <td className='py-2 pr-4'>{value}</td>
+                      <td className='text-muted-foreground py-2'>{def}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <CodeBlock
+              lang='bash'
+              code={`curl https://relaycat.best/v1/videos \\
+  -H "Authorization: Bearer ***" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "wan-3.0",
+    "prompt": "海浪拍打礁石的慢镜头，电影质感",
+    "seconds": 5,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9"
+  }'`}
+            />
+            <p className='text-muted-foreground mt-2 text-sm'>
+              参考图直接传 URL（JSON 格式，不支持 multipart）；参考视频暂不支持。
+              参数越界会直接报错，不会自动降级。
+            </p>
           </Section>
 
           <Section id='models' title='模型目录'>
