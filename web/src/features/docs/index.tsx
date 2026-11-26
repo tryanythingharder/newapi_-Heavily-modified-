@@ -151,15 +151,15 @@ function CodeBlock({
     }
   }
   return (
-    <div className='my-4 overflow-hidden rounded-xl border bg-[#16181d] shadow-sm'>
+    <div className='my-4 overflow-hidden rounded-none border-2 border-[#141312] bg-[#141312]'>
       <div className='flex items-center justify-between border-b border-white/10 px-4 py-2'>
-        <span className='font-mono text-[11px] tracking-wider text-zinc-400 uppercase'>
+        <span className='font-mono text-[10.5px] tracking-[0.16em] text-[#F4F2EC]/55 uppercase'>
           {path || lang || 'shell'}
         </span>
         <button
           type='button'
           onClick={copy}
-          className='inline-flex items-center gap-1 rounded-md border border-white/15 px-2 py-1 text-[11px] text-zinc-300 transition-colors hover:bg-white/10 hover:text-white'
+          className='inline-flex items-center gap-1 border border-[#F4F2EC]/25 px-2 py-1 font-mono text-[10.5px] tracking-wider text-[#F4F2EC]/80 uppercase transition-colors hover:border-[#E0281A] hover:text-[#E0281A]'
         >
           {copied ? <Check className='size-3' /> : <Copy className='size-3' />}
           {copied ? '已复制' : '复制'}
@@ -184,13 +184,14 @@ function Section({
   children: React.ReactNode
 }) {
   return (
-    <section id={id} className='scroll-mt-24 border-t pt-10'>
+    <section id={id} className='scroll-mt-24 border-t-2 border-[#141312]/12 pt-10'>
       {kicker && (
-        <div className='text-muted-foreground mb-1 font-mono text-[11px] tracking-[0.18em] uppercase'>
+        <div className='mb-2 flex items-center gap-2 font-mono text-[10.5px] tracking-[0.2em] text-[#6E6E66] uppercase'>
+          <span className='inline-block h-px w-6 bg-[#E0281A]' />
           {kicker}
         </div>
       )}
-      <h2 className='mb-4 text-[22px] leading-tight font-semibold tracking-tight'>
+      <h2 className='mb-4 text-[26px] leading-tight font-extrabold tracking-tight'>
         {title}
       </h2>
       {children}
@@ -200,18 +201,18 @@ function Section({
 
 function ParamTable({ rows }: { rows: string[][] }) {
   return (
-    <div className='my-3 overflow-x-auto rounded-lg border'>
+    <div className='my-3 overflow-x-auto border border-[#141312]/20'>
       <table className='w-full text-sm'>
-        <thead className='bg-muted/50'>
+        <thead className='bg-[#141312]/[0.04]'>
           <tr className='text-left'>
-            <th className='px-3 py-2 font-medium'>参数</th>
-            <th className='px-3 py-2 font-medium'>取值</th>
-            <th className='px-3 py-2 font-medium'>说明</th>
+            <th className='px-3 py-2 font-mono text-[10.5px] font-semibold tracking-[0.16em] uppercase'>参数</th>
+            <th className='px-3 py-2 font-mono text-[10.5px] font-semibold tracking-[0.16em] uppercase'>取值</th>
+            <th className='px-3 py-2 font-mono text-[10.5px] font-semibold tracking-[0.16em] uppercase'>说明</th>
           </tr>
         </thead>
         <tbody>
           {rows.map(([name, value, desc]) => (
-            <tr key={name} className='border-t'>
+            <tr key={name} className='border-t border-[#141312]/12'>
               <td className='px-3 py-2 font-mono text-xs'>{name}</td>
               <td className='text-muted-foreground px-3 py-2 text-xs'>
                 {value}
@@ -300,11 +301,11 @@ function ModelDialog({
 
   return (
     <div
-      className='fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-sm sm:p-8'
+      className='fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#141312]/50 p-4 sm:p-8'
       onClick={onClose}
     >
       <div
-        className='bg-background my-4 w-full max-w-2xl rounded-xl border p-5 shadow-xl'
+        className='my-4 w-full max-w-2xl border-2 border-[#141312] bg-[#F4F2EC] p-5 shadow-[8px_8px_0_#E0281A] dark:bg-card'
         onClick={(event) => event.stopPropagation()}
       >
         <div className='flex items-start justify-between gap-4'>
@@ -314,7 +315,7 @@ function ModelDialog({
             </div>
             <div className='mt-2 flex flex-wrap items-center gap-2 text-[11px]'>
               {tagsFor(model, kind).map((tag) => (
-                <span key={tag} className='bg-muted rounded px-1.5 py-0.5'>
+                <span key={tag} className='border border-[#141312]/20 px-1.5 py-0.5 font-mono text-[10px] tracking-wider uppercase'>
                   {tag}
                 </span>
               ))}
@@ -324,18 +325,18 @@ function ModelDialog({
           <button
             type='button'
             onClick={onClose}
-            className='text-muted-foreground hover:text-foreground rounded-md border px-2 py-1 text-xs'
+            className='border-2 border-[#141312] px-2 py-1 font-mono text-[10.5px] tracking-wider uppercase hover:bg-[#141312] hover:text-[#F4F2EC]'
           >
             关闭
           </button>
         </div>
 
         <div className='mt-4 grid grid-cols-2 gap-3 text-sm'>
-          <div className='rounded-lg border p-3'>
+          <div className='border border-[#141312]/20 bg-white p-3 dark:bg-card'>
             <div className='text-muted-foreground text-[11px]'>计费</div>
             <div className='mt-1'>{priceLabel(model)}</div>
           </div>
-          <div className='rounded-lg border p-3'>
+          <div className='border border-[#141312]/20 bg-white p-3 dark:bg-card'>
             <div className='text-muted-foreground text-[11px]'>支持协议</div>
             <div className='mt-1 text-[12px]'>
               {(model.supported_endpoint_types || [])
@@ -441,13 +442,23 @@ export function DocsPage() {
 
   return (
     <PublicLayout>
-      <div className='border-b bg-gradient-to-b from-muted/40 to-background'>
-        <div className='mx-auto flex max-w-[1440px] gap-10 px-4 pt-10 pb-2 sm:px-6 lg:px-8'>
-          <aside className='hidden w-72 shrink-0 lg:block lg:border-r lg:pr-6'>
+      <div className='min-h-screen bg-[#F4F2EC] text-[#141312] dark:bg-background dark:text-foreground'>
+        <div className='mx-auto max-w-[1440px] px-4 pt-6 sm:px-6 lg:px-8'>
+          <div className='mb-6 flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#141312] pb-3 font-mono text-[10.5px] tracking-[0.18em] uppercase'>
+            <span className='font-semibold'>Docs / API Reference — V1.0</span>
+            <span className='flex items-center gap-1.5'>
+              <span className='inline-block size-1.5 rounded-full bg-[#E0281A]' />
+              System Online
+            </span>
+            <span className='text-[#5B5B54]'>2026 — Vol.2</span>
+          </div>
+        </div>
+        <div className='mx-auto flex max-w-[1440px] gap-10 px-4 pb-2 sm:px-6 lg:px-8'>
+          <aside className='hidden w-72 shrink-0 lg:block lg:border-r lg:border-[#141312]/15 lg:pr-6'>
             <div className='sticky top-20 space-y-5 pb-10 text-sm'>
               <div>
                 <div className='mb-1 text-[15px] font-semibold'>API 文档</div>
-                <div className='text-muted-foreground text-[11.5px] leading-relaxed'>
+                <div className='text-[11.5px] leading-relaxed text-[#5B5B54]'>
                   左侧找能力，右侧看参数与示例
                 </div>
               </div>
@@ -458,7 +469,7 @@ export function DocsPage() {
                   value={term}
                   onChange={(event) => setTerm(event.target.value)}
                   placeholder='搜索模型名称或 ID'
-                  className='focus:ring-ring h-9 w-full rounded-md border bg-background pr-3 pl-8 text-xs outline-none focus:ring-1'
+                  className='h-9 w-full rounded-none border border-[#141312]/25 bg-white pr-3 pl-8 text-xs outline-none focus:border-[#141312] dark:bg-card'
                 />
               </div>
 
@@ -468,10 +479,10 @@ export function DocsPage() {
                     key={item.id}
                     href={`#${item.id}`}
                     className={cn(
-                      'block rounded-md px-2.5 py-1.5 text-[13px] transition-colors',
+                      'block border-l-2 py-1.5 pr-2 pl-2.5 text-[13px] transition-colors',
                       activeSection === item.id
-                        ? 'bg-muted text-foreground font-medium'
-                        : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                        ? 'border-[#E0281A] font-semibold text-[#141312]'
+                        : 'border-transparent text-[#6E6E66] hover:text-[#141312]'
                     )}
                   >
                     {item.label}
@@ -497,7 +508,7 @@ export function DocsPage() {
                             setOpenKinds((prev) => ({ ...prev, [k]: !prev[k] }))
                           }
                           className={cn(
-                            'flex w-full items-center justify-between rounded-md px-2 py-1.5 text-[13px] transition-colors',
+                            'flex w-full items-center justify-between rounded-none px-2 py-1.5 text-[13px] transition-colors',
                             kind === k
                               ? 'bg-muted text-foreground'
                               : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
@@ -532,7 +543,7 @@ export function DocsPage() {
                                         [vkey]: !prev[vkey],
                                       }))
                                     }
-                                    className='text-muted-foreground hover:bg-muted/60 hover:text-foreground flex w-full items-center justify-between rounded px-1.5 py-1 text-[12.5px]'
+                                    className='flex w-full items-center justify-between px-1.5 py-1 text-[12.5px] text-[#6E6E66] hover:text-[#141312]'
                                   >
                                     <span className='flex items-center gap-1'>
                                       <ChevronRight
@@ -555,7 +566,7 @@ export function DocsPage() {
                                           key={model.model_name}
                                           type='button'
                                           onClick={() => setActive(model)}
-                                          className='text-muted-foreground hover:bg-muted hover:text-foreground block w-full truncate rounded px-1.5 py-1 text-left font-mono text-[11px]'
+                                          className='block w-full truncate px-1.5 py-1 text-left font-mono text-[11px] text-[#6E6E66] hover:text-[#E0281A]'
                                         >
                                           {model.model_name}
                                         </button>
@@ -580,8 +591,10 @@ export function DocsPage() {
               <div className='text-muted-foreground font-mono text-[11px] tracking-[0.2em] uppercase'>
                 RelayCat API
               </div>
-              <h1 className='max-w-3xl text-3xl leading-tight font-semibold tracking-tight sm:text-[40px]'>
-                图片、视频、语言与音频模型 API
+              <h1 className='max-w-4xl text-[34px] leading-[1.08] font-extrabold tracking-tight sm:text-[52px]'>
+                图片、视频、
+                <br />
+                <span className='text-[#E0281A]'>语言与音频</span>模型 API
               </h1>
               <p className='text-muted-foreground max-w-3xl text-[15px] leading-relaxed'>
                 一个 Base URL，兼容 OpenAI / Claude / Gemini 三种协议。把官方 SDK 的
@@ -590,7 +603,7 @@ export function DocsPage() {
 
               <div className='grid max-w-xl grid-cols-3 gap-6 py-2'>
                 <div>
-                  <div className='text-3xl font-semibold tracking-tight'>
+                  <div className='font-mono text-[32px] font-bold tracking-tight'>
                     {models.length || '—'}
                   </div>
                   <div className='text-muted-foreground mt-0.5 text-[12px]'>
@@ -598,7 +611,7 @@ export function DocsPage() {
                   </div>
                 </div>
                 <div>
-                  <div className='text-3xl font-semibold tracking-tight'>
+                  <div className='font-mono text-[32px] font-bold tracking-tight'>
                     {modalities || '—'}
                   </div>
                   <div className='text-muted-foreground mt-0.5 text-[12px]'>
@@ -606,7 +619,7 @@ export function DocsPage() {
                   </div>
                 </div>
                 <div>
-                  <div className='text-3xl font-semibold tracking-tight'>11</div>
+                  <div className='font-mono text-[32px] font-bold tracking-tight'>11</div>
                   <div className='text-muted-foreground mt-0.5 text-[12px]'>
                     调用端点
                   </div>
@@ -614,15 +627,15 @@ export function DocsPage() {
               </div>
 
               <div className='flex flex-wrap items-center gap-2 text-[12px]'>
-                <span className='inline-flex items-center gap-1.5 rounded-md border bg-background px-2.5 py-1.5'>
+                <span className='inline-flex items-center gap-1.5 border border-[#141312]/25 bg-white px-2.5 py-1.5 font-mono text-[11px] dark:bg-card'>
                   <Layers className='size-3.5 opacity-60' />
                   <span className='font-mono'>https://relaycat.best</span>
                 </span>
-                <span className='inline-flex items-center gap-1.5 rounded-md border bg-background px-2.5 py-1.5'>
+                <span className='inline-flex items-center gap-1.5 border border-[#141312]/25 bg-white px-2.5 py-1.5 font-mono text-[11px] dark:bg-card'>
                   <Sparkles className='size-3.5 opacity-60' />
                   Bearer sk-…
                 </span>
-                <span className='text-muted-foreground inline-flex items-center rounded-md border bg-background px-2.5 py-1.5'>
+                <span className='text-[11px] text-[#5B5B54]'>
                   图片转存 CDN · 错误统一遮罩
                 </span>
               </div>
@@ -840,7 +853,7 @@ console.log(resp.choices[0].message.content);`}
                   (name) => (
                     <code
                       key={name}
-                      className='bg-muted mx-1 rounded px-1.5 py-0.5 font-mono text-[11.5px]'
+                      className='mx-1 border border-[#141312]/20 px-1.5 py-0.5 font-mono text-[11.5px]'
                     >
                       {name}
                     </code>
@@ -852,7 +865,7 @@ console.log(resp.choices[0].message.content);`}
                 path='POST /v1/chat/completions'
                 code={`curl https://relaycat.best/v1/chat/completions \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "gpt-6.1-sol",\n    "messages": [{"role": "user", "content": "用 Python 实现一个 LRU 缓存"}],\n    "max_tokens": 4096,\n    "reasoning_effort": "high",\n    "stream": true\n  }'`}
               />
-              <div className='my-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm'>
+              <div className='my-4 border-2 border-[#141312] bg-white p-4 text-sm shadow-[4px_4px_0_#E0281A] dark:bg-card'>
                 <p className='mb-2 font-medium'>注意事项</p>
                 <ul className='text-muted-foreground list-inside list-disc space-y-1.5 leading-relaxed'>
                   <li>
@@ -879,10 +892,10 @@ console.log(resp.choices[0].message.content);`}
                     type='button'
                     onClick={() => setKind(item)}
                     className={cn(
-                      'rounded-full border px-3 py-1 text-xs transition-colors',
+                      'border-2 px-3 py-1 font-mono text-[11px] tracking-wider uppercase transition-colors',
                       kind === item
-                        ? 'bg-foreground text-background border-foreground'
-                        : 'text-muted-foreground hover:text-foreground'
+                        ? 'border-[#141312] bg-[#141312] text-[#F4F2EC]'
+                        : 'border-[#141312]/25 text-[#6E6E66] hover:border-[#141312] hover:text-[#141312]'
                     )}
                   >
                     {item === 'all' ? '全部' : KIND_LABEL[item]}
@@ -902,7 +915,7 @@ console.log(resp.choices[0].message.content);`}
                       key={model.model_name}
                       type='button'
                       onClick={() => setActive(model)}
-                      className='hover:border-foreground/30 hover:bg-muted/30 flex flex-col gap-2 rounded-xl border bg-background p-3.5 text-left transition-colors'
+                      className='flex flex-col gap-2 rounded-none border-2 border-[#141312] bg-white p-3.5 text-left text-[#141312] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0_#E0281A] dark:bg-card dark:text-foreground'
                     >
                       <div className='truncate font-mono text-[13px] font-medium'>
                         {model.model_name}
@@ -914,7 +927,7 @@ console.log(resp.choices[0].message.content);`}
                         {tagsFor(model, k).map((tag) => (
                           <span
                             key={tag}
-                            className='bg-muted rounded px-1.5 py-0.5 text-[10.5px]'
+                            className='border border-[#141312]/20 px-1.5 py-0.5 font-mono text-[10px] tracking-wider uppercase text-[#5B5B54]'
                           >
                             {tag}
                           </span>
@@ -931,7 +944,7 @@ console.log(resp.choices[0].message.content);`}
                 })}
               </div>
               {rows.length === 0 && (
-                <div className='text-muted-foreground rounded-xl border border-dashed py-12 text-center text-sm'>
+                <div className='border border-dashed border-[#141312]/30 py-12 text-center text-sm text-[#5B5B54]'>
                   没有匹配的模型
                 </div>
               )}
@@ -951,7 +964,7 @@ console.log(resp.choices[0].message.content);`}
               />
               <p className='text-muted-foreground text-sm leading-relaxed'>
                 错误响应统一为 OpenAI 格式：
-                <code className='bg-muted mx-1 rounded px-1.5 py-0.5 font-mono text-[11.5px]'>
+                <code className='mx-1 border border-[#141312]/20 px-1.5 py-0.5 font-mono text-[11.5px]'>
                   {'{"error":{"message":"…","type":"…","code":"…"}}'}
                 </code>
                 ，不包含上游渠道信息。
@@ -978,7 +991,7 @@ console.log(resp.choices[0].message.content);`}
                     '支持。上限取决于令牌分组，大批量任务建议客户端做队列（并发 10–20 起步，按报错调整）。',
                   ],
                 ].map(([q, a]) => (
-                  <div key={q} className='rounded-xl border p-4'>
+                  <div key={q} className='border border-[#141312]/20 bg-white p-4 dark:bg-card'>
                     <div className='text-sm font-medium'>{q}</div>
                     <p className='text-muted-foreground mt-1.5 text-[13px] leading-relaxed'>
                       {a}
