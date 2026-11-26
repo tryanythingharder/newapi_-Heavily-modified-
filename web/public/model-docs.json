@@ -1,0 +1,3143 @@
+{
+ "claude-fable-5-2": {
+  "id": "claude-fable-5-2",
+  "title": "Claude Fable 5.2",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：claude-fable-5-2"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "reasoning_effort",
+    "label": "思考强度",
+    "type": "string",
+    "required": "可选",
+    "usage": "已确认可用值：low、medium、high；其他值未确认，不代表不可用；默认值：\"medium\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"claude-fable-5-2\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"reasoning_effort\": \"medium\", \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"claude-fable-5-2\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "gemini-4-carbon": {
+  "id": "gemini-4-carbon",
+  "title": "Gemini 4 Carbon",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：gemini-4-carbon"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"gemini-4-carbon\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"gemini-4-carbon\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "claude-sonnet-4-6": {
+  "id": "claude-sonnet-4-6",
+  "title": "Claude Sonnet 4.6",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：claude-sonnet-4-6"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "reasoning_effort",
+    "label": "思考强度",
+    "type": "string",
+    "required": "可选",
+    "usage": "已确认可用值：low、medium、high；其他值未确认，不代表不可用；默认值：\"medium\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"claude-sonnet-4-6\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"reasoning_effort\": \"medium\", \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"claude-sonnet-4-6\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "gemini-3.8-flash-tts": {
+  "id": "gemini-3.8-flash-tts",
+  "title": "Gemini 语音合成 TTS",
+  "kind": "",
+  "endpoint": "POST /v1beta/models/gemini-3.8-flash-tts:generateContent",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "音频"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：gemini-3.8-flash-tts"
+   },
+   {
+    "name": "contents",
+    "label": "对话内容",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "speech_metadata",
+    "label": "逐轮语音风格",
+    "type": "object",
+    "required": "可选",
+    "usage": "写在每个文本片段（part）上的对象：style 控制贯穿整轮的演绎（情绪、节奏、音量，如「自然、友好、清晰」），speaker 在多说话人请求里标记该片段属于哪个说话人。正文只按原文朗读，舞台指示请写进这里"
+   },
+   {
+    "name": "generationConfig.responseModalities",
+    "label": "响应模态",
+    "type": "array",
+    "required": "必填",
+    "usage": "固定值：[\"AUDIO\"]"
+   },
+   {
+    "name": "generationConfig.speechConfig",
+    "label": "语音配置",
+    "type": "object",
+    "required": "必填",
+    "usage": "服务端允许值：Zephyr、Puck、Charon、Kore、Fenrir、Leda、Orus、Aoede、Callirrhoe、Autonoe、Enceladus、Iapetus、Umbriel、Algieba、Despina、Erinome、Algenib、Rasalgethi、Laomedeia、Achernar、Alnilam、Schedar、Gacrux、Pulcherrima、Achird、Zubenelgenubi、Vindemiatrix、Sadachbia、Sadaltager、Sulafat"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"contents\": [ { \"role\": \"user\", \"parts\": [ { \"text\": \"你好，这是一段 Gemini 语音合成测试。祝你今天心情愉快！\", \"speech_metadata\": { \"style\": \"自然、友好、清晰\" } } ] } ], \"generationConfig\": { \"responseModalities\": [ \"AUDIO\" ], \"speechConfig\": { \"voiceConfig\": { \"prebuiltVoiceConfig\": { \"voiceName\": \"Kore\" } } } }, \"model\": \"gemini-3.8-flash-tts\" }'"
+  ]
+ },
+ "claude-fable-5": {
+  "id": "claude-fable-5",
+  "title": "Claude Fable 5",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：claude-fable-5"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "reasoning_effort",
+    "label": "思考强度",
+    "type": "string",
+    "required": "可选",
+    "usage": "已确认可用值：low、medium、high；其他值未确认，不代表不可用；默认值：\"medium\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"claude-fable-5\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"reasoning_effort\": \"medium\", \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"claude-fable-5\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "gpt-6.2-astra": {
+  "id": "gpt-6.2-astra",
+  "title": "GPT-6.2 Astra",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：gpt-6.2-astra"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "reasoning_effort",
+    "label": "思考强度",
+    "type": "string",
+    "required": "可选",
+    "usage": "已确认可用值：low、medium、high、xhigh、max、ultra；其他值未确认，不代表不可用；默认值：\"medium\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"gpt-6.2-astra\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"reasoning_effort\": \"medium\", \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"gpt-6.2-astra\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "claude-sonnet-5-5": {
+  "id": "claude-sonnet-5-5",
+  "title": "Claude Sonnet 5.5",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：claude-sonnet-5-5"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "reasoning_effort",
+    "label": "思考强度",
+    "type": "string",
+    "required": "可选",
+    "usage": "已确认可用值：low、medium、high；其他值未确认，不代表不可用；默认值：\"medium\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"claude-sonnet-5-5\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"reasoning_effort\": \"medium\", \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"claude-sonnet-5-5\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "nano-banana-pro": {
+  "id": "nano-banana-pro",
+  "title": "Nano Banana Pro 1K/2K/4K",
+  "kind": "",
+  "overview": [
+   {
+    "k": "计费生图¥0.06纯as香蕉¥0.045稳定香蕉¥0.16 参数",
+    "v": "7 个"
+   },
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 14 项"
+   },
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "分辨率",
+    "v": "1k、2k、4k；默认 1k"
+   },
+   {
+    "k": "画面比例",
+    "v": "auto、1:1、3:2、2:3、4:3、3:4、5:4、4:5、16:9、9:16、21:9、8:1、4:1、1:4、1:8；默认 auto"
+   },
+   {
+    "k": "输出",
+    "v": "每次固定 1 张图片"
+   },
+   {
+    "k": "提交次数",
+    "v": "1"
+   },
+   {
+    "k": "参考图",
+    "v": "支持单张或多张参考图，最多 14 张"
+   }
+  ],
+  "caps": [],
+  "params": [],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"nano-banana-pro\", \"prompt\": \"电影感产品图：柔和自然光，主体清晰，背景简洁。\", \"resolution\": \"1k\", \"size\": \"auto\", \"n\": 1 }'",
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"nano-banana-pro\", \"prompt\": \"保留参考图中的主体外形，改为干净的商业摄影风格，背景使用柔和自然光。\", \"resolution\": \"1k\", \"size\": \"auto\", \"n\": 1, \"image\": \"https://… }'",
+   "{ \"created\": 1784300000, \"data\": [ { \"url\": \"https://… } ] }"
+  ]
+ },
+ "gpt-image-2.5-sunburst": {
+  "id": "gpt-image-2.5-sunburst",
+  "title": "GPT-Image-2.5-sunburst",
+  "kind": "",
+  "overview": [
+   {
+    "k": "计费生图¥0.12image特惠¥0.08 参数",
+    "v": "11 个"
+   },
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 16 项"
+   },
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "分辨率",
+    "v": "1k、2k、4k；默认 1k"
+   },
+   {
+    "k": "质量",
+    "v": "low、medium、high、xhigh、max"
+   },
+   {
+    "k": "画面比例",
+    "v": "auto、1:1、3:2、2:3、4:3、3:4、5:4、4:5、16:9、9:16、2:1、1:2、3:1、1:3、21:9、9:21；默认 auto"
+   },
+   {
+    "k": "输出",
+    "v": "每次固定 1 张图片"
+   },
+   {
+    "k": "提交次数",
+    "v": "1"
+   },
+   {
+    "k": "参考图",
+    "v": "支持单张或多张参考图，最多 16 张"
+   },
+   {
+    "k": "透明底",
+    "v": "支持：background=transparent + output_format=png/webp，文生图与参考图均适用（2026-10-02 复查实测）"
+   }
+  ],
+  "caps": [],
+  "params": [],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"gpt-image-2.5-sunburst\", \"prompt\": \"电影感产品图：柔和自然光，主体清晰，背景简洁。\", \"resolution\": \"1k\", \"n\": 1, \"aspect_ratio\": \"1:1\" }'",
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"gpt-image-2.5-sunburst\", \"prompt\": \"保留参考图中的主体外形，改为干净的商业摄影风格，背景使用柔和自然光。\", \"resolution\": \"1k\", \"n\": 1, \"aspect_ratio\": \"1:1\", \"image\": \"https://… }'",
+   "{ \"created\": 1784300000, \"data\": [ { \"url\": \"https://… } ] }"
+  ]
+ },
+ "claude-opus-4-8": {
+  "id": "claude-opus-4-8",
+  "title": "Claude Opus 4.8",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：claude-opus-4-8"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "reasoning_effort",
+    "label": "思考强度",
+    "type": "string",
+    "required": "可选",
+    "usage": "已确认可用值：low、medium、high；其他值未确认，不代表不可用；默认值：\"medium\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"claude-opus-4-8\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"reasoning_effort\": \"medium\", \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"claude-opus-4-8\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "claude-sonnet-5": {
+  "id": "claude-sonnet-5",
+  "title": "Claude Sonnet 5",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：claude-sonnet-5"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "reasoning_effort",
+    "label": "思考强度",
+    "type": "string",
+    "required": "可选",
+    "usage": "已确认可用值：low、medium、high；其他值未确认，不代表不可用；默认值：\"medium\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"claude-sonnet-5\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"reasoning_effort\": \"medium\", \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"claude-sonnet-5\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "claude-fable-5-1": {
+  "id": "claude-fable-5-1",
+  "title": "Claude Fable 5.1",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：claude-fable-5-1"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "reasoning_effort",
+    "label": "思考强度",
+    "type": "string",
+    "required": "可选",
+    "usage": "已确认可用值：low、medium、high；其他值未确认，不代表不可用；默认值：\"medium\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"claude-fable-5-1\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"reasoning_effort\": \"medium\", \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"claude-fable-5-1\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "claude-opus-5": {
+  "id": "claude-opus-5",
+  "title": "Claude Opus 5",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：claude-opus-5"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "reasoning_effort",
+    "label": "思考强度",
+    "type": "string",
+    "required": "可选",
+    "usage": "已确认可用值：low、medium、high；其他值未确认，不代表不可用；默认值：\"medium\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"claude-opus-5\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"reasoning_effort\": \"medium\", \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"claude-opus-5\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "gpt-6-sol": {
+  "id": "gpt-6-sol",
+  "title": "GPT-6 Sol",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：gpt-6-sol"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "reasoning_effort",
+    "label": "思考强度",
+    "type": "string",
+    "required": "可选",
+    "usage": "已确认可用值：low、medium、high、xhigh、max、ultra；其他值未确认，不代表不可用；默认值：\"medium\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"gpt-6-sol\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"reasoning_effort\": \"medium\", \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"gpt-6-sol\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "seedance-2.0-pro": {
+  "id": "seedance-2.0-pro",
+  "title": "S-2.0--",
+  "kind": "",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 9 项 · 音频最多 3 项"
+   },
+   {
+    "k": "模态",
+    "v": "视频"
+   },
+   {
+    "k": "时长",
+    "v": "4 至 15（数值）"
+   },
+   {
+    "k": "分辨率 / 尺寸",
+    "v": "720p"
+   },
+   {
+    "k": "画面比例",
+    "v": "16:9、9:16、1:1、4:3；默认 16:9"
+   },
+   {
+    "k": "输出",
+    "v": "1 个视频任务；完成后按任务 ID 查询结果"
+   },
+   {
+    "k": "创建端点",
+    "v": "POST /v1/videos"
+   }
+  ],
+  "caps": [
+   "duration_seconds=4..15（默认 4）"
+  ],
+  "params": [
+   {
+    "name": "version",
+    "label": "",
+    "type": "string",
+    "required": "可选",
+    "usage": "统一信封固定写 video.v1。继续用下面各行的兼容写法（扁平字段名）提交时可以不带：服务端按素材自动推断 operation。media_inputs 本身也可以不带 version 单独使用：服务端按同样的语义角色折叠处理，素材不会被静默丢弃。"
+   },
+   {
+    "name": "operation",
+    "label": "",
+    "type": "string",
+    "required": "可选",
+    "usage": "不传时按素材推断：无素材 text_to_video、有图片 image_to_video、有视频 video_to_video；显式传时必须与素材类型一致。"
+   },
+   {
+    "name": "media_inputs",
+    "label": "",
+    "type": "array",
+    "required": "可选",
+    "usage": "素材统一写在这里，每项形如 {\"kind\":\"image\",\"role\":\"reference\",\"url\":\"https://… reference（参考素材）、audio_reference（参考音频），每条素材的 kind、role 与 url 取值见下面标为 media_inputs[].url 的各行。"
+   },
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：S-2.0--"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "服务端长度范围：1 至 15000 个字符；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "duration_seconds",
+    "label": "时长（秒）",
+    "type": "integer",
+    "required": "可选",
+    "usage": "服务端校验范围：4 至 15；默认值：4"
+   },
+   {
+    "name": "aspect_ratio",
+    "label": "画面比例",
+    "type": "string",
+    "required": "可选",
+    "usage": "服务端允许值：16:9、9:16、1:1、4:3；默认值：\"16:9\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "resolution",
+    "label": "分辨率",
+    "type": "string",
+    "required": "可选",
+    "usage": "固定值：720p；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：referenceImages（参考图片）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=image、role=reference（参考素材），url 填下面要求的素材地址；扁平写法 referenceImages 的取值规则：服务端数量范围：0 至 9 项；格式：公网可访问的 HTTP(S) URL"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：referenceAudios（参考音频）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=audio、role=audio_reference（参考音频），url 填下面要求的素材地址；扁平写法 referenceAudios 的取值规则：服务端数量范围：0 至 3 项；格式：公网可访问的 HTTP(S) URL；同类参考素材总时长最多 15 秒；建议格式：MP3、WAV"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"version\": \"video.v1\", \"model\": \"S-2.0--\", \"operation\": \"text_to_video\", \"prompt\": \"让画面中的主体自然运动，镜头保持平稳。\", \"duration_seconds\": 4, \"resolution\": \"720p\", \"aspect_ratio\": \"16:9\" }'",
+   "curl --fail --silent --show-error \\ 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY'",
+   "curl --fail --location \\ 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --output video.mp4"
+  ]
+ },
+ "gpt-image-2.6-flare": {
+  "id": "gpt-image-2.6-flare",
+  "title": "GPT-Image-2.6-flare",
+  "kind": "",
+  "overview": [
+   {
+    "k": "计费生图¥0.12image特惠¥0.08 参数",
+    "v": "11 个"
+   },
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 14 项"
+   },
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "分辨率",
+    "v": "1k、2k、4k；默认 1k"
+   },
+   {
+    "k": "质量",
+    "v": "low、medium、high、xhigh、max"
+   },
+   {
+    "k": "画面比例",
+    "v": "auto、1:1、3:2、2:3、4:3、3:4、5:4、4:5、16:9、9:16、2:1、1:2、3:1、1:3、21:9、9:21；默认 auto"
+   },
+   {
+    "k": "输出",
+    "v": "每次固定 1 张图片"
+   },
+   {
+    "k": "提交次数",
+    "v": "1"
+   },
+   {
+    "k": "参考图",
+    "v": "支持单张或多张参考图，最多 14 张"
+   },
+   {
+    "k": "透明底",
+    "v": "支持：background=transparent + output_format=png/webp，文生图与参考图均适用（2026-10-02 复查实测）"
+   }
+  ],
+  "caps": [],
+  "params": [],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"gpt-image-2.6-flare\", \"prompt\": \"电影感产品图：柔和自然光，主体清晰，背景简洁。\", \"resolution\": \"1k\", \"n\": 1, \"aspect_ratio\": \"1:1\" }'",
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"gpt-image-2.6-flare\", \"prompt\": \"保留参考图中的主体外形，改为干净的商业摄影风格，背景使用柔和自然光。\", \"resolution\": \"1k\", \"n\": 1, \"aspect_ratio\": \"1:1\", \"image\": \"https://… }'",
+   "{ \"created\": 1784300000, \"data\": [ { \"url\": \"https://… } ] }"
+  ]
+ },
+ "gpt-image-2.6-sunburst": {
+  "id": "gpt-image-2.6-sunburst",
+  "title": "GPT-Image-2.6-sunburst",
+  "kind": "",
+  "overview": [
+   {
+    "k": "计费生图¥0.12image特惠¥0.08 参数",
+    "v": "11 个"
+   },
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 14 项"
+   },
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "分辨率",
+    "v": "1k、2k、4k；默认 1k"
+   },
+   {
+    "k": "质量",
+    "v": "low、medium、high、xhigh、max"
+   },
+   {
+    "k": "画面比例",
+    "v": "auto、1:1、3:2、2:3、4:3、3:4、5:4、4:5、16:9、9:16、2:1、1:2、3:1、1:3、21:9、9:21；默认 auto"
+   },
+   {
+    "k": "输出",
+    "v": "每次固定 1 张图片"
+   },
+   {
+    "k": "提交次数",
+    "v": "1"
+   },
+   {
+    "k": "参考图",
+    "v": "支持单张或多张参考图，最多 14 张"
+   },
+   {
+    "k": "透明底",
+    "v": "支持：background=transparent + output_format=png/webp，文生图与参考图均适用（2026-10-02 复查实测）"
+   }
+  ],
+  "caps": [],
+  "params": [],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"gpt-image-2.6-sunburst\", \"prompt\": \"电影感产品图：柔和自然光，主体清晰，背景简洁。\", \"resolution\": \"1k\", \"n\": 1, \"aspect_ratio\": \"1:1\" }'",
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"gpt-image-2.6-sunburst\", \"prompt\": \"保留参考图中的主体外形，改为干净的商业摄影风格，背景使用柔和自然光。\", \"resolution\": \"1k\", \"n\": 1, \"aspect_ratio\": \"1:1\", \"image\": \"https://… }'",
+   "{ \"created\": 1784300000, \"data\": [ { \"url\": \"https://… } ] }"
+  ]
+ },
+ "seedance-2.5-pro": {
+  "id": "seedance-2.5-pro",
+  "title": "S-2.5-",
+  "kind": "",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 30 项 · 视频最多 10 项 · 音频最多 10 项"
+   },
+   {
+    "k": "模态",
+    "v": "视频"
+   },
+   {
+    "k": "时长",
+    "v": "4 至 30（数值）"
+   },
+   {
+    "k": "分辨率 / 尺寸",
+    "v": "720p"
+   },
+   {
+    "k": "画面比例",
+    "v": "21:9、16:9、4:3、1:1、3:4、9:16；默认 16:9"
+   },
+   {
+    "k": "输出",
+    "v": "1 个视频任务；完成后按任务 ID 查询结果"
+   },
+   {
+    "k": "创建端点",
+    "v": "POST /v1/videos"
+   }
+  ],
+  "caps": [
+   "duration_seconds=4..30（默认 4）"
+  ],
+  "params": [
+   {
+    "name": "version",
+    "label": "",
+    "type": "string",
+    "required": "可选",
+    "usage": "统一信封固定写 video.v1。继续用下面各行的兼容写法（扁平字段名）提交时可以不带：服务端按素材自动推断 operation。media_inputs 本身也可以不带 version 单独使用：服务端按同样的语义角色折叠处理，素材不会被静默丢弃。"
+   },
+   {
+    "name": "operation",
+    "label": "",
+    "type": "string",
+    "required": "可选",
+    "usage": "不传时按素材推断：无素材 text_to_video、有图片 image_to_video、有视频 video_to_video；显式传时必须与素材类型一致。"
+   },
+   {
+    "name": "media_inputs",
+    "label": "",
+    "type": "array",
+    "required": "可选",
+    "usage": "素材统一写在这里，每项形如 {\"kind\":\"image\",\"role\":\"reference\",\"url\":\"https://… reference（参考素材）、audio_reference（参考音频），每条素材的 kind、role 与 url 取值见下面标为 media_inputs[].url 的各行。"
+   },
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：S-2.5-"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "服务端长度范围：1 至 15000 个字符；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "duration_seconds",
+    "label": "时长（秒）",
+    "type": "integer",
+    "required": "可选",
+    "usage": "服务端校验范围：4 至 30；默认值：4"
+   },
+   {
+    "name": "aspect_ratio",
+    "label": "画面比例",
+    "type": "string",
+    "required": "可选",
+    "usage": "服务端允许值：21:9、16:9、4:3、1:1、3:4、9:16；默认值：\"16:9\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "resolution",
+    "label": "分辨率",
+    "type": "string",
+    "required": "可选",
+    "usage": "固定值：720p；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：referenceImages（参考图片）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=image、role=reference（参考素材），url 填下面要求的素材地址；扁平写法 referenceImages 的取值规则：服务端数量范围：0 至 30 项；格式：公网可访问的 HTTP(S) URL"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：referenceVideos（参考视频）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=video、role=reference（参考素材），url 填下面要求的素材地址；扁平写法 referenceVideos 的取值规则：服务端数量范围：0 至 10 项；格式：公网可访问的 HTTP(S) URL"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：referenceAudios（参考音频）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=audio、role=audio_reference（参考音频），url 填下面要求的素材地址；扁平写法 referenceAudios 的取值规则：服务端数量范围：0 至 10 项；格式：公网可访问的 HTTP(S) URL；建议格式：MP3、WAV"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"version\": \"video.v1\", \"model\": \"S-2.5-\", \"operation\": \"video_to_video\", \"prompt\": \"让画面中的主体自然运动，镜头保持平稳。\", \"duration_seconds\": 4, \"resolution\": \"720p\", \"aspect_ratio\": \"16:9\", \"media_inputs\": [ { \"kind\": \"image\", \"role\": \"reference\", \"url\": \"https://… }, { \"kind\": \"video\", \"role\": \"reference\", \"url\": \"https://… }, { \"kind\": \"audio\", \"role\": \"audio_reference\", \"url\": \"https://… } ] }'",
+   "curl --fail --silent --show-error \\ 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY'",
+   "curl --fail --location \\ 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --output video.mp4"
+  ]
+ },
+ "gpt-5.6-terra": {
+  "id": "gpt-5.6-terra",
+  "title": "GPT-5.6 Terra",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：gpt-5.6-terra"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"gpt-5.6-terra\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"gpt-5.6-terra\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "seedream-5.0-lite": {
+  "id": "seedream-5.0-lite",
+  "title": "Seedream 5.0 Lite 2K/4K",
+  "kind": "",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 6 项"
+   },
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "分辨率",
+    "v": "2k、4k；默认 2k"
+   },
+   {
+    "k": "画面比例",
+    "v": "auto、1:1、3:2、2:3、4:3、3:4、5:4、4:5、16:9、9:16、21:9；默认 auto"
+   },
+   {
+    "k": "输出",
+    "v": "每次固定 1 张图片"
+   },
+   {
+    "k": "提交次数",
+    "v": "1"
+   },
+   {
+    "k": "参考图",
+    "v": "支持单张或多张参考图，最多 6 张"
+   }
+  ],
+  "caps": [],
+  "params": [],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"seedream-5.0-lite\", \"prompt\": \"电影感产品图：柔和自然光，主体清晰，背景简洁。\", \"resolution\": \"2k\", \"size\": \"auto\", \"n\": 1 }'",
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"seedream-5.0-lite\", \"prompt\": \"保留参考图中的主体外形，改为干净的商业摄影风格，背景使用柔和自然光。\", \"resolution\": \"2k\", \"size\": \"auto\", \"n\": 1, \"image\": \"https://… }'",
+   "{ \"created\": 1784300000, \"data\": [ { \"url\": \"https://… } ] }"
+  ]
+ },
+ "seedance-2.5-max": {
+  "id": "seedance-2.5-max",
+  "title": "S-2.5-满血稳定-",
+  "kind": "",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 30 项 · 视频最多 10 项 · 音频最多 10 项"
+   },
+   {
+    "k": "模态",
+    "v": "视频"
+   },
+   {
+    "k": "时长",
+    "v": "4 至 30（数值）"
+   },
+   {
+    "k": "分辨率 / 尺寸",
+    "v": "480p、720p、1080p；默认 720p"
+   },
+   {
+    "k": "画面比例",
+    "v": "16:9、9:16、1:1；默认 16:9"
+   },
+   {
+    "k": "输出",
+    "v": "1 个视频任务；完成后按任务 ID 查询结果"
+   },
+   {
+    "k": "创建端点",
+    "v": "POST /v1/videos"
+   }
+  ],
+  "caps": [
+   "duration_seconds=4..30（默认 4）",
+   "首帧和尾帧必须成对传入，并与普通参考素材互斥"
+  ],
+  "params": [
+   {
+    "name": "version",
+    "label": "",
+    "type": "string",
+    "required": "可选",
+    "usage": "统一信封固定写 video.v1。继续用下面各行的兼容写法（扁平字段名）提交时可以不带：服务端按素材自动推断 operation。media_inputs 本身也可以不带 version 单独使用：服务端按同样的语义角色折叠处理，素材不会被静默丢弃。"
+   },
+   {
+    "name": "operation",
+    "label": "",
+    "type": "string",
+    "required": "可选",
+    "usage": "不传时按素材推断：无素材 text_to_video、有图片 image_to_video、有视频 video_to_video；显式传时必须与素材类型一致。"
+   },
+   {
+    "name": "media_inputs",
+    "label": "",
+    "type": "array",
+    "required": "可选",
+    "usage": "素材统一写在这里，每项形如 {\"kind\":\"image\",\"role\":\"reference\",\"url\":\"https://… reference（参考素材）、audio_reference（参考音频）、first_frame（首帧）、last_frame（尾帧），每条素材的 kind、role 与 url 取值见下面标为 media_inputs[].url 的各行。"
+   },
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：S-2.5-满血稳定-"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "服务端要求：至少 1 个字符；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "duration_seconds",
+    "label": "时长（秒）",
+    "type": "integer",
+    "required": "可选",
+    "usage": "服务端校验范围：4 至 30；默认值：4"
+   },
+   {
+    "name": "aspect_ratio",
+    "label": "画面比例",
+    "type": "string",
+    "required": "可选",
+    "usage": "服务端允许值：16:9、9:16、1:1；默认值：\"16:9\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "resolution",
+    "label": "分辨率",
+    "type": "string",
+    "required": "可选",
+    "usage": "服务端允许值：480p、720p、1080p；默认值：\"720p\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：referenceImages（参考图片）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=image、role=reference（参考素材），url 填下面要求的素材地址；扁平写法 referenceImages 的取值规则：服务端数量范围：0 至 30 项；格式：公网可访问的 HTTP(S) URL；已确认不能与 first_frame_url、last_frame_url 同时传入"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：referenceVideos（参考视频）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=video、role=reference（参考素材），url 填下面要求的素材地址；扁平写法 referenceVideos 的取值规则：服务端数量范围：0 至 10 项；格式：公网可访问的 HTTP(S) URL；同类参考素材总时长最多 15 秒；已确认不能与 first_frame_url、last_frame_url 同时传入"
+   },
+   {
+    "name": "referenceVideoDurations",
+    "label": "参考视频时长（秒）",
+    "type": "array",
+    "required": "可选",
+    "usage": "服务端数量范围：0 至 10 项"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：referenceAudios（参考音频）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=audio、role=audio_reference（参考音频），url 填下面要求的素材地址；扁平写法 referenceAudios 的取值规则：服务端数量范围：0 至 10 项；格式：公网可访问的 HTTP(S) URL；建议格式：MP3、WAV；已确认不能与 first_frame_url、last_frame_url 同时传入"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：first_frame_url（首帧图片）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=image、role=first_frame（首帧），url 填下面要求的素材地址；扁平写法 first_frame_url 的取值规则：格式：公网可访问的 HTTP(S) URL；已确认不能与 images、videos、audios、referenceImages、referenceVideos、referenceAudios 同时传入；已确认必须与 last_frame_url 同时传入"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：last_frame_url（尾帧图片）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=image、role=last_frame（尾帧），url 填下面要求的素材地址；扁平写法 last_frame_url 的取值规则：格式：公网可访问的 HTTP(S) URL；已确认不能与 images、videos、audios、referenceImages、referenceVideos、referenceAudios 同时传入；已确认必须与 first_frame_url 同时传入"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"version\": \"video.v1\", \"model\": \"S-2.5-满血稳定-\", \"operation\": \"image_to_video\", \"prompt\": \"让画面中的主体自然运动，镜头保持平稳。\", \"duration_seconds\": 5, \"resolution\": \"720p\", \"aspect_ratio\": \"16:9\", \"media_inputs\": [ { \"kind\": \"image\", \"role\": \"reference\", \"url\": \"https://… } ] }'",
+   "curl --fail --silent --show-error \\ 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY'",
+   "curl --fail --location \\ 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --output video.mp4"
+  ]
+ },
+ "claude-opus-4-6": {
+  "id": "claude-opus-4-6",
+  "title": "Claude Opus 4.6",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：claude-opus-4-6"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "reasoning_effort",
+    "label": "思考强度",
+    "type": "string",
+    "required": "可选",
+    "usage": "已确认可用值：low、medium、high；其他值未确认，不代表不可用；默认值：\"medium\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"claude-opus-4-6\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"reasoning_effort\": \"medium\", \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"claude-opus-4-6\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "nano-banana-2.1": {
+  "id": "nano-banana-2.1",
+  "title": "Nano Banana 2.1 1K/2K/4K",
+  "kind": "",
+  "overview": [
+   {
+    "k": "计费生图¥0.06纯as香蕉¥0.035稳定香蕉¥0.12 参数",
+    "v": "8 个"
+   },
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 14 项"
+   },
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "分辨率",
+    "v": "1k、2k、4k；默认 1k"
+   },
+   {
+    "k": "画面比例",
+    "v": "auto、1:1、3:2、2:3、4:3、3:4、5:4、4:5、16:9、9:16、21:9、8:1、4:1、1:4、1:8；默认 auto"
+   },
+   {
+    "k": "输出",
+    "v": "每次固定 1 张图片"
+   },
+   {
+    "k": "提交次数",
+    "v": "1"
+   },
+   {
+    "k": "参考图",
+    "v": "支持单张或多张参考图，最多 14 张"
+   }
+  ],
+  "caps": [],
+  "params": [],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"nano-banana-2.1\", \"prompt\": \"电影感产品图：柔和自然光，主体清晰，背景简洁。\", \"resolution\": \"1k\", \"size\": \"auto\", \"n\": 1 }'",
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"nano-banana-2.1\", \"prompt\": \"保留参考图中的主体外形，改为干净的商业摄影风格，背景使用柔和自然光。\", \"resolution\": \"1k\", \"size\": \"auto\", \"n\": 1, \"image\": \"https://… }'",
+   "{ \"created\": 1784300000, \"data\": [ { \"url\": \"https://… } ] }"
+  ]
+ },
+ "gemini-4-hydrogen": {
+  "id": "gemini-4-hydrogen",
+  "title": "Gemini 4 Hydrogen",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：gemini-4-hydrogen"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"gemini-4-hydrogen\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"gemini-4-hydrogen\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "nano-banana-2": {
+  "id": "nano-banana-2",
+  "title": "Nano Banana 2 0.5K/1K/2K/4K",
+  "kind": "",
+  "overview": [
+   {
+    "k": "计费生图¥0.04纯as香蕉¥0.025稳定香蕉¥0.12 参数",
+    "v": "7 个"
+   },
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 14 项"
+   },
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "分辨率",
+    "v": "1k、2k、4k、512；默认 1k"
+   },
+   {
+    "k": "画面比例",
+    "v": "auto、1:1、3:2、2:3、4:3、3:4、5:4、4:5、16:9、9:16、21:9、8:1、4:1、1:4、1:8；默认 auto"
+   },
+   {
+    "k": "输出",
+    "v": "每次固定 1 张图片"
+   },
+   {
+    "k": "提交次数",
+    "v": "1"
+   },
+   {
+    "k": "参考图",
+    "v": "支持单张或多张参考图，最多 14 张"
+   }
+  ],
+  "caps": [],
+  "params": [],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"nano-banana-2\", \"prompt\": \"电影感产品图：柔和自然光，主体清晰，背景简洁。\", \"resolution\": \"1k\", \"size\": \"auto\", \"n\": 1 }'",
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"nano-banana-2\", \"prompt\": \"保留参考图中的主体外形，改为干净的商业摄影风格，背景使用柔和自然光。\", \"resolution\": \"1k\", \"size\": \"auto\", \"n\": 1, \"image\": \"https://… }'",
+   "{ \"created\": 1784300000, \"data\": [ { \"url\": \"https://… } ] }"
+  ]
+ },
+ "gemini-4-neon": {
+  "id": "gemini-4-neon",
+  "title": "Gemini 4 Neon",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：gemini-4-neon"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"gemini-4-neon\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"gemini-4-neon\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "mj-v6.1": {
+  "id": "mj-v6.1",
+  "title": "Midjourney v6.1-稳定",
+  "kind": "",
+  "endpoint": "GET /v1/tasks/{task_id}",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 5 项"
+   },
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "质量",
+    "v": "0.25、0.5、1、2；默认 1"
+   },
+   {
+    "k": "画面比例",
+    "v": "auto、1:1、3:2、2:3、4:3、3:4、5:4、4:5、16:9、9:16、21:9、9:21；默认 9:16"
+   },
+   {
+    "k": "提交次数",
+    "v": "1"
+   },
+   {
+    "k": "参考图",
+    "v": "支持单张或多张参考图，最多 5 张"
+   }
+  ],
+  "caps": [],
+  "params": [],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"mj-v6.1\", \"prompt\": \"保留参考图主体外形，改为电影感城市夜景，雨后街道倒映霓虹灯光。\", \"size\": \"16:9\", \"raw\": false, \"image\": \"https://… \"n\": 1 }'",
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"mj-v6.1\", \"prompt\": \"保留参考图中的主体外形，改为干净的商业摄影风格，背景使用柔和自然光。\", \"size\": \"16:9\", \"raw\": false, \"image\": \"https://… \"n\": 1 }'",
+   "{ \"data\": { \"task_id\": \"task_4f8a2c1d9e7b3a05c6d8f2b4e0a9c731\", \"status\": \"submitted\", \"progress\": \"0%\" } }"
+  ]
+ },
+ "gpt-6-astra": {
+  "id": "gpt-6-astra",
+  "title": "gpt-6-astra",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：gpt-6-astra"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"gpt-6-astra\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"gpt-6-astra\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "seedance-2.5-full": {
+  "id": "seedance-2.5-full",
+  "title": "S-2.5全参-",
+  "kind": "",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 30 项 · 视频最多 10 项 · 音频最多 10 项"
+   },
+   {
+    "k": "模态",
+    "v": "视频"
+   },
+   {
+    "k": "时长",
+    "v": "4 至 30（数值）"
+   },
+   {
+    "k": "分辨率 / 尺寸",
+    "v": "480p、720p；默认 720p"
+   },
+   {
+    "k": "画面比例",
+    "v": "16:9、9:16；默认 16:9"
+   },
+   {
+    "k": "输出",
+    "v": "1 个视频任务；完成后按任务 ID 查询结果"
+   },
+   {
+    "k": "创建端点",
+    "v": "POST /v1/videos"
+   }
+  ],
+  "caps": [
+   "duration_seconds=4..30（默认 4）"
+  ],
+  "params": [
+   {
+    "name": "version",
+    "label": "",
+    "type": "string",
+    "required": "可选",
+    "usage": "统一信封固定写 video.v1。继续用下面各行的兼容写法（扁平字段名）提交时可以不带：服务端按素材自动推断 operation。media_inputs 本身也可以不带 version 单独使用：服务端按同样的语义角色折叠处理，素材不会被静默丢弃。"
+   },
+   {
+    "name": "operation",
+    "label": "",
+    "type": "string",
+    "required": "可选",
+    "usage": "不传时按素材推断：无素材 text_to_video、有图片 image_to_video、有视频 video_to_video；显式传时必须与素材类型一致。"
+   },
+   {
+    "name": "media_inputs",
+    "label": "",
+    "type": "array",
+    "required": "可选",
+    "usage": "素材统一写在这里，每项形如 {\"kind\":\"image\",\"role\":\"reference\",\"url\":\"https://… reference（参考素材）、audio_reference（参考音频），每条素材的 kind、role 与 url 取值见下面标为 media_inputs[].url 的各行。"
+   },
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：S-2.5全参-"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "服务端要求：至少 1 个字符；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "duration_seconds",
+    "label": "时长（秒）",
+    "type": "integer",
+    "required": "可选",
+    "usage": "服务端校验范围：4 至 30；默认值：4"
+   },
+   {
+    "name": "aspect_ratio",
+    "label": "画面比例",
+    "type": "string",
+    "required": "可选",
+    "usage": "服务端允许值：16:9、9:16；默认值：\"16:9\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "resolution",
+    "label": "分辨率",
+    "type": "string",
+    "required": "可选",
+    "usage": "服务端允许值：480p、720p；默认值：\"720p\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：referenceImages（参考图片）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=image、role=reference（参考素材），url 填下面要求的素材地址；扁平写法 referenceImages 的取值规则：服务端数量范围：0 至 30 项；格式：公网可访问的 HTTP(S) URL"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：referenceVideos（参考视频）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=video、role=reference（参考素材），url 填下面要求的素材地址；扁平写法 referenceVideos 的取值规则：服务端数量范围：0 至 10 项；格式：公网可访问的 HTTP(S) URL"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：referenceAudios（参考音频）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=audio、role=audio_reference（参考音频），url 填下面要求的素材地址；扁平写法 referenceAudios 的取值规则：服务端数量范围：0 至 10 项；格式：公网可访问的 HTTP(S) URL；建议格式：MP3、WAV"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"version\": \"video.v1\", \"model\": \"S-2.5全参-\", \"operation\": \"image_to_video\", \"prompt\": \"让画面中的主体自然运动，镜头保持平稳。\", \"duration_seconds\": 4, \"resolution\": \"720p\", \"aspect_ratio\": \"16:9\", \"media_inputs\": [ { \"kind\": \"image\", \"role\": \"reference\", \"url\": \"https://… } ] }'",
+   "curl --fail --silent --show-error \\ 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY'",
+   "curl --fail --location \\ 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --output video.mp4"
+  ]
+ },
+ "gpt-6.1-sol": {
+  "id": "gpt-6.1-sol",
+  "title": "GPT-6.1 Sol",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：gpt-6.1-sol"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "reasoning_effort",
+    "label": "思考强度",
+    "type": "string",
+    "required": "可选",
+    "usage": "已确认可用值：low、medium、high、xhigh、max、ultra；其他值未确认，不代表不可用；默认值：\"medium\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"gpt-6.1-sol\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"reasoning_effort\": \"medium\", \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"gpt-6.1-sol\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "claude-opus-5-5": {
+  "id": "claude-opus-5-5",
+  "title": "Claude Opus 5.5",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：claude-opus-5-5"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "reasoning_effort",
+    "label": "思考强度",
+    "type": "string",
+    "required": "可选",
+    "usage": "已确认可用值：low、medium、high；其他值未确认，不代表不可用；默认值：\"medium\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"claude-opus-5-5\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"reasoning_effort\": \"medium\", \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"claude-opus-5-5\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "seedream-5.5": {
+  "id": "seedream-5.5",
+  "title": "Seedream 5.5 1K/1.5K/2K",
+  "kind": "",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 10 项"
+   },
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "分辨率",
+    "v": "1k、1.5k、2k；默认 1k"
+   },
+   {
+    "k": "像素尺寸",
+    "v": "按接口支持值"
+   },
+   {
+    "k": "输出",
+    "v": "每次固定 1 张图片"
+   },
+   {
+    "k": "提交次数",
+    "v": "1"
+   },
+   {
+    "k": "参考图",
+    "v": "支持单张或多张参考图，最多 10 张"
+   }
+  ],
+  "caps": [],
+  "params": [],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"seedream-5.5\", \"prompt\": \"电影感产品图：柔和自然光，主体清晰，背景简洁。\", \"resolution\": \"1k\", \"aspect_ratio\": \"1:1\", \"n\": 1 }'",
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"seedream-5.5\", \"prompt\": \"保留参考图中的主体外形，改为干净的商业摄影风格，背景使用柔和自然光。\", \"resolution\": \"1k\", \"aspect_ratio\": \"1:1\", \"n\": 1, \"image\": \"https://… }'",
+   "{ \"created\": 1784300000, \"data\": [ { \"url\": \"https://… } ] }"
+  ]
+ },
+ "mj-v7": {
+  "id": "mj-v7",
+  "title": "Midjourney v7-稳定",
+  "kind": "",
+  "endpoint": "GET /v1/tasks/{task_id}",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 5 项"
+   },
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "质量",
+    "v": "0.25、0.5、1、2；默认 1"
+   },
+   {
+    "k": "画面比例",
+    "v": "auto、1:1、3:2、2:3、4:3、3:4、5:4、4:5、16:9、9:16、21:9、9:21；默认 9:16"
+   },
+   {
+    "k": "提交次数",
+    "v": "1"
+   },
+   {
+    "k": "参考图",
+    "v": "支持单张或多张参考图，最多 5 张"
+   }
+  ],
+  "caps": [],
+  "params": [],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"mj-v7\", \"prompt\": \"保留参考图主体外形，改为电影感城市夜景，雨后街道倒映霓虹灯光。\", \"size\": \"16:9\", \"raw\": false, \"image\": \"https://… \"n\": 1 }'",
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"mj-v7\", \"prompt\": \"保留参考图中的主体外形，改为干净的商业摄影风格，背景使用柔和自然光。\", \"size\": \"16:9\", \"raw\": false, \"image\": \"https://… \"n\": 1 }'",
+   "{ \"data\": { \"task_id\": \"task_4f8a2c1d9e7b3a05c6d8f2b4e0a9c731\", \"status\": \"submitted\", \"progress\": \"0%\" } }"
+  ]
+ },
+ "minimax_h3": {
+  "id": "minimax_h3",
+  "title": "Minimax H3",
+  "kind": "",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 9 项 · 视频最多 3 项 · 音频最多 3 项"
+   },
+   {
+    "k": "模态",
+    "v": "视频"
+   },
+   {
+    "k": "时长",
+    "v": "4 至 15（数值）"
+   },
+   {
+    "k": "分辨率 / 尺寸",
+    "v": "480p、768、1080p、2K、4K；默认 768"
+   },
+   {
+    "k": "画面比例",
+    "v": "21:9、16:9、4:3、1:1、3:4、9:16；默认 16:9"
+   },
+   {
+    "k": "输出",
+    "v": "1 个视频任务；完成后按任务 ID 查询结果"
+   },
+   {
+    "k": "创建端点",
+    "v": "POST /v1/videos"
+   }
+  ],
+  "caps": [
+   "duration_seconds=4..15（默认 4）"
+  ],
+  "params": [
+   {
+    "name": "version",
+    "label": "",
+    "type": "string",
+    "required": "可选",
+    "usage": "统一信封固定写 video.v1。继续用下面各行的兼容写法（扁平字段名）提交时可以不带：服务端按素材自动推断 operation。media_inputs 本身也可以不带 version 单独使用：服务端按同样的语义角色折叠处理，素材不会被静默丢弃。"
+   },
+   {
+    "name": "operation",
+    "label": "",
+    "type": "string",
+    "required": "可选",
+    "usage": "不传时按素材推断：无素材 text_to_video、有图片 image_to_video、有视频 video_to_video；显式传时必须与素材类型一致。"
+   },
+   {
+    "name": "media_inputs",
+    "label": "",
+    "type": "array",
+    "required": "可选",
+    "usage": "素材统一写在这里，每项形如 {\"kind\":\"image\",\"role\":\"reference\",\"url\":\"https://… reference（参考素材）、audio_reference（参考音频），每条素材的 kind、role 与 url 取值见下面标为 media_inputs[].url 的各行。"
+   },
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：minimax_h3"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "服务端要求：至少 1 个字符；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "prompt_enhance",
+    "label": "提示词增强",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "已确认取值：true 或 false"
+   },
+   {
+    "name": "duration_seconds",
+    "label": "时长（秒）",
+    "type": "integer",
+    "required": "可选",
+    "usage": "服务端校验范围：4 至 15；默认值：4"
+   },
+   {
+    "name": "aspect_ratio",
+    "label": "画面比例",
+    "type": "string",
+    "required": "可选",
+    "usage": "服务端允许值：21:9、16:9、4:3、1:1、3:4、9:16；默认值：\"16:9\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "resolution",
+    "label": "分辨率",
+    "type": "string",
+    "required": "可选",
+    "usage": "服务端允许值：480p、768、1080p、2K、4K；默认值：\"768\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：referenceImages（参考图片）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=image、role=reference（参考素材），url 填下面要求的素材地址；扁平写法 referenceImages 的取值规则：服务端数量范围：0 至 9 项；格式：公网可访问的 HTTP(S) URL"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：referenceVideos（参考视频）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=video、role=reference（参考素材），url 填下面要求的素材地址；扁平写法 referenceVideos 的取值规则：服务端数量范围：0 至 3 项；格式：公网可访问的 HTTP(S) URL；同类参考素材总时长最多 15 秒"
+   },
+   {
+    "name": "referenceVideoDurations",
+    "label": "参考视频时长（秒）",
+    "type": "array",
+    "required": "可选",
+    "usage": "服务端数量范围：0 至 3 项"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：referenceAudios（参考音频）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=audio、role=audio_reference（参考音频），url 填下面要求的素材地址；扁平写法 referenceAudios 的取值规则：服务端数量范围：0 至 3 项；格式：公网可访问的 HTTP(S) URL；同类参考素材总时长最多 15 秒；建议格式：MP3、WAV"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"version\": \"video.v1\", \"model\": \"minimax_h3\", \"operation\": \"image_to_video\", \"prompt\": \"让画面中的主体自然运动，镜头保持平稳。\", \"duration_seconds\": 4, \"resolution\": \"768\", \"aspect_ratio\": \"16:9\", \"media_inputs\": [ { \"kind\": \"image\", \"role\": \"reference\", \"url\": \"https://… } ] }'",
+   "curl --fail --silent --show-error \\ 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY'",
+   "curl --fail --location \\ 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --output video.mp4"
+  ]
+ },
+ "grok-imagine-image-2.0": {
+  "id": "grok-imagine-image-2.0",
+  "title": "Grok Imagine Image 2.0 1K/2K",
+  "kind": "",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 3 项"
+   },
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "分辨率",
+    "v": "1k、2k；默认 1k"
+   },
+   {
+    "k": "质量",
+    "v": "low、medium、auto；默认 auto"
+   },
+   {
+    "k": "画面比例",
+    "v": "1:1、3:4、4:3、9:16、16:9、2:3、3:2、9:19.5、19.5:9、9:20、20:9、1:2、2:1、21:9、5:2、auto；默认 auto"
+   },
+   {
+    "k": "参考图",
+    "v": "无需参考图"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "",
+    "type": "是",
+    "required": "固定填写当前 API 模型 ID。",
+    "usage": "grok-imagine-image-2.0"
+   },
+   {
+    "name": "prompt",
+    "label": "",
+    "type": "是",
+    "required": "说明保留什么、如何修改。",
+    "usage": "<IMAGE_0>、<IMAGE_1>…（多图时在提示词中引用对应源图）"
+   },
+   {
+    "name": "image",
+    "label": "",
+    "type": "与 images 二选一",
+    "required": "提供要编辑的源图，对象形式的 url 字段承接地址。",
+    "usage": "{\"url\": \"<公开图片地址或 base64 data URL>\"}；支持 PNG、JPEG、WEBP"
+   },
+   {
+    "name": "images",
+    "label": "",
+    "type": "与 image 二选一",
+    "required": "多图编辑：综合多张源图生成。",
+    "usage": "数组，最多 3 张；提示词中用 <IMAGE_0>、<IMAGE_1>… 引用对应源图"
+   },
+   {
+    "name": "aspect_ratio",
+    "label": "",
+    "type": "否",
+    "required": "输出画面比例。",
+    "usage": "仅多图编辑可传；单图编辑不传，输出比例自动跟随源图；取值同生成接口（1:1、3:4、4:3、9:16、16:9、2:3、3:2、9:19.5、19.5:9、9:20、20:9、1:2、2:1、21:9、5:2、auto；默认值：auto）"
+   },
+   {
+    "name": "n",
+    "label": "",
+    "type": "否",
+    "required": "生成张数，价格按实际生成张数计算。",
+    "usage": "默认值：1"
+   },
+   {
+    "name": "resolution",
+    "label": "",
+    "type": "否",
+    "required": "输出分辨率档位。",
+    "usage": "1k、2k；默认值：1k"
+   },
+   {
+    "name": "response_format",
+    "label": "",
+    "type": "否",
+    "required": "返回形式：url 返回本站图片地址，b64_json 内联 base64。",
+    "usage": "url、b64_json；默认值：url"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data '{ \"model\": \"grok-imagine-image-2.0\", \"prompt\": \"把背景换成清晨的海边，保持画面中的主体不变\", \"image\": {\"url\": \"https://… \"n\": 1, \"resolution\": \"2k\", \"response_format\": \"url\" }'",
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"grok-imagine-image-2.0\", \"prompt\": \"电影感产品图：柔和自然光，主体清晰，背景简洁。\", \"n\": 1, \"aspect_ratio\": \"16:9\", \"resolution\": \"2k\", \"quality\": \"auto\", \"response_format\": \"url\" }'",
+   "{ \"created\": 1784300000, \"data\": [ { \"url\": \"https://… } ] }"
+  ]
+ },
+ "gpt-6.2-sol": {
+  "id": "gpt-6.2-sol",
+  "title": "GPT-6.2 Sol",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：gpt-6.2-sol"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "reasoning_effort",
+    "label": "思考强度",
+    "type": "string",
+    "required": "可选",
+    "usage": "已确认可用值：low、medium、high、xhigh、max、ultra；其他值未确认，不代表不可用；默认值：\"medium\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"gpt-6.2-sol\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"reasoning_effort\": \"medium\", \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"gpt-6.2-sol\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "seedance-2.5-wide": {
+  "id": "seedance-2.5-wide",
+  "title": "S-2.5满血-flash",
+  "kind": "",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 10 项 · 视频最多 5 项 · 音频最多 5 项"
+   },
+   {
+    "k": "模态",
+    "v": "视频"
+   },
+   {
+    "k": "时长",
+    "v": "5 至 30（数值）"
+   },
+   {
+    "k": "分辨率 / 尺寸",
+    "v": "720p"
+   },
+   {
+    "k": "画面比例",
+    "v": "16:9、9:16、4:3、1:1、3:4、21:9；默认 16:9"
+   },
+   {
+    "k": "输出",
+    "v": "1 个视频任务；完成后按任务 ID 查询结果"
+   },
+   {
+    "k": "创建端点",
+    "v": "POST /v1/videos"
+   }
+  ],
+  "caps": [
+   "duration_seconds=5..30（默认 5）"
+  ],
+  "params": [
+   {
+    "name": "version",
+    "label": "",
+    "type": "string",
+    "required": "可选",
+    "usage": "统一信封固定写 video.v1。继续用下面各行的兼容写法（扁平字段名）提交时可以不带：服务端按素材自动推断 operation。media_inputs 本身也可以不带 version 单独使用：服务端按同样的语义角色折叠处理，素材不会被静默丢弃。"
+   },
+   {
+    "name": "operation",
+    "label": "",
+    "type": "string",
+    "required": "可选",
+    "usage": "不传时按素材推断：无素材 text_to_video、有图片 image_to_video、有视频 video_to_video；显式传时必须与素材类型一致。"
+   },
+   {
+    "name": "media_inputs",
+    "label": "",
+    "type": "array",
+    "required": "可选",
+    "usage": "素材统一写在这里，每项形如 {\"kind\":\"image\",\"role\":\"reference\",\"url\":\"https://… reference（参考素材）、audio_reference（参考音频），每条素材的 kind、role 与 url 取值见下面标为 media_inputs[].url 的各行。"
+   },
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：S-2.5满血-flash"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "服务端要求：至少 1 个字符；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "duration_seconds",
+    "label": "时长（秒）",
+    "type": "integer",
+    "required": "可选",
+    "usage": "服务端校验范围：5 至 30；默认值：5"
+   },
+   {
+    "name": "aspect_ratio",
+    "label": "画面比例",
+    "type": "string",
+    "required": "可选",
+    "usage": "服务端允许值：16:9、9:16、4:3、1:1、3:4、21:9；默认值：\"16:9\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "resolution",
+    "label": "分辨率",
+    "type": "string",
+    "required": "可选",
+    "usage": "固定值：720p；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：referenceImages（参考图片）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=image、role=reference（参考素材），url 填下面要求的素材地址；扁平写法 referenceImages 的取值规则：服务端数量范围：0 至 10 项；格式：公网可访问的 HTTP(S) URL"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：referenceVideos（参考视频）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=video、role=reference（参考素材），url 填下面要求的素材地址；扁平写法 referenceVideos 的取值规则：服务端数量范围：0 至 5 项；格式：公网可访问的 HTTP(S) URL"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：referenceAudios（参考音频）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=audio、role=audio_reference（参考音频），url 填下面要求的素材地址；扁平写法 referenceAudios 的取值规则：服务端数量范围：0 至 5 项；格式：公网可访问的 HTTP(S) URL；建议格式：MP3、WAV"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"version\": \"video.v1\", \"model\": \"S-2.5满血-flash\", \"operation\": \"text_to_video\", \"prompt\": \"让画面中的主体自然运动，镜头保持平稳。\", \"duration_seconds\": 5, \"resolution\": \"720p\", \"aspect_ratio\": \"16:9\" }'",
+   "curl --fail --silent --show-error \\ 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY'",
+   "curl --fail --location \\ 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --output video.mp4"
+  ]
+ },
+ "deepseek-v4.1-flash": {
+  "id": "deepseek-v4.1-flash",
+  "title": "DeepSeek V4.1 Flash",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：deepseek-v4.1-flash"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"deepseek-v4.1-flash\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"deepseek-v4.1-flash\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "mj-v8.2": {
+  "id": "mj-v8.2",
+  "title": "Midjourney v8.2-稳定",
+  "kind": "",
+  "endpoint": "GET /v1/tasks/{task_id}",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 5 项"
+   },
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "质量",
+    "v": "0.25、0.5、1、2；默认 1"
+   },
+   {
+    "k": "画面比例",
+    "v": "auto、1:1、3:2、2:3、4:3、3:4、5:4、4:5、16:9、9:16、21:9、9:21；默认 9:16"
+   },
+   {
+    "k": "提交次数",
+    "v": "1"
+   },
+   {
+    "k": "参考图",
+    "v": "支持单张或多张参考图，最多 5 张"
+   }
+  ],
+  "caps": [],
+  "params": [],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"mj-v8.2\", \"prompt\": \"保留参考图主体外形，改为电影感城市夜景，雨后街道倒映霓虹灯光。\", \"size\": \"16:9\", \"raw\": false, \"image\": \"https://… \"n\": 1 }'",
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"mj-v8.2\", \"prompt\": \"保留参考图中的主体外形，改为干净的商业摄影风格，背景使用柔和自然光。\", \"size\": \"16:9\", \"raw\": false, \"image\": \"https://… \"n\": 1 }'",
+   "{ \"data\": { \"task_id\": \"task_4f8a2c1d9e7b3a05c6d8f2b4e0a9c731\", \"status\": \"submitted\", \"progress\": \"0%\" } }"
+  ]
+ },
+ "mj-v8.1": {
+  "id": "mj-v8.1",
+  "title": "Midjourney v8.1-稳定",
+  "kind": "",
+  "endpoint": "GET /v1/tasks/{task_id}",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 5 项"
+   },
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "质量",
+    "v": "0.25、0.5、1、2；默认 1"
+   },
+   {
+    "k": "画面比例",
+    "v": "auto、1:1、3:2、2:3、4:3、3:4、5:4、4:5、16:9、9:16、21:9、9:21；默认 9:16"
+   },
+   {
+    "k": "提交次数",
+    "v": "1"
+   },
+   {
+    "k": "参考图",
+    "v": "支持单张或多张参考图，最多 5 张"
+   }
+  ],
+  "caps": [],
+  "params": [],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"mj-v8.1\", \"prompt\": \"保留参考图主体外形，改为电影感城市夜景，雨后街道倒映霓虹灯光。\", \"size\": \"16:9\", \"raw\": false, \"image\": \"https://… \"n\": 1 }'",
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"mj-v8.1\", \"prompt\": \"保留参考图中的主体外形，改为干净的商业摄影风格，背景使用柔和自然光。\", \"size\": \"16:9\", \"raw\": false, \"image\": \"https://… \"n\": 1 }'",
+   "{ \"data\": { \"task_id\": \"task_4f8a2c1d9e7b3a05c6d8f2b4e0a9c731\", \"status\": \"submitted\", \"progress\": \"0%\" } }"
+  ]
+ },
+ "claude-opus-4-7": {
+  "id": "claude-opus-4-7",
+  "title": "Claude Opus 4.7",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：claude-opus-4-7"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "reasoning_effort",
+    "label": "思考强度",
+    "type": "string",
+    "required": "可选",
+    "usage": "已确认可用值：low、medium、high；其他值未确认，不代表不可用；默认值：\"medium\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"claude-opus-4-7\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"reasoning_effort\": \"medium\", \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"claude-opus-4-7\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "seedream-5.0": {
+  "id": "seedream-5.0",
+  "title": "Seedream 5.0 Pro 1K/2K",
+  "kind": "",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 8 项"
+   },
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "分辨率",
+    "v": "1k、2k；默认 1k"
+   },
+   {
+    "k": "画面比例",
+    "v": "1:1、3:2、2:3、4:3、3:4、16:9、9:16、21:9；默认 1:1"
+   },
+   {
+    "k": "输出",
+    "v": "每次固定 1 张图片"
+   },
+   {
+    "k": "提交次数",
+    "v": "1"
+   },
+   {
+    "k": "参考图",
+    "v": "支持单张或多张参考图，最多 8 张"
+   }
+  ],
+  "caps": [],
+  "params": [],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"seedream-5.0\", \"prompt\": \"电影感产品图：柔和自然光，主体清晰，背景简洁。\", \"resolution\": \"1k\", \"size\": \"1:1\", \"n\": 1 }'",
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"seedream-5.0\", \"prompt\": \"保留参考图中的主体外形，改为干净的商业摄影风格，背景使用柔和自然光。\", \"resolution\": \"1k\", \"size\": \"1:1\", \"n\": 1, \"image\": \"https://… }'",
+   "{ \"created\": 1784300000, \"data\": [ { \"url\": \"https://… } ] }"
+  ]
+ },
+ "kling-v4.0": {
+  "id": "kling-v4.0",
+  "title": "Kling 4.0",
+  "kind": "",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 10 项"
+   },
+   {
+    "k": "模态",
+    "v": "视频"
+   },
+   {
+    "k": "时长",
+    "v": "5 至 6（数值）"
+   },
+   {
+    "k": "分辨率 / 尺寸",
+    "v": "720p"
+   },
+   {
+    "k": "画面比例",
+    "v": "16:9、9:16、1:1；默认 16:9"
+   },
+   {
+    "k": "输出",
+    "v": "1 个视频任务；完成后按任务 ID 查询结果"
+   },
+   {
+    "k": "创建端点",
+    "v": "POST /v1/videos"
+   }
+  ],
+  "caps": [
+   "duration_seconds=5..6（默认 5）",
+   "首帧和尾帧必须成对传入，并与普通参考素材互斥"
+  ],
+  "params": [
+   {
+    "name": "version",
+    "label": "",
+    "type": "string",
+    "required": "可选",
+    "usage": "统一信封固定写 video.v1。继续用下面各行的兼容写法（扁平字段名）提交时可以不带：服务端按素材自动推断 operation。media_inputs 本身也可以不带 version 单独使用：服务端按同样的语义角色折叠处理，素材不会被静默丢弃。"
+   },
+   {
+    "name": "operation",
+    "label": "",
+    "type": "string",
+    "required": "可选",
+    "usage": "不传时按素材推断：无素材 text_to_video、有图片 image_to_video、有视频 video_to_video；显式传时必须与素材类型一致。"
+   },
+   {
+    "name": "media_inputs",
+    "label": "",
+    "type": "array",
+    "required": "可选",
+    "usage": "素材统一写在这里，每项形如 {\"kind\":\"image\",\"role\":\"reference\",\"url\":\"https://… reference（参考素材）、first_frame（首帧）、last_frame（尾帧），每条素材的 kind、role 与 url 取值见下面标为 media_inputs[].url 的各行。"
+   },
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：kling-v4.0"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "服务端要求：至少 1 个字符；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "audio",
+    "label": "生成结果音轨",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：true"
+   },
+   {
+    "name": "duration_seconds",
+    "label": "时长（秒）",
+    "type": "integer",
+    "required": "可选",
+    "usage": "服务端校验范围：5 至 6；默认值：5"
+   },
+   {
+    "name": "aspect_ratio",
+    "label": "画面比例",
+    "type": "string",
+    "required": "可选",
+    "usage": "服务端允许值：16:9、9:16、1:1；默认值：\"16:9\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "resolution",
+    "label": "分辨率",
+    "type": "string",
+    "required": "可选",
+    "usage": "固定值：720p；取值需写成 JSON 字符串（两侧带引号）；条件限制：多图参考模式的时长固定为 6 秒"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：referenceImages（参考图片）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=image、role=reference（参考素材），url 填下面要求的素材地址；扁平写法 referenceImages 的取值规则：服务端数量范围：0 至 10 项；格式：公网可访问的 HTTP(S) URL；已确认不能与 first_frame_url、last_frame_url 同时传入"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：first_frame_url（首帧图片）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=image、role=first_frame（首帧），url 填下面要求的素材地址；扁平写法 first_frame_url 的取值规则：格式：公网可访问的 HTTP(S) URL；已确认不能与 images、videos、audios、referenceImages、referenceVideos、referenceAudios 同时传入；已确认必须与 last_frame_url 同时传入"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：last_frame_url（尾帧图片）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=image、role=last_frame（尾帧），url 填下面要求的素材地址；扁平写法 last_frame_url 的取值规则：格式：公网可访问的 HTTP(S) URL；已确认不能与 images、videos、audios、referenceImages、referenceVideos、referenceAudios 同时传入；已确认必须与 first_frame_url 同时传入"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"version\": \"video.v1\", \"model\": \"kling-v4.0\", \"operation\": \"text_to_video\", \"prompt\": \"让画面中的主体自然运动，镜头保持平稳。\", \"duration_seconds\": 5, \"resolution\": \"720p\", \"aspect_ratio\": \"16:9\" }'",
+   "curl --fail --silent --show-error \\ 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY'",
+   "curl --fail --location \\ 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --output video.mp4"
+  ]
+ },
+ "glm-5.3-flash": {
+  "id": "glm-5.3-flash",
+  "title": "GLM-5.3 Flash",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：glm-5.3-flash"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"glm-5.3-flash\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"glm-5.3-flash\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "gemini-4-argon": {
+  "id": "gemini-4-argon",
+  "title": "Gemini 4 Argon",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "计费按次as¥0.03按次文本¥0.25 参数",
+    "v": "4 个"
+   },
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：gemini-4-argon"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"gemini-4-argon\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"gemini-4-argon\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "kling-v4.0-flash": {
+  "id": "kling-v4.0-flash",
+  "title": "Kling 4.0 Flash",
+  "kind": "",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 10 项"
+   },
+   {
+    "k": "模态",
+    "v": "视频"
+   },
+   {
+    "k": "时长",
+    "v": "5 至 11（数值）"
+   },
+   {
+    "k": "分辨率 / 尺寸",
+    "v": "720p"
+   },
+   {
+    "k": "画面比例",
+    "v": "16:9、9:16、1:1；默认 16:9"
+   },
+   {
+    "k": "输出",
+    "v": "1 个视频任务；完成后按任务 ID 查询结果"
+   },
+   {
+    "k": "创建端点",
+    "v": "POST /v1/videos"
+   }
+  ],
+  "caps": [
+   "duration_seconds=5..11（默认 5）"
+  ],
+  "params": [
+   {
+    "name": "version",
+    "label": "",
+    "type": "string",
+    "required": "可选",
+    "usage": "统一信封固定写 video.v1。继续用下面各行的兼容写法（扁平字段名）提交时可以不带：服务端按素材自动推断 operation。media_inputs 本身也可以不带 version 单独使用：服务端按同样的语义角色折叠处理，素材不会被静默丢弃。"
+   },
+   {
+    "name": "operation",
+    "label": "",
+    "type": "string",
+    "required": "可选",
+    "usage": "不传时按素材推断：无素材 text_to_video、有图片 image_to_video、有视频 video_to_video；显式传时必须与素材类型一致。"
+   },
+   {
+    "name": "media_inputs",
+    "label": "",
+    "type": "array",
+    "required": "可选",
+    "usage": "素材统一写在这里，每项形如 {\"kind\":\"image\",\"role\":\"reference\",\"url\":\"https://… reference（参考素材）、first_frame（首帧），每条素材的 kind、role 与 url 取值见下面标为 media_inputs[].url 的各行。"
+   },
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：kling-v4.0-flash"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "服务端要求：至少 1 个字符；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "audio",
+    "label": "生成结果音轨",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：true"
+   },
+   {
+    "name": "duration_seconds",
+    "label": "时长（秒）",
+    "type": "integer",
+    "required": "可选",
+    "usage": "服务端校验范围：5 至 11；默认值：5"
+   },
+   {
+    "name": "aspect_ratio",
+    "label": "画面比例",
+    "type": "string",
+    "required": "可选",
+    "usage": "服务端允许值：16:9、9:16、1:1；默认值：\"16:9\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "resolution",
+    "label": "分辨率",
+    "type": "string",
+    "required": "可选",
+    "usage": "固定值：720p；取值需写成 JSON 字符串（两侧带引号）；条件限制：多图参考模式的时长固定为 11 秒"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：referenceImages（参考图片）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=image、role=reference（参考素材），url 填下面要求的素材地址；扁平写法 referenceImages 的取值规则：服务端数量范围：0 至 10 项；格式：公网可访问的 HTTP(S) URL"
+   },
+   {
+    "name": "media_inputs[].url",
+    "label": "兼容写法：first_frame_url（首帧图片）",
+    "type": "string",
+    "required": "可选",
+    "usage": "写成 media_inputs 的一项时：kind=image、role=first_frame（首帧），url 填下面要求的素材地址；扁平写法 first_frame_url 的取值规则：格式：公网可访问的 HTTP(S) URL"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"version\": \"video.v1\", \"model\": \"kling-v4.0-flash\", \"operation\": \"text_to_video\", \"prompt\": \"让画面中的主体自然运动，镜头保持平稳。\", \"duration_seconds\": 5, \"resolution\": \"720p\", \"aspect_ratio\": \"16:9\" }'",
+   "curl --fail --silent --show-error \\ 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY'",
+   "curl --fail --location \\ 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --output video.mp4"
+  ]
+ },
+ "gpt-5.6-sol": {
+  "id": "gpt-5.6-sol",
+  "title": "GPT-5.6 Sol",
+  "kind": "",
+  "endpoint": "POST /v1/chat/completions",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "文本"
+   }
+  ],
+  "caps": [],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定为当前公开模型名：gpt-5.6-sol"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "服务端数量范围：1 至 未声明 项"
+   },
+   {
+    "name": "reasoning_effort",
+    "label": "思考强度",
+    "type": "string",
+    "required": "可选",
+    "usage": "已确认可用值：low、medium、high、xhigh、max、ultra；其他值未确认，不代表不可用；默认值：\"medium\"；取值需写成 JSON 字符串（两侧带引号）"
+   },
+   {
+    "name": "stream",
+    "label": "流式输出",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认值：false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出 Token",
+    "type": "integer",
+    "required": "可选",
+    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"gpt-5.6-sol\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"reasoning_effort\": \"medium\", \"stream\": false, \"max_tokens\": 512 }'",
+   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"gpt-5.6-sol\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+  ]
+ },
+ "gpt-image-2.5": {
+  "id": "gpt-image-2.5",
+  "title": "GPT-Image-2.5-flare",
+  "kind": "",
+  "overview": [
+   {
+    "k": "计费生图¥0.12image特惠¥0.08 参数",
+    "v": "11 个"
+   },
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片最多 16 项"
+   },
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "分辨率",
+    "v": "1k、2k、4k；默认 1k"
+   },
+   {
+    "k": "质量",
+    "v": "low、medium、high、xhigh、max"
+   },
+   {
+    "k": "画面比例",
+    "v": "auto、1:1、3:2、2:3、4:3、3:4、5:4、4:5、16:9、9:16、2:1、1:2、3:1、1:3、21:9、9:21；默认 auto"
+   },
+   {
+    "k": "输出",
+    "v": "每次固定 1 张图片"
+   },
+   {
+    "k": "提交次数",
+    "v": "1"
+   },
+   {
+    "k": "参考图",
+    "v": "支持单张或多张参考图，最多 16 张"
+   },
+   {
+    "k": "透明底",
+    "v": "支持：background=transparent + output_format=png/webp，文生图与参考图均适用（2026-10-02 复查实测）"
+   }
+  ],
+  "caps": [],
+  "params": [],
+  "examples": [
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"gpt-image-2.5\", \"prompt\": \"电影感产品图：柔和自然光，主体清晰，背景简洁。\", \"resolution\": \"1k\", \"n\": 1, \"aspect_ratio\": \"1:1\" }'",
+   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"gpt-image-2.5\", \"prompt\": \"保留参考图中的主体外形，改为干净的商业摄影风格，背景使用柔和自然光。\", \"resolution\": \"1k\", \"n\": 1, \"aspect_ratio\": \"1:1\", \"image\": \"https://… }'",
+   "{ \"created\": 1784300000, \"data\": [ { \"url\": \"https://… } ] }"
+  ]
+ }
+}

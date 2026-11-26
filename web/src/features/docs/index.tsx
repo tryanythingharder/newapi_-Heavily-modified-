@@ -25,6 +25,23 @@ import { getPricing } from '@/features/pricing/api'
 import type { PricingModel } from '@/features/pricing/types'
 import { cn } from '@/lib/utils'
 
+type ModelDocParam = {
+  name: string
+  label?: string
+  type: string
+  required: string
+  usage: string
+}
+
+type ModelDoc = {
+  id: string
+  title?: string
+  overview?: Array<{ k: string; v: string }>
+  caps?: string[]
+  params?: ModelDocParam[]
+  examples?: string[]
+}
+
 type Kind = 'chat' | 'image' | 'video' | 'audio' | 'embedding'
 
 const KIND_LABEL: Record<Kind, string> = {
@@ -326,9 +343,11 @@ const VIDEO_PARAMS = [
 
 function ModelDialog({
   model,
+  doc,
   onClose,
 }: {
   model: PricingModel | null
+  doc?: ModelDoc
   onClose: () => void
 }) {
   useEffect(() => {
@@ -420,6 +439,35 @@ function ModelDialog({
           </>
         )}
 
+        {doc?.overview && doc.overview.length > 0 && (
+          <>
+            <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
+              模型规格
+            </h4>
+            <dl className='grid grid-cols-2 gap-x-4 gap-y-1.5 border border-[#141312]/15 p-3 text-[12.5px]'>
+              {doc.overview.map((item, index) => (
+                <div key={`${item.k}-${index}`} className='flex gap-2'>
+                  <dt className='w-24 shrink-0 text-[#5B5B54]'>{item.k}</dt>
+                  <dd className='min-w-0 flex-1'>{item.v}</dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        )}
+
+        {doc?.caps && doc.caps.length > 0 && (
+          <div className='mt-3 flex flex-wrap gap-1.5'>
+            {doc.caps.map((cap, index) => (
+              <code
+                key={index}
+                className='border border-[#141312]/20 px-1.5 py-0.5 font-mono text-[11px]'
+              >
+                {cap}
+              </code>
+            ))}
+          </div>
+        )}
+
         <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
           调用示例
         </h4>
@@ -428,7 +476,8 @@ function ModelDialog({
           示例按该模型的实际能力填入默认值；未列出的参数请以「该模型能力」为准。
         </p>
 
-        {(cap.duration || cap.resolutions || cap.ratios || cap.refImages) && (
+        {!(doc?.params && doc.params.length > 0) &&
+          (cap.duration || cap.resolutions || cap.ratios || cap.refImages) && (
           <>
             <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
               参数明细
@@ -447,14 +496,53 @@ function ModelDialog({
           </>
         )}
 
-        {!cap.duration && !cap.resolutions && !cap.ratios && (
+        {doc?.params && doc.params.length > 0 ? (
+          <>
+            <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
+              请求参数（{doc.params.length}）
+            </h4>
+            <div className='max-h-80 overflow-auto border border-[#141312]/20'>
+              <table className='w-full text-[12px]'>
+                <thead className='sticky top-0 bg-[#F4F2EC] dark:bg-card'>
+                  <tr className='text-left'>
+                    <th className='px-2 py-1.5 font-mono text-[10px] tracking-wider uppercase'>字段</th>
+                    <th className='px-2 py-1.5 font-mono text-[10px] tracking-wider uppercase'>类型</th>
+                    <th className='px-2 py-1.5 font-mono text-[10px] tracking-wider uppercase'>必填</th>
+                    <th className='px-2 py-1.5 font-mono text-[10px] tracking-wider uppercase'>说明</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {doc.params.map((param, index) => (
+                    <tr key={`${param.name}-${index}`} className='border-t border-[#141312]/10 align-top'>
+                      <td className='px-2 py-1.5 font-mono text-[11px] whitespace-nowrap'>
+                        {param.name}
+                        {param.label ? (
+                          <span className='ml-1.5 text-[10px] text-[#5B5B54]'>{param.label}</span>
+                        ) : null}
+                      </td>
+                      <td className='px-2 py-1.5 font-mono text-[10.5px] text-[#5B5B54]'>{param.type}</td>
+                      <td className='px-2 py-1.5 text-[10.5px] whitespace-nowrap'>
+                        {param.required === '必填' ? (
+                          <span className='text-[#E0281A]'>必填</span>
+                        ) : (
+                          param.required
+                        )}
+                      </td>
+                      <td className='px-2 py-1.5 leading-relaxed'>{param.usage}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        ) : !cap.duration && !cap.resolutions && !cap.ratios ? (
           <>
             <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
               通用参数
             </h4>
             <ParamTable rows={params} />
           </>
-        )}
+        ) : null}
       </div>
     </div>
   )
@@ -467,6 +555,15 @@ export function DocsPage() {
     staleTime: 5 * 60 * 1000,
   })
   const models = data?.data ?? []
+
+  const { data: modelDocs } = useQuery<Record<string, ModelDoc>>({
+    queryKey: ['docs-model-docs'],
+    queryFn: async () => {
+      const res = await fetch('/model-docs.json')
+      return res.ok ? res.json() : {}
+    },
+    staleTime: 30 * 60 * 1000,
+  })
 
   const [kind, setKind] = useState<Kind | 'all'>('all')
   const [term, setTerm] = useState('')
@@ -1106,7 +1203,11 @@ console.log(resp.choices[0].message.content);`}
         </div>
       </div>
 
-      <ModelDialog model={active} onClose={() => setActive(null)} />
+      <ModelDialog
+        model={active}
+        doc={active ? modelDocs?.[active.model_name] : undefined}
+        onClose={() => setActive(null)}
+      />
     </PublicLayout>
   )
 }
