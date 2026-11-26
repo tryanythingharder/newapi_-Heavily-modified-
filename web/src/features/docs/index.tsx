@@ -109,6 +109,14 @@ function priceLabel(model: PricingModel) {
   return '按 Token 计费'
 }
 
+function endpointForModel(model: PricingModel, kind: Kind) {
+  const name = model.model_name.toLowerCase()
+  if (name.startsWith('mj-') || name.startsWith('midjourney')) {
+    return '/mj/submit/imagine'
+  }
+  return endpointFor(kind)
+}
+
 function endpointFor(kind: Kind) {
   if (kind === 'image') return '/v1/images/generations'
   if (kind === 'video') return '/v1/videos'
@@ -252,7 +260,7 @@ const IMAGE_PARAMS = [
   ['model', '见模型目录', '必填'],
   ['prompt', '文本', '必填，提示词'],
   ['n', '1 – 4', '生成张数，默认 1'],
-  ['size', '1024x1024、768x1360、1K/2K/4K', '按模型支持'],
+  ['size', '1K / 2K / 4K 或 1024x1024 等', '各模型支持的档位不同，见模型详情'],
   ['quality', 'standard / high / auto', '画质档位'],
   ['response_format', 'url / b64_json', '默认 url'],
   ['async', 'true / false', '异步任务，见「异步生图」'],
@@ -289,14 +297,17 @@ function ModelDialog({
 
   if (!model) return null
   const kind = modelKind(model)
-  const endpoint = endpointFor(kind)
+  const endpoint = endpointForModel(model, kind)
+  const isMj = endpoint.startsWith('/mj/')
   const params =
     kind === 'image' ? IMAGE_PARAMS : kind === 'video' ? VIDEO_PARAMS : CHAT_PARAMS
-  const example =
-    kind === 'image'
-      ? `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"一只坐在窗台上的橘猫","n":1}'`
+  // 只展示最小可用示例：各模型的可选参数差异很大，写在「能力说明」里
+  const example = isMj
+    ? `curl https://relaycat.best/mj/submit/imagine \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"一只坐在窗台上的橘猫 --ar 3:4"}'`
+    : kind === 'image'
+      ? `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"一只坐在窗台上的橘猫"}'`
       : kind === 'video'
-        ? `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"海浪拍打礁石","seconds":5}'`
+        ? `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"海浪拍打礁石，电影质感"}'`
         : `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","messages":[{"role":"user","content":"你好"}]}'`
 
   return (
@@ -354,11 +365,29 @@ function ModelDialog({
           </p>
         )}
 
-        <h4 className='mt-5 mb-1 text-sm font-medium'>请求参数</h4>
-        <ParamTable rows={params} />
+        {cleanText(model.description) && (
+          <>
+            <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
+              该模型能力
+            </h4>
+            <p className='border-l-2 border-[#E0281A] pl-3 text-[13px] leading-relaxed'>
+              {cleanText(model.description)}
+            </p>
+          </>
+        )}
 
-        <h4 className='mt-5 mb-1 text-sm font-medium'>调用示例</h4>
+        <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
+          调用示例
+        </h4>
         <CodeBlock code={example} lang='bash' path={`POST ${endpoint}`} />
+        <p className='text-[11.5px] text-[#5B5B54]'>
+          示例只含必填字段；可选参数（尺寸、时长、画幅等）以「该模型能力」为准。
+        </p>
+
+        <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
+          通用参数
+        </h4>
+        <ParamTable rows={params} />
       </div>
     </div>
   )
@@ -710,6 +739,8 @@ console.log(resp.choices[0].message.content);`}
                   ['POST', '/v1/images/generations', '文生图 / 异步生图'],
                   ['POST', '/v1/images/edits', '图生图 / 参考图编辑'],
                   ['GET', '/v1/images/generations/{task_id}', '查询异步生图任务'],
+                  ['POST', '/mj/submit/imagine', 'Midjourney 绘图'],
+                  ['GET', '/mj/task/{id}/fetch', 'Midjourney 任务进度'],
                   ['POST', '/v1/videos', '视频任务提交'],
                   ['GET', '/v1/videos/{id}', '查询视频任务'],
                   ['GET', '/v1/videos/{id}/content', '下载视频'],
@@ -723,7 +754,7 @@ console.log(resp.choices[0].message.content);`}
               <h3 className='mb-1 text-[15px] font-medium'>文生图</h3>
               <CodeBlock
                 path='POST /v1/images/generations'
-                code={`curl https://relaycat.best/v1/images/generations \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"nano-banana-2.1","prompt":"一只坐在窗台上的橘猫，胶片质感","n":1,"size":"1024x1024"}'`}
+                code={`curl https://relaycat.best/v1/images/generations \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"nano-banana-2.1","prompt":"一只坐在窗台上的橘猫，胶片质感","n":1}'`}
               />
               <CodeBlock
                 lang='json'
@@ -935,7 +966,7 @@ console.log(resp.choices[0].message.content);`}
                       </div>
                       <div className='text-muted-foreground mt-1 flex items-center justify-between gap-2 border-t pt-2 text-[11px]'>
                         <span className='truncate font-mono'>
-                          {endpointFor(k)}
+                          {endpointForModel(model, k)}
                         </span>
                         <span className='shrink-0'>{priceLabel(model)}</span>
                       </div>
