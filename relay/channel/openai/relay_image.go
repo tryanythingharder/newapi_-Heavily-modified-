@@ -166,8 +166,8 @@ func OpenaiImageStreamHandler(c *gin.Context, info *relaycommon.RelayInfo, resp 
 			}
 			if chunk.Type == "image_generation.completed" || chunk.Type == "image_edit.completed" {
 				completedImages++
-				// 上游直链转存到自有对象存储后再转发
-				raw = service.ArchiveImageURLsForRequest(c, raw)
+				// 上游直链转存到自有对象存储后再转发（生图流式：激进模式，任何外链都改写）
+				raw = service.ArchiveImageURLsAggressive(c, raw)
 			}
 		}
 		if err := writeOpenaiImageStreamChunk(c, raw); err != nil {
