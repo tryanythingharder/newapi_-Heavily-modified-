@@ -129,6 +129,7 @@ const NAV = [
   { id: 'images', label: '图片生成' },
   { id: 'async-image', label: '异步生图' },
   { id: 'video', label: '视频生成' },
+  { id: 'gpt', label: 'GPT 系列' },
   { id: 'models', label: '模型目录' },
   { id: 'errors', label: '错误码' },
   { id: 'faq', label: '常见问题' },
@@ -544,6 +545,75 @@ curl -L "https://relaycat.best/v1/videos/$TASK_ID/content" \\
               参考图直接传 URL（JSON 格式，不支持 multipart）；参考视频暂不支持。
               参数越界会直接报错，不会自动降级。
             </p>
+          </Section>
+
+          <Section id='gpt' title='GPT 系列（Codex 架构）'>
+            <p className='text-muted-foreground text-sm'>
+              这一组模型走 Codex 兼容接口，支持思考（reasoning），适合代码生成、复杂推理和长任务。
+              模型列表：{' '}
+              <code className='rounded bg-muted px-1 py-0.5 text-xs'>gpt-5.6-sol</code>{' '}
+              <code className='rounded bg-muted px-1 py-0.5 text-xs'>gpt-6</code>{' '}
+              <code className='rounded bg-muted px-1 py-0.5 text-xs'>gpt-6.1-sol</code>{' '}
+              <code className='rounded bg-muted px-1 py-0.5 text-xs'>gpt-6-astra</code>{' '}
+              <code className='rounded bg-muted px-1 py-0.5 text-xs'>gpt-6-sol</code>
+            </p>
+            <h3 className='mt-5 mb-2 font-medium'>请求参数</h3>
+            <div className='overflow-x-auto'>
+              <table className='w-full text-sm'>
+                <thead>
+                  <tr className='border-b text-left'>
+                    <th className='py-2 pr-4'>参数</th>
+                    <th className='py-2 pr-4'>取值</th>
+                    <th className='py-2'>说明</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    ['model', '见上方模型列表', '必填'],
+                    ['messages', 'OpenAI 消息数组', '必填'],
+                    ['max_tokens', '整数', '输出上限，建议 ≥ 2048'],
+                    ['reasoning_effort', 'none / low / medium / high / max', '默认 none；需要深度思考时显式指定'],
+                    ['stream', 'true / false', '流式返回，长任务建议开启'],
+                    ['temperature', '0 – 2', '推理类任务建议 0 – 0.3'],
+                  ].map(([name, value, desc]) => (
+                    <tr key={name} className='border-b last:border-0'>
+                      <td className='py-2 pr-4 font-mono text-xs'>{name}</td>
+                      <td className='py-2 pr-4'>{value}</td>
+                      <td className='py-2'>{desc}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <h3 className='mt-5 mb-2 font-medium'>调用示例</h3>
+            <CodeBlock
+              lang='bash'
+              code={`curl https://relaycat.best/v1/chat/completions \\
+  -H "Authorization: Bearer ***" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "gpt-6.1-sol",
+    "messages": [{"role": "user", "content": "用 Python 实现一个 LRU 缓存"}],
+    "max_tokens": 4096,
+    "reasoning_effort": "high",
+    "stream": true
+  }'`}
+            />
+            <div className='mt-4 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm'>
+              <p className='mb-1 font-medium'>注意事项</p>
+              <ul className='text-muted-foreground list-inside list-disc space-y-1'>
+                <li>
+                  该组模型基于 Codex 接口，每次请求会附带约 <b>1.8 万 token</b> 的系统上下文，
+                  按 token 计费时成本较高，建议按次计费或控制调用频率。
+                </li>
+                <li>
+                  默认不开启思考；需要时传 <code>reasoning_effort</code>。思考会显著增加耗时（10–40 秒）和 token 消耗。
+                </li>
+                <li>
+                  使用 <code>max</code> 档位时请把 <code>max_tokens</code> 提到 16384 以上，否则预算可能被思考占满、正文为空。
+                </li>
+              </ul>
+            </div>
           </Section>
 
           <Section id='models' title='模型目录'>
