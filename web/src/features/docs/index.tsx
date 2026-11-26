@@ -65,6 +65,43 @@ function modelKind(model: PricingModel): Kind {
   return 'chat'
 }
 
+
+const VENDOR_RULES: Array<[string, string[]]> = [
+  ['OpenAI', ['gpt', 'o1', 'o3', 'o4', 'dall']],
+  ['Anthropic', ['claude']],
+  ['Google', ['gemini', 'gemma', 'nano-banana', 'banana']],
+  ['DeepSeek', ['deepseek']],
+  ['智谱', ['glm']],
+  ['通义千问', ['qwen']],
+  ['月之暗面', ['kimi', 'moonshot']],
+  ['字节跳动', ['seedream', 'seedance', 'doubao']],
+  ['快手', ['kling']],
+  ['MiniMax', ['minimax', 'hailuo']],
+  ['阿里', ['wan-', 'wan3', 'qwen-image']],
+  ['Midjourney', ['mj-', 'midjourney']],
+  ['xAI', ['grok']],
+  ['OpenAI 视频', ['sora']],
+]
+
+function vendorFor(model: PricingModel): string {
+  const name = model.model_name.toLowerCase()
+  for (const [vendor, keys] of VENDOR_RULES) {
+    if (keys.some((key) => name.includes(key))) return vendor
+  }
+  return '其他'
+}
+
+// 展示前清洗上游线索（线路编号、官转/官渠等）
+function cleanText(text?: string): string {
+  if (!text) return ''
+  return text
+    .replace(/线路[一二三四五六七八九十\d]+/g, '')
+    .replace(/官转|官渠|透传链接/g, '')
+    .replace(/^[\s|:：-]+|[\s|:：-]+$/g, '')
+    .replace(/\s*\|\s*/g, ' · ')
+    .replace(/\s{2,}/g, ' ')
+}
+
 function priceLabel(model: PricingModel) {
   if (model.quota_type === 1 && model.model_price) {
     return `$${model.model_price} / 次`
@@ -299,16 +336,20 @@ function ModelDialog({
             <div className='mt-1'>{priceLabel(model)}</div>
           </div>
           <div className='rounded-lg border p-3'>
-            <div className='text-muted-foreground text-[11px]'>可用分组</div>
+            <div className='text-muted-foreground text-[11px]'>支持协议</div>
             <div className='mt-1 text-[12px]'>
-              {(model.enable_groups || []).join('、') || '—'}
+              {(model.supported_endpoint_types || [])
+                .filter((item) =>
+                  ['openai', 'anthropic', 'gemini', 'openai-response'].includes(item)
+                )
+                .join(' / ') || 'openai'}
             </div>
           </div>
         </div>
 
-        {model.description && (
+        {cleanText(model.description) && (
           <p className='text-muted-foreground mt-3 text-sm leading-relaxed'>
-            {model.description}
+            {cleanText(model.description)}
           </p>
         )}
 
@@ -334,6 +375,8 @@ export function DocsPage() {
   const [term, setTerm] = useState('')
   const [active, setActive] = useState<PricingModel | null>(null)
   const [activeSection, setActiveSection] = useState('quickstart')
+  const [openKinds, setOpenKinds] = useState<Record<string, boolean>>({})
+  const [openVendors, setOpenVendors] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -376,13 +419,31 @@ export function DocsPage() {
       .sort((a, b) => a.model_name.localeCompare(b.model_name))
   }, [models, kind, term])
 
+  const tree = useMemo(() => {
+    const result: Record<string, Array<[string, PricingModel[]]>> = {}
+    for (const k of KIND_ORDER) {
+      const list = models.filter((model) => modelKind(model) === k)
+      if (!list.length) continue
+      const grouped = new Map<string, PricingModel[]>()
+      for (const model of list.sort((a, b) =>
+        a.model_name.localeCompare(b.model_name)
+      )) {
+        const vendor = vendorFor(model)
+        if (!grouped.has(vendor)) grouped.set(vendor, [])
+        grouped.get(vendor)!.push(model)
+      }
+      result[k] = [...grouped.entries()].sort((a, b) => b[1].length - a[1].length)
+    }
+    return result
+  }, [models])
+
   const modalities = KIND_ORDER.filter((k) => (counts[k] || 0) > 0).length
 
   return (
     <PublicLayout>
       <div className='border-b bg-gradient-to-b from-muted/40 to-background'>
-        <div className='mx-auto flex max-w-6xl gap-8 px-4 pt-10 pb-2 sm:px-6'>
-          <aside className='hidden w-60 shrink-0 lg:block lg:border-r lg:pr-6'>
+        <div className='mx-auto flex max-w-[1440px] gap-10 px-4 pt-10 pb-2 sm:px-6 lg:px-8'>
+          <aside className='hidden w-72 shrink-0 lg:block lg:border-r lg:pr-6'>
             <div className='sticky top-20 space-y-5 pb-10 text-sm'>
               <div>
                 <div className='mb-1 text-[15px] font-semibold'>API 文档</div>
@@ -426,32 +487,89 @@ export function DocsPage() {
                   </span>
                 </div>
                 <div className='space-y-0.5'>
-                  {KIND_ORDER.filter((k) => (counts[k] || 0) > 0).map((k) => (
-                    <button
-                      key={k}
-                      type='button'
-                      onClick={() => {
-                        setKind(kind === k ? 'all' : k)
-                        document
-                          .getElementById('models')
-                          ?.scrollIntoView({ behavior: 'smooth' })
-                      }}
-                      className={cn(
-                        'flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] transition-colors',
-                        kind === k
-                          ? 'bg-muted text-foreground'
-                          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-                      )}
-                    >
-                      <span className='flex items-center gap-1.5'>
-                        <ChevronRight className='size-3' />
-                        {KIND_LABEL[k]}
-                      </span>
-                      <span className='text-[11px] opacity-70'>
-                        {counts[k]}
-                      </span>
-                    </button>
-                  ))}
+                  {KIND_ORDER.filter((k) => (counts[k] || 0) > 0).map((k) => {
+                    const expanded = !!openKinds[k]
+                    return (
+                      <div key={k}>
+                        <button
+                          type='button'
+                          onClick={() =>
+                            setOpenKinds((prev) => ({ ...prev, [k]: !prev[k] }))
+                          }
+                          className={cn(
+                            'flex w-full items-center justify-between rounded-md px-2 py-1.5 text-[13px] transition-colors',
+                            kind === k
+                              ? 'bg-muted text-foreground'
+                              : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                          )}
+                        >
+                          <span className='flex items-center gap-1'>
+                            <ChevronRight
+                              className={cn(
+                                'size-3 shrink-0 transition-transform',
+                                expanded && 'rotate-90'
+                              )}
+                            />
+                            {KIND_LABEL[k]}
+                          </span>
+                          <span className='text-[11px] opacity-70'>
+                            {counts[k]}
+                          </span>
+                        </button>
+
+                        {expanded && (
+                          <div className='mt-0.5 mb-1 ml-2 space-y-0.5 border-l pl-2'>
+                            {(tree[k] || []).map(([vendor, list]) => {
+                              const vkey = `${k}:${vendor}`
+                              const vopen = !!openVendors[vkey]
+                              return (
+                                <div key={vendor}>
+                                  <button
+                                    type='button'
+                                    onClick={() =>
+                                      setOpenVendors((prev) => ({
+                                        ...prev,
+                                        [vkey]: !prev[vkey],
+                                      }))
+                                    }
+                                    className='text-muted-foreground hover:bg-muted/60 hover:text-foreground flex w-full items-center justify-between rounded px-1.5 py-1 text-[12.5px]'
+                                  >
+                                    <span className='flex items-center gap-1'>
+                                      <ChevronRight
+                                        className={cn(
+                                          'size-3 shrink-0 transition-transform',
+                                          vopen && 'rotate-90'
+                                        )}
+                                      />
+                                      {vendor}
+                                    </span>
+                                    <span className='text-[10.5px] opacity-60'>
+                                      {list.length}
+                                    </span>
+                                  </button>
+
+                                  {vopen && (
+                                    <div className='mb-1 ml-2.5 space-y-px border-l pl-2'>
+                                      {list.map((model) => (
+                                        <button
+                                          key={model.model_name}
+                                          type='button'
+                                          onClick={() => setActive(model)}
+                                          className='text-muted-foreground hover:bg-muted hover:text-foreground block w-full truncate rounded px-1.5 py-1 text-left font-mono text-[11px]'
+                                        >
+                                          {model.model_name}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              )
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
             </div>
@@ -462,10 +580,10 @@ export function DocsPage() {
               <div className='text-muted-foreground font-mono text-[11px] tracking-[0.2em] uppercase'>
                 RelayCat API
               </div>
-              <h1 className='max-w-2xl text-3xl leading-tight font-semibold tracking-tight sm:text-[40px]'>
+              <h1 className='max-w-3xl text-3xl leading-tight font-semibold tracking-tight sm:text-[40px]'>
                 图片、视频、语言与音频模型 API
               </h1>
-              <p className='text-muted-foreground max-w-2xl text-[15px] leading-relaxed'>
+              <p className='text-muted-foreground max-w-3xl text-[15px] leading-relaxed'>
                 一个 Base URL，兼容 OpenAI / Claude / Gemini 三种协议。把官方 SDK 的
                 base_url 换成本站地址即可直接使用，无需改动业务代码。
               </p>
@@ -513,7 +631,7 @@ export function DocsPage() {
             <Section id='quickstart' title='快速开始' kicker='01 · Getting started'>
               <p className='text-muted-foreground text-sm leading-relaxed'>
                 控制台 → 令牌 → 新建，复制 <code>sk-</code> 开头的 Key。
-                令牌决定可用分组、额度和限流；换分组要换令牌。
+                令牌决定可用模型、额度和限流；不同权限的令牌看到的模型不同。
               </p>
               <CodeBlock
                 path='GET /v1/models'
@@ -566,8 +684,7 @@ console.log(resp.choices[0].message.content);`}
                 ]}
               />
               <p className='text-muted-foreground text-sm leading-relaxed'>
-                令牌按分组授权：模型只在你令牌所属分组下可用，否则返回 403。
-                模型卡片里能看到「可用分组」，即开放范围。
+                模型按令牌权限开放：令牌没有该模型权限时返回 403，请联系客服开通。
               </p>
             </Section>
 
@@ -791,7 +908,7 @@ console.log(resp.choices[0].message.content);`}
                         {model.model_name}
                       </div>
                       <div className='text-muted-foreground line-clamp-2 min-h-[2.4em] text-[11px] leading-snug'>
-                        {model.description || '兼容 OpenAI 协议，直接调用'}
+                        {cleanText(model.description) || '兼容 OpenAI 协议，直接调用'}
                       </div>
                       <div className='flex flex-wrap gap-1'>
                         {tagsFor(model, k).map((tag) => (
@@ -846,7 +963,7 @@ console.log(resp.choices[0].message.content);`}
                 {[
                   [
                     '为什么返回 403？',
-                    '令牌所属分组没有该模型的渠道。模型卡片里能看到「可用分组」，换对应分组的令牌即可。',
+                    '当前令牌没有该模型的权限。换一个有权限的令牌，或联系客服开通。',
                   ],
                   [
                     '图片链接会过期吗？',
