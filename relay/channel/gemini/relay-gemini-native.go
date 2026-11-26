@@ -55,6 +55,9 @@ func GeminiTextGenerationHandler(c *gin.Context, info *relaycommon.RelayInfo, re
 	// 模型重定向时把 modelVersion 改回客户端请求的名字
 	responseBody = service.RewriteMappedModelName(responseBody, info.OriginModelName, info.UpstreamModelName)
 
+	// 上游图片直链转存/代理，避免暴露上游域名
+	responseBody = service.ArchiveImageURLsForRequest(c, responseBody)
+
 	service.IOCopyBytesGracefully(c, resp, responseBody)
 
 	return &usage, nil

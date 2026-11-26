@@ -68,6 +68,9 @@ func SetRelayRouter(router *gin.Engine) {
 	{
 		playgroundRouter.POST("/chat/completions", controller.Playground)
 	}
+	// 图片签名代理：URL 自带签名，不需要令牌鉴权（供 <img> 直接加载）
+	router.GET("/v1/images/proxy/:token", controller.ServeImageProxy)
+
 	relayV1Router := router.Group("/v1")
 	relayV1Router.Use(middleware.RouteTag("relay"))
 	relayV1Router.Use(middleware.SystemPerformanceCheck())

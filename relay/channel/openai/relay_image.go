@@ -43,7 +43,7 @@ func OpenaiImageHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http.
 	info.UpdateImageCount(openaiImageResponseCount(responseBody))
 
 	// 上游图片直链转存到自有对象存储，对外只暴露自己的域名
-	responseBody = service.ArchiveImageURLsForRequest(c, responseBody)
+	responseBody = service.ArchiveImageURLsAggressive(c, responseBody)
 
 	// 写入新的 response body
 	service.IOCopyBytesGracefully(c, resp, responseBody)
@@ -287,7 +287,7 @@ func openaiImageJSONAsStreamHandler(c *gin.Context, info *relaycommon.RelayInfo,
 	info.UpdateImageCount(openaiImageResponseCount(responseBody))
 
 	// 上游图片直链转存到自有对象存储，对外只暴露自己的域名
-	responseBody = service.ArchiveImageURLsForRequest(c, responseBody)
+	responseBody = service.ArchiveImageURLsAggressive(c, responseBody)
 
 	helper.SetEventStreamHeaders(c)
 	c.Status(http.StatusOK)
