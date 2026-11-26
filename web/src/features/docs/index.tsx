@@ -40,6 +40,8 @@ type ModelDoc = {
   caps?: string[]
   params?: ModelDocParam[]
   examples?: string[]
+  inherited?: boolean
+  inherited_from?: string
 }
 
 type Kind = 'chat' | 'image' | 'video' | 'audio' | 'embedding'
@@ -428,6 +430,25 @@ function ModelDetail({
   const endpoint = endpointForModel(model, kind)
   const isMj = endpoint.startsWith('/mj/')
   const cap = parseCapability(model.description)
+  const spec = (key: string) =>
+    doc?.overview?.find((item) => item.k.includes(key))?.v || ''
+  const specSeconds = (() => {
+    const v = spec('时长')
+    const m = v.match(/(\d+)/)
+    return m ? m[1] : ''
+  })()
+  const specResolution = (() => {
+    const v = spec('分辨率')
+    const m = v.match(/(\d{3,4}p)/i)
+    return m ? m[1].toLowerCase() : ''
+  })()
+  const specRatio = (() => {
+    const v = spec('画面比例')
+    const d = v.match(/默认\s*(\d{1,2}:\d{1,2})/)
+    if (d) return d[1]
+    const m = v.match(/(\d{1,2}:\d{1,2})/)
+    return m ? m[1] : ''
+  })()
   const params =
     kind === 'image' ? IMAGE_PARAMS : kind === 'video' ? VIDEO_PARAMS : CHAT_PARAMS
   // 只展示最小可用示例：各模型的可选参数差异很大，写在「能力说明」里
@@ -436,7 +457,7 @@ function ModelDetail({
     : kind === 'image'
       ? `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"一只坐在窗台上的橘猫"}'`
       : kind === 'video'
-        ? `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"海浪拍打礁石，电影质感"${cap.duration ? `,"seconds":${parseInt(cap.duration)}` : ''}${cap.ratios ? `,"aspect_ratio":"${cap.ratios[0]}"` : ''}${cap.resolutions ? `,"resolution":"${cap.resolutions[cap.resolutions.length - 1]}"` : ''}}'`
+        ? `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"海浪拍打礁石，电影质感"${specSeconds || cap.duration ? `,"seconds":${parseInt(specSeconds || cap.duration || '0')}` : ''}${specRatio || cap.ratios ? `,"aspect_ratio":"${specRatio || cap.ratios?.[0]}"` : ''}${specResolution || cap.resolutions ? `,"resolution":"${specResolution || cap.resolutions?.[cap.resolutions.length - 1]}"` : ''}}'`
         : `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","messages":[{"role":"user","content":"你好"}]}'`
 
   return (
@@ -455,6 +476,11 @@ function ModelDetail({
           <span>/</span>
           <span className='text-[#141312]'>{model.model_name}</span>
         </div>
+        {doc?.inherited && (
+          <div className='mb-3 border-l-2 border-[#E0281A] pl-3 text-[11.5px] text-[#5B5B54]'>
+            该版本与同系列模型共用参数，版本差异（分辨率 / 思考档位）已在参数表中标注。
+          </div>
+        )}
         <div className='flex items-start justify-between gap-4'>
           <div>
             <div className='font-mono text-base font-semibold'>
