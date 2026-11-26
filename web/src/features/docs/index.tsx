@@ -175,6 +175,41 @@ function parseCapability(text?: string): Capability {
   return cap
 }
 
+
+function fallbackParams(kind: Kind, cap: Capability, isMj: boolean): ModelDocParam[] {
+  const rows: ModelDocParam[] = [
+    { name: 'model', type: 'string', required: '必填', usage: '当前模型的 API ID' },
+    { name: 'prompt', type: 'string', required: '必填', usage: '提示词' },
+  ]
+  if (kind === 'video') {
+    if (cap.duration)
+      rows.push({ name: 'seconds', type: 'number', required: '可选', usage: `时长：${cap.duration}` })
+    if (cap.resolutions)
+      rows.push({ name: 'resolution', type: 'string', required: '可选', usage: `分辨率：${cap.resolutions.join(' / ')}` })
+    if (cap.ratios)
+      rows.push({ name: 'aspect_ratio', type: 'string', required: '可选', usage: `画面比例：${cap.ratios.join(' / ')}` })
+    if (cap.refImages)
+      rows.push({ name: 'image', type: 'array', required: '可选', usage: `参考图 URL：${cap.refImages}` })
+  } else if (kind === 'image') {
+    if (cap.resolutions)
+      rows.push({ name: 'resolution', type: 'string', required: '可选', usage: `分辨率档位：${cap.resolutions.join(' / ')}` })
+    if (cap.ratios)
+      rows.push({ name: 'size', type: 'string', required: '可选', usage: `画幅：${cap.ratios.join(' / ')}` })
+    if (cap.refImages)
+      rows.push({ name: 'image', type: 'array', required: '可选', usage: `参考图：${cap.refImages}` })
+    if (isMj)
+      rows.push({ name: 'action', type: 'string', required: '可选', usage: '放大 / 变体 / 重绘等操作，需配合 task_id' })
+  } else {
+    rows.push(
+      { name: 'messages', type: 'array', required: '必填', usage: 'OpenAI 消息数组' },
+      { name: 'stream', type: 'boolean', required: '可选', usage: '默认 false' },
+      { name: 'max_tokens', type: 'integer', required: '可选', usage: '输出上限' },
+      { name: 'temperature', type: 'number', required: '可选', usage: '0 – 2' }
+    )
+  }
+  return rows
+}
+
 function endpointForModel(model: PricingModel, kind: Kind) {
   const name = model.model_name.toLowerCase()
   if (name.startsWith('mj-') || name.startsWith('midjourney')) {
@@ -341,29 +376,54 @@ const VIDEO_PARAMS = [
   ['image', 'URL 数组', '参考图'],
 ]
 
-function ModelDialog({
+
+function ParamsTable({ params }: { params: ModelDocParam[] }) {
+  return (
+    <div className='max-h-96 overflow-auto border border-[#141312]/20'>
+      <table className='w-full text-[12px]'>
+        <thead className='sticky top-0 bg-[#F4F2EC] dark:bg-card'>
+          <tr className='text-left'>
+            <th className='px-2 py-1.5 font-mono text-[10px] tracking-wider uppercase'>字段</th>
+            <th className='px-2 py-1.5 font-mono text-[10px] tracking-wider uppercase'>类型</th>
+            <th className='px-2 py-1.5 font-mono text-[10px] tracking-wider uppercase'>必填</th>
+            <th className='px-2 py-1.5 font-mono text-[10px] tracking-wider uppercase'>说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          {params.map((param, index) => (
+            <tr key={`${param.name}-${index}`} className='border-t border-[#141312]/10 align-top'>
+              <td className='px-2 py-1.5 font-mono text-[11px] whitespace-nowrap'>
+                {param.name}
+                {param.label ? (
+                  <span className='ml-1.5 text-[10px] text-[#5B5B54]'>{param.label}</span>
+                ) : null}
+              </td>
+              <td className='px-2 py-1.5 font-mono text-[10.5px] text-[#5B5B54]'>{param.type}</td>
+              <td className='px-2 py-1.5 text-[10.5px] whitespace-nowrap'>
+                {param.required === '必填' ? (
+                  <span className='text-[#E0281A]'>必填</span>
+                ) : (
+                  param.required
+                )}
+              </td>
+              <td className='px-2 py-1.5 leading-relaxed'>{param.usage}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function ModelDetail({
   model,
   doc,
-  onClose,
+  onBack,
 }: {
-  model: PricingModel | null
+  model: PricingModel
   doc?: ModelDoc
-  onClose: () => void
+  onBack: () => void
 }) {
-  useEffect(() => {
-    if (!model) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = ''
-    }
-  }, [model, onClose])
-
-  if (!model) return null
   const kind = modelKind(model)
   const endpoint = endpointForModel(model, kind)
   const isMj = endpoint.startsWith('/mj/')
@@ -380,14 +440,21 @@ function ModelDialog({
         : `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","messages":[{"role":"user","content":"你好"}]}'`
 
   return (
-    <div
-      className='fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#141312]/50 p-4 sm:p-8'
-      onClick={onClose}
-    >
-      <div
-        className='my-4 w-full max-w-2xl border-2 border-[#141312] bg-[#F4F2EC] p-5 shadow-[8px_8px_0_#E0281A] dark:bg-card'
-        onClick={(event) => event.stopPropagation()}
-      >
+    <div className='border-2 border-[#141312] bg-[#F4F2EC] p-5 dark:bg-card'>
+        <div className='mb-4 flex flex-wrap items-center gap-2 font-mono text-[10.5px] tracking-[0.16em] uppercase text-[#5B5B54]'>
+          <button
+            type='button'
+            onClick={onBack}
+            className='border border-[#141312]/30 px-2 py-1 hover:border-[#141312] hover:text-[#141312]'
+          >
+            ← 返回模型目录
+          </button>
+          <span>模型目录</span>
+          <span>/</span>
+          <span>{KIND_LABEL[kind]}</span>
+          <span>/</span>
+          <span className='text-[#141312]'>{model.model_name}</span>
+        </div>
         <div className='flex items-start justify-between gap-4'>
           <div>
             <div className='font-mono text-base font-semibold'>
@@ -404,10 +471,10 @@ function ModelDialog({
           </div>
           <button
             type='button'
-            onClick={onClose}
+            onClick={onBack}
             className='border-2 border-[#141312] px-2 py-1 font-mono text-[10.5px] tracking-wider uppercase hover:bg-[#141312] hover:text-[#F4F2EC]'
           >
-            关闭
+            返回
           </button>
         </div>
 
@@ -496,54 +563,21 @@ function ModelDialog({
           </>
         )}
 
-        {doc?.params && doc.params.length > 0 ? (
-          <>
-            <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
-              请求参数（{doc.params.length}）
-            </h4>
-            <div className='max-h-80 overflow-auto border border-[#141312]/20'>
-              <table className='w-full text-[12px]'>
-                <thead className='sticky top-0 bg-[#F4F2EC] dark:bg-card'>
-                  <tr className='text-left'>
-                    <th className='px-2 py-1.5 font-mono text-[10px] tracking-wider uppercase'>字段</th>
-                    <th className='px-2 py-1.5 font-mono text-[10px] tracking-wider uppercase'>类型</th>
-                    <th className='px-2 py-1.5 font-mono text-[10px] tracking-wider uppercase'>必填</th>
-                    <th className='px-2 py-1.5 font-mono text-[10px] tracking-wider uppercase'>说明</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {doc.params.map((param, index) => (
-                    <tr key={`${param.name}-${index}`} className='border-t border-[#141312]/10 align-top'>
-                      <td className='px-2 py-1.5 font-mono text-[11px] whitespace-nowrap'>
-                        {param.name}
-                        {param.label ? (
-                          <span className='ml-1.5 text-[10px] text-[#5B5B54]'>{param.label}</span>
-                        ) : null}
-                      </td>
-                      <td className='px-2 py-1.5 font-mono text-[10.5px] text-[#5B5B54]'>{param.type}</td>
-                      <td className='px-2 py-1.5 text-[10.5px] whitespace-nowrap'>
-                        {param.required === '必填' ? (
-                          <span className='text-[#E0281A]'>必填</span>
-                        ) : (
-                          param.required
-                        )}
-                      </td>
-                      <td className='px-2 py-1.5 leading-relaxed'>{param.usage}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        ) : !cap.duration && !cap.resolutions && !cap.ratios ? (
-          <>
-            <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
-              通用参数
-            </h4>
-            <ParamTable rows={params} />
-          </>
-        ) : null}
-      </div>
+        <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
+          请求参数（
+          {(doc?.params && doc.params.length > 0
+            ? doc.params
+            : fallbackParams(kind, cap, isMj)
+          ).length}
+          ）
+        </h4>
+        <ParamsTable
+          params={
+            doc?.params && doc.params.length > 0
+              ? doc.params
+              : fallbackParams(kind, cap, isMj)
+          }
+        />
     </div>
   )
 }
@@ -758,7 +792,12 @@ export function DocsPage() {
                                         <button
                                           key={model.model_name}
                                           type='button'
-                                          onClick={() => setActive(model)}
+                                          onClick={() => {
+                                            setActive(model)
+                                            document
+                                              .getElementById('models')
+                                              ?.scrollIntoView({ behavior: 'smooth' })
+                                          }}
                                           className='block w-full truncate px-1.5 py-1 text-left font-mono text-[11px] text-[#6E6E66] hover:text-[#E0281A]'
                                         >
                                           {model.model_name}
@@ -1080,6 +1119,14 @@ console.log(resp.choices[0].message.content);`}
             </Section>
 
             <Section id='models' title='模型目录' kicker='07 · Models'>
+              {active ? (
+                <ModelDetail
+                  model={active}
+                  doc={modelDocs?.[active.model_name]}
+                  onBack={() => setActive(null)}
+                />
+              ) : (
+                <>
               <div className='mb-4 flex flex-wrap items-center gap-2'>
                 {(['all', ...KIND_ORDER] as Array<Kind | 'all'>).map((item) => (
                   <button
@@ -1143,6 +1190,8 @@ console.log(resp.choices[0].message.content);`}
                   没有匹配的模型
                 </div>
               )}
+                </>
+              )}
             </Section>
 
             <Section id='errors' title='错误码' kicker='08 · Errors'>
@@ -1203,11 +1252,7 @@ console.log(resp.choices[0].message.content);`}
         </div>
       </div>
 
-      <ModelDialog
-        model={active}
-        doc={active ? modelDocs?.[active.model_name] : undefined}
-        onClose={() => setActive(null)}
-      />
+
     </PublicLayout>
   )
 }
