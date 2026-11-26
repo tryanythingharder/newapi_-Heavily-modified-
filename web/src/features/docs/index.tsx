@@ -39,6 +39,7 @@ const KIND_ORDER: Kind[] = ['chat', 'image', 'video', 'audio', 'embedding']
 
 const VIDEO_HINTS = [
   'seedance',
+  'minimax',
   'minimax-h',
   'wan3',
   'wan-3',
@@ -106,7 +107,55 @@ function priceLabel(model: PricingModel) {
   if (model.quota_type === 1 && model.model_price) {
     return `$${model.model_price} / 次`
   }
+  const billing = (model.description || '').match(/按(秒|条|次|张)计费?/)
+  if (billing) return `按${billing[1]}计费`
+  const mode = (model as unknown as { billing_mode?: string }).billing_mode
+  if (mode === 'tiered_expr') return '阶梯计费'
   return '按 Token 计费'
+}
+
+
+type Capability = {
+  duration?: string
+  resolutions?: string[]
+  ratios?: string[]
+  refImages?: string
+  billing?: string
+}
+
+// 从模型自身的配置文案里解析出参数，避免文档写死与上游能力不符
+function parseCapability(text?: string): Capability {
+  const src = text || ''
+  const cap: Capability = {}
+
+  const duration =
+    src.match(/(\d+)\s*[-–~]\s*(\d+)\s*秒/) ||
+    src.match(/(\d+)\s*秒/)
+  if (duration) {
+    cap.duration = duration[2]
+      ? `${duration[1]}–${duration[2]} 秒`
+      : `${duration[1]} 秒`
+  }
+
+  const resolutions = src.match(/\b\d{3,4}[pP]\b/g)
+  if (resolutions) {
+    cap.resolutions = [...new Set(resolutions.map((r) => r.toLowerCase()))]
+  }
+
+  const ratios = src.match(/\b\d{1,2}:\d{1,2}\b/g)
+  if (ratios) {
+    cap.ratios = [...new Set(ratios)]
+  }
+
+  const refRange = src.match(/(\d+)\s*[-–~]\s*(\d+)\s*[张图]/)
+  const refSingle = src.match(/(\d+)\s*[张图]/)
+  if (refRange) cap.refImages = `${refRange[1]}–${refRange[2]} 张`
+  else if (refSingle) cap.refImages = `最多 ${refSingle[1]} 张`
+
+  const billing = src.match(/按(秒|条|次|张|token)/)
+  if (billing) cap.billing = `按${billing[1]}计费`
+
+  return cap
 }
 
 function endpointForModel(model: PricingModel, kind: Kind) {
@@ -299,6 +348,7 @@ function ModelDialog({
   const kind = modelKind(model)
   const endpoint = endpointForModel(model, kind)
   const isMj = endpoint.startsWith('/mj/')
+  const cap = parseCapability(model.description)
   const params =
     kind === 'image' ? IMAGE_PARAMS : kind === 'video' ? VIDEO_PARAMS : CHAT_PARAMS
   // 只展示最小可用示例：各模型的可选参数差异很大，写在「能力说明」里
@@ -307,7 +357,7 @@ function ModelDialog({
     : kind === 'image'
       ? `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"一只坐在窗台上的橘猫"}'`
       : kind === 'video'
-        ? `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"海浪拍打礁石，电影质感"}'`
+        ? `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"海浪拍打礁石，电影质感"${cap.duration ? `,"seconds":${parseInt(cap.duration)}` : ''}${cap.ratios ? `,"aspect_ratio":"${cap.ratios[0]}"` : ''}${cap.resolutions ? `,"resolution":"${cap.resolutions[cap.resolutions.length - 1]}"` : ''}}'`
         : `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","messages":[{"role":"user","content":"你好"}]}'`
 
   return (
@@ -360,12 +410,6 @@ function ModelDialog({
         </div>
 
         {cleanText(model.description) && (
-          <p className='text-muted-foreground mt-3 text-sm leading-relaxed'>
-            {cleanText(model.description)}
-          </p>
-        )}
-
-        {cleanText(model.description) && (
           <>
             <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
               该模型能力
@@ -381,13 +425,36 @@ function ModelDialog({
         </h4>
         <CodeBlock code={example} lang='bash' path={`POST ${endpoint}`} />
         <p className='text-[11.5px] text-[#5B5B54]'>
-          示例只含必填字段；可选参数（尺寸、时长、画幅等）以「该模型能力」为准。
+          示例按该模型的实际能力填入默认值；未列出的参数请以「该模型能力」为准。
         </p>
 
-        <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
-          通用参数
-        </h4>
-        <ParamTable rows={params} />
+        {(cap.duration || cap.resolutions || cap.ratios || cap.refImages) && (
+          <>
+            <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
+              参数明细
+            </h4>
+            <ParamTable
+              rows={[
+                ...(cap.duration ? [['seconds', cap.duration, '时长']] : []),
+                ...(cap.resolutions
+                  ? [['resolution', cap.resolutions.join(' / '), '分辨率']]
+                  : []),
+                ...(cap.ratios ? [['aspect_ratio', cap.ratios.join(' / '), '画面比例']] : []),
+                ...(cap.refImages ? [['image', cap.refImages, '参考图']] : []),
+                ...(cap.billing ? [['计费', cap.billing, '按用量结算']] : []),
+              ]}
+            />
+          </>
+        )}
+
+        {!cap.duration && !cap.resolutions && !cap.ratios && (
+          <>
+            <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
+              通用参数
+            </h4>
+            <ParamTable rows={params} />
+          </>
+        )}
       </div>
     </div>
   )
