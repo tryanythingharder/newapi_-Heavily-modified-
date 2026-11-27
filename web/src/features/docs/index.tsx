@@ -566,7 +566,11 @@ function ModelDetail({
         <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
           调用示例
         </h4>
-        <CodeBlock code={example} lang='bash' path={`POST ${endpoint}`} />
+        <CodeBlock
+          code={doc?.examples?.[0] || example}
+          lang='bash'
+          path={`POST ${endpoint}`}
+        />
         <p className='text-[11.5px] text-[#5B5B54]'>
           示例按该模型的实际能力填入默认值；未列出的参数请以「该模型能力」为准。
         </p>
