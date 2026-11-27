@@ -266,7 +266,7 @@ function CodeBlock({
   return (
     <div className='my-4 overflow-hidden rounded-none border-2 border-[#141312] bg-[#141312]'>
       <div className='flex items-center justify-between border-b border-white/10 px-4 py-2'>
-        <span className='font-mono text-[10.5px] tracking-[0.16em] text-[#F4F2EC]/55 uppercase'>
+        <span className='font-mono text-[10.5px] tracking-[0.12em] text-[#F4F2EC]/55'>
           {path || lang || 'shell'}
         </span>
         <button
