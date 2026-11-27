@@ -44,6 +44,9 @@ type ModelDoc = {
   inherited_from?: string
 }
 
+const ORIGIN =
+  typeof window !== 'undefined' ? window.location.origin : ORIGIN
+
 type Kind = 'chat' | 'image' | 'video' | 'audio' | 'embedding'
 
 const KIND_LABEL: Record<Kind, string> = {
@@ -454,12 +457,12 @@ function ModelDetail({
   })()
 
   const example = isMj
-    ? `curl https://relaycat.best/mj/submit/imagine \\\n  -H "Authorization: Bearer sk-你的令牌" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"一只坐在窗台上的橘猫 --ar 3:4"}'`
+    ? `curl ${ORIGIN}/mj/submit/imagine \\\n  -H "Authorization: Bearer sk-你的令牌" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"一只坐在窗台上的橘猫 --ar 3:4"}'`
     : kind === 'image'
-      ? `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer sk-你的令牌" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"一只坐在窗台上的橘猫"}'`
+      ? `curl ${ORIGIN}${endpoint} \\\n  -H "Authorization: Bearer sk-你的令牌" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"一只坐在窗台上的橘猫"}'`
       : kind === 'video'
-        ? `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer sk-你的令牌" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"海浪拍打礁石，电影质感"${specSeconds || cap.duration ? `,"duration":${parseInt(specSeconds || cap.duration || '0')}` : ''}${specRatio || cap.ratios ? `,"aspect_ratio":"${specRatio || cap.ratios?.[0]}"` : ''}}'`
-        : `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer sk-你的令牌" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","messages":[{"role":"user","content":"你好"}]}'`
+        ? `curl ${ORIGIN}${endpoint} \\\n  -H "Authorization: Bearer sk-你的令牌" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"海浪拍打礁石，电影质感"${specSeconds || cap.duration ? `,"duration":${parseInt(specSeconds || cap.duration || '0')}` : ''}${specRatio || cap.ratios ? `,"aspect_ratio":"${specRatio || cap.ratios?.[0]}"` : ''}}'`
+        : `curl ${ORIGIN}${endpoint} \\\n  -H "Authorization: Bearer sk-你的令牌" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","messages":[{"role":"user","content":"你好"}]}'`
 
   const params =
     doc?.params && doc.params.length > 0
@@ -548,11 +551,14 @@ function ModelDetail({
       <h4 className='mt-7 mb-2 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
         调用示例
       </h4>
-      <CodeBlock
-        code={doc?.examples?.[0] || example}
-        lang='bash'
-        path={`POST ${endpoint}`}
-      />
+      {(doc?.examples?.length ? doc.examples : [example]).map((code, index) => (
+        <CodeBlock
+          key={index}
+          code={code.replaceAll('https://relaycat.best', ORIGIN)}
+          lang='bash'
+          path={index === 0 ? `POST ${endpoint}` : `示例 ${index + 1}`}
+        />
+      ))}
 
       <h4 className='mt-7 mb-2 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
         请求参数（{params.length}）
@@ -846,7 +852,7 @@ export function DocsPage() {
               <div className='flex flex-wrap items-center gap-2 text-[12px]'>
                 <span className='inline-flex items-center gap-1.5 border border-[#141312]/25 bg-white px-2.5 py-1.5 font-mono text-[11px] dark:bg-card'>
                   <Layers className='size-3.5 opacity-60' />
-                  <span className='font-mono'>https://relaycat.best</span>
+                  <span className='font-mono'>{ORIGIN}</span>
                 </span>
                 <span className='inline-flex items-center gap-1.5 border border-[#141312]/25 bg-white px-2.5 py-1.5 font-mono text-[11px] dark:bg-card'>
                   <Sparkles className='size-3.5 opacity-60' />
@@ -865,11 +871,11 @@ export function DocsPage() {
               </p>
               <CodeBlock
                 path='GET /v1/models'
-                code={`curl https://relaycat.best/v1/models \\\n  -H "Authorization: Bearer sk-你的令牌"`}
+                code={`curl ${ORIGIN}/v1/models \\\n  -H "Authorization: Bearer sk-你的令牌"`}
               />
               <CodeBlock
                 path='POST /v1/chat/completions'
-                code={`curl https://relaycat.best/v1/chat/completions \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "deepseek-v4.1-flash",\n    "messages": [{"role": "user", "content": "你好"}]\n  }'`}
+                code={`curl ${ORIGIN}/v1/chat/completions \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "deepseek-v4.1-flash",\n    "messages": [{"role": "user", "content": "你好"}]\n  }'`}
               />
               <CodeBlock
                 lang='python'
@@ -877,7 +883,7 @@ export function DocsPage() {
                 code={`from openai import OpenAI
 
 client = OpenAI(
-    base_url="https://relaycat.best/v1",
+    base_url="${ORIGIN}/v1",
     api_key="sk-你的令牌",
 )
 
@@ -893,7 +899,7 @@ print(resp.choices[0].message.content)`}
                 code={`import OpenAI from "openai";
 
 const client = new OpenAI({
-  baseURL: "https://relaycat.best/v1",
+  baseURL: "${ORIGIN}/v1",
   apiKey: process.env.RELAYCAT_API_KEY,
 });
 
@@ -942,7 +948,7 @@ console.log(resp.choices[0].message.content);`}
               <h3 className='mb-1 text-[15px] font-medium'>文生图</h3>
               <CodeBlock
                 path='POST /v1/images/generations'
-                code={`curl https://relaycat.best/v1/images/generations \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"nano-banana-2.1","prompt":"一只坐在窗台上的橘猫，胶片质感","n":1}'`}
+                code={`curl ${ORIGIN}/v1/images/generations \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"nano-banana-2.1","prompt":"一只坐在窗台上的橘猫，胶片质感","n":1}'`}
               />
               <CodeBlock
                 lang='json'
@@ -958,7 +964,7 @@ console.log(resp.choices[0].message.content);`}
               </h3>
               <CodeBlock
                 path='POST /v1/images/edits'
-                code={`curl https://relaycat.best/v1/images/edits \\\n  -H "Authorization: Bearer ***" \\\n  -F model=nano-banana-2.1 \\\n  -F prompt="把背景换成海边日落" \\\n  -F "image[]=@ref1.png" \\\n  -F "image[]=@ref2.png"`}
+                code={`curl ${ORIGIN}/v1/images/edits \\\n  -H "Authorization: Bearer ***" \\\n  -F model=nano-banana-2.1 \\\n  -F prompt="把背景换成海边日落" \\\n  -F "image[]=@ref1.png" \\\n  -F "image[]=@ref2.png"`}
               />
 
               <h3 className='mt-8 mb-1 text-[15px] font-medium'>参数</h3>
@@ -979,7 +985,7 @@ console.log(resp.choices[0].message.content);`}
                 <h4 className='mt-5 mb-1 text-sm font-medium'>1. 提交任务</h4>
                 <CodeBlock
                   path='POST /v1/images/generations'
-                  code={`curl https://relaycat.best/v1/images/generations \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"gpt-image-2.5","prompt":"一只坐在窗台上的橘猫","async":true}'`}
+                  code={`curl ${ORIGIN}/v1/images/generations \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"gpt-image-2.5","prompt":"一只坐在窗台上的橘猫","async":true}'`}
                 />
                 <CodeBlock
                   lang='json'
@@ -996,7 +1002,7 @@ console.log(resp.choices[0].message.content);`}
                 <h4 className='mt-5 mb-1 text-sm font-medium'>2. 轮询结果</h4>
                 <CodeBlock
                   path='GET /v1/images/generations/{task_id}'
-                  code={`curl https://relaycat.best/v1/images/generations/imgtask_5036116a-... \\\n  -H "Authorization: Bearer ***"`}
+                  code={`curl ${ORIGIN}/v1/images/generations/imgtask_5036116a-... \\\n  -H "Authorization: Bearer ***"`}
                 />
                 <CodeBlock
                   lang='json'
@@ -1035,7 +1041,7 @@ console.log(resp.choices[0].message.content);`}
               </p>
               <CodeBlock
                 path='三步完成'
-                code={`# 1) 提交\ncurl https://relaycat.best/v1/videos \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"wan-3.0","prompt":"海浪拍打礁石的慢镜头","seconds":5}'\n\n# 2) 查询（queued / in_progress / completed / failed）\ncurl https://relaycat.best/v1/videos/$TASK_ID \\\n  -H "Authorization: Bearer ***"\n\n# 3) 下载\ncurl -L "https://relaycat.best/v1/videos/$TASK_ID/content" \\\n  -H "Authorization: Bearer ***" -o out.mp4`}
+                code={`# 1) 提交\ncurl ${ORIGIN}/v1/videos \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"wan-3.0","prompt":"海浪拍打礁石的慢镜头","seconds":5}'\n\n# 2) 查询（queued / in_progress / completed / failed）\ncurl ${ORIGIN}/v1/videos/$TASK_ID \\\n  -H "Authorization: Bearer ***"\n\n# 3) 下载\ncurl -L "${ORIGIN}/v1/videos/$TASK_ID/content" \\\n  -H "Authorization: Bearer ***" -o out.mp4`}
               />
 
               <h3 className='mt-8 mb-1 text-[15px] font-medium'>wan-3.0 参数</h3>
@@ -1056,7 +1062,7 @@ console.log(resp.choices[0].message.content);`}
               />
               <CodeBlock
                 path='POST /v1/videos'
-                code={`curl https://relaycat.best/v1/videos \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "wan-3.0",\n    "prompt": "海浪拍打礁石的慢镜头，电影质感",\n    "seconds": 5,\n    "resolution": "1080p",\n    "aspect_ratio": "16:9"\n  }'`}
+                code={`curl ${ORIGIN}/v1/videos \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "wan-3.0",\n    "prompt": "海浪拍打礁石的慢镜头，电影质感",\n    "seconds": 5,\n    "resolution": "1080p",\n    "aspect_ratio": "16:9"\n  }'`}
               />
               <p className='text-muted-foreground text-sm leading-relaxed'>
                 参考图直接传 URL（JSON 格式，不支持 multipart）；参考视频暂不支持。
@@ -1082,7 +1088,7 @@ console.log(resp.choices[0].message.content);`}
               <ParamTable rows={CHAT_PARAMS} />
               <CodeBlock
                 path='POST /v1/chat/completions'
-                code={`curl https://relaycat.best/v1/chat/completions \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "gpt-6.1-sol",\n    "messages": [{"role": "user", "content": "用 Python 实现一个 LRU 缓存"}],\n    "max_tokens": 4096,\n    "reasoning_effort": "high",\n    "stream": true\n  }'`}
+                code={`curl ${ORIGIN}/v1/chat/completions \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "gpt-6.1-sol",\n    "messages": [{"role": "user", "content": "用 Python 实现一个 LRU 缓存"}],\n    "max_tokens": 4096,\n    "reasoning_effort": "high",\n    "stream": true\n  }'`}
               />
               <div className='my-4 border-2 border-[#141312] bg-white p-4 text-sm shadow-[4px_4px_0_#E0281A] dark:bg-card'>
                 <p className='mb-2 font-medium'>注意事项</p>

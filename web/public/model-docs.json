@@ -3753,53 +3753,102 @@
  },
  "deepseek-v4.1-flash": {
   "id": "deepseek-v4.1-flash",
-  "title": "DeepSeek V4.1 Flash",
-  "kind": "",
-  "endpoint": "POST /v1/chat/completions",
+  "title": "deepseek-v4.1-flash",
   "overview": [
    {
-    "k": "输入",
-    "v": "文本提示词"
+    "k": "模态",
+    "v": "对话"
    },
    {
-    "k": "模态",
-    "v": "文本"
+    "k": "流式",
+    "v": "支持（SSE）"
+   },
+   {
+    "k": "创建端点",
+    "v": "POST /v1/chat/completions"
    }
   ],
-  "caps": [],
+  "caps": [
+   "兼容 OpenAI Chat Completions 协议，官方 SDK 换 base_url 即可用",
+   "通用对话与写作，响应稳定",
+   "按 token 计费，输入输出分开计价",
+   "支持多轮对话，messages 里保留历史即可"
+  ],
   "params": [
    {
     "name": "model",
     "label": "模型",
     "type": "string",
     "required": "必填",
-    "usage": "固定为当前公开模型名：deepseek-v4.1-flash"
+    "usage": "填写模型 ID"
    },
    {
     "name": "messages",
     "label": "消息",
     "type": "array",
     "required": "必填",
-    "usage": "服务端数量范围：1 至 未声明 项"
+    "usage": "对话消息数组，role 支持 system / user / assistant；最后一条为 user"
    },
    {
     "name": "stream",
-    "label": "流式输出",
+    "label": "流式",
     "type": "boolean",
     "required": "可选",
-    "usage": "默认值：false"
+    "usage": "true 时以 SSE 逐字返回，默认 false"
    },
    {
     "name": "max_tokens",
-    "label": "最大输出 Token",
+    "label": "最大输出",
     "type": "integer",
     "required": "可选",
-    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+    "usage": "限制本次输出长度"
+   },
+   {
+    "name": "temperature",
+    "label": "随机度",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–2，越高越发散；事实类问答建议 0–0.3"
+   },
+   {
+    "name": "top_p",
+    "label": "核采样",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–1，与 temperature 二选一调节"
+   },
+   {
+    "name": "stop",
+    "label": "停止词",
+    "type": "string / array",
+    "required": "可选",
+    "usage": "命中即停止生成"
+   },
+   {
+    "name": "presence_penalty",
+    "label": "存在惩罚",
+    "type": "number",
+    "required": "可选",
+    "usage": "-2–2，鼓励出现新话题"
+   },
+   {
+    "name": "frequency_penalty",
+    "label": "频率惩罚",
+    "type": "number",
+    "required": "可选",
+    "usage": "-2–2，降低重复用词"
+   },
+   {
+    "name": "response_format",
+    "label": "输出格式",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"type\":\"json_object\"} 强制 JSON 输出"
    }
   ],
   "examples": [
-   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"deepseek-v4.1-flash\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"stream\": false, \"max_tokens\": 512 }'",
-   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"deepseek-v4.1-flash\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
+   "curl https://relaycat.best/v1/chat/completions \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"deepseek-v4.1-flash\",\n    \"messages\": [\n      {\"role\": \"system\", \"content\": \"你是一个严谨的技术助手\"},\n      {\"role\": \"user\", \"content\": \"用三句话解释什么是向量数据库\"}\n    ],\n    \"temperature\": 0.3,\n    \"max_tokens\": 800\n  }'",
+   "curl https://relaycat.best/v1/chat/completions \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"deepseek-v4.1-flash\",\n    \"messages\": [{\"role\": \"user\", \"content\": \"你好\"}],\n    \"stream\": true\n  }'"
   ]
  },
  "kling-v4.0": {
@@ -8732,55 +8781,102 @@
  "deepseek/deepseek-v4.1-flash-ultrafast": {
   "id": "deepseek/deepseek-v4.1-flash-ultrafast",
   "title": "deepseek/deepseek-v4.1-flash-ultrafast",
-  "kind": "",
-  "endpoint": "POST /v1/chat/completions",
   "overview": [
    {
-    "k": "输入",
-    "v": "文本提示词"
+    "k": "模态",
+    "v": "对话"
    },
    {
-    "k": "模态",
-    "v": "文本"
+    "k": "流式",
+    "v": "支持（SSE）"
+   },
+   {
+    "k": "创建端点",
+    "v": "POST /v1/chat/completions"
    }
   ],
-  "caps": [],
+  "caps": [
+   "兼容 OpenAI Chat Completions 协议，官方 SDK 换 base_url 即可用",
+   "高速档，适合低延迟场景（客服、实时补全）",
+   "按 token 计费，输入输出分开计价",
+   "支持多轮对话，messages 里保留历史即可"
+  ],
   "params": [
    {
     "name": "model",
     "label": "模型",
     "type": "string",
     "required": "必填",
-    "usage": "固定为当前公开模型名：deepseek-v4.1-flash"
+    "usage": "填写模型 ID"
    },
    {
     "name": "messages",
     "label": "消息",
     "type": "array",
     "required": "必填",
-    "usage": "服务端数量范围：1 至 未声明 项"
+    "usage": "对话消息数组，role 支持 system / user / assistant；最后一条为 user"
    },
    {
     "name": "stream",
-    "label": "流式输出",
+    "label": "流式",
     "type": "boolean",
     "required": "可选",
-    "usage": "默认值：false"
+    "usage": "true 时以 SSE 逐字返回，默认 false"
    },
    {
     "name": "max_tokens",
-    "label": "最大输出 Token",
+    "label": "最大输出",
     "type": "integer",
     "required": "可选",
-    "usage": "已确认范围：1 至 131072；范围外未确认，不代表不可用"
+    "usage": "限制本次输出长度"
+   },
+   {
+    "name": "temperature",
+    "label": "随机度",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–2，越高越发散；事实类问答建议 0–0.3"
+   },
+   {
+    "name": "top_p",
+    "label": "核采样",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–1，与 temperature 二选一调节"
+   },
+   {
+    "name": "stop",
+    "label": "停止词",
+    "type": "string / array",
+    "required": "可选",
+    "usage": "命中即停止生成"
+   },
+   {
+    "name": "presence_penalty",
+    "label": "存在惩罚",
+    "type": "number",
+    "required": "可选",
+    "usage": "-2–2，鼓励出现新话题"
+   },
+   {
+    "name": "frequency_penalty",
+    "label": "频率惩罚",
+    "type": "number",
+    "required": "可选",
+    "usage": "-2–2，降低重复用词"
+   },
+   {
+    "name": "response_format",
+    "label": "输出格式",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"type\":\"json_object\"} 强制 JSON 输出"
    }
   ],
   "examples": [
-   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"model\": \"deepseek-v4.1-flash\", \"messages\": [ { \"role\": \"user\", \"content\": \"请用三句话概括这段内容，并列出一个可执行的下一步。\" } ], \"stream\": false, \"max_tokens\": 512 }'",
-   "{ \"id\": \"chatcmpl-demo-01\", \"object\": \"chat.completion\", \"model\": \"deepseek-v4.1-flash\", \"choices\": [ { \"index\": 0, \"message\": { \"role\": \"assistant\", \"content\": \"这里是模型返回的正文内容。\" }, \"finish_reason\": \"stop\" } ], \"usage\": { \"prompt_tokens\": 26, \"completion_tokens\": 118, \"total_tokens\": 144 } }"
-  ],
-  "inherited": true,
-  "inherited_from": "deepseek-v4.1-flash"
+   "curl https://relaycat.best/v1/chat/completions \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"deepseek/deepseek-v4.1-flash-ultrafast\",\n    \"messages\": [\n      {\"role\": \"system\", \"content\": \"你是一个严谨的技术助手\"},\n      {\"role\": \"user\", \"content\": \"用三句话解释什么是向量数据库\"}\n    ],\n    \"temperature\": 0.3,\n    \"max_tokens\": 800\n  }'",
+   "curl https://relaycat.best/v1/chat/completions \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"deepseek/deepseek-v4.1-flash-ultrafast\",\n    \"messages\": [{\"role\": \"user\", \"content\": \"你好\"}],\n    \"stream\": true\n  }'"
+  ]
  },
  "doubao-seedance-2-5-video-480p": {
   "id": "doubao-seedance-2-5-video-480p",
@@ -9250,6 +9346,229 @@
   ],
   "examples": [
    "curl https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"minimax-h3-image\",\"prompt\":\"电影感分镜，暖色黄昏，海报构图\"}'"
+  ]
+ },
+ "wan-3.0": {
+  "id": "wan-3.0",
+  "title": "wan-3.0",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词 · 图片（首帧/尾帧/参考图≤10） · 参考音频≤5"
+   },
+   {
+    "k": "模态",
+    "v": "视频"
+   },
+   {
+    "k": "时长",
+    "v": "3–15 秒"
+   },
+   {
+    "k": "分辨率 / 尺寸",
+    "v": "480p / 720p / 1080p"
+   },
+   {
+    "k": "画面比例",
+    "v": "16:9 / 9:16 / 1:1 / adaptive"
+   },
+   {
+    "k": "输出",
+    "v": "1 个视频任务；完成后可取回视频或下载 MP4"
+   },
+   {
+    "k": "创建端点",
+    "v": "POST /v1/videos"
+   }
+  ],
+  "caps": [
+   "支持文生视频、图生视频、首帧、尾帧、参考图与音频驱动",
+   "参考图最多 10 张，参考音频最多 5 段",
+   "异步任务：提交后拿 id，每 3–5 秒轮询一次",
+   "状态流转 queued → in_progress → completed；失败为 failed 并自动退款",
+   "完成后用 /v1/videos/{id}/content 直接下载 MP4"
+  ],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定填写 wan-3.0"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "画面主体、风格与镜头运动描述"
+   },
+   {
+    "name": "duration",
+    "label": "时长",
+    "type": "number",
+    "required": "可选",
+    "usage": "3–15 秒，也可用 seconds 传"
+   },
+   {
+    "name": "seconds",
+    "label": "时长（兼容）",
+    "type": "number",
+    "required": "可选",
+    "usage": "与 duration 等价"
+   },
+   {
+    "name": "resolution",
+    "label": "分辨率",
+    "type": "string",
+    "required": "可选",
+    "usage": "480p / 720p / 1080p"
+   },
+   {
+    "name": "aspect_ratio",
+    "label": "画面比例",
+    "type": "string",
+    "required": "可选",
+    "usage": "16:9 / 9:16 / 1:1 / adaptive"
+   },
+   {
+    "name": "image",
+    "label": "输入图片",
+    "type": "string",
+    "required": "可选",
+    "usage": "图生视频的图片 URL 或 Base64 Data URL"
+   },
+   {
+    "name": "first_frame",
+    "label": "首帧",
+    "type": "string",
+    "required": "可选",
+    "usage": "指定首帧图片 URL 或 Base64"
+   },
+   {
+    "name": "last_frame",
+    "label": "尾帧",
+    "type": "string",
+    "required": "可选",
+    "usage": "指定尾帧图片 URL 或 Base64"
+   },
+   {
+    "name": "reference_images",
+    "label": "参考图",
+    "type": "array",
+    "required": "可选",
+    "usage": "参考图 URL / Base64 数组，最多 10 张"
+   },
+   {
+    "name": "reference_audios",
+    "label": "参考音频",
+    "type": "array",
+    "required": "可选",
+    "usage": "参考音频 URL 数组，最多 5 段"
+   }
+  ],
+  "examples": [
+   "curl -X POST https://relaycat.best/v1/videos \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"wan-3.0\",\n    \"prompt\": \"雨夜的东京街头，霓虹倒映在湿润路面，电影感跟拍镜头\",\n    \"duration\": 5,\n    \"resolution\": \"480p\",\n    \"aspect_ratio\": \"16:9\"\n  }'\n\n# 2) 轮询状态（每 3–5 秒）\ncurl https://relaycat.best/v1/videos/{task_id} \\\n  -H \"Authorization: Bearer sk-你的令牌\"\n\n# 3) 下载成片（completed 之后）\ncurl -L https://relaycat.best/v1/videos/{task_id}/content \\\n  -H \"Authorization: Bearer sk-你的令牌\" -o output.mp4"
+  ]
+ },
+ "deepseek-v4.1-flash-1017": {
+  "id": "deepseek-v4.1-flash-1017",
+  "title": "deepseek-v4.1-flash-1017",
+  "overview": [
+   {
+    "k": "模态",
+    "v": "对话"
+   },
+   {
+    "k": "流式",
+    "v": "支持（SSE）"
+   },
+   {
+    "k": "创建端点",
+    "v": "POST /v1/chat/completions"
+   }
+  ],
+  "caps": [
+   "兼容 OpenAI Chat Completions 协议，官方 SDK 换 base_url 即可用",
+   "v4.1-flash 的 1017 版本，行为一致",
+   "按 token 计费，输入输出分开计价",
+   "支持多轮对话，messages 里保留历史即可"
+  ],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "填写模型 ID"
+   },
+   {
+    "name": "messages",
+    "label": "消息",
+    "type": "array",
+    "required": "必填",
+    "usage": "对话消息数组，role 支持 system / user / assistant；最后一条为 user"
+   },
+   {
+    "name": "stream",
+    "label": "流式",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "true 时以 SSE 逐字返回，默认 false"
+   },
+   {
+    "name": "max_tokens",
+    "label": "最大输出",
+    "type": "integer",
+    "required": "可选",
+    "usage": "限制本次输出长度"
+   },
+   {
+    "name": "temperature",
+    "label": "随机度",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–2，越高越发散；事实类问答建议 0–0.3"
+   },
+   {
+    "name": "top_p",
+    "label": "核采样",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–1，与 temperature 二选一调节"
+   },
+   {
+    "name": "stop",
+    "label": "停止词",
+    "type": "string / array",
+    "required": "可选",
+    "usage": "命中即停止生成"
+   },
+   {
+    "name": "presence_penalty",
+    "label": "存在惩罚",
+    "type": "number",
+    "required": "可选",
+    "usage": "-2–2，鼓励出现新话题"
+   },
+   {
+    "name": "frequency_penalty",
+    "label": "频率惩罚",
+    "type": "number",
+    "required": "可选",
+    "usage": "-2–2，降低重复用词"
+   },
+   {
+    "name": "response_format",
+    "label": "输出格式",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"type\":\"json_object\"} 强制 JSON 输出"
+   }
+  ],
+  "examples": [
+   "curl https://relaycat.best/v1/chat/completions \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"deepseek-v4.1-flash-1017\",\n    \"messages\": [\n      {\"role\": \"system\", \"content\": \"你是一个严谨的技术助手\"},\n      {\"role\": \"user\", \"content\": \"用三句话解释什么是向量数据库\"}\n    ],\n    \"temperature\": 0.3,\n    \"max_tokens\": 800\n  }'",
+   "curl https://relaycat.best/v1/chat/completions \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"deepseek-v4.1-flash-1017\",\n    \"messages\": [{\"role\": \"user\", \"content\": \"你好\"}],\n    \"stream\": true\n  }'"
   ]
  }
 }
