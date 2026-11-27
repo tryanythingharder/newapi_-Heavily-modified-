@@ -298,15 +298,17 @@ function Section({
 }) {
   return (
     <section id={id} className='scroll-mt-24 border-t-2 border-[#141312]/12 pt-10'>
-      {kicker && (
+      {title && kicker && (
         <div className='mb-2 flex items-center gap-2 font-mono text-[10.5px] tracking-[0.2em] text-[#6E6E66] uppercase'>
           <span className='inline-block h-px w-6 bg-[#E0281A]' />
           {kicker}
         </div>
       )}
-      <h2 className='mb-4 text-[26px] leading-tight font-extrabold tracking-tight'>
-        {title}
-      </h2>
+      {title && (
+        <h2 className='mb-4 text-[26px] leading-tight font-extrabold tracking-tight'>
+          {title}
+        </h2>
+      )}
       {children}
     </section>
   )
@@ -430,18 +432,17 @@ function ModelDetail({
 }) {
   const kind = modelKind(model)
   const endpoint = endpointForModel(model, kind)
-  const isMj = endpoint.startsWith('/mj/')
   const cap = parseCapability(model.description)
+  const isMj = endpoint.startsWith('/mj/')
+
   const spec = (key: string) =>
     doc?.overview?.find((item) => item.k.includes(key))?.v || ''
   const specSeconds = (() => {
-    const v = spec('时长')
-    const m = v.match(/(\d+)/)
+    const m = spec('时长').match(/(\d+)/)
     return m ? m[1] : ''
   })()
   const specResolution = (() => {
-    const v = spec('分辨率')
-    const m = v.match(/(\d{3,4}p)/i)
+    const m = spec('分辨率').match(/(\d{3,4}p)/i)
     return m ? m[1].toLowerCase() : ''
   })()
   const specRatio = (() => {
@@ -451,165 +452,112 @@ function ModelDetail({
     const m = v.match(/(\d{1,2}:\d{1,2})/)
     return m ? m[1] : ''
   })()
-  const params =
-    kind === 'image' ? IMAGE_PARAMS : kind === 'video' ? VIDEO_PARAMS : CHAT_PARAMS
-  // 只展示最小可用示例：各模型的可选参数差异很大，写在「能力说明」里
+
   const example = isMj
-    ? `curl https://relaycat.best/mj/submit/imagine \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"一只坐在窗台上的橘猫 --ar 3:4"}'`
+    ? `curl https://relaycat.best/mj/submit/imagine \\\n  -H "Authorization: Bearer sk-你的令牌" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"一只坐在窗台上的橘猫 --ar 3:4"}'`
     : kind === 'image'
-      ? `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"一只坐在窗台上的橘猫"}'`
+      ? `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer sk-你的令牌" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"一只坐在窗台上的橘猫"}'`
       : kind === 'video'
-        ? `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"海浪拍打礁石，电影质感"${specSeconds || cap.duration ? `,"seconds":${parseInt(specSeconds || cap.duration || '0')}` : ''}${specRatio || cap.ratios ? `,"aspect_ratio":"${specRatio || cap.ratios?.[0]}"` : ''}${specResolution || cap.resolutions ? `,"resolution":"${specResolution || cap.resolutions?.[cap.resolutions.length - 1]}"` : ''}}'`
-        : `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer ***" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","messages":[{"role":"user","content":"你好"}]}'`
+        ? `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer sk-你的令牌" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"海浪拍打礁石，电影质感"${specSeconds || cap.duration ? `,"duration":${parseInt(specSeconds || cap.duration || '0')}` : ''}${specRatio || cap.ratios ? `,"aspect_ratio":"${specRatio || cap.ratios?.[0]}"` : ''}}'`
+        : `curl https://relaycat.best${endpoint} \\\n  -H "Authorization: Bearer sk-你的令牌" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","messages":[{"role":"user","content":"你好"}]}'`
+
+  const params =
+    doc?.params && doc.params.length > 0
+      ? doc.params
+      : fallbackParams(kind, cap, isMj)
+
+  const specs = (doc?.overview || []).filter(
+    (item) => item.k !== '创建端点' && item.k !== '模态'
+  )
 
   return (
-    <div className='border-2 border-[#141312] bg-[#F4F2EC] p-5 dark:bg-card'>
-        <div className='mb-4 flex flex-wrap items-center gap-2 font-mono text-[10.5px] tracking-[0.16em] uppercase text-[#5B5B54]'>
-          <button
-            type='button'
-            onClick={onBack}
-            className='border border-[#141312]/30 px-2 py-1 hover:border-[#141312] hover:text-[#141312]'
-          >
-            ← 返回模型目录
-          </button>
-          <span>模型目录</span>
-          <span>/</span>
-          <span>{KIND_LABEL[kind]}</span>
-          <span>/</span>
-          <span className='text-[#141312]'>{model.model_name}</span>
-        </div>
-        {doc?.inherited && (
-          <div className='mb-3 border-l-2 border-[#E0281A] pl-3 text-[11.5px] text-[#5B5B54]'>
-            该版本与同系列模型共用参数，版本差异（分辨率 / 思考档位）已在参数表中标注。
+    <div>
+      <button
+        type='button'
+        onClick={onBack}
+        className='mb-5 inline-flex items-center gap-1.5 border border-[#141312]/25 px-2.5 py-1 font-mono text-[10.5px] tracking-[0.16em] uppercase text-[#5B5B54] transition-colors hover:border-[#141312] hover:text-[#141312]'
+      >
+        ← 返回模型目录
+      </button>
+
+      <div className='flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#141312] pb-4'>
+        <div className='min-w-0'>
+          <div className='text-[11px] tracking-[0.16em] uppercase text-[#5B5B54]'>
+            {KIND_LABEL[kind]}模型
           </div>
-        )}
-        <div className='flex items-start justify-between gap-4'>
-          <div>
-            <div className='font-mono text-base font-semibold'>
-              {model.model_name}
-            </div>
-            <div className='mt-2 flex flex-wrap items-center gap-2 text-[11px]'>
-              {tagsFor(model, kind).map((tag) => (
-                <span key={tag} className='border border-[#141312]/20 px-1.5 py-0.5 font-mono text-[10px] tracking-wider uppercase'>
-                  {tag}
-                </span>
+          <h3 className='mt-1 font-mono text-[26px] leading-tight font-bold break-all'>
+            {model.model_name}
+          </h3>
+        </div>
+        <div className='flex flex-wrap items-center gap-2 text-[11px]'>
+          <span className='border border-[#141312]/30 px-2 py-1 font-mono'>
+            {endpoint}
+          </span>
+          <span className='border border-[#141312] bg-[#141312] px-2 py-1 font-mono text-[#F4F2EC]'>
+            {priceLabel(model)}
+          </span>
+        </div>
+      </div>
+
+      {cleanText(model.description) && (
+        <p className='mt-4 max-w-3xl text-[13.5px] leading-relaxed'>
+          {cleanText(model.description)}
+        </p>
+      )}
+
+      <div className='mt-5 grid gap-5 md:grid-cols-[1.1fr_1fr]'>
+        <div>
+          <h4 className='mb-2 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
+            能力与限制
+          </h4>
+          {doc?.caps && doc.caps.length > 0 ? (
+            <ul className='space-y-1.5 text-[12.5px] leading-relaxed'>
+              {doc.caps.map((item, index) => (
+                <li key={index} className='flex gap-2'>
+                  <span className='mt-[7px] size-1 shrink-0 bg-[#E0281A]' />
+                  <span>{item}</span>
+                </li>
               ))}
-              <span className='text-muted-foreground font-mono'>{endpoint}</span>
-            </div>
-          </div>
-          <button
-            type='button'
-            onClick={onBack}
-            className='border-2 border-[#141312] px-2 py-1 font-mono text-[10.5px] tracking-wider uppercase hover:bg-[#141312] hover:text-[#F4F2EC]'
-          >
-            返回
-          </button>
-        </div>
-
-        <div className='mt-4 grid grid-cols-2 gap-3 text-sm'>
-          <div className='border border-[#141312]/20 bg-white p-3 dark:bg-card'>
-            <div className='text-muted-foreground text-[11px]'>计费</div>
-            <div className='mt-1'>{priceLabel(model)}</div>
-          </div>
-          <div className='border border-[#141312]/20 bg-white p-3 dark:bg-card'>
-            <div className='text-muted-foreground text-[11px]'>支持协议</div>
-            <div className='mt-1 text-[12px]'>
-              {(model.supported_endpoint_types || [])
-                .filter((item) =>
-                  ['openai', 'anthropic', 'gemini', 'openai-response'].includes(item)
-                )
-                .join(' / ') || 'openai'}
-            </div>
-          </div>
-        </div>
-
-        {cleanText(model.description) && (
-          <>
-            <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
-              该模型能力
-            </h4>
-            <p className='border-l-2 border-[#E0281A] pl-3 text-[13px] leading-relaxed'>
-              {cleanText(model.description)}
+            </ul>
+          ) : (
+            <p className='text-[12.5px] text-[#5B5B54]'>
+              以模型实际返回为准；下方参数表列出可用字段。
             </p>
-          </>
-        )}
+          )}
+        </div>
 
-        {doc?.overview && doc.overview.length > 0 && (
-          <>
-            <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
-              模型规格
+        {specs.length > 0 && (
+          <div>
+            <h4 className='mb-2 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
+              关键规格
             </h4>
-            <dl className='grid grid-cols-2 gap-x-4 gap-y-1.5 border border-[#141312]/15 p-3 text-[12.5px]'>
-              {doc.overview.map((item, index) => (
-                <div key={`${item.k}-${index}`} className='flex gap-2'>
-                  <dt className='w-24 shrink-0 text-[#5B5B54]'>{item.k}</dt>
-                  <dd className='min-w-0 flex-1'>{item.v}</dd>
+            <dl className='divide-y divide-[#141312]/10 border border-[#141312]/15 text-[12.5px]'>
+              {specs.map((item, index) => (
+                <div key={`${item.k}-${index}`} className='flex gap-3 px-3 py-2'>
+                  <dt className='w-28 shrink-0 font-mono text-[11px] text-[#5B5B54]'>
+                    {item.k}
+                  </dt>
+                  <dd className='min-w-0 flex-1 break-words'>{item.v}</dd>
                 </div>
               ))}
             </dl>
-          </>
-        )}
-
-        {doc?.caps && doc.caps.length > 0 && (
-          <div className='mt-3 flex flex-wrap gap-1.5'>
-            {doc.caps.map((cap, index) => (
-              <code
-                key={index}
-                className='border border-[#141312]/20 px-1.5 py-0.5 font-mono text-[11px]'
-              >
-                {cap}
-              </code>
-            ))}
           </div>
         )}
+      </div>
 
-        <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
-          调用示例
-        </h4>
-        <CodeBlock
-          code={doc?.examples?.[0] || example}
-          lang='bash'
-          path={`POST ${endpoint}`}
-        />
-        <p className='text-[11.5px] text-[#5B5B54]'>
-          示例按该模型的实际能力填入默认值；未列出的参数请以「该模型能力」为准。
-        </p>
+      <h4 className='mt-7 mb-2 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
+        调用示例
+      </h4>
+      <CodeBlock
+        code={doc?.examples?.[0] || example}
+        lang='bash'
+        path={`POST ${endpoint}`}
+      />
 
-        {!(doc?.params && doc.params.length > 0) &&
-          (cap.duration || cap.resolutions || cap.ratios || cap.refImages) && (
-          <>
-            <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
-              参数明细
-            </h4>
-            <ParamTable
-              rows={[
-                ...(cap.duration ? [['seconds', cap.duration, '时长']] : []),
-                ...(cap.resolutions
-                  ? [['resolution', cap.resolutions.join(' / '), '分辨率']]
-                  : []),
-                ...(cap.ratios ? [['aspect_ratio', cap.ratios.join(' / '), '画面比例']] : []),
-                ...(cap.refImages ? [['image', cap.refImages, '参考图']] : []),
-                ...(cap.billing ? [['计费', cap.billing, '按用量结算']] : []),
-              ]}
-            />
-          </>
-        )}
-
-        <h4 className='mt-5 mb-1 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
-          请求参数（
-          {(doc?.params && doc.params.length > 0
-            ? doc.params
-            : fallbackParams(kind, cap, isMj)
-          ).length}
-          ）
-        </h4>
-        <ParamsTable
-          params={
-            doc?.params && doc.params.length > 0
-              ? doc.params
-              : fallbackParams(kind, cap, isMj)
-          }
-        />
+      <h4 className='mt-7 mb-2 font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#5B5B54]'>
+        请求参数（{params.length}）
+      </h4>
+      <ParamsTable params={params} />
     </div>
   )
 }
@@ -667,6 +615,7 @@ export function DocsPage() {
   const rows = useMemo(() => {
     const query = term.trim().toLowerCase()
     return models
+      .filter((model) => !model.model_name.includes('测试'))
       .filter((model) => (kind === 'all' ? true : modelKind(model) === kind))
       .filter((model) => {
         if (!query) return true
@@ -1150,7 +1099,11 @@ console.log(resp.choices[0].message.content);`}
               </div>
             </Section>
 
-            <Section id='models' title='模型目录' kicker='07 · Models'>
+            <Section
+              id='models'
+              title={active ? '' : '模型目录'}
+              kicker={active ? '07 · Models' : '07 · Models'}
+            >
               {active ? (
                 <ModelDetail
                   model={active}
