@@ -2,6 +2,7 @@ package service
 
 import (
 	"bytes"
+	"github.com/QuantumNous/new-api/common"
 	"context"
 	"errors"
 	"fmt"
@@ -48,6 +49,13 @@ func ArchiveImageURLs(ctx context.Context, body []byte, aggressive bool) []byte 
 	}
 	// 对象存储不可用时也要兜底：用本站签名代理替换，绝不能把上游直链透出去
 	cfg, cfgErr := loadObjectStoreConfig()
+	// JSON 响应先按结构遍历：上游会把 & 转义成 \u0026，正则匹配会把 URL 截断，
+	// 导致替换后残留半截查询串。结构遍历能拿到解码后的完整 URL。
+	if aggressive {
+		if rewritten, ok := archiveJSONBody(ctx, body, cfg, cfgErr); ok {
+			return rewritten
+		}
+	}
 	candidates := imageArchiveCandidates(body, aggressive)
 	if len(candidates) == 0 {
 		return body
@@ -224,4 +232,75 @@ func isOwnHostURL(rawURL string) bool {
 		}
 	}
 	return false
+}
+
+// archiveJSONBody 递归遍历 JSON 里的字符串值，替换其中的上游图片 URL。
+// 解析失败时返回 ok=false，调用方回落到正则方案。
+func archiveJSONBody(ctx context.Context, body []byte, cfg *objectStoreConfig, cfgErr error) ([]byte, bool) {
+	var payload any
+	if err := common.Unmarshal(body, &payload); err != nil {
+		return body, false
+	}
+	replaced := 0
+	var walk func(node any) any
+	walk = func(node any) any {
+		switch value := node.(type) {
+		case map[string]any:
+			for key, item := range value {
+				value[key] = walk(item)
+			}
+			return value
+		case []any:
+			for index, item := range value {
+				value[index] = walk(item)
+			}
+			return value
+		case string:
+			if !strings.Contains(value, "http") {
+				return value
+			}
+			return rewriteURLsInString(ctx, value, cfg, cfgErr, &replaced)
+		default:
+			return node
+		}
+	}
+	result := walk(payload)
+	if replaced == 0 {
+		return body, true
+	}
+	out, err := common.Marshal(result)
+	if err != nil {
+		return body, false
+	}
+	return out, true
+}
+
+func rewriteURLsInString(ctx context.Context, value string, cfg *objectStoreConfig, cfgErr error, replaced *int) string {
+	matches := imageAnyURLPattern.FindAllString(value, -1)
+	if len(matches) == 0 {
+		return value
+	}
+	out := value
+	for _, rawURL := range matches {
+		if isOwnHostURL(rawURL) {
+			continue
+		}
+		if *replaced >= archiveMaxImagesPerResponse {
+			break
+		}
+		var newURL string
+		var err error
+		if cfgErr == nil && cfg != nil {
+			newURL, err = archiveOneImage(ctx, cfg, rawURL)
+		}
+		if cfgErr != nil || cfg == nil || err != nil || newURL == "" || newURL == rawURL {
+			newURL = SignImageProxyURL(rawURL)
+		}
+		if newURL == "" || newURL == rawURL {
+			continue
+		}
+		out = strings.ReplaceAll(out, rawURL, newURL)
+		*replaced++
+	}
+	return out
 }

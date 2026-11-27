@@ -73,6 +73,8 @@ const IMAGE_HINTS = ['image', 'banana', 'seedream', 'mj-', 'midjourney', 'dall']
 function modelKind(model: PricingModel): Kind {
   const name = model.model_name.toLowerCase()
   const endpoints = model.supported_endpoint_types || []
+  // 名字里同时带厂商和 image 时（如 minimax-h3-image）应判为图片
+  if (name.includes('image') && !name.includes('video')) return 'image'
   if (VIDEO_HINTS.some((hint) => name.includes(hint))) return 'video'
   if (
     endpoints.includes('image-generation') ||

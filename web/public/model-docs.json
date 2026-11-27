@@ -9763,5 +9763,116 @@
   ],
   "inherited": true,
   "inherited_from": "claude-fable-5"
+ },
+ "minimax-h3-image": {
+  "id": "minimax-h3-image",
+  "title": "minimax-h3-image",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词 · 参考图最多 3 张"
+   },
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "分辨率 / 尺寸",
+    "v": "1K / 2K / 4K，同价"
+   },
+   {
+    "k": "画面比例",
+    "v": "16:9、1:1 等，按需填写"
+   },
+   {
+    "k": "输出",
+    "v": "1 张或多张图片；直接返回图片地址"
+   },
+   {
+    "k": "创建端点",
+    "v": "POST /v1/images/generations"
+   }
+  ],
+  "caps": [
+   "文生图 / 图生图（带参考图时走编辑）",
+   "参考图最多 3 张",
+   "n=1 至 10",
+   "1K / 2K / 4K 同价，按张计费"
+  ],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定填写 minimax-h3-image"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "画面描述；使用参考图时说明要保留和修改的部分"
+   },
+   {
+    "name": "reference_images",
+    "label": "参考图",
+    "type": "array",
+    "required": "可选",
+    "usage": "每项含 url 或 base64；传了参考图即走图生图，最多 3 张"
+   },
+   {
+    "name": "negative_prompt",
+    "label": "反向提示词",
+    "type": "string",
+    "required": "可选",
+    "usage": "不想出现在画面里的内容"
+   },
+   {
+    "name": "resolution",
+    "label": "分辨率",
+    "type": "string",
+    "required": "可选",
+    "usage": "1k / 2k / 4k，三档同价"
+   },
+   {
+    "name": "aspect_ratio",
+    "label": "画面比例",
+    "type": "string",
+    "required": "可选",
+    "usage": "如 16:9、1:1、3:4"
+   },
+   {
+    "name": "n",
+    "label": "张数",
+    "type": "integer",
+    "required": "可选",
+    "usage": "默认 1，范围 1–10"
+   },
+   {
+    "name": "quality",
+    "label": "质量",
+    "type": "string",
+    "required": "可选",
+    "usage": "输出质量档位"
+   },
+   {
+    "name": "style",
+    "label": "风格",
+    "type": "string",
+    "required": "可选",
+    "usage": "风格预设"
+   },
+   {
+    "name": "seed",
+    "label": "随机种子",
+    "type": "integer",
+    "required": "可选",
+    "usage": "固定后可复现同一张图"
+   }
+  ],
+  "examples": [
+   "curl https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"minimax-h3-image\",\"prompt\":\"电影感分镜，暖色黄昏，海报构图\"}'"
+  ]
  }
 }
