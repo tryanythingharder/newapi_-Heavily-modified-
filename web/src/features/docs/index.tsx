@@ -681,6 +681,7 @@ export function DocsPage() {
                 />
               </div>
 
+              {!active && (
               <nav className='space-y-0.5'>
                 {NAV.map((item) => (
                   <a
@@ -697,6 +698,7 @@ export function DocsPage() {
                   </a>
                 ))}
               </nav>
+              )}
 
               <div className='border-t pt-4'>
                 <div className='mb-2 flex items-center justify-between'>
@@ -800,6 +802,8 @@ export function DocsPage() {
           </aside>
 
           <main className='min-w-0 flex-1 space-y-10 pb-16'>
+            {!active && (
+              <>
             <header className='space-y-5'>
               <div className='text-muted-foreground font-mono text-[11px] tracking-[0.2em] uppercase'>
                 RelayCat API
@@ -1099,6 +1103,9 @@ console.log(resp.choices[0].message.content);`}
               </div>
             </Section>
 
+              </>
+            )}
+
             <Section
               id='models'
               title={active ? '' : '模型目录'}
@@ -1141,7 +1148,12 @@ console.log(resp.choices[0].message.content);`}
                     <button
                       key={model.model_name}
                       type='button'
-                      onClick={() => setActive(model)}
+                      onClick={() => {
+                        setActive(model)
+                        document
+                          .getElementById('models')
+                          ?.scrollIntoView({ behavior: 'smooth' })
+                      }}
                       className='flex flex-col gap-2 rounded-none border-2 border-[#141312] bg-white p-3.5 text-left text-[#141312] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0_#E0281A] dark:bg-card dark:text-foreground'
                     >
                       <div className='truncate font-mono text-[13px] font-medium'>
@@ -1179,6 +1191,8 @@ console.log(resp.choices[0].message.content);`}
               )}
             </Section>
 
+            {!active && (
+              <>
             <Section id='errors' title='错误码' kicker='08 · Errors'>
               <ParamTable
                 rows={[
@@ -1233,6 +1247,8 @@ console.log(resp.choices[0].message.content);`}
             <footer className='text-muted-foreground border-t pt-6 text-xs'>
               最后更新：2026-11-26 · 文档随模型上下架自动同步
             </footer>
+              </>
+            )}
           </main>
         </div>
       </div>
