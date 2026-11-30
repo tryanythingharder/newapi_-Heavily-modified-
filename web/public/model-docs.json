@@ -9585,7 +9585,7 @@
    },
    {
     "k": "异步",
-    "v": "支持（async:true + 轮询）"
+    "v": "自动异步（提交即返回 task_id）"
    },
    {
     "k": "计费",
@@ -9596,8 +9596,9 @@
    "文生图：prompt 直接描述画面，可带 --ar 画幅、--style 风格等参数",
    "图生图：image_urls 传参考图（垫图）",
    "二次元/动漫风格专用，线条更干净利落",
-   "一次请求通常返回 4 张候选图（同一组图），按张数计费",
-   "单张出图约 2 分钟，建议用 async:true 提交后轮询"
+   "一次请求返回 4–5 张候选图，按次计费",
+   "自动异步：提交后立即返回 202 与 task_id，无需自己传 async",
+   "出图约 2–3 分钟，轮询 GET /v1/images/generations/{task_id} 取结果"
   ],
   "params": [
    {
@@ -9662,18 +9663,11 @@
     "type": "string",
     "required": "可选",
     "usage": "url（默认）或 b64_json"
-   },
-   {
-    "name": "async",
-    "label": "异步",
-    "type": "boolean",
-    "required": "可选",
-    "usage": "true 时立即返回任务号，MJ 出图较慢建议开启"
    }
   ],
   "examples": [
-   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-niji7\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\",\n    \"n\": 1\n  }'",
-   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-niji7\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset --ar 16:9\",\n    \"n\": 1,\n    \"async\": true\n  }'\n\n# 返回 202 + task_id，然后轮询：\ncurl https://relaycat.best/v1/images/generations/{task_id} \\\n  -H \"Authorization: Bearer sk-你的令牌\""
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-niji7\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\"\n  }'\n\n# 202 返回任务号：\n# {\"task_id\":\"imgtask_xxx\",\"status\":\"pending\",\"object\":\"image.task\"}",
+   "curl https://relaycat.best/v1/images/generations/imgtask_xxx \\\n  -H \"Authorization: Bearer sk-你的令牌\"\n\n# status: pending → processing → succeeded\n# response.data[].url 即为图片地址（cdn.relaycat.best）"
   ]
  },
  "Midjourney-v6.1": {
@@ -9690,7 +9684,7 @@
    },
    {
     "k": "异步",
-    "v": "支持（async:true + 轮询）"
+    "v": "自动异步（提交即返回 task_id）"
    },
    {
     "k": "计费",
@@ -9701,8 +9695,9 @@
    "文生图：prompt 直接描述画面，可带 --ar 画幅、--style 风格等参数",
    "图生图：image_urls 传参考图（垫图）",
    "v6 系列稳定版，写实与细节表现均衡",
-   "一次请求通常返回 4 张候选图（同一组图），按张数计费",
-   "单张出图约 2 分钟，建议用 async:true 提交后轮询"
+   "一次请求返回 4–5 张候选图，按次计费",
+   "自动异步：提交后立即返回 202 与 task_id，无需自己传 async",
+   "出图约 2–3 分钟，轮询 GET /v1/images/generations/{task_id} 取结果"
   ],
   "params": [
    {
@@ -9767,18 +9762,11 @@
     "type": "string",
     "required": "可选",
     "usage": "url（默认）或 b64_json"
-   },
-   {
-    "name": "async",
-    "label": "异步",
-    "type": "boolean",
-    "required": "可选",
-    "usage": "true 时立即返回任务号，MJ 出图较慢建议开启"
    }
   ],
   "examples": [
-   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v6.1\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\",\n    \"n\": 1\n  }'",
-   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v6.1\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset --ar 16:9\",\n    \"n\": 1,\n    \"async\": true\n  }'\n\n# 返回 202 + task_id，然后轮询：\ncurl https://relaycat.best/v1/images/generations/{task_id} \\\n  -H \"Authorization: Bearer sk-你的令牌\""
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v6.1\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\"\n  }'\n\n# 202 返回任务号：\n# {\"task_id\":\"imgtask_xxx\",\"status\":\"pending\",\"object\":\"image.task\"}",
+   "curl https://relaycat.best/v1/images/generations/imgtask_xxx \\\n  -H \"Authorization: Bearer sk-你的令牌\"\n\n# status: pending → processing → succeeded\n# response.data[].url 即为图片地址（cdn.relaycat.best）"
   ]
  },
  "Midjourney-v7": {
@@ -9795,7 +9783,7 @@
    },
    {
     "k": "异步",
-    "v": "支持（async:true + 轮询）"
+    "v": "自动异步（提交即返回 task_id）"
    },
    {
     "k": "计费",
@@ -9806,8 +9794,9 @@
    "文生图：prompt 直接描述画面，可带 --ar 画幅、--style 风格等参数",
    "图生图：image_urls 传参考图（垫图）",
    "v7，构图与语义理解更强，人像与文字更准",
-   "一次请求通常返回 4 张候选图（同一组图），按张数计费",
-   "单张出图约 2 分钟，建议用 async:true 提交后轮询"
+   "一次请求返回 4–5 张候选图，按次计费",
+   "自动异步：提交后立即返回 202 与 task_id，无需自己传 async",
+   "出图约 2–3 分钟，轮询 GET /v1/images/generations/{task_id} 取结果"
   ],
   "params": [
    {
@@ -9872,18 +9861,11 @@
     "type": "string",
     "required": "可选",
     "usage": "url（默认）或 b64_json"
-   },
-   {
-    "name": "async",
-    "label": "异步",
-    "type": "boolean",
-    "required": "可选",
-    "usage": "true 时立即返回任务号，MJ 出图较慢建议开启"
    }
   ],
   "examples": [
-   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v7\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\",\n    \"n\": 1\n  }'",
-   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v7\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset --ar 16:9\",\n    \"n\": 1,\n    \"async\": true\n  }'\n\n# 返回 202 + task_id，然后轮询：\ncurl https://relaycat.best/v1/images/generations/{task_id} \\\n  -H \"Authorization: Bearer sk-你的令牌\""
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v7\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\"\n  }'\n\n# 202 返回任务号：\n# {\"task_id\":\"imgtask_xxx\",\"status\":\"pending\",\"object\":\"image.task\"}",
+   "curl https://relaycat.best/v1/images/generations/imgtask_xxx \\\n  -H \"Authorization: Bearer sk-你的令牌\"\n\n# status: pending → processing → succeeded\n# response.data[].url 即为图片地址（cdn.relaycat.best）"
   ]
  },
  "Midjourney-v8.1": {
@@ -9900,7 +9882,7 @@
    },
    {
     "k": "异步",
-    "v": "支持（async:true + 轮询）"
+    "v": "自动异步（提交即返回 task_id）"
    },
    {
     "k": "计费",
@@ -9911,8 +9893,9 @@
    "文生图：prompt 直接描述画面，可带 --ar 画幅、--style 风格等参数",
    "图生图：image_urls 传参考图（垫图）",
    "v8.1，画面质感和一致性进一步提升",
-   "一次请求通常返回 4 张候选图（同一组图），按张数计费",
-   "单张出图约 2 分钟，建议用 async:true 提交后轮询"
+   "一次请求返回 4–5 张候选图，按次计费",
+   "自动异步：提交后立即返回 202 与 task_id，无需自己传 async",
+   "出图约 2–3 分钟，轮询 GET /v1/images/generations/{task_id} 取结果"
   ],
   "params": [
    {
@@ -9977,18 +9960,11 @@
     "type": "string",
     "required": "可选",
     "usage": "url（默认）或 b64_json"
-   },
-   {
-    "name": "async",
-    "label": "异步",
-    "type": "boolean",
-    "required": "可选",
-    "usage": "true 时立即返回任务号，MJ 出图较慢建议开启"
    }
   ],
   "examples": [
-   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.1\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\",\n    \"n\": 1\n  }'",
-   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.1\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset --ar 16:9\",\n    \"n\": 1,\n    \"async\": true\n  }'\n\n# 返回 202 + task_id，然后轮询：\ncurl https://relaycat.best/v1/images/generations/{task_id} \\\n  -H \"Authorization: Bearer sk-你的令牌\""
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.1\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\"\n  }'\n\n# 202 返回任务号：\n# {\"task_id\":\"imgtask_xxx\",\"status\":\"pending\",\"object\":\"image.task\"}",
+   "curl https://relaycat.best/v1/images/generations/imgtask_xxx \\\n  -H \"Authorization: Bearer sk-你的令牌\"\n\n# status: pending → processing → succeeded\n# response.data[].url 即为图片地址（cdn.relaycat.best）"
   ]
  },
  "Midjourney-v8.2": {
@@ -10005,7 +9981,7 @@
    },
    {
     "k": "异步",
-    "v": "支持（async:true + 轮询）"
+    "v": "自动异步（提交即返回 task_id）"
    },
    {
     "k": "计费",
@@ -10016,8 +9992,9 @@
    "文生图：prompt 直接描述画面，可带 --ar 画幅、--style 风格等参数",
    "图生图：image_urls 传参考图（垫图）",
    "v8.2，当前最新版本，适合高质量成图",
-   "一次请求通常返回 4 张候选图（同一组图），按张数计费",
-   "单张出图约 2 分钟，建议用 async:true 提交后轮询"
+   "一次请求返回 4–5 张候选图，按次计费",
+   "自动异步：提交后立即返回 202 与 task_id，无需自己传 async",
+   "出图约 2–3 分钟，轮询 GET /v1/images/generations/{task_id} 取结果"
   ],
   "params": [
    {
@@ -10082,18 +10059,11 @@
     "type": "string",
     "required": "可选",
     "usage": "url（默认）或 b64_json"
-   },
-   {
-    "name": "async",
-    "label": "异步",
-    "type": "boolean",
-    "required": "可选",
-    "usage": "true 时立即返回任务号，MJ 出图较慢建议开启"
    }
   ],
   "examples": [
-   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.2\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\",\n    \"n\": 1\n  }'",
-   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.2\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset --ar 16:9\",\n    \"n\": 1,\n    \"async\": true\n  }'\n\n# 返回 202 + task_id，然后轮询：\ncurl https://relaycat.best/v1/images/generations/{task_id} \\\n  -H \"Authorization: Bearer sk-你的令牌\""
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.2\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\"\n  }'\n\n# 202 返回任务号：\n# {\"task_id\":\"imgtask_xxx\",\"status\":\"pending\",\"object\":\"image.task\"}",
+   "curl https://relaycat.best/v1/images/generations/imgtask_xxx \\\n  -H \"Authorization: Bearer sk-你的令牌\"\n\n# status: pending → processing → succeeded\n# response.data[].url 即为图片地址（cdn.relaycat.best）"
   ]
  },
  "Midjourney-全系列": {
@@ -10110,7 +10080,7 @@
    },
    {
     "k": "异步",
-    "v": "支持（async:true + 轮询）"
+    "v": "自动异步（提交即返回 task_id）"
    },
    {
     "k": "计费",
@@ -10121,8 +10091,9 @@
    "文生图：prompt 直接描述画面，可带 --ar 画幅、--style 风格等参数",
    "图生图：image_urls 传参考图（垫图）",
    "不指定版本时按全系能力出图，兼容各版本参数",
-   "一次请求通常返回 4 张候选图（同一组图），按张数计费",
-   "单张出图约 2 分钟，建议用 async:true 提交后轮询"
+   "一次请求返回 4–5 张候选图，按次计费",
+   "自动异步：提交后立即返回 202 与 task_id，无需自己传 async",
+   "出图约 2–3 分钟，轮询 GET /v1/images/generations/{task_id} 取结果"
   ],
   "params": [
    {
@@ -10187,18 +10158,11 @@
     "type": "string",
     "required": "可选",
     "usage": "url（默认）或 b64_json"
-   },
-   {
-    "name": "async",
-    "label": "异步",
-    "type": "boolean",
-    "required": "可选",
-    "usage": "true 时立即返回任务号，MJ 出图较慢建议开启"
    }
   ],
   "examples": [
-   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-全系列\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\",\n    \"n\": 1\n  }'",
-   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-全系列\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset --ar 16:9\",\n    \"n\": 1,\n    \"async\": true\n  }'\n\n# 返回 202 + task_id，然后轮询：\ncurl https://relaycat.best/v1/images/generations/{task_id} \\\n  -H \"Authorization: Bearer sk-你的令牌\""
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-全系列\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\"\n  }'\n\n# 202 返回任务号：\n# {\"task_id\":\"imgtask_xxx\",\"status\":\"pending\",\"object\":\"image.task\"}",
+   "curl https://relaycat.best/v1/images/generations/imgtask_xxx \\\n  -H \"Authorization: Bearer sk-你的令牌\"\n\n# status: pending → processing → succeeded\n# response.data[].url 即为图片地址（cdn.relaycat.best）"
   ]
  }
 }
