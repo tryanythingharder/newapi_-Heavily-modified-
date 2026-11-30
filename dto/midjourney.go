@@ -13,6 +13,7 @@ type SwapFaceRequest struct {
 }
 
 type MidjourneyRequest struct {
+	Model       string   `json:"model"`
 	Prompt      string   `json:"prompt"`
 	CustomId    string   `json:"customId"`
 	BotType     string   `json:"botType"`

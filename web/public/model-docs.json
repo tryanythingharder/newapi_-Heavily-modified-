@@ -9573,7 +9573,7 @@
  },
  "Midjourney-niji7": {
   "id": "Midjourney-niji7",
-  "title": "Midjourney niji 7",
+  "title": "Midjourney-niji7",
   "overview": [
    {
     "k": "模态",
@@ -9581,11 +9581,11 @@
    },
    {
     "k": "端点",
-    "v": "POST /mj/submit/imagine 提交，GET /mj/task/{id}/fetch 查询"
+    "v": "POST /v1/images/generations"
    },
    {
-    "k": "版本",
-    "v": "Midjourney niji 7"
+    "k": "异步",
+    "v": "支持（async:true + 轮询）"
    },
    {
     "k": "计费",
@@ -9593,11 +9593,11 @@
    }
   ],
   "caps": [
-   "文生图：prompt 直接描述画面，可带 --ar 画幅、--v 版本、--style 风格等参数",
-   "图生图：base64Array 传参考图（垫图），最多 4 张",
-   "二次元/动漫风格专用，画面更干净、线条更利落",
-   "支持 U/V 放大与变体：拿到任务结果的 customId 后调用 /mj/submit/action",
-   "混图：/mj/submit/blend；反推提示词：/mj/submit/describe"
+   "文生图：prompt 直接描述画面，可带 --ar 画幅、--style 风格等参数",
+   "图生图：image_urls 传参考图（垫图）",
+   "二次元/动漫风格专用，线条更干净利落",
+   "一次请求通常返回 4 张候选图（同一组图），按张数计费",
+   "单张出图约 2 分钟，建议用 async:true 提交后轮询"
   ],
   "params": [
    {
@@ -9605,7 +9605,7 @@
     "label": "模型",
     "type": "string",
     "required": "必填",
-    "usage": "填写模型 ID，例如 Midjourney-niji7"
+    "usage": "模型 ID，例如 Midjourney-v7"
    },
    {
     "name": "prompt",
@@ -9615,36 +9615,70 @@
     "usage": "画面描述；可追加 Midjourney 参数，如 --ar 16:9、--v 7、--style raw"
    },
    {
-    "name": "base64Array",
+    "name": "n",
+    "label": "张数",
+    "type": "integer",
+    "required": "可选",
+    "usage": "1–4，默认 1"
+   },
+   {
+    "name": "size",
+    "label": "画幅",
+    "type": "string",
+    "required": "可选",
+    "usage": "如 1024x1024、16:9；也可用 aspect_ratio 直接写 16:9"
+   },
+   {
+    "name": "quality",
+    "label": "质量",
+    "type": "string",
+    "required": "可选",
+    "usage": "输出质量档位"
+   },
+   {
+    "name": "seed",
+    "label": "随机种子",
+    "type": "integer",
+    "required": "可选",
+    "usage": "固定种子便于复现"
+   },
+   {
+    "name": "negative_prompt",
+    "label": "反向提示",
+    "type": "string",
+    "required": "可选",
+    "usage": "不希望出现的元素"
+   },
+   {
+    "name": "image_urls",
     "label": "垫图",
     "type": "array",
     "required": "可选",
-    "usage": "参考图数组，支持 data:image/png;base64,... 或图片 URL"
+    "usage": "参考图 URL 数组"
    },
    {
-    "name": "notifyHook",
-    "label": "回调地址",
+    "name": "response_format",
+    "label": "返回格式",
     "type": "string",
     "required": "可选",
-    "usage": "任务完成后向该 URL 推送结果，省去轮询"
+    "usage": "url（默认）或 b64_json"
    },
    {
-    "name": "state",
-    "label": "透传字段",
-    "type": "string",
+    "name": "async",
+    "label": "异步",
+    "type": "boolean",
     "required": "可选",
-    "usage": "原样带回，用于关联自己的业务 ID"
+    "usage": "true 时立即返回任务号，MJ 出图较慢建议开启"
    }
   ],
   "examples": [
-   "curl -X POST https://relaycat.best/mj/submit/imagine \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-niji7\",\n    \"prompt\": \"cyberpunk city at night, neon rain, cinematic --ar 16:9\",\n    \"state\": \"my-order-001\"\n  }'",
-   "curl https://relaycat.best/mj/task/{task_id}/fetch \\\n  -H \"Authorization: Bearer sk-你的令牌\"",
-   "curl -X POST https://relaycat.best/mj/submit/action \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"taskId\": \"{task_id}\",\n    \"customId\": \"{customId}\"\n  }'"
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-niji7\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\",\n    \"n\": 1\n  }'",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-niji7\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset --ar 16:9\",\n    \"n\": 1,\n    \"async\": true\n  }'\n\n# 返回 202 + task_id，然后轮询：\ncurl https://relaycat.best/v1/images/generations/{task_id} \\\n  -H \"Authorization: Bearer sk-你的令牌\""
   ]
  },
  "Midjourney-v6.1": {
   "id": "Midjourney-v6.1",
-  "title": "Midjourney v6.1",
+  "title": "Midjourney-v6.1",
   "overview": [
    {
     "k": "模态",
@@ -9652,11 +9686,11 @@
    },
    {
     "k": "端点",
-    "v": "POST /mj/submit/imagine 提交，GET /mj/task/{id}/fetch 查询"
+    "v": "POST /v1/images/generations"
    },
    {
-    "k": "版本",
-    "v": "Midjourney v6.1"
+    "k": "异步",
+    "v": "支持（async:true + 轮询）"
    },
    {
     "k": "计费",
@@ -9664,11 +9698,11 @@
    }
   ],
   "caps": [
-   "文生图：prompt 直接描述画面，可带 --ar 画幅、--v 版本、--style 风格等参数",
-   "图生图：base64Array 传参考图（垫图），最多 4 张",
+   "文生图：prompt 直接描述画面，可带 --ar 画幅、--style 风格等参数",
+   "图生图：image_urls 传参考图（垫图）",
    "v6 系列稳定版，写实与细节表现均衡",
-   "支持 U/V 放大与变体：拿到任务结果的 customId 后调用 /mj/submit/action",
-   "混图：/mj/submit/blend；反推提示词：/mj/submit/describe"
+   "一次请求通常返回 4 张候选图（同一组图），按张数计费",
+   "单张出图约 2 分钟，建议用 async:true 提交后轮询"
   ],
   "params": [
    {
@@ -9676,7 +9710,7 @@
     "label": "模型",
     "type": "string",
     "required": "必填",
-    "usage": "填写模型 ID，例如 Midjourney-v6.1"
+    "usage": "模型 ID，例如 Midjourney-v7"
    },
    {
     "name": "prompt",
@@ -9686,36 +9720,70 @@
     "usage": "画面描述；可追加 Midjourney 参数，如 --ar 16:9、--v 7、--style raw"
    },
    {
-    "name": "base64Array",
+    "name": "n",
+    "label": "张数",
+    "type": "integer",
+    "required": "可选",
+    "usage": "1–4，默认 1"
+   },
+   {
+    "name": "size",
+    "label": "画幅",
+    "type": "string",
+    "required": "可选",
+    "usage": "如 1024x1024、16:9；也可用 aspect_ratio 直接写 16:9"
+   },
+   {
+    "name": "quality",
+    "label": "质量",
+    "type": "string",
+    "required": "可选",
+    "usage": "输出质量档位"
+   },
+   {
+    "name": "seed",
+    "label": "随机种子",
+    "type": "integer",
+    "required": "可选",
+    "usage": "固定种子便于复现"
+   },
+   {
+    "name": "negative_prompt",
+    "label": "反向提示",
+    "type": "string",
+    "required": "可选",
+    "usage": "不希望出现的元素"
+   },
+   {
+    "name": "image_urls",
     "label": "垫图",
     "type": "array",
     "required": "可选",
-    "usage": "参考图数组，支持 data:image/png;base64,... 或图片 URL"
+    "usage": "参考图 URL 数组"
    },
    {
-    "name": "notifyHook",
-    "label": "回调地址",
+    "name": "response_format",
+    "label": "返回格式",
     "type": "string",
     "required": "可选",
-    "usage": "任务完成后向该 URL 推送结果，省去轮询"
+    "usage": "url（默认）或 b64_json"
    },
    {
-    "name": "state",
-    "label": "透传字段",
-    "type": "string",
+    "name": "async",
+    "label": "异步",
+    "type": "boolean",
     "required": "可选",
-    "usage": "原样带回，用于关联自己的业务 ID"
+    "usage": "true 时立即返回任务号，MJ 出图较慢建议开启"
    }
   ],
   "examples": [
-   "curl -X POST https://relaycat.best/mj/submit/imagine \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v6.1\",\n    \"prompt\": \"cyberpunk city at night, neon rain, cinematic --ar 16:9\",\n    \"state\": \"my-order-001\"\n  }'",
-   "curl https://relaycat.best/mj/task/{task_id}/fetch \\\n  -H \"Authorization: Bearer sk-你的令牌\"",
-   "curl -X POST https://relaycat.best/mj/submit/action \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"taskId\": \"{task_id}\",\n    \"customId\": \"{customId}\"\n  }'"
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v6.1\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\",\n    \"n\": 1\n  }'",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v6.1\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset --ar 16:9\",\n    \"n\": 1,\n    \"async\": true\n  }'\n\n# 返回 202 + task_id，然后轮询：\ncurl https://relaycat.best/v1/images/generations/{task_id} \\\n  -H \"Authorization: Bearer sk-你的令牌\""
   ]
  },
  "Midjourney-v7": {
   "id": "Midjourney-v7",
-  "title": "Midjourney v7",
+  "title": "Midjourney-v7",
   "overview": [
    {
     "k": "模态",
@@ -9723,11 +9791,11 @@
    },
    {
     "k": "端点",
-    "v": "POST /mj/submit/imagine 提交，GET /mj/task/{id}/fetch 查询"
+    "v": "POST /v1/images/generations"
    },
    {
-    "k": "版本",
-    "v": "Midjourney v7"
+    "k": "异步",
+    "v": "支持（async:true + 轮询）"
    },
    {
     "k": "计费",
@@ -9735,11 +9803,11 @@
    }
   ],
   "caps": [
-   "文生图：prompt 直接描述画面，可带 --ar 画幅、--v 版本、--style 风格等参数",
-   "图生图：base64Array 传参考图（垫图），最多 4 张",
+   "文生图：prompt 直接描述画面，可带 --ar 画幅、--style 风格等参数",
+   "图生图：image_urls 传参考图（垫图）",
    "v7，构图与语义理解更强，人像与文字更准",
-   "支持 U/V 放大与变体：拿到任务结果的 customId 后调用 /mj/submit/action",
-   "混图：/mj/submit/blend；反推提示词：/mj/submit/describe"
+   "一次请求通常返回 4 张候选图（同一组图），按张数计费",
+   "单张出图约 2 分钟，建议用 async:true 提交后轮询"
   ],
   "params": [
    {
@@ -9747,7 +9815,7 @@
     "label": "模型",
     "type": "string",
     "required": "必填",
-    "usage": "填写模型 ID，例如 Midjourney-v7"
+    "usage": "模型 ID，例如 Midjourney-v7"
    },
    {
     "name": "prompt",
@@ -9757,36 +9825,70 @@
     "usage": "画面描述；可追加 Midjourney 参数，如 --ar 16:9、--v 7、--style raw"
    },
    {
-    "name": "base64Array",
+    "name": "n",
+    "label": "张数",
+    "type": "integer",
+    "required": "可选",
+    "usage": "1–4，默认 1"
+   },
+   {
+    "name": "size",
+    "label": "画幅",
+    "type": "string",
+    "required": "可选",
+    "usage": "如 1024x1024、16:9；也可用 aspect_ratio 直接写 16:9"
+   },
+   {
+    "name": "quality",
+    "label": "质量",
+    "type": "string",
+    "required": "可选",
+    "usage": "输出质量档位"
+   },
+   {
+    "name": "seed",
+    "label": "随机种子",
+    "type": "integer",
+    "required": "可选",
+    "usage": "固定种子便于复现"
+   },
+   {
+    "name": "negative_prompt",
+    "label": "反向提示",
+    "type": "string",
+    "required": "可选",
+    "usage": "不希望出现的元素"
+   },
+   {
+    "name": "image_urls",
     "label": "垫图",
     "type": "array",
     "required": "可选",
-    "usage": "参考图数组，支持 data:image/png;base64,... 或图片 URL"
+    "usage": "参考图 URL 数组"
    },
    {
-    "name": "notifyHook",
-    "label": "回调地址",
+    "name": "response_format",
+    "label": "返回格式",
     "type": "string",
     "required": "可选",
-    "usage": "任务完成后向该 URL 推送结果，省去轮询"
+    "usage": "url（默认）或 b64_json"
    },
    {
-    "name": "state",
-    "label": "透传字段",
-    "type": "string",
+    "name": "async",
+    "label": "异步",
+    "type": "boolean",
     "required": "可选",
-    "usage": "原样带回，用于关联自己的业务 ID"
+    "usage": "true 时立即返回任务号，MJ 出图较慢建议开启"
    }
   ],
   "examples": [
-   "curl -X POST https://relaycat.best/mj/submit/imagine \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v7\",\n    \"prompt\": \"cyberpunk city at night, neon rain, cinematic --ar 16:9\",\n    \"state\": \"my-order-001\"\n  }'",
-   "curl https://relaycat.best/mj/task/{task_id}/fetch \\\n  -H \"Authorization: Bearer sk-你的令牌\"",
-   "curl -X POST https://relaycat.best/mj/submit/action \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"taskId\": \"{task_id}\",\n    \"customId\": \"{customId}\"\n  }'"
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v7\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\",\n    \"n\": 1\n  }'",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v7\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset --ar 16:9\",\n    \"n\": 1,\n    \"async\": true\n  }'\n\n# 返回 202 + task_id，然后轮询：\ncurl https://relaycat.best/v1/images/generations/{task_id} \\\n  -H \"Authorization: Bearer sk-你的令牌\""
   ]
  },
  "Midjourney-v8.1": {
   "id": "Midjourney-v8.1",
-  "title": "Midjourney v8.1",
+  "title": "Midjourney-v8.1",
   "overview": [
    {
     "k": "模态",
@@ -9794,11 +9896,11 @@
    },
    {
     "k": "端点",
-    "v": "POST /mj/submit/imagine 提交，GET /mj/task/{id}/fetch 查询"
+    "v": "POST /v1/images/generations"
    },
    {
-    "k": "版本",
-    "v": "Midjourney v8.1"
+    "k": "异步",
+    "v": "支持（async:true + 轮询）"
    },
    {
     "k": "计费",
@@ -9806,11 +9908,11 @@
    }
   ],
   "caps": [
-   "文生图：prompt 直接描述画面，可带 --ar 画幅、--v 版本、--style 风格等参数",
-   "图生图：base64Array 传参考图（垫图），最多 4 张",
+   "文生图：prompt 直接描述画面，可带 --ar 画幅、--style 风格等参数",
+   "图生图：image_urls 传参考图（垫图）",
    "v8.1，画面质感和一致性进一步提升",
-   "支持 U/V 放大与变体：拿到任务结果的 customId 后调用 /mj/submit/action",
-   "混图：/mj/submit/blend；反推提示词：/mj/submit/describe"
+   "一次请求通常返回 4 张候选图（同一组图），按张数计费",
+   "单张出图约 2 分钟，建议用 async:true 提交后轮询"
   ],
   "params": [
    {
@@ -9818,7 +9920,7 @@
     "label": "模型",
     "type": "string",
     "required": "必填",
-    "usage": "填写模型 ID，例如 Midjourney-v8.1"
+    "usage": "模型 ID，例如 Midjourney-v7"
    },
    {
     "name": "prompt",
@@ -9828,36 +9930,70 @@
     "usage": "画面描述；可追加 Midjourney 参数，如 --ar 16:9、--v 7、--style raw"
    },
    {
-    "name": "base64Array",
+    "name": "n",
+    "label": "张数",
+    "type": "integer",
+    "required": "可选",
+    "usage": "1–4，默认 1"
+   },
+   {
+    "name": "size",
+    "label": "画幅",
+    "type": "string",
+    "required": "可选",
+    "usage": "如 1024x1024、16:9；也可用 aspect_ratio 直接写 16:9"
+   },
+   {
+    "name": "quality",
+    "label": "质量",
+    "type": "string",
+    "required": "可选",
+    "usage": "输出质量档位"
+   },
+   {
+    "name": "seed",
+    "label": "随机种子",
+    "type": "integer",
+    "required": "可选",
+    "usage": "固定种子便于复现"
+   },
+   {
+    "name": "negative_prompt",
+    "label": "反向提示",
+    "type": "string",
+    "required": "可选",
+    "usage": "不希望出现的元素"
+   },
+   {
+    "name": "image_urls",
     "label": "垫图",
     "type": "array",
     "required": "可选",
-    "usage": "参考图数组，支持 data:image/png;base64,... 或图片 URL"
+    "usage": "参考图 URL 数组"
    },
    {
-    "name": "notifyHook",
-    "label": "回调地址",
+    "name": "response_format",
+    "label": "返回格式",
     "type": "string",
     "required": "可选",
-    "usage": "任务完成后向该 URL 推送结果，省去轮询"
+    "usage": "url（默认）或 b64_json"
    },
    {
-    "name": "state",
-    "label": "透传字段",
-    "type": "string",
+    "name": "async",
+    "label": "异步",
+    "type": "boolean",
     "required": "可选",
-    "usage": "原样带回，用于关联自己的业务 ID"
+    "usage": "true 时立即返回任务号，MJ 出图较慢建议开启"
    }
   ],
   "examples": [
-   "curl -X POST https://relaycat.best/mj/submit/imagine \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.1\",\n    \"prompt\": \"cyberpunk city at night, neon rain, cinematic --ar 16:9\",\n    \"state\": \"my-order-001\"\n  }'",
-   "curl https://relaycat.best/mj/task/{task_id}/fetch \\\n  -H \"Authorization: Bearer sk-你的令牌\"",
-   "curl -X POST https://relaycat.best/mj/submit/action \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"taskId\": \"{task_id}\",\n    \"customId\": \"{customId}\"\n  }'"
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.1\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\",\n    \"n\": 1\n  }'",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.1\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset --ar 16:9\",\n    \"n\": 1,\n    \"async\": true\n  }'\n\n# 返回 202 + task_id，然后轮询：\ncurl https://relaycat.best/v1/images/generations/{task_id} \\\n  -H \"Authorization: Bearer sk-你的令牌\""
   ]
  },
  "Midjourney-v8.2": {
   "id": "Midjourney-v8.2",
-  "title": "Midjourney v8.2",
+  "title": "Midjourney-v8.2",
   "overview": [
    {
     "k": "模态",
@@ -9865,11 +10001,11 @@
    },
    {
     "k": "端点",
-    "v": "POST /mj/submit/imagine 提交，GET /mj/task/{id}/fetch 查询"
+    "v": "POST /v1/images/generations"
    },
    {
-    "k": "版本",
-    "v": "Midjourney v8.2"
+    "k": "异步",
+    "v": "支持（async:true + 轮询）"
    },
    {
     "k": "计费",
@@ -9877,11 +10013,11 @@
    }
   ],
   "caps": [
-   "文生图：prompt 直接描述画面，可带 --ar 画幅、--v 版本、--style 风格等参数",
-   "图生图：base64Array 传参考图（垫图），最多 4 张",
+   "文生图：prompt 直接描述画面，可带 --ar 画幅、--style 风格等参数",
+   "图生图：image_urls 传参考图（垫图）",
    "v8.2，当前最新版本，适合高质量成图",
-   "支持 U/V 放大与变体：拿到任务结果的 customId 后调用 /mj/submit/action",
-   "混图：/mj/submit/blend；反推提示词：/mj/submit/describe"
+   "一次请求通常返回 4 张候选图（同一组图），按张数计费",
+   "单张出图约 2 分钟，建议用 async:true 提交后轮询"
   ],
   "params": [
    {
@@ -9889,7 +10025,7 @@
     "label": "模型",
     "type": "string",
     "required": "必填",
-    "usage": "填写模型 ID，例如 Midjourney-v8.2"
+    "usage": "模型 ID，例如 Midjourney-v7"
    },
    {
     "name": "prompt",
@@ -9899,36 +10035,70 @@
     "usage": "画面描述；可追加 Midjourney 参数，如 --ar 16:9、--v 7、--style raw"
    },
    {
-    "name": "base64Array",
+    "name": "n",
+    "label": "张数",
+    "type": "integer",
+    "required": "可选",
+    "usage": "1–4，默认 1"
+   },
+   {
+    "name": "size",
+    "label": "画幅",
+    "type": "string",
+    "required": "可选",
+    "usage": "如 1024x1024、16:9；也可用 aspect_ratio 直接写 16:9"
+   },
+   {
+    "name": "quality",
+    "label": "质量",
+    "type": "string",
+    "required": "可选",
+    "usage": "输出质量档位"
+   },
+   {
+    "name": "seed",
+    "label": "随机种子",
+    "type": "integer",
+    "required": "可选",
+    "usage": "固定种子便于复现"
+   },
+   {
+    "name": "negative_prompt",
+    "label": "反向提示",
+    "type": "string",
+    "required": "可选",
+    "usage": "不希望出现的元素"
+   },
+   {
+    "name": "image_urls",
     "label": "垫图",
     "type": "array",
     "required": "可选",
-    "usage": "参考图数组，支持 data:image/png;base64,... 或图片 URL"
+    "usage": "参考图 URL 数组"
    },
    {
-    "name": "notifyHook",
-    "label": "回调地址",
+    "name": "response_format",
+    "label": "返回格式",
     "type": "string",
     "required": "可选",
-    "usage": "任务完成后向该 URL 推送结果，省去轮询"
+    "usage": "url（默认）或 b64_json"
    },
    {
-    "name": "state",
-    "label": "透传字段",
-    "type": "string",
+    "name": "async",
+    "label": "异步",
+    "type": "boolean",
     "required": "可选",
-    "usage": "原样带回，用于关联自己的业务 ID"
+    "usage": "true 时立即返回任务号，MJ 出图较慢建议开启"
    }
   ],
   "examples": [
-   "curl -X POST https://relaycat.best/mj/submit/imagine \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.2\",\n    \"prompt\": \"cyberpunk city at night, neon rain, cinematic --ar 16:9\",\n    \"state\": \"my-order-001\"\n  }'",
-   "curl https://relaycat.best/mj/task/{task_id}/fetch \\\n  -H \"Authorization: Bearer sk-你的令牌\"",
-   "curl -X POST https://relaycat.best/mj/submit/action \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"taskId\": \"{task_id}\",\n    \"customId\": \"{customId}\"\n  }'"
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.2\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\",\n    \"n\": 1\n  }'",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.2\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset --ar 16:9\",\n    \"n\": 1,\n    \"async\": true\n  }'\n\n# 返回 202 + task_id，然后轮询：\ncurl https://relaycat.best/v1/images/generations/{task_id} \\\n  -H \"Authorization: Bearer sk-你的令牌\""
   ]
  },
  "Midjourney-全系列": {
   "id": "Midjourney-全系列",
-  "title": "Midjourney 全系列",
+  "title": "Midjourney-全系列",
   "overview": [
    {
     "k": "模态",
@@ -9936,11 +10106,11 @@
    },
    {
     "k": "端点",
-    "v": "POST /mj/submit/imagine 提交，GET /mj/task/{id}/fetch 查询"
+    "v": "POST /v1/images/generations"
    },
    {
-    "k": "版本",
-    "v": "Midjourney 全系列"
+    "k": "异步",
+    "v": "支持（async:true + 轮询）"
    },
    {
     "k": "计费",
@@ -9948,11 +10118,11 @@
    }
   ],
   "caps": [
-   "文生图：prompt 直接描述画面，可带 --ar 画幅、--v 版本、--style 风格等参数",
-   "图生图：base64Array 传参考图（垫图），最多 4 张",
+   "文生图：prompt 直接描述画面，可带 --ar 画幅、--style 风格等参数",
+   "图生图：image_urls 传参考图（垫图）",
    "不指定版本时按全系能力出图，兼容各版本参数",
-   "支持 U/V 放大与变体：拿到任务结果的 customId 后调用 /mj/submit/action",
-   "需要固定版本时直接选对应版本模型"
+   "一次请求通常返回 4 张候选图（同一组图），按张数计费",
+   "单张出图约 2 分钟，建议用 async:true 提交后轮询"
   ],
   "params": [
    {
@@ -9960,7 +10130,7 @@
     "label": "模型",
     "type": "string",
     "required": "必填",
-    "usage": "填写模型 ID，例如 Midjourney-全系列"
+    "usage": "模型 ID，例如 Midjourney-v7"
    },
    {
     "name": "prompt",
@@ -9970,31 +10140,65 @@
     "usage": "画面描述；可追加 Midjourney 参数，如 --ar 16:9、--v 7、--style raw"
    },
    {
-    "name": "base64Array",
+    "name": "n",
+    "label": "张数",
+    "type": "integer",
+    "required": "可选",
+    "usage": "1–4，默认 1"
+   },
+   {
+    "name": "size",
+    "label": "画幅",
+    "type": "string",
+    "required": "可选",
+    "usage": "如 1024x1024、16:9；也可用 aspect_ratio 直接写 16:9"
+   },
+   {
+    "name": "quality",
+    "label": "质量",
+    "type": "string",
+    "required": "可选",
+    "usage": "输出质量档位"
+   },
+   {
+    "name": "seed",
+    "label": "随机种子",
+    "type": "integer",
+    "required": "可选",
+    "usage": "固定种子便于复现"
+   },
+   {
+    "name": "negative_prompt",
+    "label": "反向提示",
+    "type": "string",
+    "required": "可选",
+    "usage": "不希望出现的元素"
+   },
+   {
+    "name": "image_urls",
     "label": "垫图",
     "type": "array",
     "required": "可选",
-    "usage": "参考图数组，支持 data:image/png;base64,... 或图片 URL"
+    "usage": "参考图 URL 数组"
    },
    {
-    "name": "notifyHook",
-    "label": "回调地址",
+    "name": "response_format",
+    "label": "返回格式",
     "type": "string",
     "required": "可选",
-    "usage": "任务完成后向该 URL 推送结果，省去轮询"
+    "usage": "url（默认）或 b64_json"
    },
    {
-    "name": "state",
-    "label": "透传字段",
-    "type": "string",
+    "name": "async",
+    "label": "异步",
+    "type": "boolean",
     "required": "可选",
-    "usage": "原样带回，用于关联自己的业务 ID"
+    "usage": "true 时立即返回任务号，MJ 出图较慢建议开启"
    }
   ],
   "examples": [
-   "curl -X POST https://relaycat.best/mj/submit/imagine \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-全系列\",\n    \"prompt\": \"cyberpunk city at night, neon rain, cinematic --ar 16:9\",\n    \"state\": \"my-order-001\"\n  }'",
-   "curl https://relaycat.best/mj/task/{task_id}/fetch \\\n  -H \"Authorization: Bearer sk-你的令牌\"",
-   "curl -X POST https://relaycat.best/mj/submit/action \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"taskId\": \"{task_id}\",\n    \"customId\": \"{customId}\"\n  }'"
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-全系列\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\",\n    \"n\": 1\n  }'",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-全系列\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset --ar 16:9\",\n    \"n\": 1,\n    \"async\": true\n  }'\n\n# 返回 202 + task_id，然后轮询：\ncurl https://relaycat.best/v1/images/generations/{task_id} \\\n  -H \"Authorization: Bearer sk-你的令牌\""
   ]
  }
 }

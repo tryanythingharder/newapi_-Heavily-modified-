@@ -180,6 +180,12 @@ func GetMjRequestModel(relayMode int, midjRequest *dto.MidjourneyRequest) (strin
 		}
 	}
 	modelName := CovertMjpActionToModelName(action)
+	// 上游按版本售卖时，请求体会带 Midjourney-v7 这类模型名；
+	// 此时用请求体的模型名选渠道和计费，动作仍由路径决定。
+	if requested := strings.TrimSpace(midjRequest.Model); requested != "" &&
+		!strings.HasPrefix(requested, "mj_") && requested != constant.MjActionSwapFace {
+		modelName = requested
+	}
 	return modelName, nil, true
 }
 

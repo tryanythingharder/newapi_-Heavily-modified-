@@ -9,6 +9,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/gin-gonic/gin"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
@@ -108,11 +109,13 @@ func GetAsyncImageTask(c *gin.Context) {
 	}
 	switch task.Status {
 	case model.AsyncImageStatusSucceeded:
+		// 结果体里可能带上游直链，先转存到本站存储/签名代理再返回。
+		resultBody := service.ArchiveImageURLsAggressive(c, task.ResultBody)
 		var result any
-		if err := json.Unmarshal(task.ResultBody, &result); err == nil {
+		if err := json.Unmarshal(resultBody, &result); err == nil {
 			payload["response"] = result
 		} else {
-			payload["response"] = string(task.ResultBody)
+			payload["response"] = string(resultBody)
 		}
 	case model.AsyncImageStatusFailed:
 		payload["error"] = gin.H{"message": task.ErrorMessage, "type": "new_api_error"}
