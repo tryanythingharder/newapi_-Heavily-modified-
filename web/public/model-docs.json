@@ -9570,5 +9570,431 @@
    "curl https://relaycat.best/v1/chat/completions \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"deepseek-v4.1-flash-1017\",\n    \"messages\": [\n      {\"role\": \"system\", \"content\": \"你是一个严谨的技术助手\"},\n      {\"role\": \"user\", \"content\": \"用三句话解释什么是向量数据库\"}\n    ],\n    \"temperature\": 0.3,\n    \"max_tokens\": 800\n  }'",
    "curl https://relaycat.best/v1/chat/completions \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"deepseek-v4.1-flash-1017\",\n    \"messages\": [{\"role\": \"user\", \"content\": \"你好\"}],\n    \"stream\": true\n  }'"
   ]
+ },
+ "Midjourney-niji7": {
+  "id": "Midjourney-niji7",
+  "title": "Midjourney niji 7",
+  "overview": [
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "端点",
+    "v": "POST /mj/submit/imagine 提交，GET /mj/task/{id}/fetch 查询"
+   },
+   {
+    "k": "版本",
+    "v": "Midjourney niji 7"
+   },
+   {
+    "k": "计费",
+    "v": "按次"
+   }
+  ],
+  "caps": [
+   "文生图：prompt 直接描述画面，可带 --ar 画幅、--v 版本、--style 风格等参数",
+   "图生图：base64Array 传参考图（垫图），最多 4 张",
+   "二次元/动漫风格专用，画面更干净、线条更利落",
+   "支持 U/V 放大与变体：拿到任务结果的 customId 后调用 /mj/submit/action",
+   "混图：/mj/submit/blend；反推提示词：/mj/submit/describe"
+  ],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "填写模型 ID，例如 Midjourney-niji7"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "画面描述；可追加 Midjourney 参数，如 --ar 16:9、--v 7、--style raw"
+   },
+   {
+    "name": "base64Array",
+    "label": "垫图",
+    "type": "array",
+    "required": "可选",
+    "usage": "参考图数组，支持 data:image/png;base64,... 或图片 URL"
+   },
+   {
+    "name": "notifyHook",
+    "label": "回调地址",
+    "type": "string",
+    "required": "可选",
+    "usage": "任务完成后向该 URL 推送结果，省去轮询"
+   },
+   {
+    "name": "state",
+    "label": "透传字段",
+    "type": "string",
+    "required": "可选",
+    "usage": "原样带回，用于关联自己的业务 ID"
+   }
+  ],
+  "examples": [
+   "curl -X POST https://relaycat.best/mj/submit/imagine \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-niji7\",\n    \"prompt\": \"cyberpunk city at night, neon rain, cinematic --ar 16:9\",\n    \"state\": \"my-order-001\"\n  }'",
+   "curl https://relaycat.best/mj/task/{task_id}/fetch \\\n  -H \"Authorization: Bearer sk-你的令牌\"",
+   "curl -X POST https://relaycat.best/mj/submit/action \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"taskId\": \"{task_id}\",\n    \"customId\": \"{customId}\"\n  }'"
+  ]
+ },
+ "Midjourney-v6.1": {
+  "id": "Midjourney-v6.1",
+  "title": "Midjourney v6.1",
+  "overview": [
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "端点",
+    "v": "POST /mj/submit/imagine 提交，GET /mj/task/{id}/fetch 查询"
+   },
+   {
+    "k": "版本",
+    "v": "Midjourney v6.1"
+   },
+   {
+    "k": "计费",
+    "v": "按次"
+   }
+  ],
+  "caps": [
+   "文生图：prompt 直接描述画面，可带 --ar 画幅、--v 版本、--style 风格等参数",
+   "图生图：base64Array 传参考图（垫图），最多 4 张",
+   "v6 系列稳定版，写实与细节表现均衡",
+   "支持 U/V 放大与变体：拿到任务结果的 customId 后调用 /mj/submit/action",
+   "混图：/mj/submit/blend；反推提示词：/mj/submit/describe"
+  ],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "填写模型 ID，例如 Midjourney-v6.1"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "画面描述；可追加 Midjourney 参数，如 --ar 16:9、--v 7、--style raw"
+   },
+   {
+    "name": "base64Array",
+    "label": "垫图",
+    "type": "array",
+    "required": "可选",
+    "usage": "参考图数组，支持 data:image/png;base64,... 或图片 URL"
+   },
+   {
+    "name": "notifyHook",
+    "label": "回调地址",
+    "type": "string",
+    "required": "可选",
+    "usage": "任务完成后向该 URL 推送结果，省去轮询"
+   },
+   {
+    "name": "state",
+    "label": "透传字段",
+    "type": "string",
+    "required": "可选",
+    "usage": "原样带回，用于关联自己的业务 ID"
+   }
+  ],
+  "examples": [
+   "curl -X POST https://relaycat.best/mj/submit/imagine \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v6.1\",\n    \"prompt\": \"cyberpunk city at night, neon rain, cinematic --ar 16:9\",\n    \"state\": \"my-order-001\"\n  }'",
+   "curl https://relaycat.best/mj/task/{task_id}/fetch \\\n  -H \"Authorization: Bearer sk-你的令牌\"",
+   "curl -X POST https://relaycat.best/mj/submit/action \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"taskId\": \"{task_id}\",\n    \"customId\": \"{customId}\"\n  }'"
+  ]
+ },
+ "Midjourney-v7": {
+  "id": "Midjourney-v7",
+  "title": "Midjourney v7",
+  "overview": [
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "端点",
+    "v": "POST /mj/submit/imagine 提交，GET /mj/task/{id}/fetch 查询"
+   },
+   {
+    "k": "版本",
+    "v": "Midjourney v7"
+   },
+   {
+    "k": "计费",
+    "v": "按次"
+   }
+  ],
+  "caps": [
+   "文生图：prompt 直接描述画面，可带 --ar 画幅、--v 版本、--style 风格等参数",
+   "图生图：base64Array 传参考图（垫图），最多 4 张",
+   "v7，构图与语义理解更强，人像与文字更准",
+   "支持 U/V 放大与变体：拿到任务结果的 customId 后调用 /mj/submit/action",
+   "混图：/mj/submit/blend；反推提示词：/mj/submit/describe"
+  ],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "填写模型 ID，例如 Midjourney-v7"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "画面描述；可追加 Midjourney 参数，如 --ar 16:9、--v 7、--style raw"
+   },
+   {
+    "name": "base64Array",
+    "label": "垫图",
+    "type": "array",
+    "required": "可选",
+    "usage": "参考图数组，支持 data:image/png;base64,... 或图片 URL"
+   },
+   {
+    "name": "notifyHook",
+    "label": "回调地址",
+    "type": "string",
+    "required": "可选",
+    "usage": "任务完成后向该 URL 推送结果，省去轮询"
+   },
+   {
+    "name": "state",
+    "label": "透传字段",
+    "type": "string",
+    "required": "可选",
+    "usage": "原样带回，用于关联自己的业务 ID"
+   }
+  ],
+  "examples": [
+   "curl -X POST https://relaycat.best/mj/submit/imagine \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v7\",\n    \"prompt\": \"cyberpunk city at night, neon rain, cinematic --ar 16:9\",\n    \"state\": \"my-order-001\"\n  }'",
+   "curl https://relaycat.best/mj/task/{task_id}/fetch \\\n  -H \"Authorization: Bearer sk-你的令牌\"",
+   "curl -X POST https://relaycat.best/mj/submit/action \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"taskId\": \"{task_id}\",\n    \"customId\": \"{customId}\"\n  }'"
+  ]
+ },
+ "Midjourney-v8.1": {
+  "id": "Midjourney-v8.1",
+  "title": "Midjourney v8.1",
+  "overview": [
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "端点",
+    "v": "POST /mj/submit/imagine 提交，GET /mj/task/{id}/fetch 查询"
+   },
+   {
+    "k": "版本",
+    "v": "Midjourney v8.1"
+   },
+   {
+    "k": "计费",
+    "v": "按次"
+   }
+  ],
+  "caps": [
+   "文生图：prompt 直接描述画面，可带 --ar 画幅、--v 版本、--style 风格等参数",
+   "图生图：base64Array 传参考图（垫图），最多 4 张",
+   "v8.1，画面质感和一致性进一步提升",
+   "支持 U/V 放大与变体：拿到任务结果的 customId 后调用 /mj/submit/action",
+   "混图：/mj/submit/blend；反推提示词：/mj/submit/describe"
+  ],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "填写模型 ID，例如 Midjourney-v8.1"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "画面描述；可追加 Midjourney 参数，如 --ar 16:9、--v 7、--style raw"
+   },
+   {
+    "name": "base64Array",
+    "label": "垫图",
+    "type": "array",
+    "required": "可选",
+    "usage": "参考图数组，支持 data:image/png;base64,... 或图片 URL"
+   },
+   {
+    "name": "notifyHook",
+    "label": "回调地址",
+    "type": "string",
+    "required": "可选",
+    "usage": "任务完成后向该 URL 推送结果，省去轮询"
+   },
+   {
+    "name": "state",
+    "label": "透传字段",
+    "type": "string",
+    "required": "可选",
+    "usage": "原样带回，用于关联自己的业务 ID"
+   }
+  ],
+  "examples": [
+   "curl -X POST https://relaycat.best/mj/submit/imagine \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.1\",\n    \"prompt\": \"cyberpunk city at night, neon rain, cinematic --ar 16:9\",\n    \"state\": \"my-order-001\"\n  }'",
+   "curl https://relaycat.best/mj/task/{task_id}/fetch \\\n  -H \"Authorization: Bearer sk-你的令牌\"",
+   "curl -X POST https://relaycat.best/mj/submit/action \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"taskId\": \"{task_id}\",\n    \"customId\": \"{customId}\"\n  }'"
+  ]
+ },
+ "Midjourney-v8.2": {
+  "id": "Midjourney-v8.2",
+  "title": "Midjourney v8.2",
+  "overview": [
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "端点",
+    "v": "POST /mj/submit/imagine 提交，GET /mj/task/{id}/fetch 查询"
+   },
+   {
+    "k": "版本",
+    "v": "Midjourney v8.2"
+   },
+   {
+    "k": "计费",
+    "v": "按次"
+   }
+  ],
+  "caps": [
+   "文生图：prompt 直接描述画面，可带 --ar 画幅、--v 版本、--style 风格等参数",
+   "图生图：base64Array 传参考图（垫图），最多 4 张",
+   "v8.2，当前最新版本，适合高质量成图",
+   "支持 U/V 放大与变体：拿到任务结果的 customId 后调用 /mj/submit/action",
+   "混图：/mj/submit/blend；反推提示词：/mj/submit/describe"
+  ],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "填写模型 ID，例如 Midjourney-v8.2"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "画面描述；可追加 Midjourney 参数，如 --ar 16:9、--v 7、--style raw"
+   },
+   {
+    "name": "base64Array",
+    "label": "垫图",
+    "type": "array",
+    "required": "可选",
+    "usage": "参考图数组，支持 data:image/png;base64,... 或图片 URL"
+   },
+   {
+    "name": "notifyHook",
+    "label": "回调地址",
+    "type": "string",
+    "required": "可选",
+    "usage": "任务完成后向该 URL 推送结果，省去轮询"
+   },
+   {
+    "name": "state",
+    "label": "透传字段",
+    "type": "string",
+    "required": "可选",
+    "usage": "原样带回，用于关联自己的业务 ID"
+   }
+  ],
+  "examples": [
+   "curl -X POST https://relaycat.best/mj/submit/imagine \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.2\",\n    \"prompt\": \"cyberpunk city at night, neon rain, cinematic --ar 16:9\",\n    \"state\": \"my-order-001\"\n  }'",
+   "curl https://relaycat.best/mj/task/{task_id}/fetch \\\n  -H \"Authorization: Bearer sk-你的令牌\"",
+   "curl -X POST https://relaycat.best/mj/submit/action \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"taskId\": \"{task_id}\",\n    \"customId\": \"{customId}\"\n  }'"
+  ]
+ },
+ "Midjourney-全系列": {
+  "id": "Midjourney-全系列",
+  "title": "Midjourney 全系列",
+  "overview": [
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "端点",
+    "v": "POST /mj/submit/imagine 提交，GET /mj/task/{id}/fetch 查询"
+   },
+   {
+    "k": "版本",
+    "v": "Midjourney 全系列"
+   },
+   {
+    "k": "计费",
+    "v": "按次"
+   }
+  ],
+  "caps": [
+   "文生图：prompt 直接描述画面，可带 --ar 画幅、--v 版本、--style 风格等参数",
+   "图生图：base64Array 传参考图（垫图），最多 4 张",
+   "不指定版本时按全系能力出图，兼容各版本参数",
+   "支持 U/V 放大与变体：拿到任务结果的 customId 后调用 /mj/submit/action",
+   "需要固定版本时直接选对应版本模型"
+  ],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "填写模型 ID，例如 Midjourney-全系列"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "画面描述；可追加 Midjourney 参数，如 --ar 16:9、--v 7、--style raw"
+   },
+   {
+    "name": "base64Array",
+    "label": "垫图",
+    "type": "array",
+    "required": "可选",
+    "usage": "参考图数组，支持 data:image/png;base64,... 或图片 URL"
+   },
+   {
+    "name": "notifyHook",
+    "label": "回调地址",
+    "type": "string",
+    "required": "可选",
+    "usage": "任务完成后向该 URL 推送结果，省去轮询"
+   },
+   {
+    "name": "state",
+    "label": "透传字段",
+    "type": "string",
+    "required": "可选",
+    "usage": "原样带回，用于关联自己的业务 ID"
+   }
+  ],
+  "examples": [
+   "curl -X POST https://relaycat.best/mj/submit/imagine \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-全系列\",\n    \"prompt\": \"cyberpunk city at night, neon rain, cinematic --ar 16:9\",\n    \"state\": \"my-order-001\"\n  }'",
+   "curl https://relaycat.best/mj/task/{task_id}/fetch \\\n  -H \"Authorization: Bearer sk-你的令牌\"",
+   "curl -X POST https://relaycat.best/mj/submit/action \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"taskId\": \"{task_id}\",\n    \"customId\": \"{customId}\"\n  }'"
+  ]
  }
 }

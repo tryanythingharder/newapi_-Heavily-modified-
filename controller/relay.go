@@ -350,8 +350,8 @@ func RelayMidjourney(c *gin.Context) {
 
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
-			"description": fmt.Sprintf("failed to generate relay info: %s", err.Error()),
-			"type":        "upstream_error",
+			"description": "request failed, please try again later",
+			"type":        "new_api_error",
 			"code":        4,
 		})
 		return
@@ -379,9 +379,13 @@ func RelayMidjourney(c *gin.Context) {
 			mjErr.Result = i18n.T(c, i18n.MsgRelayGroupSaturated)
 			statusCode = http.StatusTooManyRequests
 		}
+		description := fmt.Sprintf("%s %s", mjErr.Description, mjErr.Result)
+		if masked, ok := types.UpstreamErrorMessage(); ok {
+			description = masked
+		}
 		c.JSON(statusCode, gin.H{
-			"description": fmt.Sprintf("%s %s", mjErr.Description, mjErr.Result),
-			"type":        "upstream_error",
+			"description": description,
+			"type":        "new_api_error",
 			"code":        mjErr.Code,
 		})
 		channelId := c.GetInt("channel_id")
