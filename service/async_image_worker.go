@@ -75,6 +75,8 @@ func runAsyncImageTask(task *model.AsyncImageTask) {
 	}
 	req.Header.Set("Authorization", "Bearer sk-"+token.Key)
 	req.Header.Set("Content-Type", "application/json")
+	// 标记回放请求，入口据此跳过异步拦截，避免任务自我嵌套。
+	req.Header.Set("X-Async-Image-Replay", "1")
 
 	client := &http.Client{Timeout: asyncImageRequestTimout}
 	resp, err := client.Do(req)

@@ -32,11 +32,17 @@ func TrySubmitAsyncImageTask(c *gin.Context) bool {
 	}
 	// 还原 body，未开启异步时继续走原有同步链路
 	c.Request.Body = io.NopCloser(bytes.NewReader(body))
-	if len(body) == 0 || len(body) > asyncImageMaxBodyBytes || !gjson.GetBytes(body, "async").Bool() {
+	if c.GetHeader("X-Async-Image-Replay") != "" {
 		return false
 	}
-
 	modelName := gjson.GetBytes(body, "model").String()
+	// Midjourney 单张要两分钟左右，同步请求会被前置代理掐断，直接走异步。
+	slowModel := strings.HasPrefix(strings.ToLower(modelName), "midjourney") ||
+		strings.HasPrefix(strings.ToLower(modelName), "mj-")
+	if len(body) == 0 || len(body) > asyncImageMaxBodyBytes ||
+		(!gjson.GetBytes(body, "async").Bool() && !slowModel) {
+		return false
+	}
 	if modelName == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{
 			"message": "model is required",
