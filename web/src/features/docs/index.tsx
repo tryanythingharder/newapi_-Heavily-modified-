@@ -220,7 +220,7 @@ function fallbackParams(kind: Kind, cap: Capability, isMj: boolean): ModelDocPar
 function endpointForModel(model: PricingModel, kind: Kind) {
   const name = model.model_name.toLowerCase()
   if (name.startsWith('mj-') || name.startsWith('midjourney')) {
-    return '/mj/submit/imagine'
+    return '/v1/images/generations'
   }
   return endpointFor(kind)
 }
@@ -436,7 +436,7 @@ function ModelDetail({
   const kind = modelKind(model)
   const endpoint = endpointForModel(model, kind)
   const cap = parseCapability(model.description)
-  const isMj = endpoint.startsWith('/mj/')
+  const isMj = /^(mj-|midjourney)/i.test(model.model_name)
 
   const spec = (key: string) =>
     doc?.overview?.find((item) => item.k.includes(key))?.v || ''
@@ -457,7 +457,7 @@ function ModelDetail({
   })()
 
   const example = isMj
-    ? `curl ${ORIGIN}/mj/submit/imagine \\\n  -H "Authorization: Bearer sk-你的令牌" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"一只坐在窗台上的橘猫 --ar 3:4"}'`
+    ? `curl ${ORIGIN}/v1/images/generations \\\n  -H "Authorization: Bearer sk-你的令牌" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"一只坐在窗台上的橘猫 --ar 3:4","async":true}'`
     : kind === 'image'
       ? `curl ${ORIGIN}${endpoint} \\\n  -H "Authorization: Bearer sk-你的令牌" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model.model_name}","prompt":"一只坐在窗台上的橘猫"}'`
       : kind === 'video'
