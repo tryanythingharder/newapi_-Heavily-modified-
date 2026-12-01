@@ -24,7 +24,7 @@ import {
   Sigma,
   Zap,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { BundledLanguage } from 'shiki/bundle/web'
 
@@ -48,6 +48,43 @@ import {
 } from '../lib/mock-stats'
 import { replaceModelInPath } from '../lib/model-helpers'
 import type { PricingModel } from '../types'
+
+// ---------------------------------------------------------------------------
+// Per-model parameter docs
+// ---------------------------------------------------------------------------
+
+type DocParam = { name: string; type?: string; required?: string; usage?: string }
+
+let modelDocsPromise: Promise<Record<string, { params?: DocParam[] }>> | null =
+  null
+
+function loadModelDocs() {
+  if (!modelDocsPromise) {
+    modelDocsPromise = fetch('/model-docs.json')
+      .then((res) => (res.ok ? res.json() : {}))
+      .catch(() => ({}))
+  }
+  return modelDocsPromise
+}
+
+function toSupportedParameter(param: DocParam): SupportedParameter {
+  const raw = (param.type || 'string').toLowerCase()
+  const type: SupportedParameter['type'] = raw.includes('[]') || raw === 'array'
+    ? 'array'
+    : raw.includes('integer')
+      ? 'integer'
+      : raw.includes('number')
+        ? 'number'
+        : raw.includes('boolean')
+          ? 'boolean'
+          : 'string'
+  return {
+    name: param.name,
+    type,
+    required: param.required === '必填',
+    descriptionKey: param.usage || param.name,
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Code-sample registry
@@ -554,9 +591,26 @@ function CodeSamplesSection(props: {
 
 function SupportedParametersSection(props: { model: PricingModel }) {
   const { t } = useTranslation()
+  const [docParams, setDocParams] = useState<SupportedParameter[] | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    loadModelDocs().then((docs) => {
+      const entry = docs[props.model.model_name]
+      if (alive && entry?.params?.length) {
+        setDocParams(entry.params.map(toSupportedParameter))
+      } else if (alive) {
+        setDocParams(null)
+      }
+    })
+    return () => {
+      alive = false
+    }
+  }, [props.model.model_name])
+
   const params = useMemo(
-    () => buildSupportedParameters(props.model),
-    [props.model]
+    () => docParams ?? buildSupportedParameters(props.model),
+    [docParams, props.model]
   )
 
   if (params.length === 0) return null
