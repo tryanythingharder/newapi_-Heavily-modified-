@@ -68,6 +68,7 @@ const VIDEO_HINTS = [
   'sora',
   'veo',
   'kling',
+  'magi',
   'hailuo',
   'video',
 ]
