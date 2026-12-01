@@ -580,7 +580,7 @@ export function DocsPage() {
   const { data: modelDocs } = useQuery<Record<string, ModelDoc>>({
     queryKey: ['docs-model-docs'],
     queryFn: async () => {
-      const res = await fetch('/model-docs.json')
+      const res = await fetch('/model-docs.json', { cache: 'no-cache' })
       return res.ok ? res.json() : {}
     },
     staleTime: 30 * 60 * 1000,

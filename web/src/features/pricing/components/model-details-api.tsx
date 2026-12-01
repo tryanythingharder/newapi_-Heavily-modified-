@@ -60,7 +60,8 @@ let modelDocsPromise: Promise<Record<string, { params?: DocParam[] }>> | null =
 
 function loadModelDocs() {
   if (!modelDocsPromise) {
-    modelDocsPromise = fetch('/model-docs.json')
+    // 文档数据随时会改，强制回源校验，别吃到 7 天静态缓存
+    modelDocsPromise = fetch('/model-docs.json', { cache: 'no-cache' })
       .then((res) => (res.ok ? res.json() : {}))
       .catch(() => ({}))
   }
