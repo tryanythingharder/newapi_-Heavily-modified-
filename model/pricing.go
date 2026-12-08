@@ -1,6 +1,7 @@
 package model
 
 import (
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -399,6 +400,31 @@ func updatePricing() {
 			pricing.BillingUsageSchema = jsplugin.CloneUsageSchema(usageSchema)
 			pricing.BillingUsageExamples = jsplugin.CloneUsageExamples(usageExamples)
 		}
+		// 模型用了自定义计费表达式时，顶层展示字段必须与表达式实际引用的事实一致。
+		// 否则前端无法把表达式翻译成价格区间，只能显示原始表达式字符串。
+		if pricing.BillingExpr != "" && pricing.BillingMode == billing_setting.BillingModeTieredExpr {
+			facts := usageFactsOfExpr(pricing.BillingExpr)
+			if len(facts) > 0 {
+				// 多个插件都声明了这个模型时，选覆盖事实且字段最少的那个，
+				// 避免拿到别家渠道的字段表（会把价格展示打回原始表达式）。
+				var best map[string]jsplugin.UsageFieldSchema
+				var bestExamples []jsplugin.UsageExample
+				for _, provider := range pluginGeneration.PluginsByModel(model) {
+					schema, examples := provider.Meta.UsageForModel(model)
+					if !schemaCoversFacts(schema, facts) {
+						continue
+					}
+					if best == nil || len(schema) < len(best) {
+						best = schema
+						bestExamples = examples
+					}
+				}
+				if best != nil {
+					pricing.BillingUsageSchema = jsplugin.CloneUsageSchema(best)
+					pricing.BillingUsageExamples = jsplugin.CloneUsageExamples(bestExamples)
+				}
+			}
+		}
 		providers := pluginGeneration.PluginsByModel(model)
 		hasProviderOverride := false
 		for _, provider := range providers {
@@ -452,4 +478,34 @@ func updatePricing() {
 // GetSupportedEndpointMap 返回全局端点到路径的映射
 func GetSupportedEndpointMap() map[string]common.EndpointInfo {
 	return supportedEndpointMap
+}
+
+var usageFactPattern = regexp.MustCompile(`u\("([^"]+)"\)`)
+
+// usageFactsOfExpr 取出表达式里引用的事实字段名。
+func usageFactsOfExpr(expr string) []string {
+	seen := make(map[string]struct{})
+	facts := make([]string, 0, 8)
+	for _, m := range usageFactPattern.FindAllStringSubmatch(expr, -1) {
+		name := m[1]
+		if _, ok := seen[name]; ok {
+			continue
+		}
+		seen[name] = struct{}{}
+		facts = append(facts, name)
+	}
+	return facts
+}
+
+// schemaCoversFacts 判断插件的用量字段是否覆盖表达式引用的全部事实。
+func schemaCoversFacts(schema map[string]jsplugin.UsageFieldSchema, facts []string) bool {
+	if len(schema) == 0 {
+		return false
+	}
+	for _, f := range facts {
+		if _, ok := schema[f]; !ok {
+			return false
+		}
+	}
+	return true
 }

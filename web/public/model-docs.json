@@ -7088,126 +7088,137 @@
  "seedance-2.5-flash": {
   "id": "seedance-2.5-flash",
   "title": "seedance-2.5-flash",
-  "kind": "",
   "overview": [
-   {
-    "k": "输入",
-    "v": "文本提示词 · 图片最多 30 项 · 视频最多 10 项 · 音频最多 10 项"
-   },
    {
     "k": "模态",
     "v": "视频"
    },
    {
     "k": "时长",
-    "v": "4 至 30（数值）"
+    "v": "4–30 秒"
    },
    {
-    "k": "分辨率 / 尺寸",
-    "v": "720p"
+    "k": "分辨率",
+    "v": "480p / 720p"
    },
    {
-    "k": "画面比例",
-    "v": "21:9、16:9、4:3、1:1、3:4、9:16；默认 16:9"
-   },
-   {
-    "k": "输出",
-    "v": "1 个视频任务；完成后按任务 ID 查询结果"
-   },
-   {
-    "k": "创建端点",
+    "k": "端点",
     "v": "POST /v1/videos"
    }
   ],
   "caps": [
-   "duration_seconds=4..30（默认 4）"
+   "三步：POST /v1/videos 提交拿 id → GET /v1/videos/{id} 每 10–15 秒查询 → GET /v1/videos/{id}/content 下载",
+   "参考素材上限：图片 10 张、视频 5 段、音频 5 段，合计 20 项",
+   "参考素材与首尾帧两种模式只能选一种；尾帧必须配合首帧，不能只传尾帧",
+   "素材只用公网 HTTP(S) 直链或 Base64 Data URI；单个图片/视频 ≤200MB，音频 ≤15MB，全部素材 ≤512MB",
+   "任务失败不收费，预扣费用会退回；查询和下载不收费",
+   "按次计费：¥2.40 / ¥4.00 每次（480p/720p），参考视频另按秒加收"
   ],
   "params": [
-   {
-    "name": "version",
-    "label": "",
-    "type": "string",
-    "required": "可选",
-    "usage": "统一信封固定写 video.v1。继续用下面各行的兼容写法（扁平字段名）提交时可以不带：服务端按素材自动推断 operation。media_inputs 本身也可以不带 version 单独使用：服务端按同样的语义角色折叠处理，素材不会被静默丢弃。"
-   },
-   {
-    "name": "operation",
-    "label": "",
-    "type": "string",
-    "required": "可选",
-    "usage": "不传时按素材推断：无素材 text_to_video、有图片 image_to_video、有视频 video_to_video；显式传时必须与素材类型一致。"
-   },
-   {
-    "name": "media_inputs",
-    "label": "",
-    "type": "array",
-    "required": "可选",
-    "usage": "素材统一写在这里，每项形如 {\"kind\":\"image\",\"role\":\"reference\",\"url\":\"https://… reference（参考素材）、audio_reference（参考音频），每条素材的 kind、role 与 url 取值见下面标为 media_inputs[].url 的各行。"
-   },
    {
     "name": "model",
     "label": "模型",
     "type": "string",
     "required": "必填",
-    "usage": "固定为当前公开模型名：S-2.5-"
+    "usage": "模型名必须一字不差"
    },
    {
     "name": "prompt",
     "label": "提示词",
     "type": "string",
     "required": "必填",
-    "usage": "服务端长度范围：1 至 15000 个字符；取值需写成 JSON 字符串（两侧带引号）"
+    "usage": "参考模式与文生视频 1~10000 字符；首尾帧模式 1~5000 字符"
    },
    {
-    "name": "duration_seconds",
-    "label": "时长（秒）",
+    "name": "seconds",
+    "label": "时长",
     "type": "integer",
-    "required": "可选",
-    "usage": "服务端校验范围：4 至 30；默认值：4"
+    "required": "必填",
+    "usage": "4~30 秒；也可传字符串 \"5\"，或用 duration 字段"
    },
    {
-    "name": "aspect_ratio",
-    "label": "画面比例",
+    "name": "size",
+    "label": "尺寸",
     "type": "string",
-    "required": "可选",
-    "usage": "服务端允许值：21:9、16:9、4:3、1:1、3:4、9:16；默认值：\"16:9\"；取值需写成 JSON 字符串（两侧带引号）"
+    "required": "二选一",
+    "usage": "如 1280x720，与 resolution+aspect_ratio 二选一"
    },
    {
     "name": "resolution",
     "label": "分辨率",
     "type": "string",
-    "required": "可选",
-    "usage": "固定值：720p；取值需写成 JSON 字符串（两侧带引号）"
+    "required": "二选一",
+    "usage": "480p / 720p；需与 aspect_ratio 一起填"
    },
    {
-    "name": "media_inputs[].url",
-    "label": "兼容写法：referenceImages（参考图片）",
+    "name": "aspect_ratio",
+    "label": "画幅",
     "type": "string",
-    "required": "可选",
-    "usage": "写成 media_inputs 的一项时：kind=image、role=reference（参考素材），url 填下面要求的素材地址；扁平写法 referenceImages 的取值规则：服务端数量范围：0 至 30 项；格式：公网可访问的 HTTP(S) URL"
+    "required": "二选一",
+    "usage": "16:9 / 9:16 / 4:3 / 3:4 / 1:1 / 21:9 / adaptive"
    },
    {
-    "name": "media_inputs[].url",
-    "label": "兼容写法：referenceVideos（参考视频）",
-    "type": "string",
+    "name": "reference_images",
+    "label": "参考图",
+    "type": "array",
     "required": "可选",
-    "usage": "写成 media_inputs 的一项时：kind=video、role=reference（参考素材），url 填下面要求的素材地址；扁平写法 referenceVideos 的取值规则：服务端数量范围：0 至 10 项；格式：公网可访问的 HTTP(S) URL"
+    "usage": "每项 {\"image_url\":\"链接\"}，最多 10 张"
    },
    {
-    "name": "media_inputs[].url",
-    "label": "兼容写法：referenceAudios（参考音频）",
+    "name": "reference_videos",
+    "label": "参考视频",
+    "type": "array",
+    "required": "可选",
+    "usage": "每项 {\"video_url\":\"链接\"}，最多 5 段"
+   },
+   {
+    "name": "reference_audios",
+    "label": "参考音频",
+    "type": "array",
+    "required": "可选",
+    "usage": "每项 {\"audio_url\":\"链接\"}，最多 5 段"
+   },
+   {
+    "name": "first_frame",
+    "label": "首帧",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"image_url\":\"链接\"}；不可与参考素材同用"
+   },
+   {
+    "name": "last_frame",
+    "label": "尾帧",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"image_url\":\"链接\"}；必须同时有首帧"
+   },
+   {
+    "name": "enable_audio",
+    "label": "生成音频",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认有声音；不支持 false"
+   },
+   {
+    "name": "mode",
+    "label": "模式",
     "type": "string",
     "required": "可选",
-    "usage": "写成 media_inputs 的一项时：kind=audio、role=audio_reference（参考音频），url 填下面要求的素材地址；扁平写法 referenceAudios 的取值规则：服务端数量范围：0 至 10 项；格式：公网可访问的 HTTP(S) URL；建议格式：MP3、WAV"
+    "usage": "t2v（无素材）或 reference（带参考素材），一般不用填"
+   },
+   {
+    "name": "metadata",
+    "label": "业务号",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"client_request_id\":\"你的业务号\"}，同号同参重复提交返回原任务"
    }
   ],
   "examples": [
-   "curl --request POST 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --header 'Content-Type: application/json' \\ --data-raw '{ \"version\": \"video.v1\", \"model\": \"S-2.5-\", \"operation\": \"video_to_video\", \"prompt\": \"让画面中的主体自然运动，镜头保持平稳。\", \"duration_seconds\": 4, \"resolution\": \"720p\", \"aspect_ratio\": \"16:9\", \"media_inputs\": [ { \"kind\": \"image\", \"role\": \"reference\", \"url\": \"https://… }, { \"kind\": \"video\", \"role\": \"reference\", \"url\": \"https://… }, { \"kind\": \"audio\", \"role\": \"audio_reference\", \"url\": \"https://… } ] }'",
-   "curl --fail --silent --show-error \\ 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY'",
-   "curl --fail --location \\ 'https://… \\ --header 'Authorization: Bearer YOUR_API_KEY' \\ --output video.mp4"
-  ],
-  "inherited": true,
-  "inherited_from": "seedance-2.5-pro"
+   "curl -X POST https://relaycat.best/v1/videos \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"seedance-2.5-flash\",\"prompt\":\"一只橘猫在日落的海滩上奔跑，镜头平稳跟随\",\"seconds\":5,\"size\":\"1280x720\"}'",
+   "curl -X POST https://relaycat.best/v1/videos \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"seedance-2.5-flash\",\"prompt\":\"结合参考图里的角色与参考视频的动作\",\"seconds\":10,\"resolution\":\"720p\",\"aspect_ratio\":\"16:9\",\"reference_images\":[{\"image_url\":\"https://example.com/a.jpg\"}],\"reference_videos\":[{\"video_url\":\"https://example.com/b.mp4\"}]}'",
+   "curl https://relaycat.best/v1/videos/{task_id} -H \"Authorization: Bearer ***\"\n\n# 完成后下载\ncurl -L https://relaycat.best/v1/videos/{task_id}/content -H \"Authorization: Bearer ***\" -o out.mp4"
+  ]
  },
  "gemini-4-hydrogen-low": {
   "id": "gemini-4-hydrogen-low",
@@ -10397,6 +10408,681 @@
    "curl -X POST https://relaycat.best/v1/videos \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"magi-2\",\n    \"prompt\": \"雨夜的东京街头，霓虹倒映在湿润路面，电影感跟拍镜头\",\n    \"seconds\": 5,\n    \"resolution\": \"1080p\",\n    \"size\": \"16:9\"\n  }'",
    "curl -X POST https://relaycat.best/v1/videos \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"magi-2\",\n    \"prompt\": \"镜头从黄昏缓慢推进到夜晚\",\n    \"seconds\": 8,\n    \"first_frame_image\": \"https://your-cdn/first.png\",\n    \"last_frame_image\": \"https://your-cdn/last.png\"\n  }'",
    "# 轮询\ncurl https://relaycat.best/v1/videos/{task_id} \\\n  -H \"Authorization: Bearer sk-你的令牌\"\n\n# 下载\ncurl -L https://relaycat.best/v1/videos/{task_id}/content \\\n  -H \"Authorization: Bearer sk-你的令牌\" -o magi2.mp4"
+  ]
+ },
+ "seedance-2.5": {
+  "id": "seedance-2.5",
+  "title": "seedance-2.5",
+  "overview": [
+   {
+    "k": "模态",
+    "v": "视频"
+   },
+   {
+    "k": "时长",
+    "v": "4–30 秒"
+   },
+   {
+    "k": "分辨率",
+    "v": "480p / 720p / 1080p"
+   },
+   {
+    "k": "端点",
+    "v": "POST /v1/videos"
+   }
+  ],
+  "caps": [
+   "三步：POST /v1/videos 提交拿 id → GET /v1/videos/{id} 每 10–15 秒查询 → GET /v1/videos/{id}/content 下载",
+   "参考素材上限：图片 30 张、视频 10 段、音频 10 段，合计 50 项",
+   "参考素材与首尾帧两种模式只能选一种；尾帧必须配合首帧，不能只传尾帧",
+   "素材只用公网 HTTP(S) 直链或 Base64 Data URI；单个图片/视频 ≤200MB，音频 ≤15MB，全部素材 ≤512MB",
+   "任务失败不收费，预扣费用会退回；查询和下载不收费",
+   "按秒计费：¥0.33 / ¥0.67 / ¥1.33 每秒（480p/720p/1080p）"
+  ],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "模型名必须一字不差"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "参考模式与文生视频 1~10000 字符；首尾帧模式 1~5000 字符"
+   },
+   {
+    "name": "seconds",
+    "label": "时长",
+    "type": "integer",
+    "required": "必填",
+    "usage": "4~30 秒；也可传字符串 \"5\"，或用 duration 字段"
+   },
+   {
+    "name": "size",
+    "label": "尺寸",
+    "type": "string",
+    "required": "二选一",
+    "usage": "如 1280x720，与 resolution+aspect_ratio 二选一"
+   },
+   {
+    "name": "resolution",
+    "label": "分辨率",
+    "type": "string",
+    "required": "二选一",
+    "usage": "480p / 720p / 1080p；需与 aspect_ratio 一起填"
+   },
+   {
+    "name": "aspect_ratio",
+    "label": "画幅",
+    "type": "string",
+    "required": "二选一",
+    "usage": "16:9 / 9:16 / 4:3 / 3:4 / 1:1 / 21:9 / adaptive"
+   },
+   {
+    "name": "reference_images",
+    "label": "参考图",
+    "type": "array",
+    "required": "可选",
+    "usage": "每项 {\"image_url\":\"链接\"}，最多 30 张"
+   },
+   {
+    "name": "reference_videos",
+    "label": "参考视频",
+    "type": "array",
+    "required": "可选",
+    "usage": "每项 {\"video_url\":\"链接\"}，最多 10 段"
+   },
+   {
+    "name": "reference_audios",
+    "label": "参考音频",
+    "type": "array",
+    "required": "可选",
+    "usage": "每项 {\"audio_url\":\"链接\"}，最多 10 段"
+   },
+   {
+    "name": "first_frame",
+    "label": "首帧",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"image_url\":\"链接\"}；不可与参考素材同用"
+   },
+   {
+    "name": "last_frame",
+    "label": "尾帧",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"image_url\":\"链接\"}；必须同时有首帧"
+   },
+   {
+    "name": "enable_audio",
+    "label": "生成音频",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认有声音；不支持 false"
+   },
+   {
+    "name": "mode",
+    "label": "模式",
+    "type": "string",
+    "required": "可选",
+    "usage": "t2v（无素材）或 reference（带参考素材），一般不用填"
+   },
+   {
+    "name": "metadata",
+    "label": "业务号",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"client_request_id\":\"你的业务号\"}，同号同参重复提交返回原任务"
+   }
+  ],
+  "examples": [
+   "curl -X POST https://relaycat.best/v1/videos \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"seedance-2.5\",\"prompt\":\"一只橘猫在日落的海滩上奔跑，镜头平稳跟随\",\"seconds\":5,\"size\":\"1280x720\"}'",
+   "curl -X POST https://relaycat.best/v1/videos \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"seedance-2.5\",\"prompt\":\"结合参考图里的角色与参考视频的动作\",\"seconds\":10,\"resolution\":\"720p\",\"aspect_ratio\":\"16:9\",\"reference_images\":[{\"image_url\":\"https://example.com/a.jpg\"}],\"reference_videos\":[{\"video_url\":\"https://example.com/b.mp4\"}]}'",
+   "curl https://relaycat.best/v1/videos/{task_id} -H \"Authorization: Bearer ***\"\n\n# 完成后下载\ncurl -L https://relaycat.best/v1/videos/{task_id}/content -H \"Authorization: Bearer ***\" -o out.mp4"
+  ]
+ },
+ "seedance-2.0": {
+  "id": "seedance-2.0",
+  "title": "seedance-2.0",
+  "overview": [
+   {
+    "k": "模态",
+    "v": "视频"
+   },
+   {
+    "k": "时长",
+    "v": "4–15 秒"
+   },
+   {
+    "k": "分辨率",
+    "v": "480p / 720p"
+   },
+   {
+    "k": "端点",
+    "v": "POST /v1/videos"
+   }
+  ],
+  "caps": [
+   "三步：POST /v1/videos 提交拿 id → GET /v1/videos/{id} 每 10–15 秒查询 → GET /v1/videos/{id}/content 下载",
+   "参考素材上限：图片 9 张、视频 3 段、音频 3 段，合计 12 项",
+   "参考素材与首尾帧两种模式只能选一种；尾帧必须配合首帧，不能只传尾帧",
+   "素材只用公网 HTTP(S) 直链或 Base64 Data URI；单个图片/视频 ≤200MB，音频 ≤15MB，全部素材 ≤512MB",
+   "任务失败不收费，预扣费用会退回；查询和下载不收费",
+   "按次计费：¥1.87 / ¥4.00 每次（480p/720p），参考视频另按秒加收"
+  ],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "模型名必须一字不差"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "参考模式与文生视频 1~10000 字符；首尾帧模式 1~5000 字符"
+   },
+   {
+    "name": "seconds",
+    "label": "时长",
+    "type": "integer",
+    "required": "必填",
+    "usage": "4~15 秒；也可传字符串 \"5\"，或用 duration 字段"
+   },
+   {
+    "name": "size",
+    "label": "尺寸",
+    "type": "string",
+    "required": "二选一",
+    "usage": "如 1280x720，与 resolution+aspect_ratio 二选一"
+   },
+   {
+    "name": "resolution",
+    "label": "分辨率",
+    "type": "string",
+    "required": "二选一",
+    "usage": "480p / 720p；需与 aspect_ratio 一起填"
+   },
+   {
+    "name": "aspect_ratio",
+    "label": "画幅",
+    "type": "string",
+    "required": "二选一",
+    "usage": "16:9 / 9:16 / 4:3 / 3:4 / 1:1 / 21:9 / adaptive"
+   },
+   {
+    "name": "reference_images",
+    "label": "参考图",
+    "type": "array",
+    "required": "可选",
+    "usage": "每项 {\"image_url\":\"链接\"}，最多 9 张"
+   },
+   {
+    "name": "reference_videos",
+    "label": "参考视频",
+    "type": "array",
+    "required": "可选",
+    "usage": "每项 {\"video_url\":\"链接\"}，最多 3 段"
+   },
+   {
+    "name": "reference_audios",
+    "label": "参考音频",
+    "type": "array",
+    "required": "可选",
+    "usage": "每项 {\"audio_url\":\"链接\"}，最多 3 段"
+   },
+   {
+    "name": "first_frame",
+    "label": "首帧",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"image_url\":\"链接\"}；不可与参考素材同用"
+   },
+   {
+    "name": "last_frame",
+    "label": "尾帧",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"image_url\":\"链接\"}；必须同时有首帧"
+   },
+   {
+    "name": "enable_audio",
+    "label": "生成音频",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认有声音；不支持 false"
+   },
+   {
+    "name": "mode",
+    "label": "模式",
+    "type": "string",
+    "required": "可选",
+    "usage": "t2v（无素材）或 reference（带参考素材），一般不用填"
+   },
+   {
+    "name": "metadata",
+    "label": "业务号",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"client_request_id\":\"你的业务号\"}，同号同参重复提交返回原任务"
+   }
+  ],
+  "examples": [
+   "curl -X POST https://relaycat.best/v1/videos \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"seedance-2.0\",\"prompt\":\"一只橘猫在日落的海滩上奔跑，镜头平稳跟随\",\"seconds\":5,\"size\":\"1280x720\"}'",
+   "curl -X POST https://relaycat.best/v1/videos \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"seedance-2.0\",\"prompt\":\"结合参考图里的角色与参考视频的动作\",\"seconds\":10,\"resolution\":\"720p\",\"aspect_ratio\":\"16:9\",\"reference_images\":[{\"image_url\":\"https://example.com/a.jpg\"}],\"reference_videos\":[{\"video_url\":\"https://example.com/b.mp4\"}]}'",
+   "curl https://relaycat.best/v1/videos/{task_id} -H \"Authorization: Bearer ***\"\n\n# 完成后下载\ncurl -L https://relaycat.best/v1/videos/{task_id}/content -H \"Authorization: Bearer ***\" -o out.mp4"
+  ]
+ },
+ "seedance-2.0-fast": {
+  "id": "seedance-2.0-fast",
+  "title": "seedance-2.0-fast",
+  "overview": [
+   {
+    "k": "模态",
+    "v": "视频"
+   },
+   {
+    "k": "时长",
+    "v": "4–15 秒"
+   },
+   {
+    "k": "分辨率",
+    "v": "480p / 720p"
+   },
+   {
+    "k": "端点",
+    "v": "POST /v1/videos"
+   }
+  ],
+  "caps": [
+   "三步：POST /v1/videos 提交拿 id → GET /v1/videos/{id} 每 10–15 秒查询 → GET /v1/videos/{id}/content 下载",
+   "参考素材上限：图片 9 张、视频 3 段、音频 3 段，合计 12 项",
+   "参考素材与首尾帧两种模式只能选一种；尾帧必须配合首帧，不能只传尾帧",
+   "素材只用公网 HTTP(S) 直链或 Base64 Data URI；单个图片/视频 ≤200MB，音频 ≤15MB，全部素材 ≤512MB",
+   "任务失败不收费，预扣费用会退回；查询和下载不收费",
+   "按次计费：¥0.80 / ¥1.20 每次（480p/720p），参考视频另按秒加收"
+  ],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "模型名必须一字不差"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "参考模式与文生视频 1~10000 字符；首尾帧模式 1~5000 字符"
+   },
+   {
+    "name": "seconds",
+    "label": "时长",
+    "type": "integer",
+    "required": "必填",
+    "usage": "4~15 秒；也可传字符串 \"5\"，或用 duration 字段"
+   },
+   {
+    "name": "size",
+    "label": "尺寸",
+    "type": "string",
+    "required": "二选一",
+    "usage": "如 1280x720，与 resolution+aspect_ratio 二选一"
+   },
+   {
+    "name": "resolution",
+    "label": "分辨率",
+    "type": "string",
+    "required": "二选一",
+    "usage": "480p / 720p；需与 aspect_ratio 一起填"
+   },
+   {
+    "name": "aspect_ratio",
+    "label": "画幅",
+    "type": "string",
+    "required": "二选一",
+    "usage": "16:9 / 9:16 / 4:3 / 3:4 / 1:1 / 21:9 / adaptive"
+   },
+   {
+    "name": "reference_images",
+    "label": "参考图",
+    "type": "array",
+    "required": "可选",
+    "usage": "每项 {\"image_url\":\"链接\"}，最多 9 张"
+   },
+   {
+    "name": "reference_videos",
+    "label": "参考视频",
+    "type": "array",
+    "required": "可选",
+    "usage": "每项 {\"video_url\":\"链接\"}，最多 3 段"
+   },
+   {
+    "name": "reference_audios",
+    "label": "参考音频",
+    "type": "array",
+    "required": "可选",
+    "usage": "每项 {\"audio_url\":\"链接\"}，最多 3 段"
+   },
+   {
+    "name": "first_frame",
+    "label": "首帧",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"image_url\":\"链接\"}；不可与参考素材同用"
+   },
+   {
+    "name": "last_frame",
+    "label": "尾帧",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"image_url\":\"链接\"}；必须同时有首帧"
+   },
+   {
+    "name": "enable_audio",
+    "label": "生成音频",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认有声音；不支持 false"
+   },
+   {
+    "name": "mode",
+    "label": "模式",
+    "type": "string",
+    "required": "可选",
+    "usage": "t2v（无素材）或 reference（带参考素材），一般不用填"
+   },
+   {
+    "name": "metadata",
+    "label": "业务号",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"client_request_id\":\"你的业务号\"}，同号同参重复提交返回原任务"
+   }
+  ],
+  "examples": [
+   "curl -X POST https://relaycat.best/v1/videos \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"seedance-2.0-fast\",\"prompt\":\"一只橘猫在日落的海滩上奔跑，镜头平稳跟随\",\"seconds\":5,\"size\":\"1280x720\"}'",
+   "curl -X POST https://relaycat.best/v1/videos \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"seedance-2.0-fast\",\"prompt\":\"结合参考图里的角色与参考视频的动作\",\"seconds\":10,\"resolution\":\"720p\",\"aspect_ratio\":\"16:9\",\"reference_images\":[{\"image_url\":\"https://example.com/a.jpg\"}],\"reference_videos\":[{\"video_url\":\"https://example.com/b.mp4\"}]}'",
+   "curl https://relaycat.best/v1/videos/{task_id} -H \"Authorization: Bearer ***\"\n\n# 完成后下载\ncurl -L https://relaycat.best/v1/videos/{task_id}/content -H \"Authorization: Bearer ***\" -o out.mp4"
+  ]
+ },
+ "happywan": {
+  "id": "happywan",
+  "title": "happywan",
+  "overview": [
+   {
+    "k": "模态",
+    "v": "视频"
+   },
+   {
+    "k": "时长",
+    "v": "4–45 秒"
+   },
+   {
+    "k": "分辨率",
+    "v": "480p / 720p / 1080p"
+   },
+   {
+    "k": "端点",
+    "v": "POST /v1/videos"
+   }
+  ],
+  "caps": [
+   "三步：POST /v1/videos 提交拿 id → GET /v1/videos/{id} 每 10–15 秒查询 → GET /v1/videos/{id}/content 下载",
+   "参考素材上限：图片 50 张、视频 10 段、音频 10 段，合计 70 项",
+   "参考素材与首尾帧两种模式只能选一种；尾帧必须配合首帧，不能只传尾帧",
+   "素材只用公网 HTTP(S) 直链或 Base64 Data URI；单个图片/视频 ≤200MB，音频 ≤15MB，全部素材 ≤512MB",
+   "任务失败不收费，预扣费用会退回；查询和下载不收费",
+   "按条计费：¥4.27 / ¥8.67 / ¥16.00 每条（480p/720p/1080p）；需使用 wan 特价分组令牌"
+  ],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "模型名必须一字不差"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "参考模式与文生视频 1~10000 字符；首尾帧模式 1~5000 字符"
+   },
+   {
+    "name": "seconds",
+    "label": "时长",
+    "type": "integer",
+    "required": "必填",
+    "usage": "4~45 秒；也可传字符串 \"5\"，或用 duration 字段"
+   },
+   {
+    "name": "size",
+    "label": "尺寸",
+    "type": "string",
+    "required": "二选一",
+    "usage": "如 1280x720，与 resolution+aspect_ratio 二选一"
+   },
+   {
+    "name": "resolution",
+    "label": "分辨率",
+    "type": "string",
+    "required": "二选一",
+    "usage": "480p / 720p / 1080p；需与 aspect_ratio 一起填"
+   },
+   {
+    "name": "aspect_ratio",
+    "label": "画幅",
+    "type": "string",
+    "required": "二选一",
+    "usage": "16:9 / 9:16 / 4:3 / 3:4 / 1:1 / 21:9 / adaptive"
+   },
+   {
+    "name": "reference_images",
+    "label": "参考图",
+    "type": "array",
+    "required": "可选",
+    "usage": "每项 {\"image_url\":\"链接\"}，最多 50 张"
+   },
+   {
+    "name": "reference_videos",
+    "label": "参考视频",
+    "type": "array",
+    "required": "可选",
+    "usage": "每项 {\"video_url\":\"链接\"}，最多 10 段"
+   },
+   {
+    "name": "reference_audios",
+    "label": "参考音频",
+    "type": "array",
+    "required": "可选",
+    "usage": "每项 {\"audio_url\":\"链接\"}，最多 10 段"
+   },
+   {
+    "name": "first_frame",
+    "label": "首帧",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"image_url\":\"链接\"}；不可与参考素材同用"
+   },
+   {
+    "name": "last_frame",
+    "label": "尾帧",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"image_url\":\"链接\"}；必须同时有首帧"
+   },
+   {
+    "name": "enable_audio",
+    "label": "生成音频",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认有声音；不支持 false"
+   },
+   {
+    "name": "mode",
+    "label": "模式",
+    "type": "string",
+    "required": "可选",
+    "usage": "t2v（无素材）或 reference（带参考素材），一般不用填"
+   },
+   {
+    "name": "metadata",
+    "label": "业务号",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"client_request_id\":\"你的业务号\"}，同号同参重复提交返回原任务"
+   }
+  ],
+  "examples": [
+   "curl -X POST https://relaycat.best/v1/videos \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"happywan\",\"prompt\":\"一只橘猫在日落的海滩上奔跑，镜头平稳跟随\",\"seconds\":5,\"size\":\"1280x720\"}'",
+   "curl -X POST https://relaycat.best/v1/videos \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"happywan\",\"prompt\":\"结合参考图里的角色与参考视频的动作\",\"seconds\":10,\"resolution\":\"720p\",\"aspect_ratio\":\"16:9\",\"reference_images\":[{\"image_url\":\"https://example.com/a.jpg\"}],\"reference_videos\":[{\"video_url\":\"https://example.com/b.mp4\"}]}'",
+   "curl https://relaycat.best/v1/videos/{task_id} -H \"Authorization: Bearer ***\"\n\n# 完成后下载\ncurl -L https://relaycat.best/v1/videos/{task_id}/content -H \"Authorization: Bearer ***\" -o out.mp4"
+  ]
+ },
+ "happywan-seconds": {
+  "id": "happywan-seconds",
+  "title": "happywan-seconds",
+  "overview": [
+   {
+    "k": "模态",
+    "v": "视频"
+   },
+   {
+    "k": "时长",
+    "v": "4–45 秒"
+   },
+   {
+    "k": "分辨率",
+    "v": "480p / 720p / 1080p"
+   },
+   {
+    "k": "端点",
+    "v": "POST /v1/videos"
+   }
+  ],
+  "caps": [
+   "三步：POST /v1/videos 提交拿 id → GET /v1/videos/{id} 每 10–15 秒查询 → GET /v1/videos/{id}/content 下载",
+   "参考素材上限：图片 50 张、视频 10 段、音频 10 段，合计 70 项",
+   "参考素材与首尾帧两种模式只能选一种；尾帧必须配合首帧，不能只传尾帧",
+   "素材只用公网 HTTP(S) 直链或 Base64 Data URI；单个图片/视频 ≤200MB，音频 ≤15MB，全部素材 ≤512MB",
+   "任务失败不收费，预扣费用会退回；查询和下载不收费",
+   "按秒计费：¥0.13 / ¥0.21 / ¥0.40 每秒（480p/720p/1080p）；需使用 wan 特价分组令牌"
+  ],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "模型名必须一字不差"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "参考模式与文生视频 1~10000 字符；首尾帧模式 1~5000 字符"
+   },
+   {
+    "name": "seconds",
+    "label": "时长",
+    "type": "integer",
+    "required": "必填",
+    "usage": "4~45 秒；也可传字符串 \"5\"，或用 duration 字段"
+   },
+   {
+    "name": "size",
+    "label": "尺寸",
+    "type": "string",
+    "required": "二选一",
+    "usage": "如 1280x720，与 resolution+aspect_ratio 二选一"
+   },
+   {
+    "name": "resolution",
+    "label": "分辨率",
+    "type": "string",
+    "required": "二选一",
+    "usage": "480p / 720p / 1080p；需与 aspect_ratio 一起填"
+   },
+   {
+    "name": "aspect_ratio",
+    "label": "画幅",
+    "type": "string",
+    "required": "二选一",
+    "usage": "16:9 / 9:16 / 4:3 / 3:4 / 1:1 / 21:9 / adaptive"
+   },
+   {
+    "name": "reference_images",
+    "label": "参考图",
+    "type": "array",
+    "required": "可选",
+    "usage": "每项 {\"image_url\":\"链接\"}，最多 50 张"
+   },
+   {
+    "name": "reference_videos",
+    "label": "参考视频",
+    "type": "array",
+    "required": "可选",
+    "usage": "每项 {\"video_url\":\"链接\"}，最多 10 段"
+   },
+   {
+    "name": "reference_audios",
+    "label": "参考音频",
+    "type": "array",
+    "required": "可选",
+    "usage": "每项 {\"audio_url\":\"链接\"}，最多 10 段"
+   },
+   {
+    "name": "first_frame",
+    "label": "首帧",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"image_url\":\"链接\"}；不可与参考素材同用"
+   },
+   {
+    "name": "last_frame",
+    "label": "尾帧",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"image_url\":\"链接\"}；必须同时有首帧"
+   },
+   {
+    "name": "enable_audio",
+    "label": "生成音频",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "默认有声音；不支持 false"
+   },
+   {
+    "name": "mode",
+    "label": "模式",
+    "type": "string",
+    "required": "可选",
+    "usage": "t2v（无素材）或 reference（带参考素材），一般不用填"
+   },
+   {
+    "name": "metadata",
+    "label": "业务号",
+    "type": "object",
+    "required": "可选",
+    "usage": "{\"client_request_id\":\"你的业务号\"}，同号同参重复提交返回原任务"
+   }
+  ],
+  "examples": [
+   "curl -X POST https://relaycat.best/v1/videos \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"happywan-seconds\",\"prompt\":\"一只橘猫在日落的海滩上奔跑，镜头平稳跟随\",\"seconds\":5,\"size\":\"1280x720\"}'",
+   "curl -X POST https://relaycat.best/v1/videos \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"happywan-seconds\",\"prompt\":\"结合参考图里的角色与参考视频的动作\",\"seconds\":10,\"resolution\":\"720p\",\"aspect_ratio\":\"16:9\",\"reference_images\":[{\"image_url\":\"https://example.com/a.jpg\"}],\"reference_videos\":[{\"video_url\":\"https://example.com/b.mp4\"}]}'",
+   "curl https://relaycat.best/v1/videos/{task_id} -H \"Authorization: Bearer ***\"\n\n# 完成后下载\ncurl -L https://relaycat.best/v1/videos/{task_id}/content -H \"Authorization: Bearer ***\" -o out.mp4"
   ]
  }
 }
