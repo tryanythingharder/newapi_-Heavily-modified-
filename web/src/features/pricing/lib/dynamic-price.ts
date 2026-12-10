@@ -328,19 +328,21 @@ export function getDynamicPriceEntries(
       // 档位带附加费用时，0 单价的按量字段只是没参与计费，列出来就成了
       // 「$0/秒」这种噪音；全部为 0 时这个常量就是每次请求的总价。
       const pricedEntries = usageEntries.filter((entry) => entry.value > 0)
-      pricedEntries.push({
-        key: 'constant',
-        field: 'constant',
-        label:
-          pricedEntries.length === 0 ? 'Price per request' : 'Additional charge',
-        shortLabel:
-          pricedEntries.length === 0 ? 'Per-call' : 'Additional charge',
-        labelKind: 'i18n',
-        value: tier.constant,
-        formatted: formatTaskUsageUnitPrice(tier.constant, options),
-        unit: 'request',
-      })
-      return pricedEntries
+      // 固定价是这一档的主价格，按量部分（如参考视频秒数）是附加费用。
+      // 主价格必须排在第一行，否则卡片只剩一个「/秒」看不出按条多少钱。
+      return [
+        {
+          key: 'constant',
+          field: 'constant',
+          label: 'Price per request',
+          shortLabel: 'Per-call',
+          labelKind: 'i18n',
+          value: tier.constant,
+          formatted: formatTaskUsageUnitPrice(tier.constant, options),
+          unit: 'request',
+        } satisfies DynamicPriceEntry,
+        ...pricedEntries,
+      ]
     }
     return usageEntries
   }
@@ -470,10 +472,15 @@ export function getDynamicPricingSummary(
     const primary = entries.filter(
       (entry) =>
         (entry.unit !== 'request' && entry.unit !== 'image') ||
-        entry.field === 'modelPrice'
+        entry.field === 'modelPrice' ||
+        // 按条模型的固定价是主价格，必须能和按量附加费一起进主价格区，
+        // 否则卡片只会显示「/秒」，用户看不出每条多少钱。
+        entry.field === 'constant'
     )
     primary.sort(
-      (a, b) => Number(primaryKeys.has(b.key)) - Number(primaryKeys.has(a.key))
+      (a, b) =>
+        Number(b.field === 'constant') - Number(a.field === 'constant') ||
+        Number(primaryKeys.has(b.key)) - Number(primaryKeys.has(a.key))
     )
     const tiers = summaries.flatMap((summary) => summary.tiers)
     return {
