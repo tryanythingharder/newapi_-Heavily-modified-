@@ -11135,14 +11135,21 @@
     "label": "提示词",
     "type": "string",
     "required": "必填",
-    "usage": "描述主体、场景、构图、风格、光线和画面文字。服务端长度 1 至 100000 个字符，取值写成 JSON 字符串。示例：\"电影感产品图：柔和自然光，主体清晰，背景简洁。\""
+    "usage": "描述主体、场景、构图、风格、光线和画面文字。长度 1 至 8000 个字符，超过 8000 会被服务端直接拒绝（实测 8119 字符返回错误，6959 正常）。示例：\"电影感产品图：柔和自然光，主体清晰，背景简洁。\""
+   },
+   {
+    "name": "negative_prompt",
+    "label": "反向提示词",
+    "type": "string",
+    "required": "可选",
+    "usage": "描述不希望出现的元素，例如模糊、低质量、文字、多余手指。只写要排除的内容，不要写完整句子。示例：\"blurry, low quality, text\""
    },
    {
     "name": "size",
     "label": "画面比例",
     "type": "string",
     "required": "可选",
-    "usage": "控制画面宽高比，只接受 1:1、4:3、3:4、16:9、9:16 这五种写法；不填由模型按提示词自选。注意不要传 square_hd、auto、512x512 这类写法，服务端会直接拒绝。示例：\"16:9\""
+    "usage": "控制画面宽高比，只接受 1:1、4:3、3:4、16:9、9:16 这五种写法；不填由模型按提示词自选。不要传 square_hd、auto、512x512 这类写法，服务端会直接拒绝。示例：\"16:9\""
    },
    {
     "name": "n",
@@ -11154,7 +11161,7 @@
   ],
   "examples": [
    "curl --request POST 'https://relaycat.best/v1/images/generations' \\\n  --header 'Authorization: Bearer ***' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\n  \"model\": \"z-image-turbo\",\n  \"prompt\": \"电影感产品图：柔和自然光，主体清晰，背景简洁。\",\n  \"size\": \"1:1\"\n}'",
-   "curl --request POST 'https://relaycat.best/v1/images/generations' \\\n  --header 'Authorization: Bearer ***' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\n  \"model\": \"z-image-turbo\",\n  \"prompt\": \"竖版电影海报，雨夜霓虹街道，主角撑伞回望，高对比度，电影级打光\",\n  \"size\": \"9:16\"\n}'",
+   "curl --request POST 'https://relaycat.best/v1/images/generations' \\\n  --header 'Authorization: Bearer ***' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\n  \"model\": \"z-image-turbo\",\n  \"prompt\": \"竖版电影海报，雨夜霓虹街道，主角撑伞回望\",\n  \"negative_prompt\": \"模糊，低清晰度，文字水印\",\n  \"size\": \"9:16\"\n}'",
    "{\n  \"created\": 1784300000,\n  \"data\": [\n    {\"url\": \"https://cdn.relaycat.best/relay/.../image.png\"}\n  ]\n}"
   ]
  }
