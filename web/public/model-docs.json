@@ -11084,5 +11084,78 @@
    "curl -X POST https://relaycat.best/v1/videos \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"happywan-seconds\",\"prompt\":\"结合参考图里的角色与参考视频的动作\",\"seconds\":10,\"resolution\":\"720p\",\"aspect_ratio\":\"16:9\",\"reference_images\":[{\"image_url\":\"https://example.com/a.jpg\"}],\"reference_videos\":[{\"video_url\":\"https://example.com/b.mp4\"}]}'",
    "curl https://relaycat.best/v1/videos/{task_id} -H \"Authorization: Bearer ***\"\n\n# 完成后下载\ncurl -L https://relaycat.best/v1/videos/{task_id}/content -H \"Authorization: Bearer ***\" -o out.mp4"
   ]
+ },
+ "z-image-turbo": {
+  "id": "z-image-turbo",
+  "title": "Z-Image Turbo",
+  "kind": "",
+  "overview": [
+   {
+    "k": "输入",
+    "v": "文本提示词"
+   },
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "画面比例",
+    "v": "1:1、4:3、3:4、16:9、9:16；不填由模型自选"
+   },
+   {
+    "k": "输出",
+    "v": "每次固定 1 张"
+   },
+   {
+    "k": "参考图",
+    "v": "不支持，纯文生图"
+   },
+   {
+    "k": "提交次数",
+    "v": "1"
+   },
+   {
+    "k": "返回",
+    "v": "data[0].url 为图片地址"
+   }
+  ],
+  "caps": [
+   "按张计费：¥0.07 每张，每次请求固定出 1 张，生成失败不计费"
+  ],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定填写 z-image-turbo，不能改成其他名称。示例：\"z-image-turbo\""
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "描述主体、场景、构图、风格、光线和画面文字。服务端长度 1 至 100000 个字符，取值写成 JSON 字符串。示例：\"电影感产品图：柔和自然光，主体清晰，背景简洁。\""
+   },
+   {
+    "name": "size",
+    "label": "画面比例",
+    "type": "string",
+    "required": "可选",
+    "usage": "控制画面宽高比，只接受 1:1、4:3、3:4、16:9、9:16 这五种写法；不填由模型按提示词自选。注意不要传 square_hd、auto、512x512 这类写法，服务端会直接拒绝。示例：\"16:9\""
+   },
+   {
+    "name": "n",
+    "label": "生成张数",
+    "type": "string",
+    "required": "可选",
+    "usage": "兼容字段，固定返回 1 张。传 2 及以上也只生成 1 张，按 1 张计费。示例：1"
+   }
+  ],
+  "examples": [
+   "curl --request POST 'https://relaycat.best/v1/images/generations' \\\n  --header 'Authorization: Bearer ***' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\n  \"model\": \"z-image-turbo\",\n  \"prompt\": \"电影感产品图：柔和自然光，主体清晰，背景简洁。\",\n  \"size\": \"1:1\"\n}'",
+   "curl --request POST 'https://relaycat.best/v1/images/generations' \\\n  --header 'Authorization: Bearer ***' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\n  \"model\": \"z-image-turbo\",\n  \"prompt\": \"竖版电影海报，雨夜霓虹街道，主角撑伞回望，高对比度，电影级打光\",\n  \"size\": \"9:16\"\n}'",
+   "{\n  \"created\": 1784300000,\n  \"data\": [\n    {\"url\": \"https://cdn.relaycat.best/relay/.../image.png\"}\n  ]\n}"
+  ]
  }
 }
