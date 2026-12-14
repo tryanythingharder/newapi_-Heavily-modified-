@@ -1097,6 +1097,49 @@ async function submitGatewayImageTask(config: AiConfig, prompt: string, referenc
     });
 }
 
+/**
+ * 多图换装必须走图片编辑端点：按顺序以 multipart image 数组提交。
+ * 实测走 generations 并把图塞进 image 字段时，上游只读文字（image_tokens 为 0），
+ * 生成的服装和模特都是重新编造的。这里沿用编辑端点让参考图真正进入模型。
+ */
+export async function createCanvasImageEditingTask(config: AiConfig, prompt: string, references: ReferenceImage[], options: CanvasImageTaskOptions = {}): Promise<CanvasImageTask> {
+    if (!references.length) throw new ImageRequestError("请先上传参考图");
+    config = captureGatewayExecution({ ...config, count: "1" });
+    const execution = config.gatewayExecution;
+    const params = createImageRequestParams(config);
+    const files = await Promise.all(references.map(async (image) => dataUrlToFile({ ...image, dataUrl: await imageToDataUrl(image) })));
+    const formData = new FormData();
+    formData.set("model", config.model);
+    formData.set("prompt", withPromptGuard(config, withSystemPrompt(config, prompt)));
+    formData.set("n", "1");
+    if (config.size && config.size !== "auto") formData.set("size", config.size);
+    files.forEach((file) => formData.append("image[]", file));
+    const size = files.reduce((total, file) => total + file.size, 0);
+    if (size > 24 * 1024 * 1024) throw new ImageRequestError("参考图总大小超过 24 MB，请压缩后再试");
+    options.signal?.throwIfAborted();
+    const run = { ...config, gatewayExecution: execution } as AiConfig;
+    const response = await withTimeout(params.timeoutSeconds, options.signal, (signal) => fetch(aiApiUrl(run, "/images/edits"), {
+        method: "POST", headers: aiHeaders(run), body: formData, signal,
+    }));
+    const payload = await response.json().catch(() => null);
+    options.signal?.throwIfAborted();
+    if (execution) restoreGatewayExecution(config, execution);
+    if (!response.ok) throw new ImageRequestError(taskMessage(payload?.error?.message || payload?.msg, `换装任务创建失败（${response.status}）`));
+    const metadata = { source: options.source || "ecommerce", source_id: options.sourceId, node_id: options.nodeId, prompt };
+    if (Array.isArray(payload?.data)) {
+        const urls = gatewayImageUrls(payload);
+        if (urls.length) {
+            return syncCanvasImageTask({ ...metadata, id: options.clientTaskId || nanoid(), model: config.model, channelId: execution?.channelId || "",
+                status: "completed", progress: 100, image_urls: urls, image_url: urls[0], url: urls[0] });
+        }
+    }
+    if (payload?.task_id || payload?.object === "image.task") {
+        if (!execution) throw new ImageRequestError("缺少网关调用上下文，无法续查该任务");
+        return syncCanvasImageTask({ ...metadata, ...parseGatewayImageTask(payload, execution, gatewayImageUrls) });
+    }
+    throw new ImageRequestError("未收到图片或有效任务编号，请先核实生成结果，避免重复提交");
+}
+
 export async function createCanvasImageTask(config: AiConfig & { seedIndex?: number; seedCount?: number }, prompt: string, references: ReferenceImage[], options: CanvasImageTaskOptions = {}): Promise<CanvasImageTask> {
     if (gatewayEmbeddedActive()) {
         config = captureGatewayExecution({ ...config, count: "1" });

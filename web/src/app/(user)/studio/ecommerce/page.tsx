@@ -11,7 +11,7 @@ import { imageSizeOptions } from "@/components/image-settings-panel";
 import { useConfigStore, useEffectiveConfig } from "@/stores/use-config-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { uploadImage } from "@/services/image-storage";
-import { batchCanvasImageTaskStatus, createCanvasImageTask, type CanvasImageTask } from "@/services/api/image";
+import { batchCanvasImageTaskStatus, createCanvasImageEditingTask, type CanvasImageTask } from "@/services/api/image";
 import { downloadRemoteMedia } from "@/services/file-storage";
 import localforage from "localforage";
 import { nanoid } from "nanoid";
@@ -22,6 +22,10 @@ import { StudioPrice } from "../price";
 const imageLogDriver = localforage.createInstance({ name: "infinite-canvas", storeName: "image_generation_logs" });
 
 type Shot = { id: string; dataUrl: string; storageKey: string; width: number; height: number; name: string };
+
+function referencesCount(...shots: (Shot | undefined)[]) {
+    return shots.filter(Boolean).length;
+}
 
 const STEPS = [
     { key: "garment", index: 1, title: "衣服白底图", hint: "平铺拍一张，白底、无褶皱遮挡" },
@@ -55,18 +59,21 @@ export default function EcommercePage() {
     const backgroundShot = shots.background;
     const ready = Boolean(garment && modelShot && !busy);
 
+    // 参考图按固定顺序提交：1 衣服、2 模特、3 背景。提示词逐条对应，实测这样才能让模型照做。
     const prompt = useMemo(() => {
-        const scene = background.trim() || (backgroundShot ? "参考第三张图的场景" : "简洁的纯色影棚背景");
+        const scene = background.trim()
+            || (backgroundShot ? "换成图3的室内影棚，左侧窗户侧光，浅木地板" : "简洁的纯色影棚背景");
         return [
-            "第一张图是商品衣服的白底图，第二张图是模特。",
-            "请把第一张图的这件衣服完整穿到第二张图的模特身上，替换模特原本的这身服装。",
-            "严格保留衣服的款式、颜色、图案、logo、纽扣和面料质感，不要改动图案位置或颜色，也不要改衣服长度。",
-            "保持模特本人的长相、发型、肤色、体型和姿态不变，只更换服装。",
-            `背景改为：${scene}。`,
+            referencesCount(garment, modelShot, backgroundShot) === 3
+                ? "图1是一件商品衣服的白底图，图2是模特本人，图3是目标背景。"
+                : backgroundShot ? "图1是商品衣服的白底图，图2是模特本人，图3是空背景。" : "图1是商品衣服的白底图，图2是模特本人。",
+            "把图2人物身上的原有服装换成图1这件衣服：领型、纽扣数量和位置、口袋、袖口、颜色和长度必须与图1完全一致，不要改动图案或面料。",
+            "保留图2人物同一张脸、发型、肤色、身材比例和站姿，不要换人，不要把人物重新生成成另一个人。",
+            `背景：${scene}。`,
             extra.trim(),
-            "输出真实商业服装摄影效果，自然光影，布料纹理清晰，画面干净无多余文字。",
+            "全身服装商业摄影，布料纹理清晰，画面干净，不要出现文字、水印或品牌标志。",
         ].filter(Boolean).join("\n");
-    }, [background, backgroundShot, extra]);
+    }, [background, backgroundShot, extra, garment, modelShot]);
 
     const addShot = useCallback(async (key: string, file: File) => {
         try {
@@ -109,7 +116,7 @@ export default function EcommercePage() {
         setStage("正在提交任务…");
         try {
             const refs = references();
-            const task = await createCanvasImageTask({ ...effective, count: "1", size }, prompt, refs, { source: "ecommerce", sourceId: nanoid() });
+            const task = await createCanvasImageEditingTask({ ...effective, count: "1", size }, prompt, refs, { source: "ecommerce", sourceId: nanoid() });
             if (!mounted.current) return;
             let current = task;
             const started = Date.now();
