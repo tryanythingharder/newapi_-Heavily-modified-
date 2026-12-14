@@ -29,6 +29,8 @@ import type {
   UpdateUserSettingsRequest,
   CheckinStatusResponse,
   CheckinResponse,
+  BenefitStatus,
+  BenefitGroupClaimResponse,
   AccountSecurityResult,
   EmailBindingFlow,
 } from './types'
@@ -303,5 +305,27 @@ export async function performCheckin(
     ? `/api/user/checkin?turnstile=${encodeURIComponent(turnstileToken)}`
     : '/api/user/checkin'
   const res = await api.post(url)
+  return res.data
+}
+
+// ============================================================================
+// Benefit Claim APIs
+// ============================================================================
+
+/**
+ * Get the current user's benefit claim status (daily check-in + special group)
+ */
+export async function getBenefitStatus(): Promise<ApiResponse<BenefitStatus>> {
+  const res = await api.get('/api/user/benefit')
+  return res.data
+}
+
+/**
+ * Claim the special group benefit
+ */
+export async function claimBenefitGroup(): Promise<
+  ApiResponse<BenefitGroupClaimResponse>
+> {
+  const res = await api.post('/api/user/benefit/group')
   return res.data
 }

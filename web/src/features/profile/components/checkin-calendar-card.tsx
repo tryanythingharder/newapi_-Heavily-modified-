@@ -54,12 +54,15 @@ interface CheckinCalendarCardProps {
   checkinEnabled: boolean
   turnstileEnabled: boolean
   turnstileSiteKey: string
+  /** When false, the in-card check-in button is hidden (action lives in BenefitClaimCard) */
+  showCheckinAction?: boolean
 }
 
 export function CheckinCalendarCard({
   checkinEnabled,
   turnstileEnabled,
   turnstileSiteKey,
+  showCheckinAction = true,
 }: CheckinCalendarCardProps) {
   const { t } = useTranslation()
   const [currentMonth, setCurrentMonth] = useState(() => {
@@ -324,14 +327,16 @@ export function CheckinCalendarCard({
                 </p>
               </div>
             </button>
-            <Button
-              onClick={() => doCheckin()}
-              disabled={checkinLoading || checkedToday}
-              size='sm'
-              className='w-full shrink-0 sm:w-auto'
-            >
-              {checkinButtonLabel}
-            </Button>
+            {showCheckinAction && (
+              <Button
+                onClick={() => doCheckin()}
+                disabled={checkinLoading || checkedToday}
+                size='sm'
+                className='w-full shrink-0 sm:w-auto'
+              >
+                {checkinButtonLabel}
+              </Button>
+            )}
           </div>
         </div>
 

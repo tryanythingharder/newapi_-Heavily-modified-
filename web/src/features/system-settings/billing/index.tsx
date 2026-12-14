@@ -109,8 +109,16 @@ const defaultBillingSettings: BillingSettings = {
   LiandongShopUrl: '',
   LiandongAmountLinks: '[]',
   'checkin_setting.enabled': false,
-  'checkin_setting.min_quota': 1000,
-  'checkin_setting.max_quota': 10000,
+  'checkin_setting.min_reward_amount': 0.1,
+  'checkin_setting.max_reward_amount': 0.5,
+  'checkin_setting.streak_bonus_enabled': false,
+  'checkin_setting.streak_bonus_days': 3,
+  'checkin_setting.streak_bonus_amount': 0.1,
+  'checkin_setting.min_topup_amount': 10,
+  'checkin_setting.min_daily_consume_amount': 3,
+  'checkin_setting.group_claim_enabled': false,
+  'checkin_setting.group_claim_min_topup_amount': 100,
+  'checkin_setting.group_claim_target_group': '',
 }
 
 export function BillingSettings() {

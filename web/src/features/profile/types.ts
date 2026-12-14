@@ -230,6 +230,8 @@ export interface CheckinStatusResponse {
   enabled: boolean
   /** Check-in statistics */
   stats: CheckinStats
+  /** Eligibility details for the daily check-in benefit */
+  eligibility?: BenefitCheckinStatus
 }
 
 /**
@@ -238,4 +240,55 @@ export interface CheckinStatusResponse {
 export interface CheckinResponse {
   /** Quota awarded for this check-in */
   quota_awarded: number
+}
+
+// ============================================================================
+// Benefit Claim Type Definitions
+// ============================================================================
+
+/** Daily check-in benefit eligibility */
+export interface BenefitCheckinStatus {
+  enabled: boolean
+  min_reward_amount: number
+  max_reward_amount: number
+  streak_days: number
+  streak_bonus_enabled: boolean
+  streak_bonus_days: number
+  streak_bonus_amount: number
+  streak_bonus_active: boolean
+  total_topup_cny: number
+  min_topup_cny: number
+  today_consumed_cny: number
+  min_daily_consume_cny: number
+  topup_ok: boolean
+  consume_ok: boolean
+  checked_in_today: boolean
+  eligible: boolean
+}
+
+/** Special group claim eligibility */
+export interface BenefitGroupStatus {
+  enabled: boolean
+  claimed: boolean
+  target_group: string
+  target_ratio: number
+  total_topup_cny: number
+  min_topup_cny: number
+  topup_ok: boolean
+  eligible: boolean
+  blocked_by_subscription: boolean
+}
+
+/** Aggregated benefit claim status */
+export interface BenefitStatus {
+  consume_log_enabled: boolean
+  checkin: BenefitCheckinStatus
+  group_claim: BenefitGroupStatus
+}
+
+/** Result of claiming the special group */
+export interface BenefitGroupClaimResponse {
+  target_group: string
+  target_ratio: number
+  claimed_at: number
 }

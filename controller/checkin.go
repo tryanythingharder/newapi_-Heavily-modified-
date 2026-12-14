@@ -28,13 +28,21 @@ func GetCheckinStatus(c *gin.Context) {
 		return
 	}
 
+	// 门槛信息随状态一并下发，日历卡无需额外请求即可展示
+	benefitStatus, err := model.GetUserBenefitStatus(userId)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"data": gin.H{
-			"enabled":   setting.Enabled,
-			"min_quota": setting.MinQuota,
-			"max_quota": setting.MaxQuota,
-			"stats":     stats,
+			"enabled":     setting.Enabled,
+			"min_reward_amount": setting.MinRewardAmount,
+			"max_reward_amount": setting.MaxRewardAmount,
+			"stats":       stats,
+			"eligibility": benefitStatus.Checkin,
 		},
 	})
 }

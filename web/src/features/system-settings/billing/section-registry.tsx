@@ -201,9 +201,21 @@ const BILLING_SECTIONS = [
       <CheckinSettingsSection
         defaultValues={{
           enabled: settings['checkin_setting.enabled'],
-          minQuota: settings['checkin_setting.min_quota'],
-          maxQuota: settings['checkin_setting.max_quota'],
+          minRewardAmount: settings['checkin_setting.min_reward_amount'],
+          maxRewardAmount: settings['checkin_setting.max_reward_amount'],
+          streakBonusEnabled: settings['checkin_setting.streak_bonus_enabled'],
+          streakBonusDays: settings['checkin_setting.streak_bonus_days'],
+          streakBonusAmount: settings['checkin_setting.streak_bonus_amount'],
+          minTopupAmount: settings['checkin_setting.min_topup_amount'],
+          minDailyConsumeAmount:
+            settings['checkin_setting.min_daily_consume_amount'],
+          groupClaimEnabled: settings['checkin_setting.group_claim_enabled'],
+          groupClaimMinTopup:
+            settings['checkin_setting.group_claim_min_topup_amount'],
+          groupClaimTargetGroup:
+            settings['checkin_setting.group_claim_target_group'],
         }}
+        groupRatio={settings.GroupRatio}
       />
     ),
   },

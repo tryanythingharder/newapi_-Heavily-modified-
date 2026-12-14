@@ -1,0 +1,446 @@
+package model
+
+import (
+	"errors"
+	"math"
+	"strconv"
+	"time"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
+	"gorm.io/gorm"
+)
+
+const (
+	// BenefitTypeSpecialGroup 特殊分组领取记录类型
+	BenefitTypeSpecialGroup = "special_group"
+
+	// UserSubscriptionStatusActive 生效中的订阅状态
+	UserSubscriptionStatusActive = "active"
+)
+
+// BenefitClaim 权益领取记录
+// 唯一索引 (user_id, benefit_type) 是幂等性的唯一保证。
+type BenefitClaim struct {
+	Id          int    `json:"id" gorm:"primaryKey;autoIncrement"`
+	UserId      int    `json:"user_id" gorm:"not null;uniqueIndex:idx_user_benefit"`
+	BenefitType string `json:"benefit_type" gorm:"type:varchar(32);not null;uniqueIndex:idx_user_benefit"`
+	TargetGroup string `json:"target_group" gorm:"type:varchar(64);not null"`
+	CreatedAt   int64  `json:"created_at" gorm:"bigint"`
+}
+
+func (BenefitClaim) TableName() string {
+	return "benefit_claims"
+}
+
+// BenefitCheckinStatus 签到权益状态
+type BenefitCheckinStatus struct {
+	Enabled             bool    `json:"enabled"`
+	MinRewardAmount     float64 `json:"min_reward_amount"`
+	MaxRewardAmount     float64 `json:"max_reward_amount"`
+	StreakDays          int     `json:"streak_days"`
+	StreakBonusEnabled  bool    `json:"streak_bonus_enabled"`
+	StreakBonusDays     int     `json:"streak_bonus_days"`
+	StreakBonusAmount   float64 `json:"streak_bonus_amount"`
+	StreakBonusActive   bool    `json:"streak_bonus_active"`
+	TotalTopupCNY       float64 `json:"total_topup_cny"`
+	MinTopupCNY         float64 `json:"min_topup_cny"`
+	TodayConsumedCNY    float64 `json:"today_consumed_cny"`
+	MinDailyConsumeCNY  float64 `json:"min_daily_consume_cny"`
+	TopupOK             bool    `json:"topup_ok"`
+	ConsumeOK           bool    `json:"consume_ok"`
+	CheckedInToday      bool    `json:"checked_in_today"`
+	Eligible            bool    `json:"eligible"`
+}
+
+// BenefitGroupClaimStatus 特殊分组权益状态
+type BenefitGroupClaimStatus struct {
+	Enabled               bool    `json:"enabled"`
+	Claimed               bool    `json:"claimed"`
+	TargetGroup           string  `json:"target_group"`
+	TargetRatio           float64 `json:"target_ratio"`
+	TotalTopupCNY         float64 `json:"total_topup_cny"`
+	MinTopupCNY           float64 `json:"min_topup_cny"`
+	TopupOK               bool    `json:"topup_ok"`
+	Eligible              bool    `json:"eligible"`
+	BlockedBySubscription bool    `json:"blocked_by_subscription"`
+}
+
+// BenefitStatus 权益领取总状态
+type BenefitStatus struct {
+	ConsumeLogEnabled bool                    `json:"consume_log_enabled"`
+	Checkin           BenefitCheckinStatus    `json:"checkin"`
+	GroupClaim        BenefitGroupClaimStatus `json:"group_claim"`
+}
+
+// roundCNY 统一保留两位小数，避免浮点误差影响门槛比较
+func roundCNY(v float64) float64 {
+	return math.Round(v*100) / 100
+}
+
+// GetUserTotalTopupCNY 累计充值金额（人民币元）
+//
+// 本部署的用户靠兑换码充值，因此累计充值由两部分构成：
+//  1. 兑换码核销：redemptions 表中 status=used 且 used_user_id=该用户的额度，按额度折算人民币。
+//  2. 在线充值：topups 表中 status=success 的订单实付金额。
+//     Stripe 的 money 为美元，需乘汇率；其余渠道 money 本身即人民币；
+//     money <= 0 的历史订单回退为 amount（美元）× 汇率。
+//
+// 注意：订阅购买也会往 topups 写一条 success 记录（model/subscription.go）。
+// 本部署未启用订阅；若将来开启，需要重新确认订阅消费是否应计入「累计充值」。
+func GetUserTotalTopupCNY(userId int) (float64, error) {
+	if userId <= 0 {
+		return 0, errors.New("invalid user id")
+	}
+	type topupRow struct {
+		Amount          int64
+		Money           float64
+		PaymentProvider string
+	}
+	var rows []topupRow
+	err := DB.Model(&TopUp{}).
+		Select("amount", "money", "payment_provider").
+		Where("user_id = ? AND status = ?", userId, common.TopUpStatusSuccess).
+		Find(&rows).Error
+	if err != nil {
+		return 0, err
+	}
+
+	rate := operation_setting.USDExchangeRate
+	if rate <= 0 {
+		rate = 1
+	}
+
+	total := 0.0
+	for _, row := range rows {
+		if row.Money > 0 {
+			if row.PaymentProvider == PaymentProviderStripe {
+				total += row.Money * rate
+			} else {
+				total += row.Money
+			}
+			continue
+		}
+		// 历史订单缺少实付金额，按到账美元数折算
+		total += float64(row.Amount) * rate
+	}
+
+	// 兑换码核销：本部署的主要充值方式
+	redemptionQuota, err := GetUserRedeemedQuota(userId)
+	if err != nil {
+		return 0, err
+	}
+	total += QuotaToCNY(redemptionQuota)
+
+	return total, nil
+}
+
+// GetUserRedeemedQuota 用户已核销兑换码的额度合计
+func GetUserRedeemedQuota(userId int) (int64, error) {
+	if userId <= 0 {
+		return 0, errors.New("invalid user id")
+	}
+	var quotaSum int64
+	// Routine cleanup soft-deletes used codes without reversing the credited quota.
+	err := DB.Unscoped().Model(&Redemption{}).
+		Where("used_user_id = ? AND status = ?", userId, common.RedemptionCodeStatusUsed).
+		Select("COALESCE(SUM(quota), 0)").
+		Scan(&quotaSum).Error
+	if err != nil {
+		return 0, err
+	}
+	return quotaSum, nil
+}
+
+// GetUserConsumedCNY 指定时间区间内的消费金额（人民币元）
+// 区间为左闭右开 [startTs, endTs)
+func GetUserConsumedCNY(userId int, startTs, endTs int64) (float64, error) {
+	if userId <= 0 {
+		return 0, errors.New("invalid user id")
+	}
+	var quotaSum int64
+	err := LOG_DB.Table("logs").
+		Where("user_id = ? AND type = ? AND created_at >= ? AND created_at < ?",
+			userId, LogTypeConsume, startTs, endTs).
+		Select("COALESCE(SUM(quota), 0)").
+		Scan(&quotaSum).Error
+	if err != nil {
+		return 0, err
+	}
+	return QuotaToCNY(quotaSum), nil
+}
+
+// QuotaToCNY 把额度换算成人民币元
+func QuotaToCNY(quota int64) float64 {
+	perUnit := common.QuotaPerUnit
+	if perUnit <= 0 {
+		return 0
+	}
+	rate := operation_setting.USDExchangeRate
+	if rate <= 0 {
+		rate = 1
+	}
+	return float64(quota) / perUnit * rate
+}
+
+// AmountCNYToQuota 把人民币金额换算成额度，用于按元配置的奖励发放
+func AmountCNYToQuota(amount float64) int {
+	if amount <= 0 {
+		return 0
+	}
+	rate := operation_setting.USDExchangeRate
+	if rate <= 0 {
+		rate = 1
+	}
+	return common.QuotaRound(amount / rate * common.QuotaPerUnit)
+}
+
+// localDayRange 返回本地时区今日的自然日起止时间戳（左闭右开）
+func localDayRange(now time.Time) (int64, int64) {
+	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	return start.Unix(), start.AddDate(0, 0, 1).Unix()
+}
+
+// GetUserTodayConsumedCNY 今日消费金额（人民币元），按本地时区自然日
+func GetUserTodayConsumedCNY(userId int) (float64, error) {
+	start, end := localDayRange(time.Now())
+	return GetUserConsumedCNY(userId, start, end)
+}
+
+// HasActiveSubscriptionWithUpgradeGroup 用户是否有生效中且会改动分组的订阅
+// 订阅到期会把分组回落到 prev_user_group，会静默覆盖永久领取的分组。
+func HasActiveSubscriptionWithUpgradeGroup(userId int) (bool, error) {
+	if userId <= 0 {
+		return false, errors.New("invalid user id")
+	}
+	now := common.GetTimestamp()
+	var count int64
+	err := DB.Model(&UserSubscription{}).
+		Where("user_id = ? AND status = ? AND end_time > ? AND upgrade_group <> ''",
+			userId, UserSubscriptionStatusActive, now).
+		Count(&count).Error
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
+// IsGroupClaimed 用户是否已领取特殊分组
+func IsGroupClaimed(userId int) (bool, error) {
+	var count int64
+	err := DB.Model(&BenefitClaim{}).
+		Where("user_id = ? AND benefit_type = ?", userId, BenefitTypeSpecialGroup).
+		Count(&count).Error
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
+// GetUserBenefitStatus 汇总权益领取状态
+func GetUserBenefitStatus(userId int) (*BenefitStatus, error) {
+	setting := operation_setting.GetCheckinSetting()
+
+	status := &BenefitStatus{
+		ConsumeLogEnabled: common.LogConsumeEnabled,
+	}
+
+	// 签到权益
+	streakDays, err := computeCheckinStreak(userId, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	checkin := BenefitCheckinStatus{
+		Enabled:            setting.Enabled,
+		MinRewardAmount:    setting.MinRewardAmount,
+		MaxRewardAmount:    setting.MaxRewardAmount,
+		StreakDays:         streakDays,
+		StreakBonusEnabled: setting.StreakBonusEnabled,
+		StreakBonusDays:    setting.StreakBonusDays,
+		StreakBonusAmount:  setting.StreakBonusAmount,
+		StreakBonusActive:  setting.StreakBonusEnabled && setting.StreakBonusDays > 0 && streakDays >= setting.StreakBonusDays,
+		MinTopupCNY:        setting.MinTopupAmount,
+		MinDailyConsumeCNY: setting.MinDailyConsumeAmount,
+	}
+	totalTopup, err := GetUserTotalTopupCNY(userId)
+	if err != nil {
+		return nil, err
+	}
+	checkin.TotalTopupCNY = roundCNY(totalTopup)
+
+	todayConsumed, err := GetUserTodayConsumedCNY(userId)
+	if err != nil {
+		return nil, err
+	}
+	checkin.TodayConsumedCNY = roundCNY(todayConsumed)
+
+	checkedIn, err := HasCheckedInToday(userId)
+	if err != nil {
+		return nil, err
+	}
+	checkin.CheckedInToday = checkedIn
+
+	checkin.TopupOK = setting.MinTopupAmount <= 0 || totalTopup >= setting.MinTopupAmount
+	checkin.ConsumeOK = setting.MinDailyConsumeAmount <= 0 || todayConsumed >= setting.MinDailyConsumeAmount
+	checkin.Eligible = setting.Enabled && !checkedIn && checkin.TopupOK && checkin.ConsumeOK &&
+		(common.LogConsumeEnabled || setting.MinDailyConsumeAmount <= 0)
+	status.Checkin = checkin
+
+	// 分组领取权益
+	groupClaim := BenefitGroupClaimStatus{
+		Enabled:     operation_setting.IsGroupClaimAvailable(),
+		TargetGroup: operation_setting.GetGroupClaimTargetGroup(),
+		MinTopupCNY: setting.GroupClaimMinTopup,
+	}
+	if groupClaim.TargetGroup != "" {
+		groupClaim.TargetRatio = ratio_setting.GetGroupRatio(groupClaim.TargetGroup)
+	}
+	groupClaim.TotalTopupCNY = roundCNY(totalTopup)
+
+	claimed, err := IsGroupClaimed(userId)
+	if err != nil {
+		return nil, err
+	}
+	groupClaim.Claimed = claimed
+
+	blocked, err := HasActiveSubscriptionWithUpgradeGroup(userId)
+	if err != nil {
+		return nil, err
+	}
+	groupClaim.BlockedBySubscription = blocked
+
+	groupClaim.TopupOK = setting.GroupClaimMinTopup <= 0 || totalTopup >= setting.GroupClaimMinTopup
+	groupClaim.Eligible = groupClaim.Enabled && !claimed && !blocked && groupClaim.TopupOK
+	status.GroupClaim = groupClaim
+
+	return status, nil
+}
+
+// EnsureCheckinEligible 校验签到门槛，返回可翻译错误
+func EnsureCheckinEligible(userId int) error {
+	setting := operation_setting.GetCheckinSetting()
+
+	if setting.MinTopupAmount > 0 {
+		totalTopup, err := GetUserTotalTopupCNY(userId)
+		if err != nil {
+			return err
+		}
+		if totalTopup < setting.MinTopupAmount {
+			return common.NewMessage("Check-in requires a cumulative top-up of at least {{amount}}",
+				map[string]any{"amount": formatCNY(setting.MinTopupAmount)})
+		}
+	}
+
+	if setting.MinDailyConsumeAmount > 0 {
+		if !common.LogConsumeEnabled {
+			return common.NewMessage("Check-in requires at least {{amount}} of consumption today",
+				map[string]any{"amount": formatCNY(setting.MinDailyConsumeAmount)})
+		}
+		todayConsumed, err := GetUserTodayConsumedCNY(userId)
+		if err != nil {
+			return err
+		}
+		if todayConsumed < setting.MinDailyConsumeAmount {
+			return common.NewMessage("Check-in requires at least {{amount}} of consumption today",
+				map[string]any{"amount": formatCNY(setting.MinDailyConsumeAmount)})
+		}
+	}
+
+	return nil
+}
+
+func formatCNY(v float64) string {
+	return "¥" + strconv.FormatFloat(math.Round(v*100)/100, 'f', -1, 64)
+}
+
+// ClaimSpecialGroup 领取特殊分组
+// 单事务：插入领取记录 + 更新用户分组；提交后刷新分组缓存。
+func ClaimSpecialGroup(userId int) (*BenefitClaim, error) {
+	if userId <= 0 {
+		return nil, errors.New("invalid user id")
+	}
+	setting := operation_setting.GetCheckinSetting()
+	if !setting.GroupClaimEnabled {
+		return nil, common.NewMessage("Special group is not configured by the administrator")
+	}
+	target := operation_setting.GetGroupClaimTargetGroup()
+	if target == "" {
+		return nil, common.NewMessage("Special group is not configured by the administrator")
+	}
+	if !ratio_setting.ContainsGroupRatio(target) {
+		return nil, common.NewMessage("Special group is not configured by the administrator")
+	}
+
+	// 已领取
+	claimed, err := IsGroupClaimed(userId)
+	if err != nil {
+		return nil, err
+	}
+	if claimed {
+		return nil, common.NewMessage("Special group has already been claimed")
+	}
+
+	// 订阅冲突
+	blocked, err := HasActiveSubscriptionWithUpgradeGroup(userId)
+	if err != nil {
+		return nil, err
+	}
+	if blocked {
+		return nil, common.NewMessage("Cannot claim while a subscription is active")
+	}
+
+	// 门槛
+	if setting.GroupClaimMinTopup > 0 {
+		totalTopup, err := GetUserTotalTopupCNY(userId)
+		if err != nil {
+			return nil, err
+		}
+		if totalTopup < setting.GroupClaimMinTopup {
+			return nil, common.NewMessage("Special group claim requires a cumulative top-up of at least {{amount}}",
+				map[string]any{"amount": formatCNY(setting.GroupClaimMinTopup)})
+		}
+	}
+
+	claim := &BenefitClaim{
+		UserId:      userId,
+		BenefitType: BenefitTypeSpecialGroup,
+		TargetGroup: target,
+		CreatedAt:   common.GetTimestamp(),
+	}
+
+	// 用户已在目标分组（例如管理员手工设置过）：补写领取记录，视为已领取成功
+	currentGroup, err := GetUserGroup(userId, true)
+	if err != nil {
+		return nil, err
+	}
+	if currentGroup == target {
+		if err := DB.Create(claim).Error; err != nil {
+			if again, checkErr := IsGroupClaimed(userId); checkErr == nil && again {
+				return nil, common.NewMessage("Special group has already been claimed")
+			}
+			return nil, err
+		}
+		return claim, nil
+	}
+
+	err = DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(claim).Error; err != nil {
+			return err
+		}
+		return tx.Model(&User{}).Where("id = ?", userId).Update("group", target).Error
+	})
+	if err != nil {
+		// 并发下唯一索引冲突：视为已领取
+		if again, checkErr := IsGroupClaimed(userId); checkErr == nil && again {
+			return nil, common.NewMessage("Special group has already been claimed")
+		}
+		return nil, err
+	}
+
+	if err := RefreshUserGroupCache(userId); err != nil {
+		common.SysError(common.LogText("failed to refresh user group cache after group claim for user %d: %v", userId, err))
+	}
+
+	return claim, nil
+}

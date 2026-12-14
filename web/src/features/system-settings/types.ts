@@ -379,8 +379,16 @@ export type BillingSettings = {
   LiandongShopUrl: string
   LiandongAmountLinks: string
   'checkin_setting.enabled': boolean
-  'checkin_setting.min_quota': number
-  'checkin_setting.max_quota': number
+  'checkin_setting.min_reward_amount': number
+  'checkin_setting.max_reward_amount': number
+  'checkin_setting.streak_bonus_enabled': boolean
+  'checkin_setting.streak_bonus_days': number
+  'checkin_setting.streak_bonus_amount': number
+  'checkin_setting.min_topup_amount': number
+  'checkin_setting.min_daily_consume_amount': number
+  'checkin_setting.group_claim_enabled': boolean
+  'checkin_setting.group_claim_min_topup_amount': number
+  'checkin_setting.group_claim_target_group': string
 }
 
 export type OperationsSettings = {

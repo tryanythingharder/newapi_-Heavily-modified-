@@ -1,6 +1,7 @@
 package model
 
 import (
+	"math"
 	"math/rand"
 	"time"
 
@@ -15,6 +16,8 @@ type Checkin struct {
 	UserId       int    `json:"user_id" gorm:"not null;uniqueIndex:idx_user_checkin_date"`
 	CheckinDate  string `json:"checkin_date" gorm:"type:varchar(10);not null;uniqueIndex:idx_user_checkin_date"` // 格式: YYYY-MM-DD
 	QuotaAwarded int    `json:"quota_awarded" gorm:"not null"`
+	StreakDays   int    `json:"streak_days" gorm:"not null;default:0"` // 含当天的连续签到天数
+	BonusQuota   int    `json:"bonus_quota" gorm:"not null;default:0"` // 连续签到额外发放的额度
 	CreatedAt    int64  `json:"created_at" gorm:"bigint"`
 }
 
@@ -66,18 +69,31 @@ func UserCheckin(userId int) (*Checkin, error) {
 		return nil, common.NewMessage("Already checked in today")
 	}
 
-	// 计算随机额度奖励
-	quotaAwarded := setting.MinQuota
-	if setting.MaxQuota > setting.MinQuota {
-		quotaAwarded = setting.MinQuota + rand.Intn(setting.MaxQuota-setting.MinQuota+1)
+	// 门槛校验：累计充值 + 当日消耗，必须在服务端强制执行
+	if err := EnsureCheckinEligible(userId); err != nil {
+		return nil, err
 	}
 
-	today := time.Now().Format("2006-01-02")
+	// 奖励按「元」配置，发放时换算成额度；连续签到达到门槛再叠加固定额外奖励
+	now := time.Now()
+	streakDays, err := computeCheckinStreak(userId, now)
+	if err != nil {
+		return nil, err
+	}
+	bonusAmount := 0.0
+	if setting.StreakBonusEnabled && setting.StreakBonusDays > 0 && streakDays >= setting.StreakBonusDays {
+		bonusAmount = setting.StreakBonusAmount
+	}
+	bonusQuota := AmountCNYToQuota(bonusAmount)
+	quotaAwarded := AmountCNYToQuota(randomRewardAmount(setting)) + bonusQuota
+
 	checkin := &Checkin{
 		UserId:       userId,
-		CheckinDate:  today,
+		CheckinDate:  now.Format("2006-01-02"),
 		QuotaAwarded: quotaAwarded,
-		CreatedAt:    time.Now().Unix(),
+		StreakDays:   streakDays,
+		BonusQuota:   bonusQuota,
+		CreatedAt:    now.Unix(),
 	}
 
 	// 根据数据库类型选择不同的策略
@@ -88,6 +104,50 @@ func UserCheckin(userId int) (*Checkin, error) {
 
 	// MySQL 和 PostgreSQL 支持事务，使用事务保证原子性
 	return userCheckinWithTransaction(checkin, userId, quotaAwarded)
+}
+
+// randomRewardAmount 在配置区间内按「分」随机，保证两位小数精度
+func randomRewardAmount(setting *operation_setting.CheckinSetting) float64 {
+	minAmount := setting.MinRewardAmount
+	maxAmount := setting.MaxRewardAmount
+	if minAmount < 0 {
+		minAmount = 0
+	}
+	if maxAmount < minAmount {
+		maxAmount = minAmount
+	}
+	minCents := int(math.Round(minAmount * 100))
+	maxCents := int(math.Round(maxAmount * 100))
+	if maxCents <= minCents {
+		return minAmount
+	}
+	return float64(minCents+rand.Intn(maxCents-minCents+1)) / 100
+}
+
+// computeCheckinStreak 返回含今天在内的连续签到天数；断签重置为 1
+func computeCheckinStreak(userId int, now time.Time) (int, error) {
+	var dates []string
+	err := DB.Model(&Checkin{}).
+		Where("user_id = ?", userId).
+		Order("checkin_date DESC").
+		Limit(400).
+		Pluck("checkin_date", &dates).Error
+	if err != nil {
+		return 0, err
+	}
+	seen := make(map[string]struct{}, len(dates))
+	for _, date := range dates {
+		seen[date] = struct{}{}
+	}
+	streak := 1
+	for i := 1; i <= 400; i++ {
+		date := now.AddDate(0, 0, -i).Format("2006-01-02")
+		if _, ok := seen[date]; !ok {
+			break
+		}
+		streak++
+	}
+	return streak, nil
 }
 
 // userCheckinWithTransaction 使用事务执行签到（适用于 MySQL 和 PostgreSQL）

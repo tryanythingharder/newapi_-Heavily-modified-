@@ -32,6 +32,14 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 
 import {
@@ -45,59 +53,98 @@ import { useUpdateOption } from '../hooks/use-update-option'
 
 const schema = z.object({
   enabled: z.boolean(),
-  minQuota: z.coerce.number().int().min(0),
-  maxQuota: z.coerce.number().int().min(0),
+  minRewardAmount: z.coerce.number().min(0),
+  maxRewardAmount: z.coerce.number().min(0),
+  minTopupAmount: z.coerce.number().min(0),
+  minDailyConsumeAmount: z.coerce.number().min(0),
+  streakBonusEnabled: z.boolean(),
+  streakBonusDays: z.coerce.number().int().min(1),
+  streakBonusAmount: z.coerce.number().min(0),
+  groupClaimEnabled: z.boolean(),
+  groupClaimMinTopup: z.coerce.number().min(0),
+  groupClaimTargetGroup: z.string(),
 })
 
 type Values = z.infer<typeof schema>
 
 export function CheckinSettingsSection({
   defaultValues,
+  groupRatio,
 }: {
   defaultValues: {
     enabled: boolean
-    minQuota: number
-    maxQuota: number
+    minRewardAmount: number
+    maxRewardAmount: number
+    minTopupAmount: number
+    minDailyConsumeAmount: number
+    streakBonusEnabled: boolean
+    streakBonusDays: number
+    streakBonusAmount: number
+    groupClaimEnabled: boolean
+    groupClaimMinTopup: number
+    groupClaimTargetGroup: string
   }
+  /** Raw JSON of group ratios, used to populate the target group dropdown */
+  groupRatio?: string
 }) {
   const { t } = useTranslation()
   const updateOption = useUpdateOption()
+
+  const groupOptions = (() => {
+    if (!groupRatio) return [] as string[]
+    try {
+      const parsed = JSON.parse(groupRatio)
+      if (parsed && typeof parsed === 'object') {
+        return Object.keys(parsed).sort()
+      }
+    } catch {
+      // ignore malformed option payloads
+    }
+    return [] as string[]
+  })()
 
   const form = useForm<Values>({
     resolver: zodResolver(schema) as unknown as Resolver<Values>,
     defaultValues: {
       enabled: defaultValues.enabled,
-      minQuota: defaultValues.minQuota,
-      maxQuota: defaultValues.maxQuota,
+      minRewardAmount: defaultValues.minRewardAmount ?? 0.1,
+      maxRewardAmount: defaultValues.maxRewardAmount ?? 0.5,
+      minTopupAmount: defaultValues.minTopupAmount ?? 10,
+      minDailyConsumeAmount: defaultValues.minDailyConsumeAmount ?? 3,
+      streakBonusEnabled: defaultValues.streakBonusEnabled ?? false,
+      streakBonusDays: defaultValues.streakBonusDays ?? 3,
+      streakBonusAmount: defaultValues.streakBonusAmount ?? 0.1,
+      groupClaimEnabled: defaultValues.groupClaimEnabled ?? false,
+      groupClaimMinTopup: defaultValues.groupClaimMinTopup ?? 100,
+      groupClaimTargetGroup: defaultValues.groupClaimTargetGroup ?? '',
     },
   })
 
   const { isDirty, isSubmitting } = form.formState
   const enabled = form.watch('enabled')
+  const streakBonusEnabled = form.watch('streakBonusEnabled')
+  const groupClaimEnabled = form.watch('groupClaimEnabled')
 
   async function onSubmit(values: Values) {
     const updates: Array<{ key: string; value: string }> = []
 
-    if (values.enabled !== defaultValues.enabled) {
-      updates.push({
-        key: 'checkin_setting.enabled',
-        value: String(values.enabled),
-      })
+    const push = (key: string, value: string | number | boolean, current: string | number | boolean) => {
+      if (value !== current) {
+        updates.push({ key, value: String(value) })
+      }
     }
 
-    if (values.minQuota !== defaultValues.minQuota) {
-      updates.push({
-        key: 'checkin_setting.min_quota',
-        value: String(values.minQuota),
-      })
-    }
-
-    if (values.maxQuota !== defaultValues.maxQuota) {
-      updates.push({
-        key: 'checkin_setting.max_quota',
-        value: String(values.maxQuota),
-      })
-    }
+    push('checkin_setting.enabled', values.enabled, defaultValues.enabled)
+    push('checkin_setting.min_reward_amount', values.minRewardAmount, defaultValues.minRewardAmount)
+    push('checkin_setting.max_reward_amount', values.maxRewardAmount, defaultValues.maxRewardAmount)
+    push('checkin_setting.min_topup_amount', values.minTopupAmount, defaultValues.minTopupAmount)
+    push('checkin_setting.min_daily_consume_amount', values.minDailyConsumeAmount, defaultValues.minDailyConsumeAmount)
+    push('checkin_setting.streak_bonus_enabled', values.streakBonusEnabled, defaultValues.streakBonusEnabled)
+    push('checkin_setting.streak_bonus_days', values.streakBonusDays, defaultValues.streakBonusDays)
+    push('checkin_setting.streak_bonus_amount', values.streakBonusAmount, defaultValues.streakBonusAmount)
+    push('checkin_setting.group_claim_enabled', values.groupClaimEnabled, defaultValues.groupClaimEnabled)
+    push('checkin_setting.group_claim_min_topup_amount', values.groupClaimMinTopup, defaultValues.groupClaimMinTopup)
+    push('checkin_setting.group_claim_target_group', values.groupClaimTargetGroup, defaultValues.groupClaimTargetGroup)
 
     if (updates.length === 0) {
       toast.info(t('No changes to save'))
@@ -149,20 +196,15 @@ export function CheckinSettingsSection({
             <div className='grid gap-6 sm:grid-cols-2'>
               <FormField
                 control={form.control}
-                name='minQuota'
+                name='minRewardAmount'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{t('Minimum check-in quota')}</FormLabel>
+                    <FormLabel>{t('Minimum check-in reward')}</FormLabel>
                     <FormControl>
-                      <Input
-                        type='number'
-                        min={0}
-                        placeholder={t('1000')}
-                        {...field}
-                      />
+                      <Input type='number' min={0} step='0.01' placeholder={t('0.1')} {...field} />
                     </FormControl>
                     <FormDescription>
-                      {t('Minimum quota amount awarded for check-in')}
+                      {t('Minimum reward per check-in, in CNY')}
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -171,20 +213,202 @@ export function CheckinSettingsSection({
 
               <FormField
                 control={form.control}
-                name='maxQuota'
+                name='maxRewardAmount'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{t('Maximum check-in quota')}</FormLabel>
+                    <FormLabel>{t('Maximum check-in reward')}</FormLabel>
                     <FormControl>
-                      <Input
-                        type='number'
-                        min={0}
-                        placeholder={t('10000')}
-                        {...field}
-                      />
+                      <Input type='number' min={0} step='0.01' placeholder={t('0.5')} {...field} />
                     </FormControl>
                     <FormDescription>
-                      {t('Maximum quota amount awarded for check-in')}
+                      {t('Maximum reward per check-in, in CNY')}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name='minTopupAmount'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Check-in top-up threshold')}</FormLabel>
+                    <FormControl>
+                      <Input type='number' min={0} step='0.01' placeholder={t('10')} {...field} />
+                    </FormControl>
+                    <FormDescription>
+                      {t(
+                        'Cumulative top-up in CNY required before check-in. 0 disables this gate.'
+                      )}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name='minDailyConsumeAmount'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Check-in daily consumption threshold')}</FormLabel>
+                    <FormControl>
+                      <Input type='number' min={0} step='0.01' placeholder={t('3')} {...field} />
+                    </FormControl>
+                    <FormDescription>
+                      {t(
+                        'Consumption in CNY required today before check-in. 0 disables this gate.'
+                      )}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          )}
+
+          <FormField
+            control={form.control}
+            name='streakBonusEnabled'
+            render={({ field }) => (
+              <SettingsSwitchItem>
+                <SettingsSwitchContent>
+                  <FormLabel>{t('Enable consecutive check-in bonus')}</FormLabel>
+                  <FormDescription>
+                    {t(
+                      'Add a fixed extra reward for every day once the streak reaches the threshold'
+                    )}
+                  </FormDescription>
+                </SettingsSwitchContent>
+                <FormControl>
+                  <Switch
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    disabled={updateOption.isPending || isSubmitting}
+                  />
+                </FormControl>
+              </SettingsSwitchItem>
+            )}
+          />
+
+          {streakBonusEnabled && (
+            <div className='grid gap-6 sm:grid-cols-2'>
+              <FormField
+                control={form.control}
+                name='streakBonusDays'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Consecutive days threshold')}</FormLabel>
+                    <FormControl>
+                      <Input type='number' min={1} step='1' placeholder={t('3')} {...field} />
+                    </FormControl>
+                    <FormDescription>
+                      {t('Extra reward starts from this consecutive day')}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name='streakBonusAmount'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Extra reward per day')}</FormLabel>
+                    <FormControl>
+                      <Input type='number' min={0} step='0.01' placeholder={t('0.1')} {...field} />
+                    </FormControl>
+                    <FormDescription>
+                      {t('Extra reward added on top of the random reward, in CNY')}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          )}
+
+          <FormField
+            control={form.control}
+            name='groupClaimEnabled'
+            render={({ field }) => (
+              <SettingsSwitchItem>
+                <SettingsSwitchContent>
+                  <FormLabel>{t('Enable special group claim')}</FormLabel>
+                  <FormDescription>
+                    {t(
+                      'Allow eligible users to claim a fixed group with special ratios'
+                    )}
+                  </FormDescription>
+                </SettingsSwitchContent>
+                <FormControl>
+                  <Switch
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    disabled={updateOption.isPending || isSubmitting}
+                  />
+                </FormControl>
+              </SettingsSwitchItem>
+            )}
+          />
+
+          {groupClaimEnabled && (
+            <div className='grid gap-6 sm:grid-cols-2'>
+              <FormField
+                control={form.control}
+                name='groupClaimMinTopup'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Special group top-up threshold')}</FormLabel>
+                    <FormControl>
+                      <Input type='number' min={0} step='0.01' placeholder={t('100')} {...field} />
+                    </FormControl>
+                    <FormDescription>
+                      {t(
+                        'Cumulative top-up in CNY required to claim the group.'
+                      )}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name='groupClaimTargetGroup'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Target group')}</FormLabel>
+                    <Select
+                      items={[
+                        { value: '', label: t('Not configured') },
+                        ...groupOptions.map((g) => ({ value: g, label: g })),
+                      ]}
+                      onValueChange={(value) => field.onChange(value ?? '')}
+                      value={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent alignItemWithTrigger={false}>
+                        <SelectGroup>
+                          <SelectItem value=''>{t('Not configured')}</SelectItem>
+                          {groupOptions.map((g) => (
+                            <SelectItem key={g} value={g}>
+                              {g}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                    <FormDescription>
+                      {t(
+                        'Group granted after claiming. Must exist in group ratios.'
+                      )}
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
