@@ -427,13 +427,17 @@ func updatePricing() {
 		}
 		providers := pluginGeneration.PluginsByModel(model)
 		hasProviderOverride := false
+		// 站长为这个模型单独配过价格时，模型级表达式就是唯一口径：
+		// 既用于计费（插件没有自己的覆盖时才回落到它），也用于前台展示。
+		// 此时再下发插件变体，前端会拿插件默认价去渲染，和实际扣费对不上。
+		_, hasModelOverride := billing_setting.GetBillingExpr(model)
 		for _, provider := range providers {
 			if _, configured := billing_setting.GetPluginBillingExpr(provider.Meta.Key, model); configured {
 				hasProviderOverride = true
 				break
 			}
 		}
-		if hasProviderOverride || (len(providers) >= 2 && pricing.BillingMode == billing_setting.BillingModeTieredExpr) {
+		if !hasModelOverride && (hasProviderOverride || (len(providers) >= 2 && pricing.BillingMode == billing_setting.BillingModeTieredExpr)) {
 			for _, provider := range providers {
 				schema, examples := provider.Meta.UsageForModel(model)
 				if schema == nil {
