@@ -16,7 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useEffect, useRef } from 'react'
+import i18next from 'i18next'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 declare global {
   interface Window {
@@ -33,6 +34,10 @@ interface TurnstileProps {
   className?: string
 }
 
+const TURNSTILE_SCRIPT_ID = 'cf-turnstile'
+const TURNSTILE_SCRIPT_SRC =
+  'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+
 export function Turnstile({
   siteKey,
   onVerify,
@@ -40,6 +45,14 @@ export function Turnstile({
   className,
 }: TurnstileProps) {
   const ref = useRef<HTMLDivElement | null>(null)
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [attempt, setAttempt] = useState(0)
+
+  const retry = useCallback(() => {
+    document.getElementById(TURNSTILE_SCRIPT_ID)?.remove()
+    setState('loading')
+    setAttempt((value) => value + 1)
+  }, [])
 
   useEffect(() => {
     const render = () => {
@@ -51,8 +64,9 @@ export function Turnstile({
           'error-callback': () => onExpire?.(),
           'expired-callback': () => onExpire?.(),
         })
+        setState('ready')
       } catch {
-        /* empty */
+        setState('error')
       }
     }
 
@@ -60,17 +74,44 @@ export function Turnstile({
       render()
       return
     }
-    const scriptId = 'cf-turnstile'
-    if (document.getElementById(scriptId)) return
+    const existing = document.getElementById(TURNSTILE_SCRIPT_ID)
+    if (existing) {
+      // 脚本可能仍在下载：等它 load 完再渲染，不要放弃
+      existing.addEventListener('load', render, { once: true })
+      existing.addEventListener('error', () => setState('error'), {
+        once: true,
+      })
+      return () => {
+        existing.removeEventListener('load', render)
+      }
+    }
     const s = document.createElement('script')
-    s.id = scriptId
-    s.src =
-      'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+    s.id = TURNSTILE_SCRIPT_ID
+    s.src = TURNSTILE_SCRIPT_SRC
     s.async = true
     s.defer = true
     s.onload = () => render()
+    s.onerror = () => setState('error')
     document.head.appendChild(s)
-  }, [siteKey, onVerify, onExpire])
+  }, [siteKey, onVerify, onExpire, attempt])
 
-  return <div ref={ref} className={className} />
+  return (
+    <div className={className}>
+      <div ref={ref} />
+      {state === 'loading' && (
+        <p className='text-muted-foreground py-2 text-xs'>
+          {i18next.t('Please wait a moment, human check is initializing...')}
+        </p>
+      )}
+      {state === 'error' && (
+        <button
+          type='button'
+          onClick={retry}
+          className='text-muted-foreground hover:text-foreground py-2 text-xs underline'
+        >
+          {i18next.t('Human check failed to load, click to retry')}
+        </button>
+      )}
+    </div>
+  )
 }

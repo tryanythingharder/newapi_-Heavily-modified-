@@ -40,6 +40,8 @@ func OaiResponsesHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http
 
 	// 上游图片直链（含 markdown 图片）转存到自有对象存储，避免暴露上游域名
 	responseBody = service.ArchiveImageURLsForRequest(c, responseBody)
+	// 模型重定向时把响应里的上游模型名改回客户端请求的名字
+	responseBody = service.RewriteMappedModelName(responseBody, info.OriginModelName, info.UpstreamModelName)
 
 	// 写入新的 response body
 	service.IOCopyBytesGracefully(c, resp, responseBody)

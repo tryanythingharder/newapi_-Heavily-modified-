@@ -68,6 +68,9 @@ func SetRelayRouter(router *gin.Engine) {
 	{
 		playgroundRouter.POST("/chat/completions", controller.Playground)
 	}
+	// 图片签名代理：URL 自带签名，不需要令牌鉴权（供 <img> 直接加载）
+	router.GET("/v1/images/proxy/:token", controller.ServeImageProxy)
+
 	relayV1Router := router.Group("/v1")
 	relayV1Router.Use(middleware.RouteTag("relay"))
 	relayV1Router.Use(middleware.SystemPerformanceCheck())
@@ -78,6 +81,8 @@ func SetRelayRouter(router *gin.Engine) {
 		relayV1Router.GET("/responses", controller.ResponsesWebSocket)
 	}
 	relayV1Router.Use(middleware.ModelRequestRateLimit())
+	// 异步生图轮询：不经过 Distribute（无需选渠道），只校验令牌与归属
+	relayV1Router.GET("/images/generations/:task_id", controller.GetAsyncImageTask)
 	{
 		// WebSocket 路由（统一到 Relay）
 		wsRouter := relayV1Router.Group("")

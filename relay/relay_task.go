@@ -229,6 +229,11 @@ func RelayTaskSubmit(c *gin.Context, info *relaycommon.RelayInfo) (*TaskSubmitRe
 			return nil, service.TaskErrorWrapperLocal(err, "model_mapping_failed", http.StatusBadRequest)
 		}
 	}
+	// 公开模型名与上游模型名不一致时，把请求体里的 model 换成上游名，
+	// 让插件/上游拿到它们认识的模型；对外仍只暴露 OriginModelName。
+	if info.UpstreamModelName != "" && info.UpstreamModelName != info.OriginModelName {
+		rewriteTaskBodyModel(c, info.UpstreamModelName)
+	}
 	if taskErr := adaptor.ValidateRequestAndSetAction(c, info); taskErr != nil {
 		return nil, taskErr
 	}
@@ -691,4 +696,28 @@ func TaskModel2Dto(task *model.Task) *dto.TaskDto {
 		Username:   task.Username,
 		Data:       task.Data,
 	}
+}
+
+// rewriteTaskBodyModel 把 JSON 请求体里的 model 字段替换为上游模型名。
+// 仅处理 JSON，multipart 请求原样保留。
+func rewriteTaskBodyModel(c *gin.Context, upstreamModel string) {
+	contentType := c.GetHeader("Content-Type")
+	if contentType != "" && !strings.Contains(contentType, "application/json") {
+		return
+	}
+	raw, err := c.GetRawData()
+	if err != nil || len(raw) == 0 {
+		return
+	}
+	var payload map[string]any
+	if err := common.Unmarshal(raw, &payload); err != nil {
+		return
+	}
+	payload["model"] = upstreamModel
+	updated, err := common.Marshal(payload)
+	if err != nil {
+		return
+	}
+	c.Request.Body = io.NopCloser(bytes.NewReader(updated))
+	c.Request.ContentLength = int64(len(updated))
 }

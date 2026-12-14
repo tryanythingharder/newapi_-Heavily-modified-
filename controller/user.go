@@ -419,6 +419,9 @@ func TransferAffQuota(c *gin.Context) {
 	}
 
 	id := c.GetInt("id")
+	if err := model.SettleAffiliateRebates(id); err != nil {
+		common.SysError("settle affiliate rebates failed: " + err.Error())
+	}
 	user, err := model.GetUserById(id, true)
 	if err != nil {
 		common.ApiError(c, err)
@@ -440,6 +443,37 @@ func TransferAffQuota(c *gin.Context) {
 		return
 	}
 	common.ApiSuccessT(c, "Transfer successful", nil)
+}
+
+// GetAffiliateRebates 返回当前用户的邀请返利明细（含待结算金额）。
+func GetAffiliateRebates(c *gin.Context) {
+	id := c.GetInt("id")
+	if err := model.SettleAffiliateRebates(id); err != nil {
+		common.SysError("settle affiliate rebates failed: " + err.Error())
+	}
+	rebates, err := model.GetUserAffiliateRebates(id, 50)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	items := make([]gin.H, 0, len(rebates))
+	for _, r := range rebates {
+		items = append(items, gin.H{
+			"id":             r.Id,
+			"invitee":        fmt.Sprintf("用户#%d", r.InviteeId),
+			"base_quota":     r.BaseQuota,
+			"rate":           r.Rate,
+			"rebate_quota":   r.RebateQuota,
+			"status":         r.Status,
+			"created_time":   r.CreatedTime,
+			"available_time": r.AvailableTime,
+			"settled_time":   r.SettledTime,
+		})
+	}
+	common.ApiSuccess(c, gin.H{
+		"items":         items,
+		"pending_quota": model.GetPendingAffiliateRebateQuota(id),
+	})
 }
 
 func GetAffCode(c *gin.Context) {
@@ -471,6 +505,12 @@ func GetSelf(c *gin.Context) {
 	if err != nil {
 		common.ApiError(c, err)
 		return
+	}
+	// 到期返利先入账，保证钱包页看到的 aff_quota 是最新的
+	if err := model.SettleAffiliateRebates(id); err == nil {
+		if fresh, err := model.GetSelfUserById(id); err == nil {
+			user = fresh
+		}
 	}
 	responseData := buildSelfUserData(user)
 	// The authenticated role is loaded from GetUserCache. It should equal the

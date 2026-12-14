@@ -26,6 +26,11 @@ func sendStreamData(c *gin.Context, info *relaycommon.RelayInfo, data string, fo
 		return nil
 	}
 
+	// 模型重定向时把每个流式分片里的上游模型名改回客户端请求的名字
+	if info != nil {
+		data = string(service.RewriteMappedModelName([]byte(data), info.OriginModelName, info.UpstreamModelName))
+	}
+
 	if !forceFormat && !thinkToContent {
 		return helper.StringData(c, data)
 	}
@@ -373,6 +378,8 @@ func OpenaiHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http.Respo
 
 	// 上游图片直链（含 markdown 图片）转存到自有对象存储，避免暴露上游域名
 	responseBody = service.ArchiveImageURLsForRequest(c, responseBody)
+	// 模型重定向时把响应里的上游模型名改回客户端请求的名字
+	responseBody = service.RewriteMappedModelName(responseBody, info.OriginModelName, info.UpstreamModelName)
 
 	service.IOCopyBytesGracefully(c, resp, responseBody)
 

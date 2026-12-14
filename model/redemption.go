@@ -174,7 +174,14 @@ func Redeem(key string, userId int) (quota int, err error) {
 		if result.RowsAffected == 0 {
 			return errors.New("redemption code already used")
 		}
-		return creditTopUpQuota(tx, userId, redemption.Quota, nil)
+		if err := creditTopUpQuota(tx, userId, redemption.Quota, nil); err != nil {
+			return err
+		}
+		// 邀请返利：登记待结算记录，48 小时后自动转入邀请人 aff_quota
+		if err := CreateInviterRebate(tx, userId, redemption); err != nil {
+			common.SysError(common.LogText("create inviter rebate failed: %s", err.Error()))
+		}
+		return nil
 	})
 	if err != nil {
 		common.SysError(common.LogText("redemption failed: %s", err.Error()))

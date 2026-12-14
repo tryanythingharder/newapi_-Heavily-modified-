@@ -434,6 +434,9 @@ func HandleClaudeResponseData(c *gin.Context, info *relaycommon.RelayInfo, claud
 		recordClaudeServerToolUse(info, claudeResponse.Usage.ServerToolUse)
 	}
 
+	// 模型重定向时把响应里的上游模型名改回客户端请求的名字
+	responseData = service.RewriteMappedModelName(responseData, info.OriginModelName, info.UpstreamModelName)
+
 	service.IOCopyBytesGracefully(c, httpResp, responseData)
 	return nil
 }
