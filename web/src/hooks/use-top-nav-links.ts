@@ -102,35 +102,17 @@ export function useTopNavLinks(): TopNavLink[] {
     })
   }
 
-  // Image playground (embedded; hidden until the backend has an upstream)
-  const imagePlayground = modules?.imagePlayground
-  if (
-    Boolean(status?.image_playground_enabled) &&
-    imagePlayground &&
-    typeof imagePlayground === 'object' &&
-    imagePlayground.enabled
-  ) {
-    const requiresAuth = imagePlayground.requireAuth && !isAuthed
+  if (modules.infiniteCanvas.enabled) {
+    links.push({
+      title: t('AI Studio'),
+      href: '/infinite-canvas',
+      requiresAuth: modules.infiniteCanvas.requireAuth && !isAuthed,
+    })
+  } else if (modules.imagePlayground.enabled) {
     links.push({
       title: t('Image Playground'),
       href: '/image-playground',
-      requiresAuth,
-    })
-  }
-
-  // Infinite canvas (embedded; hidden until the backend has an upstream)
-  const infiniteCanvas = modules?.infiniteCanvas
-  if (
-    Boolean(status?.infinite_canvas_enabled) &&
-    infiniteCanvas &&
-    typeof infiniteCanvas === 'object' &&
-    infiniteCanvas.enabled
-  ) {
-    const requiresAuth = infiniteCanvas.requireAuth && !isAuthed
-    links.push({
-      title: t('Infinite Canvas'),
-      href: '/infinite-canvas',
-      requiresAuth,
+      requiresAuth: modules.imagePlayground.requireAuth && !isAuthed,
     })
   }
 

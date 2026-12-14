@@ -261,6 +261,41 @@ func canvasRelayFixture(t *testing.T) (*gin.Engine, *model.User, *http.Cookie) {
 	return engine, user, primeCanvasSession(t, engine, bundle)
 }
 
+func TestInfiniteCanvasAsyncImageRelay(t *testing.T) {
+	engine, user, cookie := canvasRelayFixture(t)
+	require.NoError(t, model.DB.AutoMigrate(&model.AsyncImageTask{}))
+	token := model.Token{UserId: user.Id, Key: "canvasimagekey", Name: "Canvas image", Group: "default", Status: common.TokenStatusEnabled, ExpiredTime: -1, UnlimitedQuota: true}
+	require.NoError(t, model.DB.Create(&token).Error)
+	local := "http://127.0.0.1:1"
+	channel := model.Channel{Name: "Canvas image", Type: constant.ChannelTypeOpenAI, Key: "local-image-upstream", BaseURL: &local, Group: "default", Models: "gpt-image-1", Status: common.ChannelStatusEnabled}
+	require.NoError(t, model.DB.Create(&channel).Error)
+	require.NoError(t, channel.AddAbilities(model.DB))
+
+	const path = "/canvas/api/gateway/relay/v1/images/generations"
+	request := httptest.NewRequest(http.MethodPost, "http://localhost"+path, strings.NewReader(`{"model":"gpt-image-1","prompt":"sunrise","async":true}`))
+	request.Header.Set("Origin", "http://localhost")
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set(infiniteCanvasTokenHeader, strconv.Itoa(token.Id))
+	request.AddCookie(cookie)
+	response := httptest.NewRecorder()
+	engine.ServeHTTP(response, request)
+	require.Equal(t, http.StatusAccepted, response.Code, response.Body.String())
+	var task struct {
+		ID string `json:"task_id"`
+	}
+	require.NoError(t, common.Unmarshal(response.Body.Bytes(), &task))
+	require.NotEmpty(t, task.ID)
+	poll := path + "/" + task.ID
+	result := canvasRequest(engine, http.MethodGet, poll, "", cookie)
+	require.Equal(t, http.StatusOK, result.Code, result.Body.String())
+	assert.JSONEq(t, response.Body.String(), result.Body.String())
+	for _, invalid := range []string{path + "/", poll + "/extra"} {
+		rejected := canvasRequest(engine, http.MethodGet, invalid, "", cookie)
+		assert.Equal(t, http.StatusNotFound, rejected.Code)
+		assert.Contains(t, rejected.Body.String(), "CANVAS_ENDPOINT_UNSUPPORTED")
+	}
+}
+
 func TestInfiniteCanvasSelectedTokenRealRelay(t *testing.T) {
 	engine, user, cookie := canvasRelayFixture(t)
 	const tokenQuota = 100_000
