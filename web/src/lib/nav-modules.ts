@@ -170,7 +170,17 @@ export function parseHeaderNavModules(raw: unknown): HeaderNavModules {
 export function parseHeaderNavModulesFromStatus(
   status: Record<string, unknown> | null
 ): HeaderNavModules {
-  return parseHeaderNavModules(status?.HeaderNavModules)
+  const modules = parseHeaderNavModules(status?.HeaderNavModules)
+  // The host can only offer an embedded app when its upstream is configured.
+  modules.infiniteCanvas.enabled &&= parseHeaderNavBoolean(
+    status?.infinite_canvas_enabled,
+    false
+  )
+  modules.imagePlayground.enabled &&= parseHeaderNavBoolean(
+    status?.image_playground_enabled,
+    false
+  )
+  return modules
 }
 
 /**

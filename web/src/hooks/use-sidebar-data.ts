@@ -59,23 +59,8 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
   const { t } = useTranslation()
   const { status } = useStatus()
 
-  // 与顶栏导航一致：后端启用图像工场且导航模块未关闭时才显示
-  const imagePlaygroundEnabled = Boolean(status?.image_playground_enabled)
-  const imagePlaygroundModule = parseHeaderNavModulesFromStatus(
-    status as Record<string, unknown> | null
-  ).imagePlayground
-
-  // 无限画布同样以后端是否配置上游 + 导航模块开关为准
-  const infiniteCanvasEnabled = Boolean(status?.infinite_canvas_enabled)
-  const infiniteCanvasModule = parseHeaderNavModulesFromStatus(
-    status as Record<string, unknown> | null
-  ).infiniteCanvas
-
-  // 降智检测：后端总开关 + 导航模块开关
+  const modules = parseHeaderNavModulesFromStatus(status)
   const detectionEnabled = Boolean(status?.detection_enabled)
-  const detectionModule = parseHeaderNavModulesFromStatus(
-    status as Record<string, unknown> | null
-  ).detection
 
   return {
     navGroups: [
@@ -88,7 +73,7 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             url: '/playground',
             icon: FlaskConical,
           },
-          ...(imagePlaygroundEnabled && imagePlaygroundModule?.enabled
+          ...(!modules.infiniteCanvas.enabled && modules.imagePlayground.enabled
             ? [
                 {
                   title: t('Image Playground'),
@@ -97,11 +82,12 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
                 },
               ]
             : []),
-          ...(infiniteCanvasEnabled && infiniteCanvasModule?.enabled
+          ...(modules.infiniteCanvas.enabled
             ? [
                 {
-                  title: t('Infinite Canvas'),
+                  title: t('AI Studio'),
                   url: '/playground-canvas',
+                  activeUrls: ['/playground-image'],
                   icon: Frame,
                 },
               ]
@@ -149,7 +135,7 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             configUrls: ['/usage-logs/drawing', '/usage-logs/task'],
             icon: ListTodo,
           },
-          ...(detectionEnabled && detectionModule?.enabled
+          ...(detectionEnabled && modules.detection.enabled
             ? [
                 {
                   title: t('Degradation Check'),

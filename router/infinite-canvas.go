@@ -370,6 +370,9 @@ func infiniteCanvasRelayRouteAllowed(method, path string) bool {
 		}
 	}
 	if method == http.MethodGet {
+		if taskID, ok := strings.CutPrefix(path, "/v1/images/generations/"); ok {
+			return taskID != "" && taskID != "." && !strings.Contains(taskID, "/")
+		}
 		return path == "/v1/models" || strings.HasPrefix(path, "/v1/videos/") || strings.HasPrefix(path, "/v1/video/generations/")
 	}
 	return false

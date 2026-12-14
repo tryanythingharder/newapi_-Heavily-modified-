@@ -271,7 +271,7 @@ export function HeaderNavigationSection({
       enabledKey: 'infiniteCanvasEnabled',
       requireAuthKey: 'infiniteCanvasRequireAuth',
       requireAuthDependsOn: 'infiniteCanvasEnabled',
-      title: t('Infinite Canvas'),
+      title: t('AI Studio'),
       description: t('Embedded node canvas workbench for image and video generation.'),
       requireAuthTitle: t('Require login to use the infinite canvas'),
       requireAuthDescription: t(
