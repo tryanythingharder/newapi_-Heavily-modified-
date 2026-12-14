@@ -23,6 +23,7 @@ type CanvasNodeHoverToolbarProps = {
     onIncreaseFont: (node: CanvasNodeData) => void;
     onToggleDialog: (node: CanvasNodeData) => void;
     onGenerateImage: (node: CanvasNodeData) => void;
+    onGenerateVideo: (node: CanvasNodeData) => void;
     onUpload: (node: CanvasNodeData) => void;
     onExtractAudio: (node: CanvasNodeData) => void;
     onTrimAudio: (node: CanvasNodeData) => void;
@@ -63,6 +64,7 @@ export function CanvasNodeHoverToolbar({
     onIncreaseFont,
     onToggleDialog,
     onGenerateImage,
+    onGenerateVideo,
     onUpload,
     onExtractAudio,
     onTrimAudio,
@@ -232,6 +234,7 @@ export function CanvasNodeHoverToolbar({
                 onMouseDown={(event) => event.stopPropagation()}
                 onPointerDown={(event) => event.stopPropagation()}
             >
+                {hasImage && !isPanorama ? <ToolbarAction id="generateVideo" title="图生视频" label="图生视频" icon={<Video className="size-4" />} onClick={() => onGenerateVideo(node)} showLabel /> : null}
                 {toolbarTools.map((tool) => (
                     <ToolbarAction key={tool.id} {...tool} showLabel={showImageToolLabels} />
                 ))}

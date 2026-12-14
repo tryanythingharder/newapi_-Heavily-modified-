@@ -9,7 +9,8 @@ import { isMimoChannel, mimoModels } from "@/lib/mimo-tts";
 import { modelChannelAttributionHeaders } from "@/lib/model-channel";
 import { dataUrlToGeminiInlineData, geminiActionUrl, geminiDirectHeaders, geminiErrorMessage, isGeminiConfig, normalizeGeminiBaseUrl } from "@/lib/gemini";
 import { autoSyncImage, imageToDataUrl, resolveImageUrl, type UploadedImage } from "@/services/image-storage";
-import { buildApiUrl, channelIdForActiveModel, channelProtocolForConfig, directAIProviderForConfig, gatewayEmbeddedActive, gatewayRelayBasePath, gatewayRelayHeaders, localChannelForActiveModel, type AiConfig } from "@/stores/use-config-store";
+import { fetchGatewayImageTask, parseGatewayImageTask, taskMessage } from "./gateway-image";
+import { buildApiUrl, captureGatewayExecution, restoreGatewayExecution, type GatewayExecutionContext, channelIdForActiveModel, channelProtocolForConfig, directAIProviderForConfig, gatewayEmbeddedActive, gatewayRelayBasePath, gatewayRelayHeaders, localChannelForActiveModel, type AiConfig } from "@/stores/use-config-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { fetchAutoDLWorkflows } from "./autodl";
 import { tokenDanceRecoveryMessage } from "./protocols/tokendance";
@@ -45,6 +46,8 @@ type ChatImagesApiResponse = {
 type GeneratedImage = { id: string; dataUrl: string; seed?: number } & Partial<UploadedImage>;
 export type CanvasImageTask = {
     id: string;
+    gatewayExecution?: GatewayExecutionContext;
+    taskPollFailures?: number;
     parent_task_id?: string;
     object?: string;
     source?: string;
@@ -394,6 +397,8 @@ function retryDelay(attempt: number) {
 }
 
 async function requestWithTransientRetry(run: () => Promise<Response>, retries = 2) {
+    // 内嵌图片提交没有幂等键，网络中断或网关超时也可能已经计费。
+    if (gatewayEmbeddedActive()) return run();
     let lastError: unknown;
     for (let attempt = 0; attempt <= retries; attempt += 1) {
         try {
@@ -1045,7 +1050,58 @@ export async function requestEdit(config: AiConfig & { seedIndex?: number; seedC
     }
 }
 
+function gatewayImageUrls(payload: unknown) {
+    return parseImagePayload(payload as ImageApiResponse, IMAGE_MIME).map((image) => image.dataUrl);
+}
+
+// New API 只拦截非流式的 JSON generations；不能把 multipart edits 改为不带参考图的文生图。
+function usesGatewayImageQueue(config: AiConfig, references: ReferenceImage[]) {
+    if (config.streamImages || isGeminiConfig(config)) return false;
+    if (references.length) return isAgnesImageModel(config.model);
+    return isZhipuImageModel(config.model) || (config.apiMode !== "chat" && config.apiMode !== "responses");
+}
+
+async function submitGatewayImageTask(config: AiConfig, prompt: string, references: ReferenceImage[], options: CanvasImageTaskOptions): Promise<CanvasImageTask> {
+    const execution = config.gatewayExecution!;
+    const params = createImageRequestParams(config);
+    const body: Record<string, unknown> = references.length
+        ? await createAgnesImageEditBody(config, prompt, references, params)
+        : { model: config.model, prompt: withPromptGuard(config, withSystemPrompt(config, prompt)) };
+    if (!references.length) {
+        if (isAgnesImageModel(config.model)) applyAgnesImageSize(body, config, params);
+        else {
+            applyImageGenerationParams(body, config, params);
+            applyImageGenerationOptions(body, config, params);
+        }
+    }
+    const json = JSON.stringify({ ...body, async: true });
+    if (new Blob([json]).size > 24 * 1024 * 1024) throw new ImageRequestError("图片请求超过 24 MB，请缩小参考图后再提交");
+    options.signal?.throwIfAborted();
+    const response = await withTimeout(params.timeoutSeconds, options.signal, (signal) => fetch(aiApiUrl(config, "/images/generations"), {
+        method: "POST", headers: gatewayRelayHeaders(config, "application/json"), body: json, signal,
+    }));
+    const payload = await response.json().catch(() => null);
+    options.signal?.throwIfAborted();
+    restoreGatewayExecution(config, execution);
+    if (!response.ok) throw new ImageRequestError(taskMessage(payload?.error?.message || payload?.msg, `图片任务创建失败（${response.status}）`));
+    const metadata = { source: options.source || "canvas", source_id: options.sourceId, node_id: options.nodeId, prompt };
+    if (response.status === 202 || payload?.object === "image.task" || payload?.task_id) {
+        return syncCanvasImageTask({ ...metadata, ...parseGatewayImageTask(payload, execution, gatewayImageUrls) });
+    }
+    // 同一次 POST 可能由旧网关直接返回结果。绝不通过第二次提交探测兼容性。
+    if (!Array.isArray(payload?.data)) throw new ImageRequestError("未收到图片或有效任务编号，请先核实生成结果，避免重复提交");
+    const urls = gatewayImageUrls(payload);
+    return syncCanvasImageTask({
+        ...metadata, id: options.clientTaskId || nanoid(), model: config.model, channelId: execution.channelId,
+        status: "completed", progress: 100, image_urls: urls, image_url: urls[0], url: urls[0],
+    });
+}
+
 export async function createCanvasImageTask(config: AiConfig & { seedIndex?: number; seedCount?: number }, prompt: string, references: ReferenceImage[], options: CanvasImageTaskOptions = {}): Promise<CanvasImageTask> {
+    if (gatewayEmbeddedActive()) {
+        config = captureGatewayExecution({ ...config, count: "1" });
+        if (usesGatewayImageQueue(config, references)) return submitGatewayImageTask(config, prompt, references, options);
+    }
 	const translation = await findParameterTranslation(config);
     if (!usesAccountProxy(config)) {
         const images = await requestImages({ ...config, count: "1" }, prompt, references, options.signal);
@@ -1080,9 +1136,11 @@ export async function createCanvasImageTask(config: AiConfig & { seedIndex?: num
     return syncCanvasImageTask(payload.data);
 }
 
-export async function pollCanvasImageTaskStatus(taskId: string, signal?: AbortSignal): Promise<CanvasImageTask> {
-    // 内置模式的图片生成是同步请求，画布侧没有可恢复的任务；不能拿本地临时 ID 去轮询。
-    if (gatewayEmbeddedActive()) throw new Error("站内生成已直接返回结果，该任务无法续查，请重新生成");
+export async function pollCanvasImageTaskStatus(taskId: string, signal?: AbortSignal, execution?: GatewayExecutionContext): Promise<CanvasImageTask> {
+    if (gatewayEmbeddedActive() || execution) {
+        const payload = await fetchGatewayImageTask(taskId, execution, signal);
+        return syncCanvasImageTask(parseGatewayImageTask(payload, execution!, gatewayImageUrls, taskId));
+    }
     const token = useUserStore.getState().token;
     if (!token) throw new Error("请先登录后再使用云端渠道");
     const response = await fetch(withBasePath(`/api/v1/canvas/image-tasks/${encodeURIComponent(taskId)}`), {
@@ -1516,9 +1574,7 @@ function publicHttpUrl(value?: string) {
     }
 }
 
-async function requestAgnesImageEdit(config: AiConfig & { seedIndex?: number; seedCount?: number }, prompt: string, references: ReferenceImage[], params: ImageRequestParams): Promise<GeneratedImage[]> {
-    const mime = IMAGE_MIME;
-
+async function createAgnesImageEditBody(config: AiConfig, prompt: string, references: ReferenceImage[], params: ImageRequestParams) {
     // 获取所有参考图的公共 HTTP 链接或降级为 base64 数组，完美对齐 extra_body.image
     const imageUrls = await Promise.all(
         references.map(async (ref) => {
@@ -1539,7 +1595,12 @@ async function requestAgnesImageEdit(config: AiConfig & { seedIndex?: number; se
         },
     };
     applyAgnesImageSize(body, config, params);
+    return body;
+}
 
+async function requestAgnesImageEdit(config: AiConfig & { seedIndex?: number; seedCount?: number }, prompt: string, references: ReferenceImage[], params: ImageRequestParams): Promise<GeneratedImage[]> {
+    const mime = IMAGE_MIME;
+    const body = await createAgnesImageEditBody(config, prompt, references, params);
     return requestAndParseImages(
         config,
         "/images/generations", // 核心对齐：官方图生图同样使用 /images/generations 接口
@@ -1583,8 +1644,27 @@ export async function listCanvasImageTasks(config: AiConfig, sources: Array<"ima
     return payload.data;
 }
 
-export async function batchCanvasImageTaskStatus(config: AiConfig, ids: string[]) {
-    const taskIds = Array.from(new Set(ids.map((id) => id.trim()).filter(Boolean)));
+export async function batchCanvasImageTaskStatus(config: AiConfig, tasks: Array<string | CanvasImageTask>, signal?: AbortSignal) {
+    const byId = new Map(tasks.map((task) => [(typeof task === "string" ? task : task.id).trim(), task]));
+    const taskIds = [...byId.keys()].filter(Boolean);
+    if (gatewayEmbeddedActive()) {
+        return Promise.all(taskIds.map(async (id): Promise<CanvasImageTask> => {
+            const item = byId.get(id);
+            const task = typeof item === "object" ? item : { id, status: "queued", gatewayExecution: config.gatewayExecution };
+            if (task.status === "completed" || task.status === "failed") return task;
+            try {
+                const result = await pollCanvasImageTaskStatus(id, signal, task.gatewayExecution);
+                return { ...task, ...result, taskPollFailures: 0, error: result.error };
+            } catch (error) {
+                signal?.throwIfAborted();
+                const { status, code, retryable } = error as { status?: number; code?: string; retryable?: boolean };
+                const transient = status ? [408, 425, 429].includes(status) || status >= 500 : !code && retryable !== false;
+                const failures = (task.taskPollFailures || 0) + 1;
+                const message = error instanceof Error ? error.message : "图片任务查询失败";
+                return { ...task, status: transient && failures < 3 ? task.status : "failed", taskPollFailures: failures, error: { message } };
+            }
+        }));
+    }
     if (!usesAccountProxy(config) || !taskIds.length) return [];
     const response = await fetch(withBasePath("/api/v1/canvas/image-tasks/status"), {
         method: "POST",

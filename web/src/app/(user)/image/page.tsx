@@ -55,6 +55,8 @@ import { comfyOutputStorageKey, getWorkflowTask, isRetryableWorkflowError, submi
 import { parseWorkflowRef, type WorkflowRef } from "@/lib/workflow-channel";
 import { deleteImageGenerationLogs, fetchImageGenerationLogs, saveImageGenerationLogs } from "@/services/api/generation-logs";
 import { deleteImagePreviews, deleteStoredImages, deleteUnusedImagePreviews, ensureImagePreview, getImagePreviewRevision, imageToDataUrl, previewUrlFor, resolveImageUrl, subscribeImagePreviews, uploadImage, uploadRemoteImageToServer } from "@/services/image-storage";
+import { StudioPrice } from "@/app/(user)/studio/price";
+import { useStudioInput, useStudioLogs } from "@/app/(user)/studio/store";
 import { useAssetStore } from "@/stores/use-asset-store";
 import { useUserStore } from "@/stores/use-user-store";
 import type { ReferenceImage } from "@/types/image";
@@ -146,7 +148,15 @@ export default function ImagePage() {
     return ready ? <ImageWorkbench key={`${accountKey}:${identityRevision}`} /> : null;
 }
 
-function ImageWorkbench() {
+/** studio 为 true 时只渲染创作中心里的输入面板，作品由统一作品库展示。 */
+export function ImageWorkbench({ studio = false }: { studio?: boolean }) {
+    const identityRevision = useUserStore((state) => state.identityRevision);
+    const accountKey = useUserStore((state) => state.accountSessionKey());
+    const ready = useUserStore((state) => state.isReady && state.runtimeMode !== "pending");
+    return ready ? <ImageWorkbenchSession key={`${accountKey}:${identityRevision}`} studio={studio} /> : null;
+}
+
+function ImageWorkbenchSession({ studio }: { studio: boolean }) {
     const { session: pageSession, active: pageActive } = usePageHistoryScope();
     const logStore = useMemo(() => createPageHistoryStorage(imageLogDriver, pageSession.accountKey, pageActive), [pageSession, pageActive]);
     const categoryStore = useMemo(() => createPageHistoryStorage(imageCategoryDriver, pageSession.accountKey, pageActive), [pageSession, pageActive]);
@@ -435,6 +445,18 @@ function ImageWorkbench() {
         if (!snapshot) return;
         await submitGenerationBatch(snapshot);
     };
+
+    // 创作中心：把本页的任务结果交给统一作品库，并接收作品库带来的提示词、参考图和重试请求。
+    useStudioLogs("image", logs);
+    useStudioInput("image", (draft) => {
+        if (draft.prompt) setPrompt(draft.prompt);
+        if (draft.image) {
+            setReferences((value) => [...value, { id: nanoid(), name: "studio-result.png", type: draft.image?.mimeType || "image/png", dataUrl: draft.image?.url || "", storageKey: draft.image?.storageKey, source: "result", temporary: false }]);
+        }
+        const target = draft.retryId || draft.reuseId;
+        const log = target ? logsRef.current.find((item) => item.id === target) : undefined;
+        if (log) void retryLog(log);
+    });
 
     const openMaskEdit = (log: GenerationLog, image: GeneratedImage) => {
         const nextModel = log.config.imageModel || log.model || model;
@@ -1241,6 +1263,54 @@ function ImageWorkbench() {
         );
     };
 
+    if (studio) {
+        return (
+            <div className="mx-auto w-full max-w-[860px] space-y-2">
+                <WorkbenchPanel
+                    studio
+                    layout="side"
+                    currentLayout={workbenchLayout}
+                    prompt={prompt}
+                    references={references}
+                    config={effectiveConfig}
+                    model={model}
+                    canGenerate={canGenerate}
+                    pendingCount={pendingCount}
+                    updateConfig={updateConfig}
+                    openConfigDialog={openConfigDialog}
+                    onLayoutChange={setWorkbenchLayout}
+                    onPromptChange={setPrompt}
+                    onOpenPromptLibrary={() => setPromptDialogOpen(true)}
+                    onOpenAssetPicker={() => setAssetPickerOpen(true)}
+                    onPastePrompt={() => void pastePromptFromClipboard()}
+                    onClearPrompt={clearPrompt}
+                    onPasteReferences={() => void addReferencesFromClipboard()}
+                    onUploadReferences={() => fileInputRef.current?.click()}
+                    onRemoveReference={(id) => void removeReference(id)}
+                    onGenerate={() => void generate()}
+                    uploadingCount={uploadingCount}
+                />
+                <p className="px-1 text-xs text-stone-500">{pendingCount ? pendingCount + " 个任务生成中，完成后会出现在最近作品里" : "生成结果会自动进入最近作品"}</p>
+                <input ref={fileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={(event) => { void addReferences(event.target.files); event.target.value = ""; }} />
+                <PromptSelectDialog open={promptDialogOpen} onOpenChange={setPromptDialogOpen} onSelect={setPrompt} />
+                <AssetPickerModal open={assetPickerOpen} defaultTab="my-assets" onInsert={(payload) => void insertPickedAsset(payload)} onClose={() => setAssetPickerOpen(false)} />
+                {maskEditTarget ? (
+                    <CanvasNodeMaskEditDialog
+                        dataUrl={maskEditTarget.image.dataUrl}
+                        open={maskEditTarget.open}
+                        config={effectiveConfig}
+                        model={maskEditTarget.model}
+                        channelId={maskEditTarget.channelId}
+                        onModelChange={(nextModel, channelId) => setMaskEditTarget((value) => value ? { ...value, model: nextModel, channelId: channelId || "" } : value)}
+                        onMissingConfig={() => openConfigDialog(true)}
+                        onClose={() => setMaskEditTarget((value) => value ? { ...value, open: false } : value)}
+                        onConfirm={(payload) => void submitMaskEdit(payload)}
+                    />
+                ) : null}
+            </div>
+        );
+    }
+
     return (
         <div className="flex h-full flex-col overflow-hidden bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100">
             <main className={`${workbenchLayout === "side" ? "grid grid-cols-1 lg:grid-cols-[420px_minmax(0,1fr)]" : "relative flex flex-col"} min-h-0 flex-1 gap-3 overflow-y-auto p-3 lg:overflow-hidden`}>
@@ -1469,7 +1539,9 @@ function WorkbenchPanel({
     onRemoveReference,
     onGenerate,
     uploadingCount,
+    studio = false,
 }: {
+    studio?: boolean;
     layout: WorkbenchLayout;
     currentLayout: WorkbenchLayout;
     prompt: string;
@@ -1493,6 +1565,42 @@ function WorkbenchPanel({
     uploadingCount: number;
 }) {
     const [bottomSettingsCollapsed, setBottomSettingsCollapsed] = useState(true);
+    const count = Math.max(1, Math.min(10, Number(config.count) || 1));
+
+    // 创作中心里的图片面板：和视频面板一致的一体式大输入区，参数只保留最常用的几项。
+    if (studio) {
+        return (
+            <div className="rounded-3xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-white/5">
+                <Input.TextArea value={prompt} onChange={(event) => onPromptChange(event.target.value)} autoSize={{ minRows: 3, maxRows: 8 }}
+                    placeholder="描述你想生成的画面，也可以先放一张参考图让模型修改" className="!border-0 !bg-transparent !shadow-none" />
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <Button size="small" icon={<Upload className="size-3.5" />} onClick={onUploadReferences}>参考素材</Button>
+                    <Button size="small" icon={<ClipboardPaste className="size-3.5" />} onClick={onPasteReferences}>粘贴</Button>
+                    <Button size="small" icon={<FolderPlus className="size-3.5" />} onClick={onOpenAssetPicker}>我的素材</Button>
+                    <Button size="small" icon={<BookOpen className="size-3.5" />} onClick={onOpenPromptLibrary}>提示词库</Button>
+                </div>
+                {references.length || uploadingCount ? <div className="mt-2"><ReferenceStrip references={references} compact onRemoveReference={onRemoveReference} uploadingCount={uploadingCount} /></div> : null}
+                <div className="mt-3 grid gap-2 border-t border-stone-200 pt-3 dark:border-stone-800 sm:grid-cols-2 lg:grid-cols-4">
+                    <label className="grid gap-1 text-xs text-stone-500">
+                        图片模型
+                        <ModelPicker config={config} value={model} capability="image" channelId={config.imageChannelId} workflowRef={config.imageWorkflowRef}
+                            onWorkflowChange={(value) => updateConfig("imageWorkflowRef", value)}
+                            onChange={(value, channelId) => { updateConfig("imageModel", value); if (channelId) updateConfig("imageChannelId", channelId); }}
+                            className="canvas-compact-control !h-9" onMissingConfig={() => openConfigDialog(false)} fullWidth />
+                    </label>
+                    <QuickSelect label="质量" value={config.quality || "auto"} options={quickQualityOptions} onChange={(value) => updateConfig("quality", value)} />
+                    <QuickSelect label="尺寸" value={config.size || "auto"} options={imageSizeOptions} onChange={(value) => updateConfig("size", value)} />
+                    <QuickNumber label="数量" value={config.count || "1"} min={1} max={10} onChange={(value) => updateConfig("count", value)} />
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <StudioPrice model={model} channelId={config.imageChannelId} kind="image" count={count} />
+                    <Button type="primary" className="h-10 min-w-32 rounded-xl" icon={<Sparkles className="size-4" />} disabled={!canGenerate} onClick={onGenerate}>
+                        {pendingCount ? pendingCount + " 个生成中" : "生成图片"}
+                    </Button>
+                </div>
+            </div>
+        );
+    }
 
     if (layout === "bottom") {
         return (

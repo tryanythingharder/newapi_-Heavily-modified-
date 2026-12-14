@@ -64,6 +64,7 @@ const TEXT = {
 };
 
 export function KlingV26WorkbenchPanel({
+    advancedOnly = false,
     isKlingV3,
     klingProvider = "apimart",
     klingOmniVariant = "",
@@ -100,6 +101,7 @@ export function KlingV26WorkbenchPanel({
     onMoveElementReference,
     onGenerate,
 }: {
+    advancedOnly?: boolean;
     isKlingV3: boolean;
     klingProvider?: "apimart" | "kie";
     klingOmniVariant?: string;
@@ -155,10 +157,10 @@ export function KlingV26WorkbenchPanel({
     const initializedV3SecondsRef = useRef(false);
 
     useEffect(() => {
-        if (!isKlingV3 || initializedV3SecondsRef.current) return;
+        if (advancedOnly || !isKlingV3 || initializedV3SecondsRef.current) return;
         initializedV3SecondsRef.current = true;
         if (String(config.videoSeconds || "").trim() === "6") updateConfig("videoSeconds", "3");
-    }, [config.videoSeconds, isKlingV3, updateConfig]);
+    }, [advancedOnly, config.videoSeconds, isKlingV3, updateConfig]);
 
     const setMode = (value: string) => {
         updateConfig("videoMode", value);
@@ -235,22 +237,84 @@ export function KlingV26WorkbenchPanel({
         }
     };
 
+    const multiShotControl = (
+        <>
+            {isKlingV3 && supportsMultiShot ? (
+                <KlingSection title={TEXT.multiShotTitle}>
+                    <div className="grid gap-2 rounded-xl border border-stone-200 p-2.5 dark:border-stone-800">
+                        <div className="flex h-8 items-center justify-between gap-3">
+                            <span className="text-sm">{TEXT.multiShotHint}</span>
+                            <Switch size="small" checked={multiShot} onChange={setMultiShot} />
+                        </div>
+                    </div>
+                </KlingSection>
+            ) : null}
+        </>
+    );
+    const negativePromptControl = (
+        <>
+            {!isKIEKlingV3 ? <KlingSection title={TEXT.negativePrompt}>
+                <div className="space-y-2">
+                    <div className="flex flex-wrap gap-1">
+                        <Button size="small" icon={<ClipboardPaste className="size-3.5" />} onClick={() => void pasteNegativePrompt()}>{TEXT.pastePrompt}</Button>
+                        <Button size="small" icon={<Trash2 className="size-3.5" />} onClick={() => onNegativePromptChange("")}>{TEXT.clear}</Button>
+                    </div>
+                    <Input.TextArea value={negativePrompt} onChange={(event) => onNegativePromptChange(event.target.value)} rows={4} placeholder={TEXT.negativePlaceholder} />
+                </div>
+            </KlingSection> : null}
+        </>
+    );
+    const shotSettings = (
+        <>
+            {isKlingV3 && showsElements ? (
+                <KlingElementListSection
+                    items={elementList}
+                    onAddElement={addElement}
+                    onRemoveElement={removeElement}
+                    onUpdateElement={updateElement}
+                    onPasteElementReferences={onPasteElementReferences}
+                    onUploadElementReferences={onUploadElementReferences}
+                    onOpenElementAssetPicker={onOpenElementAssetPicker}
+                    onRemoveElementReference={onRemoveElementReference}
+                    onMoveElementReference={onMoveElementReference}
+                />
+            ) : null}
+            {multiShot && supportsSmartShots ? (
+                <KlingSection title={TEXT.shotType}>
+                    <OptionGrid columns={2} options={[{ value: "customize", label: TEXT.shotCustom }, { value: "intelligence", label: TEXT.shotSmart }]} value={shotType} onChange={(value) => updateConfig("videoShotType", value)} />
+                </KlingSection>
+            ) : null}
+            {multiShot && (!supportsSmartShots || shotType === "customize") ? multiPrompts.map((item, index) => (
+                <KlingSection key={index} title={TEXT.shotPrompt + (index + 1)} extra={
+                    <div className="flex items-center gap-1">
+                        <Button size="small" type="text" title={TEXT.addShot} className="!h-6 !w-6 !p-0" icon={<Plus className="size-3.5" />} onClick={addMultiPrompt} />
+                        <Button size="small" type="text" danger title={TEXT.deleteShot} className="!h-6 !w-6 !p-0" icon={<Trash2 className="size-3.5" />} disabled={multiPrompts.length <= 1} onClick={() => removeMultiPrompt(index)} />
+                    </div>
+                }>
+                    <div className="space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap gap-1">
+                                <Button size="small" icon={<ClipboardPaste className="size-3.5" />} onClick={() => void pasteMultiPrompt(index)}>{TEXT.pastePrompt}</Button>
+                                <Button size="small" icon={<Trash2 className="size-3.5" />} onClick={() => updateMultiPrompt(index, { prompt: "" })}>{TEXT.clear}</Button>
+                            </div>
+                            <KlingNumberInput value={item.duration || "1"} min={1} max={15} onChange={(value) => updateMultiPrompt(index, { duration: value })} />
+                        </div>
+                        <Input.TextArea value={item.prompt} onChange={(event) => updateMultiPrompt(index, { prompt: event.target.value })} rows={4} placeholder={TEXT.shotPlaceholder} />
+                    </div>
+                </KlingSection>
+            )) : null}
+        </>
+    );
+
+    if (advancedOnly) return <>{multiShotControl}{negativePromptControl}{shotSettings}</>;
+
     return (
         <div className="flex min-h-[420px] flex-col overflow-hidden rounded-lg border border-stone-200 bg-card shadow-sm dark:border-stone-800 lg:min-h-0">
             <div className="shrink-0 p-4 pb-3">
                 <KlingHeader currentLayout={currentLayout} onLayoutChange={onLayoutChange} />
             </div>
             <div className="thin-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-3">
-                {isKlingV3 && supportsMultiShot ? (
-                    <KlingSection title={TEXT.multiShotTitle}>
-                        <div className="grid gap-2 rounded-xl border border-stone-200 p-2.5 dark:border-stone-800">
-                            <div className="flex h-8 items-center justify-between gap-3">
-                                <span className="text-sm">{TEXT.multiShotHint}</span>
-                                <Switch size="small" checked={multiShot} onChange={setMultiShot} />
-                            </div>
-                        </div>
-                    </KlingSection>
-                ) : null}
+                {multiShotControl}
                 <KlingSection title={TEXT.prompt}>
                     <div className="space-y-2">
                         <div className="flex flex-wrap gap-1">
@@ -262,15 +326,7 @@ export function KlingV26WorkbenchPanel({
                         <Input.TextArea value={prompt} onChange={(event) => onPromptChange(event.target.value)} rows={6} placeholder={TEXT.promptPlaceholder} />
                     </div>
                 </KlingSection>
-                {!isKIEKlingV3 ? <KlingSection title={TEXT.negativePrompt}>
-                    <div className="space-y-2">
-                        <div className="flex flex-wrap gap-1">
-                            <Button size="small" icon={<ClipboardPaste className="size-3.5" />} onClick={() => void pasteNegativePrompt()}>{TEXT.pastePrompt}</Button>
-                            <Button size="small" icon={<Trash2 className="size-3.5" />} onClick={() => onNegativePromptChange("")}>{TEXT.clear}</Button>
-                        </div>
-                        <Input.TextArea value={negativePrompt} onChange={(event) => onNegativePromptChange(event.target.value)} rows={4} placeholder={TEXT.negativePlaceholder} />
-                    </div>
-                </KlingSection> : null}
+                {negativePromptControl}
                 {showsReferenceImages ? <KlingSection title={usesFrameImages ? TEXT.referenceImage : "参考图"} count={references.length}>
                     <div className="space-y-2">
                         <div className="flex flex-wrap gap-1">
@@ -282,43 +338,7 @@ export function KlingV26WorkbenchPanel({
                     </div>
                 </KlingSection> : null}
                 {referenceVideoSection ? <KlingSection title="参考视频" count={referenceVideoCount}>{referenceVideoSection}</KlingSection> : null}
-                {isKlingV3 && showsElements ? (
-                    <KlingElementListSection
-                        items={elementList}
-                        onAddElement={addElement}
-                        onRemoveElement={removeElement}
-                        onUpdateElement={updateElement}
-                        onPasteElementReferences={onPasteElementReferences}
-                        onUploadElementReferences={onUploadElementReferences}
-                        onOpenElementAssetPicker={onOpenElementAssetPicker}
-                        onRemoveElementReference={onRemoveElementReference}
-                        onMoveElementReference={onMoveElementReference}
-                    />
-                ) : null}
-                {multiShot && supportsSmartShots ? (
-                    <KlingSection title={TEXT.shotType}>
-                        <OptionGrid columns={2} options={[{ value: "customize", label: TEXT.shotCustom }, { value: "intelligence", label: TEXT.shotSmart }]} value={shotType} onChange={(value) => updateConfig("videoShotType", value)} />
-                    </KlingSection>
-                ) : null}
-                {multiShot && (!supportsSmartShots || shotType === "customize") ? multiPrompts.map((item, index) => (
-                    <KlingSection key={index} title={TEXT.shotPrompt + (index + 1)} extra={
-                        <div className="flex items-center gap-1">
-                            <Button size="small" type="text" title={TEXT.addShot} className="!h-6 !w-6 !p-0" icon={<Plus className="size-3.5" />} onClick={addMultiPrompt} />
-                            <Button size="small" type="text" danger title={TEXT.deleteShot} className="!h-6 !w-6 !p-0" icon={<Trash2 className="size-3.5" />} disabled={multiPrompts.length <= 1} onClick={() => removeMultiPrompt(index)} />
-                        </div>
-                    }>
-                        <div className="space-y-2">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex flex-wrap gap-1">
-                                    <Button size="small" icon={<ClipboardPaste className="size-3.5" />} onClick={() => void pasteMultiPrompt(index)}>{TEXT.pastePrompt}</Button>
-                                    <Button size="small" icon={<Trash2 className="size-3.5" />} onClick={() => updateMultiPrompt(index, { prompt: "" })}>{TEXT.clear}</Button>
-                                </div>
-                                <KlingNumberInput value={item.duration || "1"} min={1} max={15} onChange={(value) => updateMultiPrompt(index, { duration: value })} />
-                            </div>
-                            <Input.TextArea value={item.prompt} onChange={(event) => updateMultiPrompt(index, { prompt: event.target.value })} rows={4} placeholder={TEXT.shotPlaceholder} />
-                        </div>
-                    </KlingSection>
-                )) : null}
+                {shotSettings}
                 <KlingSection title={TEXT.model}>
                     <ModelPicker config={config} value={model} channelId={config.videoChannelId} workflowRef={config.videoWorkflowRef} onWorkflowChange={(value) => updateConfig("videoWorkflowRef", value)} onChange={(value, channelId) => { updateConfig("videoModel", value); if (channelId) updateConfig("videoChannelId", channelId); }} capability="video" fullWidth onMissingConfig={() => openConfigDialog(false)} />
                 </KlingSection>

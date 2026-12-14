@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { navigationTools, type NavigationToolSlug } from "@/constant/navigation-tools";
+import { navigationToolHref, navigationTools, type NavigationToolSlug } from "@/constant/navigation-tools";
 import { openCanvasOnboarding } from "@/components/canvas-onboarding";
 import { GatewayTokenSelector } from "@/components/gateway-token-selector";
 import { MobileNavDrawer } from "@/components/layout/mobile-nav-drawer";
@@ -68,7 +68,7 @@ export function AppTopNav() {
                                     return (
                                         <Link
                                             key={tool.slug}
-                                            href={`/${tool.slug}`}
+                                            href={navigationToolHref(tool)}
                                             className={cn(
                                                 "relative flex h-16 shrink-0 items-center gap-2 text-sm leading-6 transition after:absolute after:inset-x-0 after:bottom-0 after:h-px",
                                                 active

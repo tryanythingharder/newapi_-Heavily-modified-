@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { ChangeEvent as ReactChangeEvent, DragEvent as ReactDragEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Download, Globe2, Home, ImageIcon, Images, Layers3, List, Maximize, Menu, Bot, Music2, PanelLeftClose, PanelLeftOpen, Pause, Play, Plus, Redo2, Settings2, Trash2, Undo2, Upload, Video, Volume2, VolumeX, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Home, ImageIcon, Images, List, Maximize, Menu, Bot, PanelLeftClose, PanelLeftOpen, Pause, Play, Plus, Redo2, Trash2, Undo2, Upload, Video, Volume2, VolumeX, X } from "lucide-react";
 import { saveAs } from "file-saver";
 
 import { deleteCanvasProjects, stopCanvasTask } from "@/services/api/canvas-tasks";
@@ -127,11 +127,6 @@ type ConnectionDropTarget = {
     isNearNode: boolean;
 };
 
-type PendingPanoramaImport = {
-    image: UploadedImage;
-    title: string;
-    position: Position;
-};
 
 type CanvasTaskMediaSize = { mediaSize?: { content: string; width: number; height: number } };
 type CanvasNodeTaskRun = CanvasTaskMediaSize & { id: string; controller: AbortController; submission?: Promise<CanvasImageTask | CanvasAudioTask | VideoResponse>; task?: (CanvasImageTask | CanvasAudioTask | VideoResponse) & CanvasTaskMediaSize; backend?: CanvasNodeMetadata["taskBackend"]; stopping?: boolean; preparing?: symbol; generation?: symbol };
@@ -260,10 +255,6 @@ function ConnectionCreateMenu({ pending, onCreate, onClose }: { pending: Pending
                 <ConnectionCreateOption theme={theme} icon={<List className="size-5" />} title="文本生成" description="脚本、广告词、品牌文案" onClick={() => onCreate(CanvasNodeType.Text)} />
                 <ConnectionCreateOption theme={theme} icon={<ImageIcon className="size-5" />} title="图片生成" onClick={() => onCreate(CanvasNodeType.Image)} />
                 <ConnectionCreateOption theme={theme} icon={<Video className="size-5" />} title="视频生成" onClick={() => onCreate(CanvasNodeType.Video)} />
-                <ConnectionCreateOption theme={theme} icon={<Music2 className="size-5" />} title="音频参考" onClick={() => onCreate(CanvasNodeType.Audio)} />
-                <ConnectionCreateOption theme={theme} icon={<Globe2 className="size-5" />} title="全景图" description="文生全景、图生全景" onClick={() => onCreate(CanvasNodeType.Panorama)} />
-                <ConnectionCreateOption theme={theme} icon={<Layers3 className="size-5" />} title="3D 导演台" description="3D场景、角色、机位" onClick={() => onCreate(CanvasNodeType.Director)} />
-                <ConnectionCreateOption theme={theme} icon={<Settings2 className="size-5" />} title="配置节点" description="模型、尺寸、数量和输入顺序" onClick={() => onCreate(CanvasNodeType.Config)} />
             </div>
         </div>
     );
@@ -317,10 +308,6 @@ function NodeCreateMenu({
                 <ConnectionCreateOption theme={theme} icon={<List className="size-5" />} title="文本生成" description="脚本、广告词、品牌文案" onClick={() => onCreate(CanvasNodeType.Text)} />
                 <ConnectionCreateOption theme={theme} icon={<ImageIcon className="size-5" />} title="图片生成" onClick={() => onCreate(CanvasNodeType.Image)} />
                 <ConnectionCreateOption theme={theme} icon={<Video className="size-5" />} title="视频生成" onClick={() => onCreate(CanvasNodeType.Video)} />
-                <ConnectionCreateOption theme={theme} icon={<Music2 className="size-5" />} title="音频参考" onClick={() => onCreate(CanvasNodeType.Audio)} />
-                <ConnectionCreateOption theme={theme} icon={<Globe2 className="size-5" />} title="全景图" description="文生全景、图生全景" onClick={() => onCreate(CanvasNodeType.Panorama)} />
-                <ConnectionCreateOption theme={theme} icon={<Layers3 className="size-5" />} title="3D 导演台" description="3D场景、角色、机位" onClick={() => onCreate(CanvasNodeType.Director)} />
-                <ConnectionCreateOption theme={theme} icon={<Settings2 className="size-5" />} title="配置节点" description="模型、尺寸、数量和输入顺序" onClick={() => onCreate(CanvasNodeType.Config)} />
                 <div className="mb-2 mt-3 flex items-center justify-between px-1">
                     <span className="text-sm font-medium" style={{ color: theme.node.muted }}>添加资源</span>
                 </div>
@@ -424,7 +411,6 @@ function InfiniteCanvasPage({ projectId }: { projectId: string }) {
     const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
     const [assetPickerOpen, setAssetPickerOpen] = useState(false);
     const [assetPickerTab, setAssetPickerTab] = useState<AssetPickerTab>("my-assets");
-    const [pendingPanoramaImport, setPendingPanoramaImport] = useState<PendingPanoramaImport | null>(null);
     const [projectLoaded, setProjectLoaded] = useState(false);
     const [toolbarNodeId, setToolbarNodeId] = useState<string | null>(null);
     const [nodeImageSettingsOpen, setNodeImageSettingsOpen] = useState(false);
@@ -1041,12 +1027,20 @@ function InfiniteCanvasPage({ projectId }: { projectId: string }) {
     );
 
     const createConnectedNode = useCallback(
-        (type: CanvasNodeType, pending: PendingConnectionCreate) => {
+        (type: CanvasNodeType, pending: PendingConnectionCreate, quickAction = false) => {
             const workflowRef = isCanvasImageNodeType(type) ? effectiveConfig.imageWorkflowRef : type === CanvasNodeType.Video ? effectiveConfig.videoWorkflowRef : type === CanvasNodeType.Audio ? effectiveConfig.audioWorkflowRef : undefined;
-            const metadata = type === CanvasNodeType.Config
-                ? { model: effectiveConfig.imageModel || effectiveConfig.model, size: effectiveConfig.size, count: getGenerationCount(effectiveConfig.canvasImageCount || effectiveConfig.count), workflowRef: effectiveConfig.imageWorkflowRef }
-                : workflowRef ? { workflowRef } : undefined;
-            const newNode = createCanvasNode(type, pending.position, metadata);
+            const newNode = createCanvasNode(type, pending.position, workflowRef ? { workflowRef } : undefined);
+            if (quickAction && type === CanvasNodeType.Text) {
+                newNode.title = "反推提示词";
+                newNode.metadata = { ...newNode.metadata, prompt: IMAGE_PROMPT_REVERSE_PRESET };
+            }
+            if (quickAction && type === CanvasNodeType.Video) {
+                newNode.title = "图生视频";
+                const config = buildGenerationConfig(effectiveConfig, newNode, "video");
+                if (workflowRef || supportsVideoFrameReferences(config.model, channelProtocolForConfig(config))) {
+                    newNode.metadata = { ...newNode.metadata, firstFrameNodeId: pending.connection.nodeId };
+                }
+            }
             const connection = normalizeConnection(pending.connection.nodeId, newNode.id, [...nodesRef.current, newNode], pending.connection.handleType);
             if (!connection) {
                 message.warning("配置节点之间不能连接");
@@ -1056,11 +1050,17 @@ function InfiniteCanvasPage({ projectId }: { projectId: string }) {
             setConnections((prev) => [...prev, { id: nanoid(), ...connection }]);
             setSelectedNodeIds(new Set([newNode.id]));
             setSelectedConnectionId(null);
-            if (type !== CanvasNodeType.Text && type !== CanvasNodeType.Audio && type !== CanvasNodeType.Director) setDialogNodeId(newNode.id);
+            setToolbarNodeId(null);
+            if (quickAction || type !== CanvasNodeType.Text) setDialogNodeId(newNode.id);
+            const rect = containerRef.current?.getBoundingClientRect();
+            if (quickAction && rect) {
+                const k = Math.min(viewportRef.current.k, 1, rect.width / newNode.width);
+                setViewport({ x: rect.width / 2 - pending.position.x * k, y: Math.max(88, (rect.height - 340) / 2) - pending.position.y * k, k });
+            }
             setPendingConnectionCreate(null);
             setConnecting(null);
         },
-        [effectiveConfig.audioWorkflowRef, effectiveConfig.canvasImageCount, effectiveConfig.count, effectiveConfig.imageModel, effectiveConfig.imageWorkflowRef, effectiveConfig.model, effectiveConfig.size, effectiveConfig.videoWorkflowRef, message, setConnecting],
+        [effectiveConfig, message, setConnecting],
     );
 
     const cancelPendingConnectionCreate = useCallback(() => {
@@ -1317,15 +1317,7 @@ function InfiniteCanvasPage({ projectId }: { projectId: string }) {
         (type: CanvasNodeType, position?: Position, textContent?: string, nodeId?: string) => {
             const targetPosition = position || getCanvasCenter();
             const workflowRef = isCanvasImageNodeType(type) ? effectiveConfig.imageWorkflowRef : type === CanvasNodeType.Video ? effectiveConfig.videoWorkflowRef : type === CanvasNodeType.Audio ? effectiveConfig.audioWorkflowRef : undefined;
-            const configMetadata =
-                type === CanvasNodeType.Config
-                    ? {
-                        model: effectiveConfig.imageModel || effectiveConfig.model,
-                        size: effectiveConfig.size,
-                        count: getGenerationCount(effectiveConfig.canvasImageCount || effectiveConfig.count),
-                        workflowRef: effectiveConfig.imageWorkflowRef,
-                    }
-                    : workflowRef ? { workflowRef } : undefined;
+            const configMetadata = workflowRef ? { workflowRef } : undefined;
             const newNode = createCanvasNode(
                 type,
                 targetPosition,
@@ -1340,7 +1332,7 @@ function InfiniteCanvasPage({ projectId }: { projectId: string }) {
             setSelectedConnectionId(null);
             if (type !== CanvasNodeType.Text && type !== CanvasNodeType.Audio && type !== CanvasNodeType.Director) setDialogNodeId(newNode.id);
         },
-        [effectiveConfig.audioWorkflowRef, effectiveConfig.canvasImageCount, effectiveConfig.count, effectiveConfig.imageModel, effectiveConfig.imageWorkflowRef, effectiveConfig.model, effectiveConfig.size, effectiveConfig.videoWorkflowRef, getCanvasCenter],
+        [effectiveConfig.audioWorkflowRef, effectiveConfig.imageWorkflowRef, effectiveConfig.videoWorkflowRef, getCanvasCenter],
     );
 
     const deleteNodes = useCallback(
@@ -1999,18 +1991,17 @@ function InfiniteCanvasPage({ projectId }: { projectId: string }) {
         };
     }, [finishNodeDrag, handleGlobalMouseMove, handleGlobalMouseUp, handleGlobalPointerMove]);
 
-    const appendImportedImageNode = useCallback((image: UploadedImage, title: string, position: Position, type: CanvasNodeType.Image | CanvasNodeType.Panorama) => {
-        const isPanorama = type === CanvasNodeType.Panorama;
-        const size = isPanorama ? PANORAMA_NODE_SIZE : fitNodeSize(image.width, image.height);
-        const id = type + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+    const appendImportedImageNode = useCallback((image: UploadedImage, title: string, position: Position) => {
+        const size = fitNodeSize(image.width, image.height);
+        const id = nanoid();
         const newNode: CanvasNodeData = {
             id,
-            type,
+            type: CanvasNodeType.Image,
             title,
             position: { x: position.x - size.width / 2, y: position.y - size.height / 2 },
             width: size.width,
             height: size.height,
-            metadata: isPanorama ? { ...imageMetadata(image), size: PANORAMA_IMAGE_SIZE, panoramaProjection: "equirectangular" } : imageMetadata(image),
+            metadata: imageMetadata(image),
         };
         setNodes((prev) => [...prev, newNode]);
         setSelectedNodeIds(new Set([id]));
@@ -2018,15 +2009,11 @@ function InfiniteCanvasPage({ projectId }: { projectId: string }) {
         setDialogNodeId(id);
     }, []);
 
-    const createImageFileNode = useCallback(async (file: File, position: Position, choosePanoramaImport = false) => {
+    const createImageFileNode = useCallback(async (file: File, position: Position) => {
         const hideLoading = message.loading("正在上传图片...", 0);
         try {
             const image = await uploadImage(file);
-            if (choosePanoramaImport && image.width === image.height * 2) {
-                setPendingPanoramaImport({ image, title: file.name, position });
-                return;
-            }
-            appendImportedImageNode(image, file.name, position, CanvasNodeType.Image);
+            appendImportedImageNode(image, file.name, position);
         } catch (error) {
             console.error("Upload image node failed:", error);
             message.error("图片上传失败");
@@ -2035,11 +2022,6 @@ function InfiniteCanvasPage({ projectId }: { projectId: string }) {
         }
     }, [appendImportedImageNode, message]);
 
-    const finishPanoramaImport = useCallback((type: CanvasNodeType.Image | CanvasNodeType.Panorama) => {
-        if (!pendingPanoramaImport) return;
-        setPendingPanoramaImport(null);
-        appendImportedImageNode(pendingPanoramaImport.image, pendingPanoramaImport.title, pendingPanoramaImport.position, type);
-    }, [appendImportedImageNode, pendingPanoramaImport]);
     const createVideoFileNode = useCallback(async (file: File, position: Position) => {
         const hideLoading = message.loading("正在上传视频...", 0);
         try {
@@ -2720,51 +2702,16 @@ function InfiniteCanvasPage({ projectId }: { projectId: string }) {
         [addAsset, message],
     );
 
-    const createImageReversePromptNodes = useCallback(
-        (node: CanvasNodeData) => {
-            if (!isCanvasImageNodeType(node.type) || !node.metadata?.content) {
-                message.warning("图片节点为空，无法反推提示词");
+    const createFromNode = useCallback(
+        (node: CanvasNodeData, type: CanvasNodeType.Image | CanvasNodeType.Video | CanvasNodeType.Text) => {
+            if (node.type === CanvasNodeType.Text && !(node.metadata?.content || node.metadata?.prompt)?.trim()) {
+                message.warning("文本节点为空，无法生图");
                 return;
             }
-
-            const gap = 96;
-            const textSpec = NODE_DEFAULT_SIZE[CanvasNodeType.Text];
-            const configSpec = NODE_DEFAULT_SIZE[CanvasNodeType.Config];
-            const centerY = node.position.y + node.height / 2;
-            const textNode = {
-                ...createCanvasNode(
-                    CanvasNodeType.Text,
-                    { x: node.position.x + node.width + gap + textSpec.width / 2, y: centerY },
-                    { content: IMAGE_PROMPT_REVERSE_PRESET, prompt: IMAGE_PROMPT_REVERSE_PRESET, status: NODE_STATUS_SUCCESS, fontSize: 14 },
-                ),
-                title: "反推提示词",
-            };
-            const configNode = {
-                ...createCanvasNode(
-                    CanvasNodeType.Config,
-                    { x: textNode.position.x + textNode.width + gap + configSpec.width / 2, y: centerY },
-                    {
-                        generationMode: "text",
-                        model: effectiveConfig.textModel || effectiveConfig.model || defaultConfig.textModel,
-                        count: 1,
-                        composerContent: `参考图片：@[node:${node.id}]\n任务说明：@[node:${textNode.id}]`,
-                    },
-                ),
-                title: "反推提示词配置",
-            };
-
-            setNodes((prev) => [...prev, textNode, configNode]);
-            setConnections((prev) => [
-                ...prev,
-                { id: nanoid(), fromNodeId: node.id, toNodeId: configNode.id },
-                { id: nanoid(), fromNodeId: textNode.id, toNodeId: configNode.id },
-            ]);
-            setSelectedNodeIds(new Set([configNode.id]));
-            setSelectedConnectionId(null);
-            setDialogNodeId(configNode.id);
-            setContextMenu(null);
+            const position = { x: node.position.x + node.width + 96 + getNodeSpec(type).width / 2, y: node.position.y + node.height / 2 };
+            createConnectedNode(type, { connection: { nodeId: node.id, handleType: "source" }, position }, true);
         },
-        [effectiveConfig.model, effectiveConfig.textModel, message],
+        [createConnectedNode, message],
     );
 
     const cropImageNode = useCallback(async (node: CanvasNodeData, crop: CanvasImageCropRect) => {
@@ -3106,7 +3053,7 @@ function InfiniteCanvasPage({ projectId }: { projectId: string }) {
                     const nextPosition = { x: position.x + index * 48, y: position.y + index * 48 };
                     void (isAudioFile(item)
                         ? createAudioFileNode(item, nextPosition)
-                        : item.type.startsWith("video/") ? createVideoFileNode(item, nextPosition) : createImageFileNode(item, nextPosition, files.length === 1));
+                        : item.type.startsWith("video/") ? createVideoFileNode(item, nextPosition) : createImageFileNode(item, nextPosition));
                 });
             }
 
@@ -3157,7 +3104,7 @@ function InfiniteCanvasPage({ projectId }: { projectId: string }) {
                 const nextPosition = { x: pos.x + index * 48, y: pos.y + index * 48 };
                 void (isAudioFile(item)
                     ? createAudioFileNode(item, nextPosition)
-                    : item.type.startsWith("video/") ? createVideoFileNode(item, nextPosition) : createImageFileNode(item, nextPosition, files.length === 1));
+                    : item.type.startsWith("video/") ? createVideoFileNode(item, nextPosition) : createImageFileNode(item, nextPosition));
             });
         },
         [createAudioFileNode, createImageFileNode, createVideoFileNode, insertAssetAt, screenToCanvas],
@@ -4412,43 +4359,6 @@ function InfiniteCanvasPage({ projectId }: { projectId: string }) {
         [effectiveConfig, message, openConfigDialog, projectId, isNodeTaskActive, submitNodeTask],
     );
 
-    const generateImageFromTextNode = useCallback(
-        (node: CanvasNodeData) => {
-            const prompt = (node.metadata?.content || node.metadata?.prompt || "").trim();
-            if (!prompt) {
-                message.warning("文本节点为空，无法生图");
-                return;
-            }
-            const sourceNode = nodesRef.current.find((item) => item.id === node.id);
-            if (!sourceNode) return;
-            const nodeSize = getNodeSpec(CanvasNodeType.Config);
-            const configNode = createCanvasNode(
-                CanvasNodeType.Config,
-                {
-                    x: sourceNode.position.x + sourceNode.width + 96 + nodeSize.width / 2,
-                    y: sourceNode.position.y + sourceNode.height / 2,
-                },
-                {
-                    prompt: "",
-                    model: effectiveConfig.imageModel || effectiveConfig.model,
-                    size: effectiveConfig.size,
-                    count: getGenerationCount(effectiveConfig.canvasImageCount || effectiveConfig.count),
-                },
-            );
-            const connection = { id: nanoid(), fromNodeId: sourceNode.id, toNodeId: configNode.id };
-            const nextNodes = nodesRef.current.map((item) => (item.id === sourceNode.id ? { ...item, metadata: { ...item.metadata, content: prompt, prompt, status: NODE_STATUS_SUCCESS } } : item)).concat(configNode);
-            const nextConnections = [...connectionsRef.current, connection];
-            nodesRef.current = nextNodes;
-            connectionsRef.current = nextConnections;
-            setNodes(nextNodes);
-            setConnections(nextConnections);
-            setSelectedNodeIds(new Set([configNode.id]));
-            setSelectedConnectionId(null);
-            setDialogNodeId(configNode.id);
-        },
-        [effectiveConfig.canvasImageCount, effectiveConfig.count, effectiveConfig.imageModel, effectiveConfig.model, effectiveConfig.size, message],
-    );
-
     const insertAssistantImage = useCallback(
         async (image: CanvasAssistantImage, position?: Position, nodeId?: string) => {
             const storedImage = { url: image.dataUrl || await resolveImageUrl(image.storageKey), storageKey: image.storageKey || "", width: 1, height: 1, bytes: 0, mimeType: "image/png" };
@@ -4835,7 +4745,8 @@ function InfiniteCanvasPage({ projectId }: { projectId: string }) {
                     onDecreaseFont={(node) => handleFontSizeChange(node.id, Math.max(10, (node.metadata?.fontSize || 14) - 2))}
                     onIncreaseFont={(node) => handleFontSizeChange(node.id, Math.min(32, (node.metadata?.fontSize || 14) + 2))}
                     onToggleDialog={(node) => setDialogNodeId((current) => (current === node.id ? null : node.id))}
-                    onGenerateImage={generateImageFromTextNode}
+                    onGenerateImage={(node) => createFromNode(node, CanvasNodeType.Image)}
+                    onGenerateVideo={(node) => createFromNode(node, CanvasNodeType.Video)}
                     onUpload={(node) => handleUploadRequest(node.id)}
                     onExtractAudio={(node) => void extractAudio(node)}
                     onTrimAudio={(node) => setAudioTrimNodeId(node.id)}
@@ -4855,7 +4766,7 @@ function InfiniteCanvasPage({ projectId }: { projectId: string }) {
                     onSuperResolve={(node) => setSuperResolveNodeId(node.id)}
                     onAngle={(node) => setAngleNodeId(node.id)}
                     onViewImage={(node) => setPreviewNodeId(node.id)}
-                    onReversePrompt={createImageReversePromptNodes}
+                    onReversePrompt={(node) => createFromNode(node, CanvasNodeType.Text)}
                     onRetry={(node) => void handleRetryNode(node)}
                     onToggleFreeResize={(node) => toggleNodeFreeResize(node.id)}
                     onDelete={(node) => deleteNodes(new Set([node.id]))}
@@ -4872,9 +4783,6 @@ function InfiniteCanvasPage({ projectId }: { projectId: string }) {
                     onAddVideo={() => createNode(CanvasNodeType.Video)}
                     onAddAudio={() => createNode(CanvasNodeType.Audio)}
                     onAddText={() => createNode(CanvasNodeType.Text)}
-                    onAddPanorama={() => createNode(CanvasNodeType.Panorama)}
-                    onAddDirector={() => createNode(CanvasNodeType.Director)}
-                    onAddConfig={() => createNode(CanvasNodeType.Config)}
                     onUndo={undoCanvas}
                     onRedo={redoCanvas}
                     onUpload={() => handleUploadRequest()}
@@ -4883,10 +4791,6 @@ function InfiniteCanvasPage({ projectId }: { projectId: string }) {
                     onCanvasToolChange={setCanvasTool}
                     onBackgroundModeChange={setBackgroundMode}
                     onShowImageInfoChange={setShowImageInfo}
-                    onOpenAssetLibrary={() => {
-                        setAssetPickerTab("library");
-                        setAssetPickerOpen(true);
-                    }}
                     onOpenMyAssets={() => {
                         setAssetPickerTab("my-assets");
                         setAssetPickerOpen(true);
@@ -4922,36 +4826,6 @@ function InfiniteCanvasPage({ projectId }: { projectId: string }) {
                     />
                 ) : null}
 
-                {pendingPanoramaImport ? (
-                    <div
-                        className="fixed left-1/2 top-1/2 z-[130] w-56 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-lg border shadow-xl backdrop-blur"
-                        style={{ background: theme.toolbar.panel, borderColor: theme.toolbar.border }}
-                        onMouseDown={(event) => event.stopPropagation()}
-                        onPointerDown={(event) => event.stopPropagation()}
-                    >
-                        <button
-                            type="button"
-                            className="flex h-10 w-full items-center px-3 text-left text-sm transition-colors"
-                            style={{ color: theme.toolbar.item }}
-                            onClick={() => finishPanoramaImport(CanvasNodeType.Panorama)}
-                            onMouseEnter={(event) => { event.currentTarget.style.background = theme.toolbar.itemHover; }}
-                            onMouseLeave={(event) => { event.currentTarget.style.background = "transparent"; }}
-                        >
-                            作为全景图导入
-                        </button>
-                        <div className="h-px" style={{ background: theme.toolbar.border }} />
-                        <button
-                            type="button"
-                            className="flex h-10 w-full items-center px-3 text-left text-sm transition-colors"
-                            style={{ color: theme.toolbar.item }}
-                            onClick={() => finishPanoramaImport(CanvasNodeType.Image)}
-                            onMouseEnter={(event) => { event.currentTarget.style.background = theme.toolbar.itemHover; }}
-                            onMouseLeave={(event) => { event.currentTarget.style.background = "transparent"; }}
-                        >
-                            作为普通图片导入
-                        </button>
-                    </div>
-                ) : null}
                 <input ref={imageInputRef} type="file" accept="image/*,video/*,audio/mpeg,audio/wav,audio/x-wav,.mp3,.wav" className="hidden" onChange={handleImageInputChange} />
 
                 <CanvasNodeInfoModal node={infoNode} open={Boolean(infoNode)} onClose={() => setInfoNodeId(null)} />
@@ -5488,7 +5362,7 @@ function CanvasTopBar({
                                 icon={<Bot className="size-4" />}
                                 onClick={onExpandAssistant}
                             >
-                                Agent
+                                助手
                             </Button>
                         </>
                     ) : null}

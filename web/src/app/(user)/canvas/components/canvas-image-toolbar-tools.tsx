@@ -46,7 +46,7 @@ const defaultBaseToolIds: ImageQuickToolId[] = ["info", "delete", "saveAsset", "
 export const imageToolDefinitions: ImageToolDefinition[] = [
     {
         id: "copyPrompt",
-        defaultVisible: true,
+        defaultVisible: false,
         panelLabel: "复制提示词",
         label: "复制提示词",
         title: "复制生成该图片的提示词",
@@ -55,10 +55,10 @@ export const imageToolDefinitions: ImageToolDefinition[] = [
     },
     {
         id: "reversePrompt",
-        defaultVisible: true,
+        defaultVisible: false,
         panelLabel: "反推提示词",
         label: "反推提示词",
-        title: "创建反推提示词的文本和配置节点",
+        title: "根据图片反推提示词",
         icon: () => <FileText className="size-4" />,
         run: (node, handlers) => handlers.onReversePrompt(node),
     },
@@ -101,7 +101,7 @@ export const imageToolDefinitions: ImageToolDefinition[] = [
     },
     {
         id: "split",
-        defaultVisible: true,
+        defaultVisible: false,
         panelLabel: "切图",
         label: "切图",
         title: "按行列切分图片",
@@ -110,7 +110,7 @@ export const imageToolDefinitions: ImageToolDefinition[] = [
     },
     {
         id: "upscale",
-        defaultVisible: true,
+        defaultVisible: false,
         panelLabel: "放大",
         label: "放大",
         title: "放大图片分辨率",
