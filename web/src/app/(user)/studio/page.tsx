@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { App, Popover } from "antd";
-import { ArrowUp, Frame, ImageIcon, LoaderCircle, Plus, Sparkles, Video, WandSparkles } from "lucide-react";
+import { ArrowUp, Frame, ImageIcon, LoaderCircle, Plus, Shirt, Video } from "lucide-react";
 import Link from "next/link";
 
 import { useCanvasStore } from "@/app/(user)/canvas/stores/use-canvas-store";
@@ -123,6 +123,15 @@ function StudioHome() {
                         <Composer kind={mode} store={store} />
                     )}
                 </section>
+
+                <Link href="/studio/ecommerce" className="mx-auto mt-5 flex w-full max-w-3xl items-center gap-3 rounded-2xl border border-foreground/10 bg-card/40 px-4 py-3 text-left transition hover:border-foreground/25">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-muted"><Shirt className="size-4" /></span>
+                    <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium">电商生图</span>
+                        <span className="block truncate text-xs text-muted-foreground">衣服白底图 + 模特图 + 背景，直接出这件衣服的模特图</span>
+                    </span>
+                    <ArrowUp className="size-4 shrink-0 rotate-90 text-muted-foreground" />
+                </Link>
 
                 <section className="mx-auto mt-14 w-full max-w-5xl">
                     <div className="mb-4 flex items-center justify-between">

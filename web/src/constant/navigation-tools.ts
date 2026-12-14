@@ -1,10 +1,11 @@
-import { Frame, Images, LayoutTemplate, Sparkles } from "lucide-react";
+import { Frame, Images, LayoutTemplate, Shirt, Sparkles } from "lucide-react";
 
-// 创作入口只保留四个：创作首页、画布、创作台、作品库。
+// 创作入口：创作首页、电商生图、创作台、画布、作品库。
 export const navigationTools = [
     { slug: "studio", label: "创作", icon: Sparkles },
-    { slug: "canvas", label: "画布", icon: Frame },
+    { slug: "ecommerce", label: "电商生图", icon: Shirt, href: "/studio/ecommerce" },
     { slug: "workbench", label: "创作台", icon: LayoutTemplate, href: "/studio/workbench" },
+    { slug: "canvas", label: "画布", icon: Frame },
     { slug: "works", label: "作品库", icon: Images, href: "/studio/works" },
 ] as const;
 
