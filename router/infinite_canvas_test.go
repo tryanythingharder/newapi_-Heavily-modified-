@@ -263,6 +263,8 @@ func canvasRelayFixture(t *testing.T) (*gin.Engine, *model.User, *http.Cookie) {
 
 func TestInfiniteCanvasAsyncImageRelay(t *testing.T) {
 	engine, user, cookie := canvasRelayFixture(t)
+	// /v1/images/generations 由任务插件协议路由注册，异步提交要在完整路由下才会命中。
+	SetTaskPluginProtocolRouter(engine)
 	require.NoError(t, model.DB.AutoMigrate(&model.AsyncImageTask{}))
 	token := model.Token{UserId: user.Id, Key: "canvasimagekey", Name: "Canvas image", Group: "default", Status: common.TokenStatusEnabled, ExpiredTime: -1, UnlimitedQuota: true}
 	require.NoError(t, model.DB.Create(&token).Error)
