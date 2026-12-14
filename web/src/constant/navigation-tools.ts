@@ -1,28 +1,11 @@
-import { FileText, Images, Maximize2, Sparkles } from "lucide-react";
+import { Frame, Images, LayoutTemplate, Sparkles } from "lucide-react";
 
-// 创作相关入口收敛为一个创作中心，画布和作品库是它的下一层；旧工作台路由仍然可以直接访问。
+// 创作入口只保留四个：创作首页、画布、创作台、作品库。
 export const navigationTools = [
-    {
-        slug: "studio",
-        label: "AI 创作",
-        icon: Sparkles,
-    },
-    {
-        slug: "canvas",
-        label: "我的画布",
-        icon: Maximize2,
-    },
-    {
-        slug: "works",
-        label: "作品库",
-        icon: Images,
-        href: "/studio/works",
-    },
-    {
-        slug: "prompts",
-        label: "提示词库",
-        icon: FileText,
-    },
+    { slug: "studio", label: "创作", icon: Sparkles },
+    { slug: "canvas", label: "画布", icon: Frame },
+    { slug: "workbench", label: "创作台", icon: LayoutTemplate, href: "/studio/workbench" },
+    { slug: "works", label: "作品库", icon: Images, href: "/studio/works" },
 ] as const;
 
 export type NavigationToolSlug = (typeof navigationTools)[number]["slug"];

@@ -26,8 +26,10 @@ export function AppTopNav() {
     const isConfigOpen = useConfigStore((state) => state.isConfigOpen);
     const [configModalMounted, setConfigModalMounted] = useState(false);
     const hideHeader = /^\/canvas\/[^/]+/.test(pathname);
-    const slug = pathname.split("/").filter(Boolean)[0];
-    const activeToolSlug = navigationTools.some((tool) => tool.slug === slug) ? (slug as NavigationToolSlug) : undefined;
+    // 作品库与创作台都在 /studio 下，按完整入口前缀匹配，避免互相抢高亮。
+    const activeToolSlug = [...navigationTools]
+        .filter((tool) => pathname === navigationToolHref(tool) || pathname.startsWith(navigationToolHref(tool) + "/"))
+        .sort((a, b) => navigationToolHref(b).length - navigationToolHref(a).length)[0]?.slug as NavigationToolSlug | undefined;
 
     // 首次打开配置弹窗时挂载，之后保持挂载（关闭动画依赖它仍在树上）。
     useEffect(() => {

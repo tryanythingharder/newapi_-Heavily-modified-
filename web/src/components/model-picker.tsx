@@ -29,12 +29,14 @@ type ModelPickerProps = {
      * 因为多枚令牌都有而重复出现，也避免两处控件表达同一个选择。
      */
     tokenScoped?: boolean;
+    /** 紧凑输入区只显示模型名，令牌/渠道名放到配置入口里。 */
+    hideChannelName?: boolean;
 };
 
 type PickerBase = { key: string; channelId?: string; channelName: string; protocol?: string; baseUrl?: string };
 type PickerOption = (PickerBase & { model: string }) | (PickerBase & { model: ""; workflowRef: WorkflowRef; label: string });
 
-export function ModelPicker({ config, value, channelId, capability, onChange, workflowRef, onWorkflowChange, className, fullWidth = false, placeholder = "选择模型", onMissingConfig, tokenScoped = false }: ModelPickerProps) {
+export function ModelPicker({ config, value, channelId, capability, onChange, workflowRef, onWorkflowChange, className, fullWidth = false, placeholder = "选择模型", onMissingConfig, tokenScoped = false, hideChannelName = false }: ModelPickerProps) {
     const pickerId = useId();
     const [open, setOpen] = useState(false);
     const token = useUserStore((state) => state.token);
@@ -133,7 +135,7 @@ export function ModelPicker({ config, value, channelId, capability, onChange, wo
             >
                 <ModelIcon model={current} />
                 <span className="canvas-model-picker-text min-w-0 flex-1 truncate text-left">{missingSelection ? "所选模型不可用" : workflowRef && workflowEnabled ? current || "工作流已停用、未公开或删除，请重新选择" : modelLabel(current, currentOption) || placeholder}</span>
-                {embedded && !tokenScoped && currentOption?.channelName ? <span className="max-w-28 truncate text-xs text-muted-foreground">{currentOption.channelName}</span> : null}
+                {embedded && !tokenScoped && !hideChannelName && currentOption?.channelName ? <span className="max-w-28 truncate text-xs text-muted-foreground">{currentOption.channelName}</span> : null}
             </SelectTrigger>
             <SelectContent
                 data-canvas-no-zoom

@@ -1661,7 +1661,7 @@ export async function batchCanvasImageTaskStatus(config: AiConfig, tasks: Array<
                 const transient = status ? [408, 425, 429].includes(status) || status >= 500 : !code && retryable !== false;
                 const failures = (task.taskPollFailures || 0) + 1;
                 const message = error instanceof Error ? error.message : "图片任务查询失败";
-                return { ...task, status: transient && failures < 3 ? task.status : "failed", taskPollFailures: failures, error: { message } };
+                return { ...task, status: transient ? task.status : "failed", taskPollFailures: transient ? failures : 0, error: { message } };
             }
         }));
     }

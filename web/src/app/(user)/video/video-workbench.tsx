@@ -3,9 +3,10 @@ import axios from "axios";
 import { StudioPrice } from "../studio/price";
 import { useStudioLogs, useStudioInput } from "../studio/store";
 
-import { AlertCircle, ArrowLeft, ArrowRight, BookOpen, CheckSquare, ChevronDown, ChevronUp, ClipboardPaste, CloudUpload, Copy, Download, FolderPlus, History, LoaderCircle, Music2, PanelBottom, PanelLeft, Plus, RotateCcw, SlidersHorizontal, Sparkles, Square, Trash2, Upload, VideoIcon } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, ArrowUp, BookOpen, CheckSquare, ChevronDown, ChevronUp, ClipboardPaste, CloudUpload, Copy, Download, FolderPlus, History, LoaderCircle, Music2, PanelBottom, PanelLeft, Plus, RotateCcw, SlidersHorizontal, Sparkles, Square, Trash2, Upload, VideoIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { App, Button, Checkbox, Empty, Input, Modal, Switch, Tag, Typography } from "antd";
+import { Popover } from "radix-ui";
 import localforage from "localforage";
 import { createPageHistoryStorage, usePageHistoryScope, type PageHistoryStorage } from "@/components/workflows/page-history-storage";
 import { accountScopedKey } from "@/lib/account-scoped-storage";
@@ -202,6 +203,7 @@ function VideoWorkbenchSession({ studio }: { studio: boolean }) {
     const klingAcceptsVideoReferences = klingOmni === "reference-to-video" || klingOmni === "transformation";
     const defaultImageLimit = klingOmni === "text-to-video" ? 0 : klingOmni === "image-to-video" ? 2 : klingOmni === "transformation" ? 4 : isKlingWorkbench && klingOmni !== "reference-to-video" ? 2 : referenceLimits.images;
     const studioOptions = studioVideoOptions(videoConfig, model, klingWorkbenchVariant, autodlCapabilities, Boolean(firstFrame || lastFrame || references.length));
+    if (studio && autodl && autodlCapabilities?.duration) studioOptions.seconds = normalizeAutoDLDuration(videoConfig.videoSeconds, autodlWorkflow);
     const referenceImageLimit = studio ? studioOptions.imageLimit ?? defaultImageLimit : defaultImageLimit;
     const videoReferenceLimit = klingAcceptsVideoReferences ? 1 : studio && (isKlingWorkbench || !studioOptions.allowMedia) ? 0 : studio && autodl ? autodlCapabilities?.videoMax || 0 : referenceLimits.videos;
     const audioReferenceLimit = studio && (isKlingWorkbench || !studioOptions.allowMedia) ? 0 : studio && autodl ? autodlCapabilities?.audioMax || 0 : referenceLimits.audios;
@@ -1303,8 +1305,8 @@ function VideoWorkbenchSession({ studio }: { studio: boolean }) {
                 message.warning("当前账户中找不到这条视频记录");
                 return;
             }
-            if (draft.retryId) retryGenerationLog(log);
-            else previewGenerationLog(log);
+            // 复用和重试都先回填，等待用户确认生成。
+            previewGenerationLog(log);
             return;
         }
         setPrompt(draft.prompt);
@@ -1375,45 +1377,89 @@ function VideoWorkbenchSession({ studio }: { studio: boolean }) {
         updateConfig("vquality", value);
         updateVideoConfig("size", videoSizeForResolution(value, videoConfig.size));
     };
+    const selectClass = "h-8 min-w-0 rounded-lg border border-input bg-background px-2 text-foreground";
+    const resolutionLabel = studioOptions.resolutions.find((option) => option.value === studioOptions.resolution)?.label;
+    const durationLabel = studioOptions.seconds === "-1" ? "智能时长" : studioOptions.seconds + " 秒";
 
     return (
-        <div className={studio ? "w-full min-w-0 rounded-3xl border border-stone-200 bg-white p-4 text-stone-900 shadow-sm sm:p-5 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100" : "flex h-full flex-col overflow-hidden bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100"}>
+        <div className={studio ? "mx-auto w-full min-w-0 max-w-[880px] rounded-3xl border border-border bg-background p-3 text-foreground shadow-sm focus-within:border-ring/60" : "flex h-full flex-col overflow-hidden bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100"}>
             {studio ? (
-                <div className="flex min-w-0 flex-col gap-3">
-                    <Input.TextArea variant="borderless" aria-label="视频提示词" placeholder="描述镜头运动、主体动作、场景氛围和画面风格…" autoSize={{ minRows: 4, maxRows: 10 }} className="!p-1 !text-base" value={prompt} onChange={(event) => setPrompt(event.target.value)} />
-                    <div className="flex flex-wrap items-center gap-2">
-                        {studioAccept && <Button className="!rounded-xl" icon={<Plus className="size-4" />} onClick={() => fileInputRef.current?.click()}>{klingFrames ? "首尾帧" : "参考素材"}</Button>}
+                <div className="flex min-w-0 flex-col gap-2">
+                    {!!references.length && <ReferenceImageStrip compact references={references} onRemoveReference={(id) => void removeReference(id)} onMoveReference={(index, offset) => setReferences((items) => moveListItem(items, index, offset))} />}
+                    {!!videoReferences.length && <ReferenceVideoStrip compact references={videoReferences} onRemoveReference={(id) => void removeVideoReference(id)} onMoveReference={(index, offset) => setVideoReferences((items) => moveListItem(items, index, offset))} />}
+                    {!!audioReferences.length && <ReferenceAudioStrip references={audioReferences} onRemoveReference={(id) => void removeAudioReference(id)} onMoveReference={(index, offset) => setAudioReferences((items) => moveListItem(items, index, offset))} />}
+                    <Input.TextArea variant="borderless" aria-label="视频提示词" placeholder="描述镜头运动、主体动作、场景氛围和画面风格…" autoSize={{ minRows: 3, maxRows: 8 }} className="!p-1 !text-[15px] !leading-6 !text-foreground placeholder:!text-muted-foreground" value={prompt} onChange={(event) => setPrompt(event.target.value)} />
+                    {referenceWarning && <div role="alert" className="text-sm text-destructive">{referenceWarning}</div>}
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        {studioAccept && <Button type="text" shape="circle" title={klingFrames ? "上传首尾帧" : "上传参考素材"} aria-label={klingFrames ? "上传首尾帧" : "上传参考素材"} icon={<Plus className="size-4" />} onClick={() => fileInputRef.current?.click()} />}
+                        <Button type="text" shape="circle" title="提示词库" aria-label="提示词库" icon={<BookOpen className="size-4" />} onClick={() => setPromptDialogOpen(true)} />
+                        <div className="min-w-0 max-w-full basis-64">
+                            <ModelPicker config={videoConfig} value={model} channelId={videoConfig.videoChannelId} workflowRef={videoConfig.videoWorkflowRef} hideChannelName
+                                onWorkflowChange={(value) => updateConfig("videoWorkflowRef", value)}
+                                onChange={(value, channelId) => { updateConfig("videoModel", value); if (channelId) updateConfig("videoChannelId", channelId); }}
+                                capability="video" className="!h-8 !rounded-full text-xs shadow-none" onMissingConfig={() => openConfigDialog(false)} fullWidth />
+                        </div>
+                        <Popover.Root>
+                            <Popover.Trigger type="button" aria-label="视频参数" className="inline-flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full border border-input px-3 text-xs hover:bg-muted data-[state=open]:bg-muted">
+                                <SlidersHorizontal className="size-3.5 shrink-0" />
+                                <span className="truncate">
+                                    {studioOptions.ratio === "adaptive" ? "自适应" : studioOptions.ratio} · {resolutionLabel}
+                                    {(!autodl || autodlCapabilities?.duration) && " · " + durationLabel}
+                                    {taskCount > 1 && " · " + taskCount + " 条"}
+                                </span>
+                                {studioAudio && <Music2 className="size-3.5 shrink-0" aria-label="生成音频" />}
+                            </Popover.Trigger>
+                            <Popover.Portal>
+                                <Popover.Content aria-label="视频参数" sideOffset={6} collisionPadding={12} className="z-[1200] grid max-h-[var(--radix-popover-content-available-height)] w-64 max-w-[calc(100vw-24px)] gap-3 overflow-y-auto rounded-2xl border border-border bg-popover p-4 text-sm text-popover-foreground shadow-lg">
+                                    <label className="grid grid-cols-[3rem_1fr] items-center gap-2">比例
+                                        <select className={selectClass} value={studioOptions.ratio} onChange={(event) => updateVideoConfig("size", isKlingWorkbench ? event.target.value : videoSizeForResolution(studioOptions.resolution, event.target.value))}>
+                                            {studioOptions.ratios.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                                        </select>
+                                    </label>
+                                    <label className="grid grid-cols-[3rem_1fr] items-center gap-2">分辨率
+                                        <select className={selectClass} value={studioOptions.resolution} onChange={(event) => updateResolution(event.target.value)}>
+                                            {studioOptions.resolutions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                                        </select>
+                                    </label>
+                                    {(!autodl || autodlCapabilities?.duration) && <label className="grid grid-cols-[3rem_1fr] items-center gap-2">时长
+                                        {autodl ? (
+                                            <input type="number" className={selectClass} value={videoConfig.videoSeconds} min={autodlCapabilities?.duration?.min} max={autodlCapabilities?.duration?.max} step={autodlCapabilities?.duration?.type === "integer" ? 1 : "any"}
+                                                onChange={(event) => updateConfig("videoSeconds", event.target.value)} onBlur={(event) => updateConfig("videoSeconds", normalizeAutoDLDuration(event.target.value, autodlWorkflow))} />
+                                        ) : (
+                                            <select className={selectClass} value={studioOptions.seconds} onChange={(event) => updateConfig("videoSeconds", event.target.value)}>
+                                                {studioOptions.durations.map((n) => <option key={n} value={n}>{n === -1 ? "智能" : n + " 秒"}</option>)}
+                                            </select>
+                                        )}
+                                    </label>}
+                                    {studioOptions.audio && <div className="flex items-center justify-between">
+                                        <span>生成音频</span>
+                                        <Switch aria-label="生成音频" disabled={audioDisabled} checked={studioAudio} onChange={(value) => updateConfig("videoGenerateAudio", String(value))} />
+                                    </div>}
+                                    <Popover.Close type="button" className="rounded-lg bg-muted px-3 py-1.5 text-sm hover:bg-accent" onClick={() => setMoreOpen(true)}>更多设置</Popover.Close>
+                                </Popover.Content>
+                            </Popover.Portal>
+                        </Popover.Root>
                         {(["first", "last"] as const).map((slot) => {
                             const frame = slot === "first" ? firstFrame : lastFrame;
+                            const label = slot === "first" ? "首帧" : "尾帧";
                             if (!frame && !(slot === "first" ? studioOptions.firstFrame : studioOptions.lastFrame)) return null;
-                            return <div key={slot} className="w-24"><FrameReferenceSlot compact label={slot === "first" ? "首帧" : "尾帧"} reference={frame} onUpload={() => (slot === "first" ? firstFrameInputRef : lastFrameInputRef).current?.click()} onRemove={() => void removeFrameReference(slot)} /></div>;
+                            return frame ? (
+                                <button type="button" key={slot} aria-label={"移除" + label} className="inline-flex h-8 items-center gap-1 rounded-full border border-input pl-1 pr-2 text-xs hover:bg-muted" onClick={() => void removeFrameReference(slot)}>
+                                    <img className="size-6 rounded-full object-cover" src={frame.dataUrl} alt={frame.name} />{label}<Trash2 className="size-3" />
+                                </button>
+                            ) : (
+                                <button type="button" key={slot} aria-label={"上传" + label} className="inline-flex h-8 items-center gap-1 rounded-full border border-dashed border-input px-2 text-xs text-muted-foreground hover:bg-muted" onClick={() => (slot === "first" ? firstFrameInputRef : lastFrameInputRef).current?.click()}>
+                                    <Plus className="size-3" />{label}
+                                </button>
+                            );
                         })}
-                        <Button type="text" title="我的素材" aria-label="我的素材" icon={<FolderPlus className="size-4" />} onClick={() => openAssetPicker()} />
-                        <Button type="text" title="提示词库" aria-label="提示词库" icon={<BookOpen className="size-4" />} onClick={() => setPromptDialogOpen(true)} />
-                    </div>
-                    {!!references.length && <ReferenceImageStrip references={references} onRemoveReference={(id) => void removeReference(id)} onMoveReference={(index, offset) => setReferences((items) => moveListItem(items, index, offset))} />}
-                    {!!videoReferences.length && <ReferenceVideoStrip references={videoReferences} onRemoveReference={(id) => void removeVideoReference(id)} onMoveReference={(index, offset) => setVideoReferences((items) => moveListItem(items, index, offset))} />}
-                    {!!audioReferences.length && <ReferenceAudioStrip references={audioReferences} onRemoveReference={(id) => void removeAudioReference(id)} onMoveReference={(index, offset) => setAudioReferences((items) => moveListItem(items, index, offset))} />}
-                    {referenceWarning && <div role="alert" className="text-sm text-amber-700 dark:text-amber-400">{referenceWarning}</div>}
-                    <div className="grid min-w-0 grid-cols-2 gap-2 border-t border-stone-100 pt-3 sm:grid-cols-[repeat(auto-fit,minmax(98px,1fr))] dark:border-stone-800">
-                        <label className="col-span-2 grid min-w-0 gap-1 text-xs text-stone-500 dark:text-stone-400">
-                            视频模型
-                            <ModelPicker config={videoConfig} value={model} channelId={videoConfig.videoChannelId} workflowRef={videoConfig.videoWorkflowRef} onWorkflowChange={(value) => updateConfig("videoWorkflowRef", value)} onChange={(value, channelId) => { updateConfig("videoModel", value); if (channelId) updateConfig("videoChannelId", channelId); }} capability="video" className="!h-11 !min-w-0 !rounded-xl" onMissingConfig={() => openConfigDialog(false)} fullWidth />
-                        </label>
-                        <QuickSelect label="比例" value={studioOptions.ratio} options={studioOptions.ratios} onChange={(value) => updateVideoConfig("size", isKlingWorkbench ? value : videoSizeForResolution(studioOptions.resolution, value))} />
-                        <QuickSelect label="分辨率" value={studioOptions.resolution} options={studioOptions.resolutions} onChange={updateResolution} />
-                        {autodl ? autodlCapabilities?.duration && <QuickNumber label="时长（秒）" value={videoConfig.videoSeconds} min={autodlCapabilities.duration.min ?? 1} max={autodlCapabilities.duration.max ?? 30} onChange={(value) => updateConfig("videoSeconds", value)} clampOnChange={false} normalizeOnBlur={(value) => normalizeAutoDLDuration(value, autodlWorkflow)} /> : <QuickSelect label="时长" value={studioOptions.seconds} options={studioOptions.durations.map((n) => ({ value: String(n), label: n === -1 ? "智能" : n + " 秒" }))} onChange={(value) => updateConfig("videoSeconds", value)} />}
-                        {studioOptions.audio && <QuickSwitch label="生成音频" checked={studioAudio} disabled={audioDisabled} onChange={(checked) => updateConfig("videoGenerateAudio", String(checked))} />}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Button type="text" icon={<SlidersHorizontal className="size-4" />} onClick={() => setMoreOpen(true)}>更多设置{taskCount > 1 ? " · " + taskCount + " 条" : ""}</Button>
-                        <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+                        <div className="ml-auto flex min-w-0 max-w-full items-center justify-end gap-2 text-right [overflow-wrap:anywhere]">
                             <StudioPrice kind="video" model={model} channelId={videoConfig.videoChannelId || videoConfig.activeChannelId} count={taskCount} seconds={Number(studioOptions.seconds) > 0 ? Number(studioOptions.seconds) : undefined} resolution={studioOptions.resolution} />
-                            <Button type="primary" size="large" className="!rounded-xl !border-0 !bg-indigo-600 !px-6 !text-white enabled:hover:!bg-indigo-500 disabled:!opacity-45" icon={<Sparkles className="size-4" />} loading={running} disabled={!canGenerate || !!referenceWarning} onClick={() => void generate()}>生成视频</Button>
+                            <Button type="primary" shape="circle" className="shrink-0" aria-label="生成视频" icon={<ArrowUp className="size-5" />} loading={running} disabled={!canGenerate || !!referenceWarning} onClick={() => void generate()} />
                         </div>
                     </div>
                     {!!activeTasks.length && <details className="min-w-0 text-sm">
-                        <summary className="cursor-pointer text-indigo-600 dark:text-indigo-300" aria-live="polite">{activeTasks.length} 个视频任务进行中 · 查看进度</summary>
+                        <summary className="cursor-pointer text-muted-foreground" aria-live="polite">{activeTasks.length} 个视频任务进行中 · 查看进度</summary>
                         <div className="mt-2 max-h-48 space-y-2 overflow-y-auto">
                             {activeTasks.map((item) => <div key={item.id} className="flex flex-wrap items-center gap-2 text-xs">
                                 <span className="min-w-16 flex-1 truncate" title={item.prompt}>{item.prompt || item.model}</span>

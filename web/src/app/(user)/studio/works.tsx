@@ -1,148 +1,180 @@
 "use client";
 
-import localforage from "localforage";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { App, Button, Empty, Image, Segmented, Tag, Tooltip } from "antd";
-import { Download, FolderPlus, Frame, ImagePlus, LoaderCircle, RefreshCw, Trash2 } from "lucide-react";
+import { App, Button, Empty, Modal, Segmented, theme } from "antd";
+import { ArrowDownWideNarrow, ArrowUpWideNarrow, Download, FolderPlus, Frame, Heart, LoaderCircle, Play, RefreshCw } from "lucide-react";
 import { saveAs } from "file-saver";
+import dayjs from "dayjs";
 
-import { createPageHistoryStorage, usePageHistoryScope } from "@/components/workflows/page-history-storage";
+import { usePageHistoryScope } from "@/components/workflows/page-history-storage";
 import { useCreateMediaProject } from "@/app/(user)/canvas/use-create-media-project";
 import { useAssetStore } from "@/stores/use-asset-store";
-import { useCanvasStore } from "@/app/(user)/canvas/stores/use-canvas-store";
-import type { MediaKind, StudioItem } from "./store";
+import { downloadRemoteMedia } from "@/services/file-storage";
+import { LegacyImport } from "./legacy-import";
+import { groupWorks, importWorks, loadWorks, worksStorage, type LibraryItem, type WorksFilter } from "./works-library";
+import type { MediaKind } from "./store";
 
-const imageDriver = localforage.createInstance({ name: "infinite-canvas", storeName: "image_generation_logs" });
-const videoDriver = localforage.createInstance({ name: "infinite-canvas", storeName: "video_generation_logs" });
+const filters = [
+    { value: "all", label: "全部" }, { value: "image", label: "图像" },
+    { value: "video", label: "视频" }, { value: "favorite", label: "收藏" },
+] satisfies { value: WorksFilter; label: string }[];
 
-type RawLog = {
-    id?: string; createdAt?: number; prompt?: string; model?: string; status?: string; errors?: string[]; error?: string;
-    images?: { id?: string; dataUrl?: string; storageKey?: string; width?: number; height?: number; mimeType?: string }[];
-    video?: { url?: string; storageKey?: string; width?: number; height?: number; mimeType?: string };
-};
-
-function toItems(kind: MediaKind, logs: RawLog[]): StudioItem[] {
-    return logs.flatMap((log) => {
-        const base = { logId: log.id, kind, prompt: log.prompt || "", model: log.model || "", createdAt: Number(log.createdAt) || 0, status: log.status || "", error: log.error || log.errors?.[0] };
-        if (kind === "image") {
-            return (log.images || []).flatMap((image, index) => image.dataUrl ? [{
-                ...base, ...image, url: image.dataUrl, id: "image:" + (log.id || index) + ":" + (image.id || index),
-            }] : []);
-        }
-        const url = log.video?.url || "";
-        return url ? [{ ...base, ...log.video, url, id: "video:" + (log.id || "") }] : [];
-    }).filter((item) => item.url);
-}
-
-/** 作品库读取各工作台已经持久化的生成记录，与工作台共用同一份账号作用域数据。 */
-export function StudioWorks({ initialKind = "all", compact = false }: { initialKind?: MediaKind | "all"; compact?: boolean }) {
+export function StudioWorks({ initialKind = "all", compact = false, refreshKey = 0 }: { initialKind?: MediaKind | "all"; compact?: boolean; refreshKey?: number }) {
     const { message } = App.useApp();
+    const { token } = theme.useToken();
+    const router = useRouter();
     const { session, active } = usePageHistoryScope();
-    const [kind, setKind] = useState<MediaKind | "all">(initialKind);
-    const [items, setItems] = useState<StudioItem[] | null>(null);
-    const [saving, setSaving] = useState("");
     const createMediaProject = useCreateMediaProject();
     const addAsset = useAssetStore((state) => state.addAsset);
-
-    const load = useMemo(() => async () => {
-        const read = async (driver: typeof imageDriver) => {
-            const storage = createPageHistoryStorage(driver, session.accountKey, active);
-            const logs: RawLog[] = [];
-            await storage.iterate<RawLog, void>((value) => { if (value) logs.push(value); });
-            return logs;
-        };
-        const [images, videos] = await Promise.all([read(imageDriver), read(videoDriver)]);
-        if (!active()) return;
-        setItems([...toItems("image", images), ...toItems("video", videos)].sort((a, b) => b.createdAt - a.createdAt));
-    }, [session.accountKey, active]);
+    const [kind, setKind] = useState<WorksFilter>(initialKind);
+    const [newestFirst, setNewestFirst] = useState(true);
+    const [items, setItems] = useState<LibraryItem[]>([]);
+    const [selected, setSelected] = useState("");
+    const [busy, setBusy] = useState("");
+    const [revision, setRevision] = useState(0);
+    const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+    const storage = useMemo(() => worksStorage(session.accountKey, active), [session, active]);
 
     useEffect(() => {
-        if (items === null) void load();
-    }, [items, load]);
+        if (!active()) return;
+        let cancelled = false;
+        setState("loading");
+        setSelected("");
+        void loadWorks(session.accountKey, active).then((data) => {
+            if (cancelled || !active()) return;
+            setItems(data);
+            setState("ready");
+        }).catch(() => {
+            if (!cancelled && active()) setState("error");
+        });
+        return () => { cancelled = true; };
+    }, [session, active, refreshKey, revision]);
 
-    if (items === null) {
-        return <div className="flex min-h-40 items-center justify-center text-sm text-stone-500"><LoaderCircle className="mr-2 size-4 animate-spin" />正在读取作品…</div>;
-    }
-
-    const filtered = items.filter((item) => kind === "all" || item.kind === kind);
-    const download = async (item: StudioItem) => {
-        try {
-            const response = await fetch(item.url);
-            if (!response.ok) throw new Error("读取作品失败");
-            saveAs(await response.blob(), (item.prompt.slice(0, 24) || "作品") + (item.kind === "video" ? ".mp4" : ".png"));
-        } catch (error) {
-            message.error(error instanceof Error ? error.message : "下载失败");
-        }
+    const { groups, count, missing } = useMemo(() => groupWorks(items, kind, newestFirst, compact ? 12 : Infinity), [items, kind, newestFirst, compact]);
+    const preview = items.find((item) => item.id === selected && item.url);
+    const update = (item: LibraryItem, patch: Partial<LibraryItem>) => {
+        setItems((current) => current.map((work) => work === item ? { ...work, ...patch } : work));
     };
-    const saveToAssets = async (item: StudioItem) => {
-        setSaving(item.id);
+    const edit = (item: LibraryItem, mode: MediaKind) => {
+        router.push("/studio/workbench?" + new URLSearchParams({ mode, workId: item.id }));
+    };
+    const run = async (item: LibraryItem, action: "favorite" | "canvas" | "download" | "asset") => {
+        if (busy || !active()) return;
+        setBusy(action);
         try {
-            const blob = await (await fetch(item.url)).blob();
-            addAsset({ kind: item.kind, title: item.prompt.slice(0, 32) || "生成作品", coverUrl: item.url, tags: [], source: "studio",
-                data: item.kind === "image"
-                    ? { dataUrl: item.url, storageKey: item.storageKey, width: item.width || 0, height: item.height || 0, bytes: blob.size, mimeType: item.mimeType || blob.type || "image/png" }
-                    : { url: item.url, storageKey: item.storageKey, width: item.width || 0, height: item.height || 0, bytes: blob.size, mimeType: item.mimeType || blob.type || "video/mp4" } });
-            message.success("已加入作品库");
+            if (action === "favorite") {
+                await storage.setItem("favorite:" + item.id, !item.favorite);
+                if (active()) update(item, { favorite: !item.favorite });
+                return;
+            }
+            if (action === "canvas") return await createMediaProject(item);
+            const blob = await downloadRemoteMedia(item.url);
+            if (!active()) return;
+            const mimeType = item.mimeType || blob.type || (item.kind === "image" ? "image/png" : "video/mp4");
+            if (action === "download") {
+                saveAs(blob, (item.prompt.slice(0, 24) || "作品") + "." + mimeType.split("/")[1]);
+                return;
+            }
+            const data = { storageKey: item.storageKey, width: item.width || 0, height: item.height || 0, bytes: blob.size, mimeType };
+            addAsset({
+                kind: item.kind, title: item.prompt.slice(0, 32) || "生成作品", coverUrl: item.url, tags: [], source: "studio",
+                data: item.kind === "image" ? { ...data, dataUrl: item.url } : { ...data, url: item.url },
+            });
+            message.success("已加入我的素材");
         } catch (error) {
-            message.error(error instanceof Error ? error.message : "收藏失败");
+            if (active()) message.error(error instanceof Error ? error.message : "操作失败，请重试");
         } finally {
-            setSaving("");
+            setBusy("");
         }
     };
-    const toCanvas = async (item: StudioItem) => {
-        try {
-            await createMediaProject({ url: item.url, kind: item.kind, prompt: item.prompt, model: item.model });
-        } catch (error) {
-            message.error(error instanceof Error ? error.message : "发送到画布失败");
-        }
-    };
-    const studioLink = (item: StudioItem, mode: "video" | "image", extra = "") =>
-        "/studio?mode=" + mode + "&prompt=" + encodeURIComponent(item.prompt) + "&image=" + encodeURIComponent(item.url) + extra;
 
+    const badge = { background: token.colorBgElevated, color: token.colorText };
     return (
-        <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <Segmented size="small" value={kind} onChange={(value) => setKind(value as MediaKind | "all")}
-                    options={[{ value: "all", label: "全部" }, { value: "image", label: "图片" }, { value: "video", label: "视频" }]} />
-                <div className="flex items-center gap-2 text-xs text-stone-500">
-                    <span>共 {filtered.length} 件</span>
-                    <Button size="small" type="text" icon={<RefreshCw className="size-3.5" />} onClick={() => { setItems(null); void load(); }}>刷新</Button>
-                    <Button size="small" type="text" href="/assets">我的素材</Button>
+        <div className="space-y-5" style={{ color: token.colorText }}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                    <Segmented<WorksFilter> value={kind} onChange={setKind} options={filters} />
+                    {state === "ready" && <span className="text-xs" style={{ color: token.colorTextSecondary }}>共 {count} 件</span>}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button type="text" icon={newestFirst ? <ArrowDownWideNarrow size={16} /> : <ArrowUpWideNarrow size={16} />} onClick={() => setNewestFirst(!newestFirst)}>
+                        {newestFirst ? "最新优先" : "最早优先"}
+                    </Button>
+                    <Button type="text" aria-label="刷新作品" icon={<RefreshCw size={15} />} onClick={() => setRevision((v) => v + 1)} />
+                    {!compact && <>
+                        <Link href="/assets" className="px-2 text-sm">我的素材</Link>
+                        <LegacyImport onImport={async (works) => {
+                            await importWorks(storage, works);
+                            if (!active()) return;
+                            setKind("all");
+                            setRevision((v) => v + 1);
+                        }} />
+                    </>}
                 </div>
             </div>
-            {!filtered.length ? <Empty description="还没有生成作品，先去创作一个吧" /> : (
-                <div className={"grid gap-3 " + (compact ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4")}>
-                    {filtered.slice(0, compact ? 12 : 200).map((item) => (
-                        <figure key={item.id} className="group overflow-hidden rounded-2xl border border-stone-200 bg-white dark:border-stone-800 dark:bg-white/5">
-                            <div className="relative aspect-square bg-stone-100 dark:bg-stone-900">
-                                {item.kind === "image"
-                                    ? <Image src={item.url} alt={item.prompt} className="size-full object-cover" preview={{ mask: "查看" }} />
-                                    : <video src={item.url} className="size-full object-cover" controls preload="metadata" />}
-                                <Tag className="!absolute left-2 top-2 !m-0 !text-[10px]" color={item.kind === "video" ? "geekblue" : "default"}>{item.kind === "video" ? "视频" : "图片"}</Tag>
-                            </div>
-                            <figcaption className="space-y-1 p-2">
-                                <p className="line-clamp-2 text-xs text-stone-600 dark:text-stone-300" title={item.prompt}>{item.prompt || "未填写提示词"}</p>
-                                <p className="truncate text-[11px] text-stone-400">{item.model}{item.status && item.status !== "成功" ? " · " + item.status : ""}</p>
-                                <div className="flex flex-wrap items-center gap-0.5 pt-0.5">
-                                    <Tooltip title="下载"><Button size="small" type="text" icon={<Download className="size-3.5" />} onClick={() => void download(item)} /></Tooltip>
-                                    <Tooltip title="收藏到作品库"><Button size="small" type="text" loading={saving === item.id} icon={<FolderPlus className="size-3.5" />} onClick={() => void saveToAssets(item)} /></Tooltip>
-                                    <Tooltip title="发送到画布"><Button size="small" type="text" icon={<Frame className="size-3.5" />} onClick={() => void toCanvas(item)} /></Tooltip>
+            {state === "loading" ? (
+                <div role="status" className="flex min-h-40 items-center justify-center text-sm"><LoaderCircle className="mr-2 size-4 animate-spin" />正在读取作品…</div>
+            ) : state === "error" ? <Empty description="作品读取失败，请刷新重试" /> : <>
+                {missing > 0 && <p role="status" className="text-sm" style={{ color: token.colorTextSecondary }}>{missing} 条记录的原图或视频缺失，未计入作品</p>}
+                {!count && <Empty description={kind === "favorite" ? "暂无可用的收藏作品" : "暂无可用作品"} />}
+                {Array.from(groups, ([label, works]) => (
+                    <section key={label}>
+                        <h2 className="mb-3 text-sm font-medium">{label}</h2>
+                        <div className={"grid gap-3 " + (compact ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5")}>
+                            {works.map((item) => (
+                                <button key={item.id} type="button" className="group relative aspect-[4/3] cursor-pointer overflow-hidden rounded-xl" style={{ background: token.colorFillTertiary }}
+                                    aria-label={"预览" + (item.kind === "image" ? "图像" : "视频") + " " + item.prompt} onClick={() => setSelected(item.id)}>
                                     {item.kind === "image" ? (
-                                        <>
-                                            <Tooltip title="生成视频"><Button size="small" type="text" icon={<ImagePlus className="size-3.5" />} href={studioLink(item, "video")} /></Tooltip>
-                                            <Tooltip title="继续编辑"><Button size="small" type="text" icon={<RefreshCw className="size-3.5" />} href={studioLink(item, "image", "&mask=1")} /></Tooltip>
-                                        </>
-                                    ) : null}
-                                </div>
-                            </figcaption>
-                        </figure>
-                    ))}
-                </div>
-            )}
+                                        <img src={item.url} alt={item.prompt} loading="lazy" className="size-full object-cover transition-transform motion-safe:group-hover:scale-105" onError={() => update(item, { url: "" })} />
+                                    ) : <>
+                                        <video src={item.url} className="size-full object-cover" muted playsInline preload="metadata" onError={() => update(item, { url: "" })} />
+                                        <span style={badge} className="absolute bottom-2 left-2 rounded-full p-1.5"><Play size={13} fill="currentColor" /></span>
+                                    </>}
+                                    {item.favorite && <span style={badge} className="absolute right-2 top-2 rounded-full p-1.5"><Heart size={14} color={token.colorError} fill="currentColor" /></span>}
+                                    {item.prompt && <span className="pointer-events-none absolute inset-x-0 bottom-0 line-clamp-2 bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-6 text-left text-[11px] leading-4 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{item.prompt}</span>}
+                                </button>
+                            ))}
+                        </div>
+                    </section>
+                ))}
+                {compact && count > 12 && <Link href="/studio/works">查看全部作品</Link>}
+            </>}
+            <Modal open={Boolean(preview)} onCancel={() => setSelected("")} footer={null} title="作品预览" width={880} destroyOnHidden>
+                {preview && <div className="space-y-3">
+                    {preview.kind === "image" ? (
+                        <img src={preview.url} alt={preview.prompt} className="mx-auto max-h-[56dvh] max-w-full rounded-lg object-contain" />
+                    ) : <video src={preview.url} controls playsInline className="mx-auto max-h-[56dvh] w-full rounded-lg" />}
+                    <div className="text-xs" style={{ color: token.colorTextSecondary }}>
+                        {[preview.createdAt && dayjs(preview.createdAt).format("YYYY-MM-DD HH:mm"), preview.model, preview.favorite && preview.collection].filter(Boolean).join(" · ")}
+                    </div>
+                    {preview.prompt && <p className="max-h-28 overflow-y-auto whitespace-pre-wrap break-words">{preview.prompt}</p>}
+                    <div className="flex flex-wrap gap-2">
+                        {preview.kind === "image" ? <>
+                            <Button type="primary" onClick={() => edit(preview, "image")}>继续编辑</Button>
+                            <Button onClick={() => edit(preview, "video")}>生成视频</Button>
+                        </> : <Button type="primary" onClick={() => edit(preview, "video")}>复用提示词</Button>}
+                        <Button icon={<Frame size={15} />} loading={busy === "canvas"} onClick={() => void run(preview, "canvas")}>去画布</Button>
+                        <Button icon={<FolderPlus size={15} />} loading={busy === "asset"} onClick={() => void run(preview, "asset")}>加入素材库</Button>
+                        <Button icon={<Heart size={15} fill={preview.favorite ? "currentColor" : "none"} />} loading={busy === "favorite"} onClick={() => void run(preview, "favorite")}>
+                            {preview.favorite ? "取消收藏" : "收藏"}
+                        </Button>
+                        <Button icon={<Download size={15} />} loading={busy === "download"} onClick={() => void run(preview, "download")}>下载</Button>
+                    </div>
+                </div>}
+            </Modal>
         </div>
     );
 }
 
 export default function StudioWorksPage() {
-    return <main className="mx-auto w-full max-w-7xl space-y-4 px-4 py-6"><h1 className="text-2xl font-semibold">作品库</h1><StudioWorks /></main>;
+    return (
+        <main className="h-full overflow-y-auto bg-background text-foreground">
+            <div className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-6 sm:px-8">
+                <h1 className="text-2xl font-semibold">作品库</h1>
+                <StudioWorks />
+            </div>
+        </main>
+    );
 }
