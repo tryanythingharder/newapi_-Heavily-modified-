@@ -63,6 +63,42 @@ export async function loadWorks(accountKey: string, active: () => boolean) {
     return [...imported, ...images, ...videos].map((item: LibraryItem) => ({ ...item, favorite: favorites.get(item.id) ?? item.favorite }));
 }
 
+export async function collectWorks(accountKey: string, active: () => boolean) {
+    async function read(kind: MediaKind, driver: typeof imageDriver) {
+        const logs: Log[] = [];
+        await createPageHistoryStorage(driver, accountKey, active).iterate<Log, void>((log) => { logs.push(log); });
+        return worksFromLogs(kind, logs);
+    }
+    const [images, videos, { imported, favorites }] = await Promise.all([
+        read("image", imageDriver), read("video", videoDriver), readLocalWorks(worksStorage(accountKey, active)),
+    ]);
+    return [...imported, ...images, ...videos].map((item: LibraryItem) => ({ ...item, favorite: favorites.get(item.id) ?? item.favorite }));
+}
+
+/** 只解析当前页作品的地址，避免把整个账号的历史图片一次性读进内存。 */
+export async function loadWorksPage(accountKey: string, active: () => boolean, options: { page: number; pageSize: number; filter: WorksFilter; search: string; newestFirst: boolean }) {
+    const all = await collectWorks(accountKey, active);
+    const counts = { all: 0, image: 0, video: 0, favorite: 0 };
+    for (const item of all) {
+        if (item.url || item.storageKey) { counts.all++; if (item.kind === "image") counts.image++; else counts.video++; if (item.favorite) counts.favorite++; }
+    }
+    const query = options.search.trim().toLowerCase();
+    const filtered = all.filter((item) => {
+        if (!item.url && !item.storageKey) return false;
+        if (options.filter === "favorite" ? !item.favorite : options.filter !== "all" && item.kind !== options.filter) return false;
+        return !query || (item.prompt || "").toLowerCase().includes(query) || (item.model || "").toLowerCase().includes(query);
+    });
+    filtered.sort((a, b) => options.newestFirst ? b.createdAt - a.createdAt : a.createdAt - b.createdAt);
+    const start = options.page * options.pageSize;
+    const slice = filtered.slice(start, start + options.pageSize);
+    const resolved = await Promise.all(slice.map(async (item) => {
+        if (item.url) return item;
+        const url = await (item.kind === "image" ? resolveImageUrl : resolveMediaUrl)(item.storageKey, "").catch(() => "");
+        return { ...item, url };
+    }));
+    return { items: resolved.filter((item) => item.url), total: filtered.length, counts };
+}
+
 export function groupWorks(items: LibraryItem[], filter: WorksFilter, newestFirst: boolean, limit = Infinity, now = dayjs()) {
     const groups = new Map<string, LibraryItem[]>();
     let missing = 0;

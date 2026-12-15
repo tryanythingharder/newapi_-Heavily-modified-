@@ -23,6 +23,8 @@ export default function UserLayout({ children }: { children: ReactNode }) {
     const [hydratedSession, setHydratedSession] = useState<AccountSession | null>(null);
     const isLoginPage = pathname === "/login";
     const isProtectedPage = protectedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+    // 创作台自带侧栏外壳，不再叠一层应用顶栏。
+    const usesStudioShell = pathname === "/studio" || pathname.startsWith("/studio/");
 
     useEffect(() => {
         if (!isReady || !isProtectedPage || user) return;
@@ -64,8 +66,8 @@ export default function UserLayout({ children }: { children: ReactNode }) {
     const contentReady = isLoginPage || (isReady && hydratedSession?.accountKey === accountKey && hydratedSession?.identityRevision === identityRevision);
     return (
         <div key={`${runtimeMode}:${accountKey}:${identityRevision}`} className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
-            <AppTopNav />
-            <CanvasOnboarding />
+            {!usesStudioShell && <AppTopNav />}
+            {!usesStudioShell && <CanvasOnboarding />}
             <div className="min-h-0 flex-1 overflow-hidden">
                 {!contentReady ? <BootstrapShell fullscreen={false} /> : isProtectedPage && (!isReady || !user) ? null : children}
             </div>

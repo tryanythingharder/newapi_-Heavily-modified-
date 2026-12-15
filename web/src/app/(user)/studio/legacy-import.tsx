@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Alert, Button, Modal, Typography } from "antd";
 import { FileArchive, Import } from "lucide-react";
 
 import { captureAccountSession, isAccountSessionCurrent, useUserStore, type AccountSession } from "@/stores/use-user-store";
 import { LegacyImportError, readLegacyArchive, type LegacyItem } from "./legacy-archive";
+import { btn, cn, Modal } from "./ui";
 
 type LegacyImportProps = { onImport: (items: LegacyItem[]) => Promise<void> };
 
@@ -16,9 +16,9 @@ export function LegacyImport({ onImport }: LegacyImportProps) {
 
     return (
         <>
-            <Button icon={<Import size={16} />} disabled={!signedIn} title={signedIn ? undefined : "请登录后导入"} onClick={() => setSession(captureAccountSession())}>
-                导入旧图像工场
-            </Button>
+            <button type="button" className={btn.outline} disabled={!signedIn} title={signedIn ? undefined : "请登录后导入"} onClick={() => setSession(captureAccountSession())}>
+                <Import className="size-3.5" />导入旧图像工场
+            </button>
             {session && signedIn && current && <LegacyDialog session={session} onImport={onImport} close={() => setSession(null)} />}
         </>
     );
@@ -36,9 +36,7 @@ function LegacyDialog({ session, onImport, close }: LegacyImportProps & { sessio
 
     useEffect(() => {
         mounted.current = true;
-        return () => {
-            mounted.current = false;
-        };
+        return () => { mounted.current = false; };
     }, []);
 
     async function start() {
@@ -64,28 +62,22 @@ function LegacyDialog({ session, onImport, close }: LegacyImportProps & { sessio
         }
     }
 
+    const footer = result
+        ? <button type="button" className={btn.primary} onClick={close}>完成</button>
+        : <>
+            <button type="button" className={btn.ghost} disabled={busy} onClick={close}>取消</button>
+            <button type="button" className={btn.primary} disabled={!files.length || busy} onClick={() => void start()}>{busy ? "处理中…" : "确认导入"}</button>
+        </>;
+
     return (
-        <Modal
-            open
-            title="导入旧图像工场"
-            okText={result ? "完成" : "确认导入"}
-            okButtonProps={{ disabled: !files.length }}
-            confirmLoading={busy}
-            onOk={result ? close : start}
-            cancelText="取消"
-            cancelButtonProps={{ disabled: busy, hidden: Boolean(result) }}
-            closable={!busy}
-            keyboard={!busy}
-            mask={{ closable: !busy }}
-            onCancel={close}
-        >
+        <Modal open title="导入旧图像工场" onClose={close} busy={busy} footer={footer}>
             {result ? (
-                <Alert type="success" showIcon title={result} />
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-emerald-700 dark:text-emerald-300">{result}</div>
             ) : (
-                <div className="flex flex-col gap-3 py-2">
-                    <Typography.Text>请在旧图像工场的「设置 → 数据管理」中取消勾选「包含配置」，仅勾选「包含任务和图片」，再点击「导出所选数据」。如有分卷，请一次选中全部 ZIP。</Typography.Text>
-                    <Typography.Text type="secondary">只导入生成的原图及其提示词、模型、时间和收藏。多处收藏时保留第一个有效收藏夹。旧数据和备份文件将保持不变。</Typography.Text>
-                    <Alert type="warning" showIcon title={`将导入当前账号${account ? `（${account}）` : ""}。备份无法验证归属，请只选择自己的文件。`} />
+                <div className="flex flex-col gap-3">
+                    <p>请在旧图像工场的「设置 → 数据管理」中取消勾选「包含配置」，仅勾选「包含任务和图片」，再点击「导出所选数据」。如有分卷，请一次选中全部 ZIP。</p>
+                    <p className="text-muted-foreground">只导入生成的原图及其提示词、模型、时间和收藏。多处收藏时保留第一个有效收藏夹。旧数据和备份文件将保持不变。</p>
+                    <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-amber-700 dark:text-amber-300">将导入当前账号{account ? `（${account}）` : ""}。备份无法验证归属，请只选择自己的文件。</div>
                     <div className="flex flex-wrap items-center gap-2">
                         <input
                             ref={input}
@@ -99,15 +91,15 @@ function LegacyDialog({ session, onImport, close }: LegacyImportProps & { sessio
                                 setError("");
                             }}
                         />
-                        <Button icon={<FileArchive size={16} />} disabled={busy} onClick={() => input.current?.click()}>
+                        <button type="button" className={btn.outline} disabled={busy} onClick={() => input.current?.click()}><FileArchive className="size-3.5" />
                             选择 ZIP 备份
-                        </Button>
-                        <Typography.Text className="break-all" type="secondary">
+                        </button>
+                        <span className="break-all text-xs text-muted-foreground">
                             {files.length === 1 ? files[0].name : `已选择 ${files.length} 个文件`}
-                        </Typography.Text>
+                        </span>
                     </div>
-                    {progress && <Typography.Text role="status">{progress}</Typography.Text>}
-                    {error && <Alert type="error" showIcon title={error} />}
+                    {progress && <p role="status" className="text-xs text-muted-foreground">{progress}</p>}
+                    {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-red-600 dark:text-red-300">{error}</div>}
                 </div>
             )}
         </Modal>

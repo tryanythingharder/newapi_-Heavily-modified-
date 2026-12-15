@@ -1,6 +1,6 @@
 "use client";
 
-import { App, Segmented } from "antd";
+import { useToast } from "../ui";
 import { Download, ImagePlus, LoaderCircle, Sparkles, Trash2, Upload, Video } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -34,7 +34,7 @@ const STEPS = [
 ] as const;
 
 export default function EcommercePage() {
-    const { message } = App.useApp();
+    const toast = useToast();
     const { session, active } = usePageHistoryScope();
     const token = useUserStore((state) => state.token);
     const config = useConfigStore((state) => state.config);
@@ -82,11 +82,11 @@ export default function EcommercePage() {
             if (!mounted.current) return;
             setShots((value) => ({ ...value, [key]: { id: nanoid(), dataUrl: image.url, storageKey: image.storageKey, width: image.width, height: image.height, name: file.name } }));
         } catch {
-            if (mounted.current) message.error("图片未能保存到本地，请换一张或检查空间");
+            if (mounted.current) toast("图片未能保存到本地，请换一张或检查空间", "error");
         } finally {
             if (mounted.current) setStage("");
         }
-    }, [message]);
+    }, [toast]);
 
     const references = useCallback((): ReferenceImage[] => {
         return [garment, modelShot, backgroundShot].filter((shot): shot is Shot => Boolean(shot)).map((shot) => ({
@@ -111,7 +111,7 @@ export default function EcommercePage() {
     }, [prompt, model, effective, references, active, logStore]);
 
     async function generate() {
-        if (!garment || !modelShot) { message.warning("请先上传衣服白底图和模特图"); return; }
+        if (!garment || !modelShot) { toast("请先上传衣服白底图和模特图", "error"); return; }
         setBusy(true);
         setStage("正在提交任务…");
         try {
@@ -126,7 +126,7 @@ export default function EcommercePage() {
                     setResults((value) => [{ id: current.id, url: urls[0], storageKey: current.storageKey, taskId: current.id }, ...value]);
                     setStage("");
                     await persist(current, urls, config.imageChannelId);
-                    if (mounted.current) { message.success("已生成，并已存入作品库"); setShots({}); setExtra(""); setBackground(""); }
+                    if (mounted.current) { toast("已生成，并已存入作品库", "success"); setShots({}); setExtra(""); setBackground(""); }
                     return;
                 }
                 if (["failed", "failure", "error", "cancelled", "canceled"].includes((current.status || "").toLowerCase())) {
@@ -140,7 +140,7 @@ export default function EcommercePage() {
             }
             throw new Error("等待超时，请到作品库或任务列表确认结果，避免重复提交");
         } catch (error) {
-            if (mounted.current) message.error(error instanceof Error ? error.message : "生成失败");
+            if (mounted.current) toast(error instanceof Error ? error.message : "生成失败", "error");
         } finally {
             if (mounted.current) { setBusy(false); setStage(""); }
         }
@@ -197,10 +197,9 @@ export default function EcommercePage() {
                                         {imageSizeOptions.filter((option) => !option.label.includes("4k")).map((option) => <option key={option.value} value={option.value}>{option.value === "auto" ? "自动" : option.label}</option>)}
                                     </select>
                                 </label>
-                                <div className="ml-auto flex items-center gap-2">
-                                    <StudioPrice model={model} channelId={config.imageChannelId} kind="image" count={1} />
+                                <div className="ml-auto flex items-center gap-2">                                    <StudioPrice model={model} channelId={config.imageChannelId} kind="image" count={1} />
                                     <button type="button" disabled={!ready} onClick={() => void generate()}
-                                        className="inline-flex items-center gap-2 rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background transition hover:opacity-85 disabled:opacity-30">
+                                        className="inline-flex items-center gap-2 rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background transition hover:opacity-85 disabled:bg-muted disabled:text-muted-foreground">
                                         {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
                                         {busy ? "生成中" : "生成模特图"}
                                     </button>
@@ -218,9 +217,9 @@ export default function EcommercePage() {
                                     <img src={results[0].url} alt="生成的模特图" className="w-full rounded-2xl bg-muted object-contain" />
                                     <div className="flex flex-wrap gap-2">
                                         <button type="button" className="inline-flex items-center gap-1.5 rounded-lg border border-foreground/10 px-2.5 py-1.5 text-xs transition hover:bg-muted"
-                                            onClick={() => void downloadRemoteMedia(results[0].url).catch(() => message.error("下载失败"))}><Download className="size-3.5" />下载</button>
+                                            onClick={() => void downloadRemoteMedia(results[0].url).catch(() => toast("下载失败", "error"))}><Download className="size-3.5" />下载</button>
                                         <button type="button" className="inline-flex items-center gap-1.5 rounded-lg border border-foreground/10 px-2.5 py-1.5 text-xs transition hover:bg-muted"
-                                            onClick={() => void createMediaProject({ url: results[0].url, kind: "image", prompt: "电商生图", model }).catch(() => message.error("带入画布失败"))}><ImagePlus className="size-3.5" />带入画布</button>
+                                            onClick={() => void createMediaProject({ url: results[0].url, kind: "image", prompt: "电商生图", model }).catch(() => toast("带入画布失败", "error"))}><ImagePlus className="size-3.5" />带入画布</button>
                                     </div>
                                 </div>
                             ) : (
