@@ -16,20 +16,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { PublicLayout } from '@/components/layout'
-
 import { InfiniteCanvasFrame } from './infinite-canvas-frame'
 
 // Standalone public entry (top navbar). The console-embedded variant lives at
 // /playground-canvas and reuses the same frame.
 export function InfiniteCanvas() {
+  // 创作台自带侧栏与顶栏，这里不再套主站公共导航，避免两层导航叠在一起。
   return (
-    <PublicLayout showMainContainer={false}>
-      {/* mt-16 clears the fixed 64px public header; showMainContainer=false skips
-          the main wrapper that would normally provide that offset. */}
-      <div className='relative mt-16 h-[calc(100svh-4rem)] w-full'>
-        <InfiniteCanvasFrame />
-      </div>
-    </PublicLayout>
+    <div className='relative h-svh w-full overflow-hidden bg-background text-foreground'>
+      <InfiniteCanvasFrame />
+    </div>
   )
 }
