@@ -9584,7 +9584,7 @@
  },
  "Midjourney-niji7": {
   "id": "Midjourney-niji7",
-  "title": "Midjourney-niji7",
+  "title": "Midjourney Niji 7",
   "overview": [
    {
     "k": "模态",
@@ -9600,16 +9600,20 @@
    },
    {
     "k": "计费",
-    "v": "按次"
+    "v": "按次（一次请求 4 张单图 + 1 张封面）"
+   },
+   {
+    "k": "参考图",
+    "v": "最多 5 张，HTTP(S) 链接或 Data URL"
    }
   ],
   "caps": [
-   "文生图：prompt 直接描述画面，可带 --ar 画幅、--style 风格等参数",
-   "图生图：image_urls 传参考图（垫图）",
-   "二次元/动漫风格专用，线条更干净利落",
-   "一次请求返回 4–5 张候选图，按次计费",
-   "自动异步：提交后立即返回 202 与 task_id，无需自己传 async",
-   "出图约 2–3 分钟，轮询 GET /v1/images/generations/{task_id} 取结果"
+   "Niji 7，二次元 / 动漫风格专用，不接受 quality 参数",
+   "一次请求返回 4 张单图加 1 张封面，按一次计费",
+   "自动异步：提交后立即返回 202 与 task_id，轮询 GET /v1/images/generations/{task_id} 取结果",
+   "prompt 必填且最多 1023 字符，n 只能为 1；不接受 stream:true",
+   "aspect_ratio 与 size 二选一，不能同时传",
+   "variation / upscale 等后续操作暂未开放"
   ],
   "params": [
    {
@@ -9617,73 +9621,151 @@
     "label": "模型",
     "type": "string",
     "required": "必填",
-    "usage": "模型 ID，例如 Midjourney-v7"
+    "usage": "固定填写 Midjourney-niji7，不能改成别的名字。"
    },
    {
     "name": "prompt",
     "label": "提示词",
     "type": "string",
     "required": "必填",
-    "usage": "画面描述；可追加 Midjourney 参数，如 --ar 16:9、--v 7、--style raw"
+    "usage": "画面描述，最多 1023 个字符；传了参考图也必须有非空 prompt。可以用自然语言，也可以带 --ar、--style 这类参数。"
    },
    {
-    "name": "n",
-    "label": "张数",
-    "type": "integer",
+    "name": "aspect_ratio",
+    "label": "画面比例",
+    "type": "string",
     "required": "可选",
-    "usage": "1–4，默认 1"
+    "usage": "与 size 二选一，不能同时传。可选 auto、1:1、3:2、2:3、4:3、3:4、5:4、4:5、16:9、9:16、21:9、9:21；默认 9:16。"
    },
    {
     "name": "size",
-    "label": "画幅",
+    "label": "画面比例别名",
     "type": "string",
     "required": "可选",
-    "usage": "如 1024x1024、16:9；也可用 aspect_ratio 直接写 16:9"
+    "usage": "和 aspect_ratio 完全等价，只能二选一。示例：\"16:9\""
    },
    {
-    "name": "quality",
-    "label": "质量",
-    "type": "string",
+    "name": "image_urls",
+    "label": "参考图",
+    "type": "array",
     "required": "可选",
-    "usage": "输出质量档位"
+    "usage": "最多 5 张参考图，传公网 HTTP(S) 图片地址或图片 Data URL（data:image/...）。示例：[\"https://example.com/ref.png\"]"
+   },
+   {
+    "name": "stylize",
+    "label": "风格化",
+    "type": "integer",
+    "required": "可选",
+    "usage": "数值 0–1000，越大越艺术化，默认用模型自带值。"
+   },
+   {
+    "name": "chaos",
+    "label": "随机性",
+    "type": "integer",
+    "required": "可选",
+    "usage": "数值 0–100，越大四张图差异越大。"
+   },
+   {
+    "name": "weird",
+    "label": "怪异度",
+    "type": "integer",
+    "required": "可选",
+    "usage": "数值 0–3000，数值越大画面越跳脱。"
    },
    {
     "name": "seed",
     "label": "随机种子",
     "type": "integer",
     "required": "可选",
-    "usage": "固定种子便于复现"
-   },
-   {
-    "name": "negative_prompt",
-    "label": "反向提示",
-    "type": "string",
-    "required": "可选",
-    "usage": "不希望出现的元素"
-   },
-   {
-    "name": "image_urls",
-    "label": "垫图",
-    "type": "array",
-    "required": "可选",
-    "usage": "参考图 URL 数组"
+    "usage": "非负整数，固定种子便于复现同一张图。"
    },
    {
     "name": "response_format",
     "label": "返回格式",
     "type": "string",
     "required": "可选",
-    "usage": "url（默认）或 b64_json"
+    "usage": "b64_json 或 url，默认 b64_json。传 url 时返回本站图片链接；其他值会报错。"
+   },
+   {
+    "name": "n",
+    "label": "张数",
+    "type": "integer",
+    "required": "可选",
+    "usage": "只能填 1。一次请求固定返回 4 张单图加 1 张封面，按一次计费。"
+   },
+   {
+    "name": "negative_prompt",
+    "label": "反向提示词",
+    "type": "string",
+    "required": "可选",
+    "usage": "写不想出现的元素。固定版本用 negative_prompt；全系列用 no，不要混用。"
+   },
+   {
+    "name": "raw",
+    "label": "Raw 模式",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "true/false，开启后减少模型自动美化，更贴近提示词。"
+   },
+   {
+    "name": "tile",
+    "label": "无缝平铺",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "true/false，输出可无缝拼接的图案。"
+   },
+   {
+    "name": "sref",
+    "label": "风格参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "传一张图片 URL 或 Data URL，让结果沿用它的风格。"
+   },
+   {
+    "name": "dref",
+    "label": "角色参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "传角色图片 URL 或 Data URL。"
+   },
+   {
+    "name": "iw",
+    "label": "参考图权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–3。"
+   },
+   {
+    "name": "cw",
+    "label": "参考权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–100。"
+   },
+   {
+    "name": "sw",
+    "label": "风格权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–1000。"
+   },
+   {
+    "name": "dw",
+    "label": "反权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–100。"
    }
   ],
   "examples": [
-   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-niji7\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\"\n  }'\n\n# 202 返回任务号：\n# {\"task_id\":\"imgtask_xxx\",\"status\":\"pending\",\"object\":\"image.task\"}",
-   "curl https://relaycat.best/v1/images/generations/imgtask_xxx \\\n  -H \"Authorization: Bearer sk-你的令牌\"\n\n# status: pending → processing → succeeded\n# response.data[].url 即为图片地址（cdn.relaycat.best）"
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-niji7\",\n    \"prompt\": \"A sailboat at sunrise, soft golden light\",\n    \"aspect_ratio\": \"16:9\"\n  }'\n\n# 202 返回任务号：\n# {\"task_id\":\"imgtask_xxx\",\"status\":\"pending\",\"object\":\"image.task\"}",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-niji7\",\n    \"prompt\": \"A small red cabin beside a quiet lake, anime style\",\n    \"aspect_ratio\": \"16:9\",\n    \"stylize\": 250,\n    \"raw\": true\n  }'",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-niji7\",\n    \"prompt\": \"Paint this scene in watercolor\",\n    \"image_urls\": [\"https://example.com/reference.png\"],\n    \"aspect_ratio\": \"1:1\",\n    \"response_format\": \"url\"\n  }'\n\n# 轮询取结果：\ncurl https://relaycat.best/v1/images/generations/imgtask_xxx \\\n  -H \"Authorization: Bearer ***\"\n# status: pending → processing → succeeded\n# 完成后 data[].url 为图片地址（cdn.relaycat.best），一次返回 4 张单图 + 1 张封面"
   ]
  },
  "Midjourney-v6.1": {
   "id": "Midjourney-v6.1",
-  "title": "Midjourney-v6.1",
+  "title": "Midjourney v6.1",
   "overview": [
    {
     "k": "模态",
@@ -9699,16 +9781,20 @@
    },
    {
     "k": "计费",
-    "v": "按次"
+    "v": "按次（一次请求 4 张单图 + 1 张封面）"
+   },
+   {
+    "k": "参考图",
+    "v": "最多 5 张，HTTP(S) 链接或 Data URL"
    }
   ],
   "caps": [
-   "文生图：prompt 直接描述画面，可带 --ar 画幅、--style 风格等参数",
-   "图生图：image_urls 传参考图（垫图）",
-   "v6 系列稳定版，写实与细节表现均衡",
-   "一次请求返回 4–5 张候选图，按次计费",
-   "自动异步：提交后立即返回 202 与 task_id，无需自己传 async",
-   "出图约 2–3 分钟，轮询 GET /v1/images/generations/{task_id} 取结果"
+   "v6.1，画风偏细腻，支持 cref 人物参考",
+   "一次请求返回 4 张单图加 1 张封面，按一次计费",
+   "自动异步：提交后立即返回 202 与 task_id，轮询 GET /v1/images/generations/{task_id} 取结果",
+   "prompt 必填且最多 1023 字符，n 只能为 1；不接受 stream:true",
+   "aspect_ratio 与 size 二选一，不能同时传",
+   "variation / upscale 等后续操作暂未开放"
   ],
   "params": [
    {
@@ -9716,73 +9802,165 @@
     "label": "模型",
     "type": "string",
     "required": "必填",
-    "usage": "模型 ID，例如 Midjourney-v7"
+    "usage": "固定填写 Midjourney-v6.1，不能改成别的名字。"
    },
    {
     "name": "prompt",
     "label": "提示词",
     "type": "string",
     "required": "必填",
-    "usage": "画面描述；可追加 Midjourney 参数，如 --ar 16:9、--v 7、--style raw"
+    "usage": "画面描述，最多 1023 个字符；传了参考图也必须有非空 prompt。可以用自然语言，也可以带 --ar、--style 这类参数。"
    },
    {
-    "name": "n",
-    "label": "张数",
-    "type": "integer",
+    "name": "aspect_ratio",
+    "label": "画面比例",
+    "type": "string",
     "required": "可选",
-    "usage": "1–4，默认 1"
+    "usage": "与 size 二选一，不能同时传。可选 auto、1:1、3:2、2:3、4:3、3:4、5:4、4:5、16:9、9:16、21:9、9:21；默认 9:16。"
    },
    {
     "name": "size",
-    "label": "画幅",
+    "label": "画面比例别名",
     "type": "string",
     "required": "可选",
-    "usage": "如 1024x1024、16:9；也可用 aspect_ratio 直接写 16:9"
+    "usage": "和 aspect_ratio 完全等价，只能二选一。示例：\"16:9\""
    },
    {
-    "name": "quality",
-    "label": "质量",
-    "type": "string",
+    "name": "image_urls",
+    "label": "参考图",
+    "type": "array",
     "required": "可选",
-    "usage": "输出质量档位"
+    "usage": "最多 5 张参考图，传公网 HTTP(S) 图片地址或图片 Data URL（data:image/...）。示例：[\"https://example.com/ref.png\"]"
+   },
+   {
+    "name": "stylize",
+    "label": "风格化",
+    "type": "integer",
+    "required": "可选",
+    "usage": "数值 0–1000，越大越艺术化，默认用模型自带值。"
+   },
+   {
+    "name": "chaos",
+    "label": "随机性",
+    "type": "integer",
+    "required": "可选",
+    "usage": "数值 0–100，越大四张图差异越大。"
+   },
+   {
+    "name": "weird",
+    "label": "怪异度",
+    "type": "integer",
+    "required": "可选",
+    "usage": "数值 0–3000，数值越大画面越跳脱。"
    },
    {
     "name": "seed",
     "label": "随机种子",
     "type": "integer",
     "required": "可选",
-    "usage": "固定种子便于复现"
-   },
-   {
-    "name": "negative_prompt",
-    "label": "反向提示",
-    "type": "string",
-    "required": "可选",
-    "usage": "不希望出现的元素"
-   },
-   {
-    "name": "image_urls",
-    "label": "垫图",
-    "type": "array",
-    "required": "可选",
-    "usage": "参考图 URL 数组"
+    "usage": "非负整数，固定种子便于复现同一张图。"
    },
    {
     "name": "response_format",
     "label": "返回格式",
     "type": "string",
     "required": "可选",
-    "usage": "url（默认）或 b64_json"
+    "usage": "b64_json 或 url，默认 b64_json。传 url 时返回本站图片链接；其他值会报错。"
+   },
+   {
+    "name": "n",
+    "label": "张数",
+    "type": "integer",
+    "required": "可选",
+    "usage": "只能填 1。一次请求固定返回 4 张单图加 1 张封面，按一次计费。"
+   },
+   {
+    "name": "negative_prompt",
+    "label": "反向提示词",
+    "type": "string",
+    "required": "可选",
+    "usage": "写不想出现的元素。固定版本用 negative_prompt；全系列用 no，不要混用。"
+   },
+   {
+    "name": "quality",
+    "label": "质量",
+    "type": "string",
+    "required": "可选",
+    "usage": "可选 0.25、0.5、1、2；niji7 不接受这个参数。"
+   },
+   {
+    "name": "raw",
+    "label": "Raw 模式",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "true/false，开启后减少模型自动美化，更贴近提示词。"
+   },
+   {
+    "name": "tile",
+    "label": "无缝平铺",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "true/false，输出可无缝拼接的图案。"
+   },
+   {
+    "name": "sref",
+    "label": "风格参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "传一张图片 URL 或 Data URL，让结果沿用它的风格。"
+   },
+   {
+    "name": "dref",
+    "label": "角色参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "传角色图片 URL 或 Data URL。"
+   },
+   {
+    "name": "cref",
+    "label": "人物参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "仅 version 6、6.1 或 Niji 6 支持，传人物图片 URL。"
+   },
+   {
+    "name": "iw",
+    "label": "参考图权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–3。"
+   },
+   {
+    "name": "cw",
+    "label": "参考权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–100。"
+   },
+   {
+    "name": "sw",
+    "label": "风格权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–1000。"
+   },
+   {
+    "name": "dw",
+    "label": "反权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–100。"
    }
   ],
   "examples": [
-   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v6.1\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\"\n  }'\n\n# 202 返回任务号：\n# {\"task_id\":\"imgtask_xxx\",\"status\":\"pending\",\"object\":\"image.task\"}",
-   "curl https://relaycat.best/v1/images/generations/imgtask_xxx \\\n  -H \"Authorization: Bearer sk-你的令牌\"\n\n# status: pending → processing → succeeded\n# response.data[].url 即为图片地址（cdn.relaycat.best）"
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v6.1\",\n    \"prompt\": \"A sailboat at sunrise, soft golden light\",\n    \"aspect_ratio\": \"16:9\"\n  }'\n\n# 202 返回任务号：\n# {\"task_id\":\"imgtask_xxx\",\"status\":\"pending\",\"object\":\"image.task\"}",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v6.1\",\n    \"prompt\": \"A small red cabin beside a quiet lake, cinematic light\",\n    \"aspect_ratio\": \"16:9\",\n    \"quality\": \"2\",\n    \"stylize\": 250,\n    \"raw\": true\n  }'",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v6.1\",\n    \"prompt\": \"Paint this scene in watercolor\",\n    \"image_urls\": [\"https://example.com/reference.png\"],\n    \"aspect_ratio\": \"1:1\",\n    \"response_format\": \"url\"\n  }'\n\n# 轮询取结果：\ncurl https://relaycat.best/v1/images/generations/imgtask_xxx \\\n  -H \"Authorization: Bearer ***\"\n# status: pending → processing → succeeded\n# 完成后 data[].url 为图片地址（cdn.relaycat.best），一次返回 4 张单图 + 1 张封面"
   ]
  },
  "Midjourney-v7": {
   "id": "Midjourney-v7",
-  "title": "Midjourney-v7",
+  "title": "Midjourney v7",
   "overview": [
    {
     "k": "模态",
@@ -9798,16 +9976,20 @@
    },
    {
     "k": "计费",
-    "v": "按次"
+    "v": "按次（一次请求 4 张单图 + 1 张封面）"
+   },
+   {
+    "k": "参考图",
+    "v": "最多 5 张，HTTP(S) 链接或 Data URL"
    }
   ],
   "caps": [
-   "文生图：prompt 直接描述画面，可带 --ar 画幅、--style 风格等参数",
-   "图生图：image_urls 传参考图（垫图）",
-   "v7，构图与语义理解更强，人像与文字更准",
-   "一次请求返回 4–5 张候选图，按次计费",
-   "自动异步：提交后立即返回 202 与 task_id，无需自己传 async",
-   "出图约 2–3 分钟，轮询 GET /v1/images/generations/{task_id} 取结果"
+   "v7，构图与语义更强，支持 oref 物体参考",
+   "一次请求返回 4 张单图加 1 张封面，按一次计费",
+   "自动异步：提交后立即返回 202 与 task_id，轮询 GET /v1/images/generations/{task_id} 取结果",
+   "prompt 必填且最多 1023 字符，n 只能为 1；不接受 stream:true",
+   "aspect_ratio 与 size 二选一，不能同时传",
+   "variation / upscale 等后续操作暂未开放"
   ],
   "params": [
    {
@@ -9815,73 +9997,165 @@
     "label": "模型",
     "type": "string",
     "required": "必填",
-    "usage": "模型 ID，例如 Midjourney-v7"
+    "usage": "固定填写 Midjourney-v7，不能改成别的名字。"
    },
    {
     "name": "prompt",
     "label": "提示词",
     "type": "string",
     "required": "必填",
-    "usage": "画面描述；可追加 Midjourney 参数，如 --ar 16:9、--v 7、--style raw"
+    "usage": "画面描述，最多 1023 个字符；传了参考图也必须有非空 prompt。可以用自然语言，也可以带 --ar、--style 这类参数。"
    },
    {
-    "name": "n",
-    "label": "张数",
-    "type": "integer",
+    "name": "aspect_ratio",
+    "label": "画面比例",
+    "type": "string",
     "required": "可选",
-    "usage": "1–4，默认 1"
+    "usage": "与 size 二选一，不能同时传。可选 auto、1:1、3:2、2:3、4:3、3:4、5:4、4:5、16:9、9:16、21:9、9:21；默认 9:16。"
    },
    {
     "name": "size",
-    "label": "画幅",
+    "label": "画面比例别名",
     "type": "string",
     "required": "可选",
-    "usage": "如 1024x1024、16:9；也可用 aspect_ratio 直接写 16:9"
+    "usage": "和 aspect_ratio 完全等价，只能二选一。示例：\"16:9\""
    },
    {
-    "name": "quality",
-    "label": "质量",
-    "type": "string",
+    "name": "image_urls",
+    "label": "参考图",
+    "type": "array",
     "required": "可选",
-    "usage": "输出质量档位"
+    "usage": "最多 5 张参考图，传公网 HTTP(S) 图片地址或图片 Data URL（data:image/...）。示例：[\"https://example.com/ref.png\"]"
+   },
+   {
+    "name": "stylize",
+    "label": "风格化",
+    "type": "integer",
+    "required": "可选",
+    "usage": "数值 0–1000，越大越艺术化，默认用模型自带值。"
+   },
+   {
+    "name": "chaos",
+    "label": "随机性",
+    "type": "integer",
+    "required": "可选",
+    "usage": "数值 0–100，越大四张图差异越大。"
+   },
+   {
+    "name": "weird",
+    "label": "怪异度",
+    "type": "integer",
+    "required": "可选",
+    "usage": "数值 0–3000，数值越大画面越跳脱。"
    },
    {
     "name": "seed",
     "label": "随机种子",
     "type": "integer",
     "required": "可选",
-    "usage": "固定种子便于复现"
-   },
-   {
-    "name": "negative_prompt",
-    "label": "反向提示",
-    "type": "string",
-    "required": "可选",
-    "usage": "不希望出现的元素"
-   },
-   {
-    "name": "image_urls",
-    "label": "垫图",
-    "type": "array",
-    "required": "可选",
-    "usage": "参考图 URL 数组"
+    "usage": "非负整数，固定种子便于复现同一张图。"
    },
    {
     "name": "response_format",
     "label": "返回格式",
     "type": "string",
     "required": "可选",
-    "usage": "url（默认）或 b64_json"
+    "usage": "b64_json 或 url，默认 b64_json。传 url 时返回本站图片链接；其他值会报错。"
+   },
+   {
+    "name": "n",
+    "label": "张数",
+    "type": "integer",
+    "required": "可选",
+    "usage": "只能填 1。一次请求固定返回 4 张单图加 1 张封面，按一次计费。"
+   },
+   {
+    "name": "negative_prompt",
+    "label": "反向提示词",
+    "type": "string",
+    "required": "可选",
+    "usage": "写不想出现的元素。固定版本用 negative_prompt；全系列用 no，不要混用。"
+   },
+   {
+    "name": "quality",
+    "label": "质量",
+    "type": "string",
+    "required": "可选",
+    "usage": "可选 0.25、0.5、1、2；niji7 不接受这个参数。"
+   },
+   {
+    "name": "raw",
+    "label": "Raw 模式",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "true/false，开启后减少模型自动美化，更贴近提示词。"
+   },
+   {
+    "name": "tile",
+    "label": "无缝平铺",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "true/false，输出可无缝拼接的图案。"
+   },
+   {
+    "name": "sref",
+    "label": "风格参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "传一张图片 URL 或 Data URL，让结果沿用它的风格。"
+   },
+   {
+    "name": "dref",
+    "label": "角色参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "传角色图片 URL 或 Data URL。"
+   },
+   {
+    "name": "oref",
+    "label": "物体参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "仅 v7 支持，传物体图片 URL。"
+   },
+   {
+    "name": "iw",
+    "label": "参考图权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–3。"
+   },
+   {
+    "name": "cw",
+    "label": "参考权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–100。"
+   },
+   {
+    "name": "sw",
+    "label": "风格权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–1000。"
+   },
+   {
+    "name": "dw",
+    "label": "反权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–100。"
    }
   ],
   "examples": [
-   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v7\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\"\n  }'\n\n# 202 返回任务号：\n# {\"task_id\":\"imgtask_xxx\",\"status\":\"pending\",\"object\":\"image.task\"}",
-   "curl https://relaycat.best/v1/images/generations/imgtask_xxx \\\n  -H \"Authorization: Bearer sk-你的令牌\"\n\n# status: pending → processing → succeeded\n# response.data[].url 即为图片地址（cdn.relaycat.best）"
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v7\",\n    \"prompt\": \"A sailboat at sunrise, soft golden light\",\n    \"aspect_ratio\": \"16:9\"\n  }'\n\n# 202 返回任务号：\n# {\"task_id\":\"imgtask_xxx\",\"status\":\"pending\",\"object\":\"image.task\"}",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v7\",\n    \"prompt\": \"A small red cabin beside a quiet lake, cinematic light\",\n    \"aspect_ratio\": \"16:9\",\n    \"quality\": \"2\",\n    \"stylize\": 250,\n    \"raw\": true\n  }'",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v7\",\n    \"prompt\": \"Paint this scene in watercolor\",\n    \"image_urls\": [\"https://example.com/reference.png\"],\n    \"aspect_ratio\": \"1:1\",\n    \"response_format\": \"url\"\n  }'\n\n# 轮询取结果：\ncurl https://relaycat.best/v1/images/generations/imgtask_xxx \\\n  -H \"Authorization: Bearer ***\"\n# status: pending → processing → succeeded\n# 完成后 data[].url 为图片地址（cdn.relaycat.best），一次返回 4 张单图 + 1 张封面"
   ]
  },
  "Midjourney-v8.1": {
   "id": "Midjourney-v8.1",
-  "title": "Midjourney-v8.1",
+  "title": "Midjourney v8.1",
   "overview": [
    {
     "k": "模态",
@@ -9897,16 +10171,20 @@
    },
    {
     "k": "计费",
-    "v": "按次"
+    "v": "按次（一次请求 4 张单图 + 1 张封面）"
+   },
+   {
+    "k": "参考图",
+    "v": "最多 5 张，HTTP(S) 链接或 Data URL"
    }
   ],
   "caps": [
-   "文生图：prompt 直接描述画面，可带 --ar 画幅、--style 风格等参数",
-   "图生图：image_urls 传参考图（垫图）",
-   "v8.1，画面质感和一致性进一步提升",
-   "一次请求返回 4–5 张候选图，按次计费",
-   "自动异步：提交后立即返回 202 与 task_id，无需自己传 async",
-   "出图约 2–3 分钟，轮询 GET /v1/images/generations/{task_id} 取结果"
+   "v8.1，支持 hd 高清开关",
+   "一次请求返回 4 张单图加 1 张封面，按一次计费",
+   "自动异步：提交后立即返回 202 与 task_id，轮询 GET /v1/images/generations/{task_id} 取结果",
+   "prompt 必填且最多 1023 字符，n 只能为 1；不接受 stream:true",
+   "aspect_ratio 与 size 二选一，不能同时传",
+   "variation / upscale 等后续操作暂未开放"
   ],
   "params": [
    {
@@ -9914,73 +10192,165 @@
     "label": "模型",
     "type": "string",
     "required": "必填",
-    "usage": "模型 ID，例如 Midjourney-v7"
+    "usage": "固定填写 Midjourney-v8.1，不能改成别的名字。"
    },
    {
     "name": "prompt",
     "label": "提示词",
     "type": "string",
     "required": "必填",
-    "usage": "画面描述；可追加 Midjourney 参数，如 --ar 16:9、--v 7、--style raw"
+    "usage": "画面描述，最多 1023 个字符；传了参考图也必须有非空 prompt。可以用自然语言，也可以带 --ar、--style 这类参数。"
    },
    {
-    "name": "n",
-    "label": "张数",
-    "type": "integer",
+    "name": "aspect_ratio",
+    "label": "画面比例",
+    "type": "string",
     "required": "可选",
-    "usage": "1–4，默认 1"
+    "usage": "与 size 二选一，不能同时传。可选 auto、1:1、3:2、2:3、4:3、3:4、5:4、4:5、16:9、9:16、21:9、9:21；默认 9:16。"
    },
    {
     "name": "size",
-    "label": "画幅",
+    "label": "画面比例别名",
     "type": "string",
     "required": "可选",
-    "usage": "如 1024x1024、16:9；也可用 aspect_ratio 直接写 16:9"
+    "usage": "和 aspect_ratio 完全等价，只能二选一。示例：\"16:9\""
    },
    {
-    "name": "quality",
-    "label": "质量",
-    "type": "string",
+    "name": "image_urls",
+    "label": "参考图",
+    "type": "array",
     "required": "可选",
-    "usage": "输出质量档位"
+    "usage": "最多 5 张参考图，传公网 HTTP(S) 图片地址或图片 Data URL（data:image/...）。示例：[\"https://example.com/ref.png\"]"
+   },
+   {
+    "name": "stylize",
+    "label": "风格化",
+    "type": "integer",
+    "required": "可选",
+    "usage": "数值 0–1000，越大越艺术化，默认用模型自带值。"
+   },
+   {
+    "name": "chaos",
+    "label": "随机性",
+    "type": "integer",
+    "required": "可选",
+    "usage": "数值 0–100，越大四张图差异越大。"
+   },
+   {
+    "name": "weird",
+    "label": "怪异度",
+    "type": "integer",
+    "required": "可选",
+    "usage": "数值 0–3000，数值越大画面越跳脱。"
    },
    {
     "name": "seed",
     "label": "随机种子",
     "type": "integer",
     "required": "可选",
-    "usage": "固定种子便于复现"
-   },
-   {
-    "name": "negative_prompt",
-    "label": "反向提示",
-    "type": "string",
-    "required": "可选",
-    "usage": "不希望出现的元素"
-   },
-   {
-    "name": "image_urls",
-    "label": "垫图",
-    "type": "array",
-    "required": "可选",
-    "usage": "参考图 URL 数组"
+    "usage": "非负整数，固定种子便于复现同一张图。"
    },
    {
     "name": "response_format",
     "label": "返回格式",
     "type": "string",
     "required": "可选",
-    "usage": "url（默认）或 b64_json"
+    "usage": "b64_json 或 url，默认 b64_json。传 url 时返回本站图片链接；其他值会报错。"
+   },
+   {
+    "name": "n",
+    "label": "张数",
+    "type": "integer",
+    "required": "可选",
+    "usage": "只能填 1。一次请求固定返回 4 张单图加 1 张封面，按一次计费。"
+   },
+   {
+    "name": "negative_prompt",
+    "label": "反向提示词",
+    "type": "string",
+    "required": "可选",
+    "usage": "写不想出现的元素。固定版本用 negative_prompt；全系列用 no，不要混用。"
+   },
+   {
+    "name": "quality",
+    "label": "质量",
+    "type": "string",
+    "required": "可选",
+    "usage": "可选 0.25、0.5、1、2；niji7 不接受这个参数。"
+   },
+   {
+    "name": "raw",
+    "label": "Raw 模式",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "true/false，开启后减少模型自动美化，更贴近提示词。"
+   },
+   {
+    "name": "tile",
+    "label": "无缝平铺",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "true/false，输出可无缝拼接的图案。"
+   },
+   {
+    "name": "hd",
+    "label": "高清",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "true/false，仅 v8.1、v8.2 支持。"
+   },
+   {
+    "name": "sref",
+    "label": "风格参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "传一张图片 URL 或 Data URL，让结果沿用它的风格。"
+   },
+   {
+    "name": "dref",
+    "label": "角色参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "传角色图片 URL 或 Data URL。"
+   },
+   {
+    "name": "iw",
+    "label": "参考图权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–3。"
+   },
+   {
+    "name": "cw",
+    "label": "参考权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–100。"
+   },
+   {
+    "name": "sw",
+    "label": "风格权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–1000。"
+   },
+   {
+    "name": "dw",
+    "label": "反权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–100。"
    }
   ],
   "examples": [
-   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.1\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\"\n  }'\n\n# 202 返回任务号：\n# {\"task_id\":\"imgtask_xxx\",\"status\":\"pending\",\"object\":\"image.task\"}",
-   "curl https://relaycat.best/v1/images/generations/imgtask_xxx \\\n  -H \"Authorization: Bearer sk-你的令牌\"\n\n# status: pending → processing → succeeded\n# response.data[].url 即为图片地址（cdn.relaycat.best）"
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.1\",\n    \"prompt\": \"A sailboat at sunrise, soft golden light\",\n    \"aspect_ratio\": \"16:9\"\n  }'\n\n# 202 返回任务号：\n# {\"task_id\":\"imgtask_xxx\",\"status\":\"pending\",\"object\":\"image.task\"}",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.1\",\n    \"prompt\": \"A small red cabin beside a quiet lake, cinematic light\",\n    \"aspect_ratio\": \"16:9\",\n    \"quality\": \"2\",\n    \"stylize\": 250,\n    \"raw\": true\n  }'",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.1\",\n    \"prompt\": \"Paint this scene in watercolor\",\n    \"image_urls\": [\"https://example.com/reference.png\"],\n    \"aspect_ratio\": \"1:1\",\n    \"response_format\": \"url\"\n  }'\n\n# 轮询取结果：\ncurl https://relaycat.best/v1/images/generations/imgtask_xxx \\\n  -H \"Authorization: Bearer ***\"\n# status: pending → processing → succeeded\n# 完成后 data[].url 为图片地址（cdn.relaycat.best），一次返回 4 张单图 + 1 张封面"
   ]
  },
  "Midjourney-v8.2": {
   "id": "Midjourney-v8.2",
-  "title": "Midjourney-v8.2",
+  "title": "Midjourney v8.2",
   "overview": [
    {
     "k": "模态",
@@ -9996,16 +10366,20 @@
    },
    {
     "k": "计费",
-    "v": "按次"
+    "v": "按次（一次请求 4 张单图 + 1 张封面）"
+   },
+   {
+    "k": "参考图",
+    "v": "最多 5 张，HTTP(S) 链接或 Data URL"
    }
   ],
   "caps": [
-   "文生图：prompt 直接描述画面，可带 --ar 画幅、--style 风格等参数",
-   "图生图：image_urls 传参考图（垫图）",
-   "v8.2，当前最新版本，适合高质量成图",
-   "一次请求返回 4–5 张候选图，按次计费",
-   "自动异步：提交后立即返回 202 与 task_id，无需自己传 async",
-   "出图约 2–3 分钟，轮询 GET /v1/images/generations/{task_id} 取结果"
+   "v8.2，当前最新固定版本，支持 hd",
+   "一次请求返回 4 张单图加 1 张封面，按一次计费",
+   "自动异步：提交后立即返回 202 与 task_id，轮询 GET /v1/images/generations/{task_id} 取结果",
+   "prompt 必填且最多 1023 字符，n 只能为 1；不接受 stream:true",
+   "aspect_ratio 与 size 二选一，不能同时传",
+   "variation / upscale 等后续操作暂未开放"
   ],
   "params": [
    {
@@ -10013,73 +10387,165 @@
     "label": "模型",
     "type": "string",
     "required": "必填",
-    "usage": "模型 ID，例如 Midjourney-v7"
+    "usage": "固定填写 Midjourney-v8.2，不能改成别的名字。"
    },
    {
     "name": "prompt",
     "label": "提示词",
     "type": "string",
     "required": "必填",
-    "usage": "画面描述；可追加 Midjourney 参数，如 --ar 16:9、--v 7、--style raw"
+    "usage": "画面描述，最多 1023 个字符；传了参考图也必须有非空 prompt。可以用自然语言，也可以带 --ar、--style 这类参数。"
    },
    {
-    "name": "n",
-    "label": "张数",
-    "type": "integer",
+    "name": "aspect_ratio",
+    "label": "画面比例",
+    "type": "string",
     "required": "可选",
-    "usage": "1–4，默认 1"
+    "usage": "与 size 二选一，不能同时传。可选 auto、1:1、3:2、2:3、4:3、3:4、5:4、4:5、16:9、9:16、21:9、9:21；默认 9:16。"
    },
    {
     "name": "size",
-    "label": "画幅",
+    "label": "画面比例别名",
     "type": "string",
     "required": "可选",
-    "usage": "如 1024x1024、16:9；也可用 aspect_ratio 直接写 16:9"
+    "usage": "和 aspect_ratio 完全等价，只能二选一。示例：\"16:9\""
    },
    {
-    "name": "quality",
-    "label": "质量",
-    "type": "string",
+    "name": "image_urls",
+    "label": "参考图",
+    "type": "array",
     "required": "可选",
-    "usage": "输出质量档位"
+    "usage": "最多 5 张参考图，传公网 HTTP(S) 图片地址或图片 Data URL（data:image/...）。示例：[\"https://example.com/ref.png\"]"
+   },
+   {
+    "name": "stylize",
+    "label": "风格化",
+    "type": "integer",
+    "required": "可选",
+    "usage": "数值 0–1000，越大越艺术化，默认用模型自带值。"
+   },
+   {
+    "name": "chaos",
+    "label": "随机性",
+    "type": "integer",
+    "required": "可选",
+    "usage": "数值 0–100，越大四张图差异越大。"
+   },
+   {
+    "name": "weird",
+    "label": "怪异度",
+    "type": "integer",
+    "required": "可选",
+    "usage": "数值 0–3000，数值越大画面越跳脱。"
    },
    {
     "name": "seed",
     "label": "随机种子",
     "type": "integer",
     "required": "可选",
-    "usage": "固定种子便于复现"
-   },
-   {
-    "name": "negative_prompt",
-    "label": "反向提示",
-    "type": "string",
-    "required": "可选",
-    "usage": "不希望出现的元素"
-   },
-   {
-    "name": "image_urls",
-    "label": "垫图",
-    "type": "array",
-    "required": "可选",
-    "usage": "参考图 URL 数组"
+    "usage": "非负整数，固定种子便于复现同一张图。"
    },
    {
     "name": "response_format",
     "label": "返回格式",
     "type": "string",
     "required": "可选",
-    "usage": "url（默认）或 b64_json"
+    "usage": "b64_json 或 url，默认 b64_json。传 url 时返回本站图片链接；其他值会报错。"
+   },
+   {
+    "name": "n",
+    "label": "张数",
+    "type": "integer",
+    "required": "可选",
+    "usage": "只能填 1。一次请求固定返回 4 张单图加 1 张封面，按一次计费。"
+   },
+   {
+    "name": "negative_prompt",
+    "label": "反向提示词",
+    "type": "string",
+    "required": "可选",
+    "usage": "写不想出现的元素。固定版本用 negative_prompt；全系列用 no，不要混用。"
+   },
+   {
+    "name": "quality",
+    "label": "质量",
+    "type": "string",
+    "required": "可选",
+    "usage": "可选 0.25、0.5、1、2；niji7 不接受这个参数。"
+   },
+   {
+    "name": "raw",
+    "label": "Raw 模式",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "true/false，开启后减少模型自动美化，更贴近提示词。"
+   },
+   {
+    "name": "tile",
+    "label": "无缝平铺",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "true/false，输出可无缝拼接的图案。"
+   },
+   {
+    "name": "hd",
+    "label": "高清",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "true/false，仅 v8.1、v8.2 支持。"
+   },
+   {
+    "name": "sref",
+    "label": "风格参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "传一张图片 URL 或 Data URL，让结果沿用它的风格。"
+   },
+   {
+    "name": "dref",
+    "label": "角色参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "传角色图片 URL 或 Data URL。"
+   },
+   {
+    "name": "iw",
+    "label": "参考图权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–3。"
+   },
+   {
+    "name": "cw",
+    "label": "参考权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–100。"
+   },
+   {
+    "name": "sw",
+    "label": "风格权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–1000。"
+   },
+   {
+    "name": "dw",
+    "label": "反权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–100。"
    }
   ],
   "examples": [
-   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.2\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\"\n  }'\n\n# 202 返回任务号：\n# {\"task_id\":\"imgtask_xxx\",\"status\":\"pending\",\"object\":\"image.task\"}",
-   "curl https://relaycat.best/v1/images/generations/imgtask_xxx \\\n  -H \"Authorization: Bearer sk-你的令牌\"\n\n# status: pending → processing → succeeded\n# response.data[].url 即为图片地址（cdn.relaycat.best）"
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.2\",\n    \"prompt\": \"A sailboat at sunrise, soft golden light\",\n    \"aspect_ratio\": \"16:9\"\n  }'\n\n# 202 返回任务号：\n# {\"task_id\":\"imgtask_xxx\",\"status\":\"pending\",\"object\":\"image.task\"}",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.2\",\n    \"prompt\": \"A small red cabin beside a quiet lake, cinematic light\",\n    \"aspect_ratio\": \"16:9\",\n    \"quality\": \"2\",\n    \"stylize\": 250,\n    \"raw\": true\n  }'",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-v8.2\",\n    \"prompt\": \"Paint this scene in watercolor\",\n    \"image_urls\": [\"https://example.com/reference.png\"],\n    \"aspect_ratio\": \"1:1\",\n    \"response_format\": \"url\"\n  }'\n\n# 轮询取结果：\ncurl https://relaycat.best/v1/images/generations/imgtask_xxx \\\n  -H \"Authorization: Bearer ***\"\n# status: pending → processing → succeeded\n# 完成后 data[].url 为图片地址（cdn.relaycat.best），一次返回 4 张单图 + 1 张封面"
   ]
  },
  "Midjourney-全系列": {
   "id": "Midjourney-全系列",
-  "title": "Midjourney-全系列",
+  "title": "Midjourney 全系列（可指定版本）",
   "overview": [
    {
     "k": "模态",
@@ -10095,16 +10561,20 @@
    },
    {
     "k": "计费",
-    "v": "按次"
+    "v": "按次（一次请求 4 张单图 + 1 张封面）"
+   },
+   {
+    "k": "参考图",
+    "v": "最多 5 张，HTTP(S) 链接或 Data URL"
    }
   ],
   "caps": [
-   "文生图：prompt 直接描述画面，可带 --ar 画幅、--style 风格等参数",
-   "图生图：image_urls 传参考图（垫图）",
-   "不指定版本时按全系能力出图，兼容各版本参数",
-   "一次请求返回 4–5 张候选图，按次计费",
-   "自动异步：提交后立即返回 202 与 task_id，无需自己传 async",
-   "出图约 2–3 分钟，轮询 GET /v1/images/generations/{task_id} 取结果"
+   "全系列，可在请求里用 version 或 niji_version 指定版本，默认 v8.2",
+   "一次请求返回 4 张单图加 1 张封面，按一次计费",
+   "自动异步：提交后立即返回 202 与 task_id，轮询 GET /v1/images/generations/{task_id} 取结果",
+   "prompt 必填且最多 1023 字符，n 只能为 1；不接受 stream:true",
+   "aspect_ratio 与 size 二选一，不能同时传",
+   "variation / upscale 等后续操作暂未开放"
   ],
   "params": [
    {
@@ -10112,68 +10582,202 @@
     "label": "模型",
     "type": "string",
     "required": "必填",
-    "usage": "模型 ID，例如 Midjourney-v7"
+    "usage": "固定填写 Midjourney-全系列，不能改成别的名字。"
    },
    {
     "name": "prompt",
     "label": "提示词",
     "type": "string",
     "required": "必填",
-    "usage": "画面描述；可追加 Midjourney 参数，如 --ar 16:9、--v 7、--style raw"
+    "usage": "画面描述，最多 1023 个字符；传了参考图也必须有非空 prompt。可以用自然语言，也可以带 --ar、--style 这类参数。"
    },
    {
-    "name": "n",
-    "label": "张数",
-    "type": "integer",
+    "name": "aspect_ratio",
+    "label": "画面比例",
+    "type": "string",
     "required": "可选",
-    "usage": "1–4，默认 1"
+    "usage": "与 size 二选一，不能同时传。可选 auto、1:1、3:2、2:3、4:3、3:4、5:4、4:5、16:9、9:16、21:9；默认 auto。"
    },
    {
     "name": "size",
-    "label": "画幅",
+    "label": "画面比例别名",
     "type": "string",
     "required": "可选",
-    "usage": "如 1024x1024、16:9；也可用 aspect_ratio 直接写 16:9"
+    "usage": "和 aspect_ratio 完全等价，只能二选一。示例：\"16:9\""
    },
    {
-    "name": "quality",
-    "label": "质量",
-    "type": "string",
+    "name": "image_urls",
+    "label": "参考图",
+    "type": "array",
     "required": "可选",
-    "usage": "输出质量档位"
+    "usage": "最多 5 张参考图，传公网 HTTP(S) 图片地址或图片 Data URL（data:image/...）。示例：[\"https://example.com/ref.png\"]"
+   },
+   {
+    "name": "stylize",
+    "label": "风格化",
+    "type": "integer",
+    "required": "可选",
+    "usage": "数值 0–1000，越大越艺术化，默认用模型自带值。"
+   },
+   {
+    "name": "chaos",
+    "label": "随机性",
+    "type": "integer",
+    "required": "可选",
+    "usage": "数值 0–100，越大四张图差异越大。"
+   },
+   {
+    "name": "weird",
+    "label": "怪异度",
+    "type": "integer",
+    "required": "可选",
+    "usage": "数值 0–3000，数值越大画面越跳脱。"
    },
    {
     "name": "seed",
     "label": "随机种子",
     "type": "integer",
     "required": "可选",
-    "usage": "固定种子便于复现"
-   },
-   {
-    "name": "negative_prompt",
-    "label": "反向提示",
-    "type": "string",
-    "required": "可选",
-    "usage": "不希望出现的元素"
-   },
-   {
-    "name": "image_urls",
-    "label": "垫图",
-    "type": "array",
-    "required": "可选",
-    "usage": "参考图 URL 数组"
+    "usage": "非负整数，固定种子便于复现同一张图。"
    },
    {
     "name": "response_format",
     "label": "返回格式",
     "type": "string",
     "required": "可选",
-    "usage": "url（默认）或 b64_json"
+    "usage": "b64_json 或 url，默认 b64_json。传 url 时返回本站图片链接；其他值会报错。"
+   },
+   {
+    "name": "n",
+    "label": "张数",
+    "type": "integer",
+    "required": "可选",
+    "usage": "只能填 1。一次请求固定返回 4 张单图加 1 张封面，按一次计费。"
+   },
+   {
+    "name": "version",
+    "label": "版本",
+    "type": "string",
+    "required": "可选",
+    "usage": "仅全系列支持，可选 5、5.1、5.2、6、6.1、7、8、8.1、8.2（字符串）；和 niji_version 互斥，默认 8.2。"
+   },
+   {
+    "name": "niji_version",
+    "label": "Niji 版本",
+    "type": "string",
+    "required": "可选",
+    "usage": "仅全系列支持，可选 5、6、7（字符串）；和 version 互斥。"
+   },
+   {
+    "name": "quality",
+    "label": "质量",
+    "type": "string",
+    "required": "可选",
+    "usage": "可选 0.25、0.5、1、2，或 auto、standard、medium、low、high、hd、4。"
+   },
+   {
+    "name": "no",
+    "label": "反向提示词",
+    "type": "string",
+    "required": "可选",
+    "usage": "写不想出现的元素。全系列用 no；五个固定版本用 negative_prompt，不要混用。"
+   },
+   {
+    "name": "raw",
+    "label": "Raw 模式",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "true/false。"
+   },
+   {
+    "name": "hd",
+    "label": "高清",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "true/false，全系列支持。"
+   },
+   {
+    "name": "tile",
+    "label": "无缝平铺",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "true/false。"
+   },
+   {
+    "name": "sref",
+    "label": "风格参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "图片 URL 或 Data URL。"
+   },
+   {
+    "name": "dref",
+    "label": "角色参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "图片 URL 或 Data URL。"
+   },
+   {
+    "name": "cref",
+    "label": "人物参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "仅 version 6/6.1 或 niji_version 6 时可用。"
+   },
+   {
+    "name": "oref",
+    "label": "物体参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "仅 version 7 时可用。"
+   },
+   {
+    "name": "iw",
+    "label": "参考图权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–3。"
+   },
+   {
+    "name": "cw",
+    "label": "参考权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–100。"
+   },
+   {
+    "name": "sw",
+    "label": "风格权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–1000。"
+   },
+   {
+    "name": "dw",
+    "label": "反权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–1000。"
+   },
+   {
+    "name": "ow",
+    "label": "省略权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–1000，仅全系列。"
+   },
+   {
+    "name": "stop",
+    "label": "停止位置",
+    "type": "number",
+    "required": "可选",
+    "usage": "10–100，仅全系列。"
    }
   ],
   "examples": [
-   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer sk-你的令牌\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-全系列\",\n    \"prompt\": \"a cat sitting on a windowsill at sunset, warm light --ar 16:9\"\n  }'\n\n# 202 返回任务号：\n# {\"task_id\":\"imgtask_xxx\",\"status\":\"pending\",\"object\":\"image.task\"}",
-   "curl https://relaycat.best/v1/images/generations/imgtask_xxx \\\n  -H \"Authorization: Bearer sk-你的令牌\"\n\n# status: pending → processing → succeeded\n# response.data[].url 即为图片地址（cdn.relaycat.best）"
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-全系列\",\n    \"prompt\": \"A sailboat at sunrise, soft golden light\",\n    \"aspect_ratio\": \"16:9\"\n  }'\n\n# 202 返回任务号：\n# {\"task_id\":\"imgtask_xxx\",\"status\":\"pending\",\"object\":\"image.task\"}",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-全系列\",\n    \"prompt\": \"A small red cabin beside a quiet lake, cinematic light\",\n    \"version\": \"8.2\",\n    \"aspect_ratio\": \"16:9\",\n    \"quality\": \"hd\",\n    \"stylize\": 250\n  }'",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney-全系列\",\n    \"prompt\": \"Paint this scene in watercolor\",\n    \"image_urls\": [\"https://example.com/reference.png\"],\n    \"aspect_ratio\": \"1:1\",\n    \"response_format\": \"url\"\n  }'\n\n# 轮询取结果：\ncurl https://relaycat.best/v1/images/generations/imgtask_xxx \\\n  -H \"Authorization: Bearer ***\"\n# status: pending → processing → succeeded\n# 完成后 data[].url 为图片地址（cdn.relaycat.best），一次返回 4 张单图 + 1 张封面"
   ]
  },
  "magi-2": {
