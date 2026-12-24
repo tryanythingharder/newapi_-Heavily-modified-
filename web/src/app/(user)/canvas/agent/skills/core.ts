@@ -163,7 +163,7 @@ sourceNodeIds 同时承担两件事：
 ## 9. 生成配置原则
 
 - 文本推理只使用全局文本模型；图片、视频和音频分别使用全局配置的对应模型。
-- generation.autoGenerateMedia=false 时，媒体工具只创建并配置节点与来源连线，不提交生成任务；不得重复调用工具催促提交，也不得把 idle 节点当成成品继续依赖。generation.autoGenerateMedia=true 时按现有链路直接提交。
+- 所有画布写操作只准备可编辑草案，用户确认编排后才会落到画布。删除节点和连线需要单独确认，所有媒体工具只准备候选任务，每次最多 12 项。费用审批只在页面进行，模型返回的 approvedPlan、approvedNodeIds 和自动生成设置均无法授权。请明确说明等待用户审阅，不把草稿、待选素材或未提交任务当成成品。
 - Agent 不选择、发明、替换或展示另一套私有模型。
 - 图片质量和尺寸默认读取当前画布 Agent 的 imageQuality/imageSize；默认 count=1，只有用户明确要求多个结果时才向工具传 count。
 - 视频清晰度和尺寸默认读取当前画布 Agent 的 videoQuality/videoSize；videoSeconds 和 videoGenerateAudio 仍来自用户已确认信息及全局能力配置，缺失时按对应 Skill 补齐。

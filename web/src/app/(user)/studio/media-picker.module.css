@@ -1,0 +1,32 @@
+.picker { margin:auto; padding:0; color:var(--ink); background:var(--surface); border:none; border-radius:22px; width:min(94vw,660px); max-height:90dvh; }
+.picker::backdrop { background:#100f0d73; backdrop-filter:blur(5px); }
+.inner { display:flex; flex-direction:column; padding:16px 22px; max-height:90dvh; gap:12px; }
+.inner :is(header,footer,button,label), .tabs, .preview { display:flex; align-items:center; gap:8px; }
+.inner header strong { font-size:18px; }
+.inner header span { color:var(--ink-soft); }
+.inner button { min-height:44px; min-width:44px; border-radius:10px; padding:0 12px; justify-content:center; }
+.inner button:disabled { opacity:.55; }
+.inner button:hover:enabled, .inner button[aria-pressed=true] { background:var(--surface-hover); }
+.inner :is(header,footer) button:last-child, .tabs button:last-child { margin-left:auto; }
+.inner footer button:last-child, .inner footer button:last-child:hover { background:var(--gradient); color:white; padding-inline:24px; }
+.search { border:1px solid var(--fine-strong); border-radius:12px; padding:0 12px; min-height:44px; }
+.search input { flex:1; min-width:0; min-height:44px; }
+.search:focus-within { outline:2px solid var(--brand); }
+.search input:focus-visible { outline:none; }
+.list { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:4px; min-height:92px; overflow-y:auto; }
+.list button { aspect-ratio:1; width:100%; padding:0; position:relative; overflow:hidden; background:var(--paper); }
+.list button[aria-pressed=true] { outline:2px solid var(--brand); outline-offset:1px; }
+.list svg { position:absolute; right:6px; top:6px; color:white; background:var(--gradient); padding:2px; border-radius:50%; }
+.list img { width:100%; height:100%; object-fit:cover; }
+.list span { padding:10px; text-align:left; overflow-wrap:anywhere; max-height:100%; overflow:hidden; }
+.inner p { padding:20px 0; grid-column:1/-1; text-align:center; color:var(--quiet); }
+.inner [role=alert] { color:var(--signal); padding:0; }
+.preview { min-height:52px; max-height:17dvh; overflow:auto; overflow-wrap:anywhere; }
+.preview img { width:38%; height:16dvh; object-fit:contain; background:var(--paper); border-radius:8px; }
+@media(max-width:540px) {
+    .list { grid-template-columns:repeat(3,1fr); }
+    .inner { padding:12px; gap:8px; }
+    .tabs { gap:0; }
+    .tabs button { padding-inline:7px; font-size:13px; }
+    .inner footer { gap:2px; }
+}

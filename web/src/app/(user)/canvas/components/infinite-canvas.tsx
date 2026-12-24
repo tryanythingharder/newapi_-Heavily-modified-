@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { canvasThemes, type CanvasBackgroundMode } from "@/lib/canvas-theme";
 import { useThemeStore } from "@/stores/use-theme-store";
 import type { ViewportTransform } from "../types";
-import type { CanvasAlignmentGuides } from "../utils/canvas-alignment";
+import type { CanvasAlignmentGuides } from "../utils/canvas-manual";
 
 type InfiniteCanvasProps = {
     containerRef: React.RefObject<HTMLDivElement | null>;
@@ -236,24 +236,23 @@ export function InfiniteCanvas({ containerRef, viewport, tool, backgroundMode = 
             onDrop={onDrop}
         >
             <CanvasGrid viewport={viewport} mode={backgroundMode} />
-            {typeof alignmentGuides.vertical === "number" ? (
-                <div
-                    className="pointer-events-none absolute inset-y-0 z-[90] w-px opacity-[.48]"
-                    style={{
-                        left: viewport.x + alignmentGuides.vertical * viewport.k,
-                        backgroundImage: `repeating-linear-gradient(to bottom, ${theme.canvas.selectionStroke} 0 5px, transparent 5px 10px)`,
-                    }}
-                />
-            ) : null}
-            {typeof alignmentGuides.horizontal === "number" ? (
-                <div
-                    className="pointer-events-none absolute inset-x-0 z-[90] h-px opacity-[.48]"
-                    style={{
-                        top: viewport.y + alignmentGuides.horizontal * viewport.k,
-                        backgroundImage: `repeating-linear-gradient(to right, ${theme.canvas.selectionStroke} 0 5px, transparent 5px 10px)`,
-                    }}
-                />
-            ) : null}
+            {alignmentGuides.lines?.map((line) => {
+                const vertical = line.orientation === "vertical";
+                const length = (line.end - line.start) * viewport.k;
+                return (
+                    <div
+                        key={line.id}
+                        className="pointer-events-none absolute z-[90] opacity-75"
+                        style={{
+                            left: viewport.x + (vertical ? line.coord : line.start) * viewport.k,
+                            top: viewport.y + (vertical ? line.start : line.coord) * viewport.k,
+                            width: vertical ? 1 : length,
+                            height: vertical ? length : 1,
+                            background: theme.canvas.selectionStroke,
+                        }}
+                    />
+                );
+            })}
             <div
                 className="absolute origin-top-left"
                 style={{ transform: `translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.k})`, "--canvas-inverse-scale": 1 / viewport.k } as React.CSSProperties}

@@ -1,58 +1,21 @@
 package handler
 
 import (
-	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/tigerowo/infinite-canvas/service"
 )
 
-func UserCanvasProjects(w http.ResponseWriter, r *http.Request) {
-	projects, err := service.CurrentUserCanvasProjects(r.Context())
-	if err != nil {
-		FailError(w, err)
-		return
-	}
-	OK(w, projects)
+// 旧客户端仍可能提交完整项目；通过鉴权后一律拒绝，不解析请求体。
+func CanvasProjectsDisabled(w http.ResponseWriter, _ *http.Request) {
+	canvasProjectError(w, service.ErrCanvasProjectsLocalOnly)
 }
 
-func SaveUserCanvasProject(w http.ResponseWriter, r *http.Request) {
-	var request struct {
-		Data json.RawMessage `json:"data"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil ||
-		len(request.Data) == 0 {
-		Fail(w, "数据内容不能为空")
+func canvasProjectError(w http.ResponseWriter, err error) {
+	if errors.Is(err, service.ErrCanvasProjectsLocalOnly) {
+		FailWithStatus(w, http.StatusGone, service.ErrCanvasProjectsLocalOnly.Error())
 		return
 	}
-
-	project, err := service.SaveCurrentUserCanvasProject(
-		r.Context(),
-		request.Data,
-	)
-	if err != nil {
-		FailError(w, err)
-		return
-	}
-	OK(w, project)
-}
-
-func SyncUserCanvasProjects(w http.ResponseWriter, r *http.Request) {
-	var request struct {
-		Projects []json.RawMessage `json:"projects"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		Fail(w, "画布项目参数无效")
-		return
-	}
-
-	projects, err := service.SyncCurrentUserCanvasProjects(
-		r.Context(),
-		request.Projects,
-	)
-	if err != nil {
-		FailError(w, err)
-		return
-	}
-	OK(w, projects)
+	FailError(w, err)
 }

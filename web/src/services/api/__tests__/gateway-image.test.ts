@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 import axios from "axios";
+import { Storage } from "happy-dom";
 
 import { batchCanvasImageTaskStatus, createCanvasImageTask, pollCanvasImageTaskStatus, type CanvasImageTask } from "../image";
 import { defaultConfig, useConfigStore } from "@/stores/use-config-store";
@@ -22,7 +23,7 @@ let responses: Array<Response | Error>;
 beforeEach(() => {
     requests.length = 0;
     responses = [];
-    Object.defineProperty(globalThis, "window", { configurable: true, value: { setTimeout, clearTimeout, location: { origin: "https://example.test" } } });
+    Object.defineProperty(globalThis, "window", { configurable: true, value: { setTimeout, clearTimeout, localStorage: new Storage(), location: { origin: "https://example.test" } } });
     useUserStore.setState({ runtimeMode: "embedded", gatewayUserId: "101", token: GATEWAY_SESSION_MARKER, isReady: true });
     const models = [model, "agnes-image-2.1"].map((id) => ({ id, supportedEndpointTypes: ["image-generation"] }));
     useConfigStore.setState({

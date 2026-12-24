@@ -426,7 +426,7 @@ async function createAgnesVideoV25RequestBody(config: AiConfig, model: string, p
     return body;
 }
 
-async function create88APIVideoRequestBody(config: AiConfig, model: string, prompt: string, input: Required<VideoReferenceInput>) {
+export async function create88APIVideoRequestBody(config: AiConfig, model: string, prompt: string, input: Required<VideoReferenceInput>) {
     const [images, videos, audios, firstFrame, lastFrame] = await Promise.all([
         Promise.all(input.references.map(referenceTo88APIUrl)),
         Promise.all(input.videoReferences.map(referenceTo88APIUrl)),
@@ -447,7 +447,7 @@ async function create88APIVideoRequestBody(config: AiConfig, model: string, prom
     if (lastFrame) metadata.lastFrame = lastFrame;
     if (audios.length) metadata.referenceAudios = audios;
 
-    const ratio = normalizeSeedanceRatio(config.size);
+    const ratio = ["3:2", "2:3"].includes(config.size) ? config.size : normalizeSeedanceRatio(config.size);
     const body: Record<string, unknown> = {
         model,
         prompt,
@@ -456,7 +456,7 @@ async function create88APIVideoRequestBody(config: AiConfig, model: string, prom
         // 固定档位模型不传 resolution 时只会落到最低档。
         resolution: normalizeVideoResolution(config.vquality),
         ...(ratio !== "adaptive" ? { ratio } : {}),
-        ...(supportsVideoAudioGeneration(model, "88api")
+        ...(supportsVideoAudioGeneration(model, "88api") || ["kling-3-0-turbo", "sd2-5"].includes(key)
             ? { generate_audio: boolConfig(config.videoGenerateAudio, false) }
             : {}),
     };
@@ -843,6 +843,9 @@ async function sharedReferenceUrl(storageKey: string | undefined, loadFile: () =
         return "";
     });
 }
+
+// 创作台单次提交与续查复用相同的请求和素材处理协议。
+export { aiApiUrl, aiHeaders, normalizeVideoResponse, publicHttpUrl, requestSharedFileUrl, uploadReferenceFile };
 
 async function uploadReferenceFile(file: File) {
     const formData = new FormData();

@@ -1,14 +1,15 @@
 "use client";
 
 import { withBasePath } from "@/lib/base-path";
-import { Menu } from "lucide-react";
+import { ArrowLeft, Menu } from "lucide-react";
+import { StudioTaskButton } from "@/components/studio-tasks-tray";
+import { requestCanvasHostNavigation } from "@/components/layout/client-root-init";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { navigationToolHref, navigationTools, type NavigationToolSlug } from "@/constant/navigation-tools";
 import { openCanvasOnboarding } from "@/components/canvas-onboarding";
-import { GatewayTokenSelector } from "@/components/gateway-token-selector";
 import { MobileNavDrawer } from "@/components/layout/mobile-nav-drawer";
 import { UserStatusActions } from "@/components/layout/user-status-actions";
 import { cn } from "@/lib/utils";
@@ -39,8 +40,8 @@ export function AppTopNav() {
     return (
         <>
             {!hideHeader ? (
-                <header className="sticky top-0 z-20 h-16 shrink-0 border-b border-stone-200 bg-background/90 backdrop-blur-xl dark:border-stone-800">
-                    <div className="mx-auto flex h-full max-w-7xl items-stretch justify-between gap-5 px-6">
+                <header className={cn("sticky top-0 z-20 shrink-0 border-b border-stone-200 bg-background/90 backdrop-blur-xl dark:border-stone-800", gatewayEmbedded ? "h-12" : "h-16")}>
+                    <div className={cn("mx-auto flex h-full max-w-7xl items-stretch justify-between", gatewayEmbedded ? "gap-3 px-4" : "gap-5 px-6")}>
                         <div className="flex min-w-0 items-center">
                             {!gatewayEmbedded ? <Link href="/" className="flex h-full shrink-0 items-center gap-2 text-sm font-semibold leading-none tracking-tight text-stone-950 transition hover:text-stone-600 dark:text-stone-100 dark:hover:text-stone-300">
                                 <span
@@ -50,7 +51,7 @@ export function AppTopNav() {
                                         WebkitMask: `url(${withBasePath("/logo.svg")}) center / contain no-repeat`,
                                     }}
                                 />
-                                <span className="text-base font-medium">无限画布</span>
+                                <span className="text-base font-medium">AI Studio</span>
                             </Link> : null}
 
                             <button
@@ -63,7 +64,7 @@ export function AppTopNav() {
                                 <Menu className="size-5" />
                             </button>
 
-                            <nav className="hide-scrollbar ml-8 hidden h-16 min-w-0 items-center gap-7 overflow-x-auto md:flex">
+                            <nav className={cn("hide-scrollbar hidden min-w-0 items-center overflow-x-auto md:flex", gatewayEmbedded ? "ml-0 h-12 gap-5" : "ml-8 h-16 gap-7")}>
                                 {navigationTools.map((tool) => {
                                     const Icon = tool.icon;
                                     const active = tool.slug === activeToolSlug;
@@ -72,7 +73,8 @@ export function AppTopNav() {
                                             key={tool.slug}
                                             href={navigationToolHref(tool)}
                                             className={cn(
-                                                "relative flex h-16 shrink-0 items-center gap-2 text-sm leading-6 transition after:absolute after:inset-x-0 after:bottom-0 after:h-px",
+                                                "relative flex shrink-0 items-center gap-2 text-sm leading-6 transition after:absolute after:inset-x-0 after:bottom-0 after:h-px",
+                                                gatewayEmbedded ? "h-12" : "h-16",
                                                 active
                                                     ? "font-medium text-stone-950 after:bg-stone-950 dark:text-stone-100 dark:after:bg-stone-100"
                                                     : "text-stone-500 after:bg-transparent hover:text-stone-950 dark:text-stone-400 dark:hover:text-stone-100",
@@ -91,15 +93,17 @@ export function AppTopNav() {
                                 <>
                                     <button
                                         type="button"
-                                        className="shrink-0 text-sm text-stone-500 transition hover:text-stone-950 dark:text-stone-400 dark:hover:text-stone-100"
+                                        className="shrink-0 text-xs text-stone-500 transition hover:text-stone-950 dark:text-stone-400 dark:hover:text-stone-100"
                                         onClick={openCanvasOnboarding}
                                     >
                                         新手引导
                                     </button>
-                                    <GatewayTokenSelector compact />
+                                    <StudioTaskButton />
+                                    <button type="button" className="inline-flex shrink-0 items-center gap-1 text-xs text-stone-500 transition hover:text-stone-950 dark:text-stone-400 dark:hover:text-stone-100" onClick={() => { if (window.parent === window) window.location.assign("/"); else requestCanvasHostNavigation("return"); }}>
+                                        <ArrowLeft className="size-3.5" />返回主站
+                                    </button>
                                 </>
-                            ) : null}
-                            <UserStatusActions />
+                            ) : <UserStatusActions />}
                         </div>
                     </div>
                 </header>

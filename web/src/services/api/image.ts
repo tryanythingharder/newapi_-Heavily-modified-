@@ -9,7 +9,7 @@ import { isMimoChannel, mimoModels } from "@/lib/mimo-tts";
 import { modelChannelAttributionHeaders } from "@/lib/model-channel";
 import { dataUrlToGeminiInlineData, geminiActionUrl, geminiDirectHeaders, geminiErrorMessage, isGeminiConfig, normalizeGeminiBaseUrl } from "@/lib/gemini";
 import { autoSyncImage, imageToDataUrl, resolveImageUrl, type UploadedImage } from "@/services/image-storage";
-import { fetchGatewayImageTask, parseGatewayImageTask, taskMessage } from "./gateway-image";
+import { fetchGatewayImageTask, isGatewayImageTaskId, parseGatewayImageTask, taskMessage } from "./gateway-image";
 import { buildApiUrl, captureGatewayExecution, restoreGatewayExecution, type GatewayExecutionContext, channelIdForActiveModel, channelProtocolForConfig, directAIProviderForConfig, gatewayEmbeddedActive, gatewayRelayBasePath, gatewayRelayHeaders, localChannelForActiveModel, type AiConfig } from "@/stores/use-config-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { fetchAutoDLWorkflows } from "./autodl";
@@ -78,7 +78,7 @@ export type CanvasImageTask = {
     error?: { message?: string };
     error_detail?: string;
 };
-export type CanvasImageTaskOptions = { nodeId?: string; source?: "canvas" | "image-workbench" | "workflow" | "ecommerce"; sourceId?: string; clientTaskId?: string; signal?: AbortSignal; onServerTask?: () => void };
+export type CanvasImageTaskOptions = { nodeId?: string; source?: "canvas" | "image-workbench" | "workflow" | "ecommerce"; sourceId?: string; clientTaskId?: string; signal?: AbortSignal; onServerTask?: () => void; studio?: { beforeSubmit: () => void; report: (id: string) => Promise<void> } };
 
 type ParsedImageResponse = {
     images: GeneratedImage[];
@@ -1074,27 +1074,37 @@ async function submitGatewayImageTask(config: AiConfig, prompt: string, referenc
             applyImageGenerationOptions(body, config, params);
         }
     }
-    const json = JSON.stringify({ ...body, async: true });
+    const json = JSON.stringify({ ...body, ...(options.studio ? { n: 1 } : {}), ...(execution ? { async: true } : {}) });
     if (new Blob([json]).size > 24 * 1024 * 1024) throw new ImageRequestError("图片请求超过 24 MB，请缩小参考图后再提交");
     options.signal?.throwIfAborted();
+    options.studio?.beforeSubmit();
     const response = await withTimeout(params.timeoutSeconds, options.signal, (signal) => fetch(aiApiUrl(config, "/images/generations"), {
-        method: "POST", headers: gatewayRelayHeaders(config, "application/json"), body: json, signal,
+        method: "POST", headers: aiHeaders(config, "application/json"), body: json, signal,
     }));
     const payload = await response.json().catch(() => null);
     options.signal?.throwIfAborted();
-    restoreGatewayExecution(config, execution);
-    if (!response.ok) throw new ImageRequestError(taskMessage(payload?.error?.message || payload?.msg, `图片任务创建失败（${response.status}）`));
+    if (execution) restoreGatewayExecution(config, execution);
+    if (!response.ok) throw imageSubmissionError(response, payload);
     const metadata = { source: options.source || "canvas", source_id: options.sourceId, node_id: options.nodeId, prompt };
     if (response.status === 202 || payload?.object === "image.task" || payload?.task_id) {
-        return syncCanvasImageTask({ ...metadata, ...parseGatewayImageTask(payload, execution, gatewayImageUrls) });
+        if (!execution) throw new ImageRequestError("未收到同步图片结果，请核对任务状态");
+        if (options.studio && payload?.object === "image.task" && isGatewayImageTaskId(payload.task_id)) await options.studio.report(payload.task_id);
+        const task = { ...metadata, ...parseGatewayImageTask(payload, execution, gatewayImageUrls) };
+        return options.studio ? task : syncCanvasImageTask(task);
     }
     // 同一次 POST 可能由旧网关直接返回结果。绝不通过第二次提交探测兼容性。
     if (!Array.isArray(payload?.data)) throw new ImageRequestError("未收到图片或有效任务编号，请先核实生成结果，避免重复提交");
     const urls = gatewayImageUrls(payload);
-    return syncCanvasImageTask({
-        ...metadata, id: options.clientTaskId || nanoid(), model: config.model, channelId: execution.channelId,
+    const task = {
+        ...metadata, id: options.clientTaskId || nanoid(), model: config.model, channelId: execution?.channelId || config.activeChannelId,
         status: "completed", progress: 100, image_urls: urls, image_url: urls[0], url: urls[0],
-    });
+    };
+    return options.studio ? task : syncCanvasImageTask(task);
+}
+
+function imageSubmissionError(response: Response, payload: ImageApiResponse | null) {
+    const error = new ImageRequestError(taskMessage(payload?.error?.message || payload?.msg, `图片任务创建失败（${response.status}）`));
+    return [400, 401, 403, 413, 415, 422].includes(response.status) ? Object.assign(error, { definite: true }) : error;
 }
 
 /**
@@ -1112,11 +1122,13 @@ export async function createCanvasImageEditingTask(config: AiConfig, prompt: str
     formData.set("model", config.model);
     formData.set("prompt", withPromptGuard(config, withSystemPrompt(config, prompt)));
     formData.set("n", "1");
-    if (config.size && config.size !== "auto") formData.set("size", config.size);
+    if (params.size) formData.set("size", params.size);
+    if (params.quality) formData.set("quality", params.quality);
     files.forEach((file) => formData.append("image[]", file));
     const size = files.reduce((total, file) => total + file.size, 0);
     if (size > 24 * 1024 * 1024) throw new ImageRequestError("参考图总大小超过 24 MB，请压缩后再试");
     options.signal?.throwIfAborted();
+    options.studio?.beforeSubmit();
     const run = { ...config, gatewayExecution: execution } as AiConfig;
     const response = await withTimeout(params.timeoutSeconds, options.signal, (signal) => fetch(aiApiUrl(run, "/images/edits"), {
         method: "POST", headers: aiHeaders(run), body: formData, signal,
@@ -1124,13 +1136,18 @@ export async function createCanvasImageEditingTask(config: AiConfig, prompt: str
     const payload = await response.json().catch(() => null);
     options.signal?.throwIfAborted();
     if (execution) restoreGatewayExecution(config, execution);
-    if (!response.ok) throw new ImageRequestError(taskMessage(payload?.error?.message || payload?.msg, `换装任务创建失败（${response.status}）`));
+    if (!response.ok) throw imageSubmissionError(response, payload);
     const metadata = { source: options.source || "ecommerce", source_id: options.sourceId, node_id: options.nodeId, prompt };
+    if (options.studio && execution && payload?.object === "image.task" && isGatewayImageTaskId(payload.task_id)) {
+        await options.studio.report(payload.task_id);
+        return { ...metadata, ...parseGatewayImageTask(payload, execution, gatewayImageUrls) };
+    }
     if (Array.isArray(payload?.data)) {
         const urls = gatewayImageUrls(payload);
         if (urls.length) {
-            return syncCanvasImageTask({ ...metadata, id: options.clientTaskId || nanoid(), model: config.model, channelId: execution?.channelId || "",
-                status: "completed", progress: 100, image_urls: urls, image_url: urls[0], url: urls[0] });
+            const task = { ...metadata, id: options.clientTaskId || nanoid(), model: config.model, channelId: execution?.channelId || config.activeChannelId,
+                status: "completed", progress: 100, image_urls: urls, image_url: urls[0], url: urls[0] };
+            return options.studio ? task : syncCanvasImageTask(task);
         }
     }
     if (payload?.task_id || payload?.object === "image.task") {
@@ -1141,6 +1158,10 @@ export async function createCanvasImageEditingTask(config: AiConfig, prompt: str
 }
 
 export async function createCanvasImageTask(config: AiConfig & { seedIndex?: number; seedCount?: number }, prompt: string, references: ReferenceImage[], options: CanvasImageTaskOptions = {}): Promise<CanvasImageTask> {
+    if (options.studio) {
+        if (references.length) return createCanvasImageEditingTask(config, prompt, references, options);
+        return submitGatewayImageTask(captureGatewayExecution({ ...config, count: "1" }), prompt, [], options);
+    }
     if (gatewayEmbeddedActive()) {
         config = captureGatewayExecution({ ...config, count: "1" });
         if (usesGatewayImageQueue(config, references)) return submitGatewayImageTask(config, prompt, references, options);
@@ -1179,10 +1200,11 @@ export async function createCanvasImageTask(config: AiConfig & { seedIndex?: num
     return syncCanvasImageTask(payload.data);
 }
 
-export async function pollCanvasImageTaskStatus(taskId: string, signal?: AbortSignal, execution?: GatewayExecutionContext): Promise<CanvasImageTask> {
+export async function pollCanvasImageTaskStatus(taskId: string, signal?: AbortSignal, execution?: GatewayExecutionContext, deferSync = false): Promise<CanvasImageTask> {
     if (gatewayEmbeddedActive() || execution) {
         const payload = await fetchGatewayImageTask(taskId, execution, signal);
-        return syncCanvasImageTask(parseGatewayImageTask(payload, execution!, gatewayImageUrls, taskId));
+        const task = parseGatewayImageTask(payload, execution!, gatewayImageUrls, taskId);
+        return deferSync ? task : syncCanvasImageTask(task);
     }
     const token = useUserStore.getState().token;
     if (!token) throw new Error("请先登录后再使用云端渠道");

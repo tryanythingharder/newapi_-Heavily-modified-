@@ -7,7 +7,10 @@ import { AppTopNav } from "@/components/layout/app-top-nav";
 import { BootstrapShell } from "@/components/layout/bootstrap-shell";
 import { CanvasOnboarding } from "@/components/canvas-onboarding";
 import { assertAccountSession } from "@/lib/account-scoped-storage";
+import { StudioTasksTray } from "@/components/studio-tasks-tray";
+import { StudioShell } from "./studio/shell";
 import { fetchUserConfig } from "@/services/api/user-config";
+import { bindStudioTasks } from "@/stores/studio-tasks";
 import { useUserStore, type AccountSession } from "@/stores/use-user-store";
 
 const protectedPrefixes = ["/asset-library"];
@@ -24,7 +27,10 @@ export default function UserLayout({ children }: { children: ReactNode }) {
     const isLoginPage = pathname === "/login";
     const isProtectedPage = protectedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
     // 创作台自带侧栏外壳，不再叠一层应用顶栏。
-    const usesStudioShell = pathname === "/studio" || pathname.startsWith("/studio/");
+    const isAssetsPage = pathname === "/assets" || pathname.startsWith("/assets/");
+    // /studio/* is wrapped by studio/layout.tsx; /assets is a sibling and must be wrapped here.
+    const usesStudioShell = pathname === "/studio" || pathname.startsWith("/studio/") || isAssetsPage;
+    const usesCanvasStage = pathname === "/canvas" || pathname.startsWith("/canvas/");
 
     useEffect(() => {
         if (!isReady || !isProtectedPage || user) return;
@@ -40,17 +46,16 @@ export default function UserLayout({ children }: { children: ReactNode }) {
         void (async () => {
             const [canvas, assets] = await Promise.all([import("@/app/(user)/canvas/stores/use-canvas-store"), import("@/stores/use-asset-store")]);
             assertAccountSession(session);
+            // 素材清理依赖旧画布的引用列表。这里只读取本机记录，不向账号同步画布。
             await Promise.all([canvas.rehydrateCanvasStore(), assets.rehydrateAssetStore()]);
             assertAccountSession(session);
-            // 本地缓存（IndexedDB）就绪即可渲染画布；云端配置与素材同步要走网络，
-            // 挪到后台执行，首屏不再等它们。
-            if (!cancelled) setHydratedSession(session);
+            if (cancelled) return;
+            setHydratedSession(session);
             if (token) {
                 try {
                     const config = await fetchUserConfig(token);
                     assertAccountSession(session);
                     const syncEnabled = config.syncCapabilities?.userData === true;
-                    canvas.useCanvasStore.getState().setSyncEnabled(syncEnabled);
                     await assets.useAssetStore.getState().hydrateAccountAssets(token, syncEnabled);
                 } catch {
                     // 同账户服务暂不可达时仍使用自己的本地缓存，不能清空已有作品。
@@ -60,17 +65,21 @@ export default function UserLayout({ children }: { children: ReactNode }) {
         return () => { cancelled = true; };
     }, [accountKey, identityRevision, isLoginPage, isReady]);
 
-    // 身份模式未定时仍是纯加载态；账号缓存就绪前先渲染顶栏外壳，内容区显示骨架，
-    // 而不是整页 return null（此前慢网络下看不到任何东西）。
-    if (runtimeMode === "pending") return <BootstrapShell />;
     const contentReady = isLoginPage || (isReady && hydratedSession?.accountKey === accountKey && hydratedSession?.identityRevision === identityRevision);
+    useEffect(() => {
+        if (!contentReady || isLoginPage) return;
+        return bindStudioTasks();
+    }, [accountKey, contentReady, identityRevision, isLoginPage]);
+
+    if (runtimeMode === "pending") return <BootstrapShell />;
     return (
         <div key={`${runtimeMode}:${accountKey}:${identityRevision}`} className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
-            {!usesStudioShell && <AppTopNav />}
-            {!usesStudioShell && <CanvasOnboarding />}
+            {!usesStudioShell && !usesCanvasStage && <AppTopNav />}
+            {!usesStudioShell && !usesCanvasStage && <CanvasOnboarding />}
             <div className="min-h-0 flex-1 overflow-hidden">
-                {!contentReady ? <BootstrapShell fullscreen={false} /> : isProtectedPage && (!isReady || !user) ? null : children}
+                {!contentReady ? <BootstrapShell fullscreen={false} /> : isProtectedPage && (!isReady || !user) ? null : isAssetsPage ? <StudioShell>{children}</StudioShell> : children}
             </div>
+            <StudioTasksTray />
         </div>
     );
 }

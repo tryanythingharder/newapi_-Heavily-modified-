@@ -1,411 +1,241 @@
 "use client";
 
-import { Copy, Download, PencilLine, Search, Trash2 } from "lucide-react";
+import { ArrowUpRight, AudioLines, Copy, Download, FolderOpen, ImageOff, Images, PencilLine, Plus, Tags, Trash2, Upload, Video } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { App, Button, Card, Drawer, Empty, Image, Input, Modal, Pagination, Select, Space, Tag, Typography } from "antd";
+import { App, ConfigProvider, Modal } from "antd";
 import { saveAs } from "file-saver";
 
+import { AssetFormModal } from "@/components/assets/asset-form-modal";
 import { useCopyText } from "@/hooks/use-copy-text";
 import { formatBytes } from "@/lib/image-utils";
-import { cn } from "@/lib/utils";
 import { useAssetStore, type Asset, type AssetKind } from "@/stores/use-asset-store";
+import { createLibraryView, LibraryPager, LibraryPreview, LibrarySearch } from "../studio/library-view";
+import { sendToStudio } from "../studio/studio-session";
+import { useStudioScope, type Scope } from "../studio/use-studio-scope";
 import { exportAssets, readAssetPackage } from "./asset-transfer";
-import { AssetFormModal } from "@/components/assets/asset-form-modal";
+import s from "../studio/library.module.css";
 
-const kindOptions = [
-    { label: "全部", value: "all" },
-    { label: "文本", value: "text" },
-    { label: "图片", value: "image" },
-    { label: "视频", value: "video" },
-    { label: "音频", value: "audio" },
-];
+const kinds = { all: "全部", text: "文本", image: "图片", video: "视频", audio: "音频" };
+type View = { keyword: string; kind: AssetKind | "all"; category: string; tags: string[]; page: number; pageSize: number; selected: string };
+const initial: View = { keyword: "", kind: "all", category: "", tags: [], page: 1, pageSize: 12, selected: "" };
+const useAssetsView = createLibraryView<View>();
 
 export default function AssetsPage() {
+    const scope = useStudioScope();
+    if (!scope) return <p role="status" className="p-6 text-sm">正在确认当前账号…</p>;
+    return <Assets key={scope.session.namespace + ":" + scope.session.revision} scope={scope} />;
+}
+
+function Assets({ scope }: { scope: Scope }) {
     const { message } = App.useApp();
+    const router = useRouter();
     const copyText = useCopyText();
     const assetInputRef = useRef<HTMLInputElement>(null);
-    const assets = useAssetStore((state) => state.assets);
-    const addAsset = useAssetStore((state) => state.addAsset);
-    const removeAsset = useAssetStore((state) => state.removeAsset);
-    const [keyword, setKeyword] = useState("");
-    const [kindFilter, setKindFilter] = useState<AssetKind | "all">("all");
-    const [categoryFilter, setCategoryFilter] = useState("");
-    const [tagFilters, setTagFilters] = useState<string[]>([]);
-    const [page, setPage] = useState(1);
-    const [pageSize, setPageSize] = useState(12);
+    const assets = useAssetStore(state => state.assets);
+    const addAsset = useAssetStore(state => state.addAsset);
+    const removeAsset = useAssetStore(state => state.removeAsset);
+    const { view, change, viewport } = useAssetsView(scope, initial, true);
+    const { keyword, kind, category, tags, page, pageSize, selected } = view;
     const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
     const [isAssetOpen, setIsAssetOpen] = useState(false);
-    const [previewAsset, setPreviewAsset] = useState<Asset | null>(null);
     const [deletingAsset, setDeletingAsset] = useState<Asset | null>(null);
-    const validAssets = useMemo(() => assets.filter((asset) => asset.kind === "text" || asset.kind === "image" || asset.kind === "video" || asset.kind === "audio"), [assets]);
-    const categories = useMemo(() => Array.from(new Set(validAssets.flatMap((asset) => asset.category ? [asset.category] : []))), [validAssets]);
-    const tags = useMemo(() => Array.from(new Set(validAssets.flatMap((asset) => asset.tags))), [validAssets]);
-
-    const filteredAssets = useMemo(() => {
+    const [showTags, setShowTags] = useState(tags.length > 0);
+    const [busy, setBusy] = useState("");
+    const [broken, setBroken] = useState<Record<string, string>>({});
+    const validAssets = useMemo(() => assets.filter(asset => ["text", "image", "video", "audio"].includes(asset.kind)), [assets]);
+    const categories = useMemo(() => Array.from(new Set(validAssets.flatMap(asset => asset.category ? [asset.category] : []))), [validAssets]);
+    const allTags = useMemo(() => Array.from(new Set(validAssets.flatMap(asset => asset.tags))), [validAssets]);
+    const filtered = useMemo(() => {
         const query = keyword.trim().toLowerCase();
-        return validAssets.filter((asset) => {
-            if (kindFilter !== "all" && asset.kind !== kindFilter) return false;
-            if (categoryFilter && asset.category !== categoryFilter) return false;
-            if (tagFilters.length && !tagFilters.some((tag) => asset.tags.includes(tag))) return false;
-            if (!query) return true;
-            return assetSearchText(asset).includes(query);
+        return validAssets.filter(asset => {
+            if (kind !== "all" && asset.kind !== kind) return false;
+            if (category && asset.category !== category) return false;
+            if (tags.length && !tags.some(tag => asset.tags.includes(tag))) return false;
+            return !query || [asset.title, asset.source, asset.category, ...asset.tags, asset.kind === "text" ? asset.data.content : asset.data.mimeType].join(" ").toLowerCase().includes(query);
         });
-    }, [validAssets, keyword, kindFilter, categoryFilter, tagFilters]);
-
-    const visibleAssets = useMemo(() => {
-        const start = (page - 1) * pageSize;
-        return filteredAssets.slice(start, start + pageSize);
-    }, [filteredAssets, page, pageSize]);
-
+    }, [validAssets, keyword, kind, category, tags]);
+    const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
+    const preview = visible.find(asset => asset.id === selected);
+    const failed = (asset: Asset) => asset.kind !== "text" && (broken[asset.id] === asset.updatedAt || !(asset.kind === "image" ? asset.data.dataUrl : asset.data.url));
+    const markBroken = (asset: Asset) => setBroken(items => ({ ...items, [asset.id]: asset.updatedAt }));
+    const filter = (patch: Partial<View>) => change({ page: 1, selected: "", ...patch }, true);
+    const reset = () => filter({ ...initial, pageSize });
+    const closePreview = () => change({ selected: "" });
     useEffect(() => {
-        const maxPage = Math.max(1, Math.ceil(filteredAssets.length / pageSize));
-        setPage((value) => Math.min(value, maxPage));
-    }, [filteredAssets.length, pageSize]);
+        if (page > pages) change({ page: pages, selected: "" }, true);
+    }, [page, pages]);
 
-    const openCreate = () => {
-        setEditingAsset(null);
-        setIsAssetOpen(true);
-    };
-
-    const openEdit = (asset: Asset) => {
+    function openForm(asset: Asset | null) {
+        closePreview();
         setEditingAsset(asset);
         setIsAssetOpen(true);
-    };
-
-    const copyAssetText = async (asset: Asset) => {
-        if (asset.kind !== "text") return;
-        copyText(asset.data.content, "文本已复制");
-    };
-
-    const downloadAsset = (asset: Asset) => {
-        if (asset.kind !== "image" && asset.kind !== "video" && asset.kind !== "audio") return;
-        const url = asset.kind === "image" ? asset.data.dataUrl : asset.data.url;
-        saveAs(url, `${asset.title || "asset"}.${asset.data.mimeType.split("/")[1] || "png"}`);
-    };
-
-    const exportAllAssets = async () => {
-        if (!validAssets.length) {
-            message.warning("暂无素材可导出");
+    }
+    function sendAsset(asset: Asset, mode: "image" | "video") {
+        if (!scope.active() || failed(asset) || (asset.kind !== "text" && asset.kind !== "image")) return;
+        const use = asset.kind === "text" ? "text" : mode === "image" ? "reference" : "first_frame";
+        router.push(sendToStudio(scope, { kind: "asset", id: asset.id, mode, use }));
+    }
+    function save(asset: Asset) {
+        if (!scope.active() || failed(asset)) return;
+        if (asset.kind === "text") {
+            copyText(asset.data.content, "文本已复制");
             return;
         }
-        await exportAssets(validAssets);
-    };
-
-    const importAssetZip = async (file?: File) => {
-        if (!file) return;
+        const url = asset.kind === "image" ? asset.data.dataUrl : asset.data.url;
+        saveAs(url, (asset.title || "asset") + "." + (asset.data.mimeType.split("/")[1] || "png"));
+    }
+    async function exportAll() {
+        if (!scope.active() || busy || !validAssets.length) return;
+        setBusy("export");
+        try { await exportAssets(validAssets); }
+        catch { if (scope.active()) message.error("导出失败，请检查素材文件是否可用"); }
+        finally { setBusy(""); }
+    }
+    async function importZip(file?: File) {
+        if (!file || busy || !scope.active()) return;
+        setBusy("import");
         try {
-            const importedAssets = await readAssetPackage(file);
-            importedAssets.forEach((asset) => {
-                const payload = { ...asset } as Record<string, unknown>;
-                delete payload.id;
-                delete payload.createdAt;
-                delete payload.updatedAt;
-                addAsset(payload as Parameters<typeof addAsset>[0]);
-            });
-            message.success(`已导入 ${importedAssets.length} 个素材`);
+            const imported = await readAssetPackage(file);
+            if (!scope.active()) return;
+            for (const { id, createdAt, updatedAt, ...asset } of imported) addAsset(asset);
+            reset();
+            message.success(`已导入 ${imported.length} 个素材`);
         } catch {
-            message.error("导入失败，请选择有效的素材压缩包");
+            if (scope.active()) message.error("导入失败，请选择有效的素材压缩包");
         } finally {
             if (assetInputRef.current) assetInputRef.current.value = "";
+            setBusy("");
         }
-    };
-
-    const confirmDelete = () => {
-        if (!deletingAsset) return;
+    }
+    function confirmDelete() {
+        if (!deletingAsset || !scope.active()) return;
         removeAsset(deletingAsset.id);
         message.success("素材已删除");
         setDeletingAsset(null);
-    };
+    }
+    function saveButton(asset: Asset, detailed = false) {
+        const label = asset.kind === "text" ? "复制文本" : "下载" + kinds[asset.kind];
+        return <button type="button" className={detailed ? s.action : s.icon} disabled={failed(asset)} title={failed(asset) ? "媒体已失效，无法下载" : label}
+            aria-label={detailed ? label : label + " " + asset.title} onClick={() => save(asset)}>
+            {asset.kind === "text" ? <Copy size={16} /> : <Download size={16} />}{detailed && label}
+        </button>;
+    }
 
-    return (
-        <div className="flex h-full flex-col overflow-hidden bg-background text-stone-900 dark:text-stone-100">
-            <main className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] px-6 py-8 [background-size:16px_16px] dark:bg-[radial-gradient(rgba(245,245,244,.14)_1px,transparent_1px)]">
-                <div className="pb-8">
-                    <div className="mx-auto max-w-5xl text-center">
-                        <h1 className="text-4xl font-semibold tracking-tight text-stone-950 dark:text-stone-100">我的素材</h1>
-                        <p className="mt-3 text-sm text-stone-500 dark:text-stone-400">收藏和管理常用素材，按类型、标题、分类和标签快速查找。</p>
-                    </div>
-
-                    <div className="mx-auto mt-8 w-full max-w-2xl">
-                        <Input.Search
-                            className="w-full"
-                            size="large"
-                            allowClear
-                            prefix={<Search className="size-4 text-stone-400" />}
-                            value={keyword}
-                            placeholder="搜索标题、内容、分类、标签或来源"
-                            onChange={(event) => {
-                                setPage(1);
-                                setKeyword(event.target.value);
-                            }}
-                            onSearch={(value) => {
-                                setPage(1);
-                                setKeyword(value);
-                            }}
-                        />
-                    </div>
-
-                    <div className="mx-auto mt-6 grid max-w-6xl gap-3 text-left">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="grid gap-2 sm:grid-cols-[56px_minmax(0,1fr)] sm:items-center">
-                                <div className="text-xs font-medium text-stone-500 dark:text-stone-400">类型</div>
-                                <div className="flex flex-wrap gap-2">
-                                    {kindOptions.map((option) => (
-                                        <Tag.CheckableTag
-                                            key={option.value}
-                                            checked={kindFilter === option.value}
-                                            className={cn("prompt-filter-tag", kindFilter === option.value && "is-active")}
-                                            onChange={() => {
-                                                setPage(1);
-                                                setKindFilter(option.value as AssetKind | "all");
-                                            }}
-                                        >
-                                            {option.label}
-                                        </Tag.CheckableTag>
-                                    ))}
-                                </div>
-                            </div>
-                            <div className="flex flex-wrap gap-4">
-                                <button
-                                    type="button"
-                                    className="cursor-pointer text-sm font-medium text-stone-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:underline dark:text-stone-300"
-                                    onClick={() => void exportAllAssets()}
-                                >
-                                    导出素材
-                                </button>
-                                <button
-                                    type="button"
-                                    className="cursor-pointer text-sm font-medium text-stone-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:underline dark:text-stone-300"
-                                    onClick={() => assetInputRef.current?.click()}
-                                >
-                                    导入素材
-                                </button>
-                                <button
-                                    type="button"
-                                    className="cursor-pointer text-sm font-medium text-stone-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:underline dark:text-stone-300"
-                                    onClick={openCreate}
-                                >
-                                    新增素材
-                                </button>
-                            </div>
-                        </div>
-                        <div className="grid gap-2 sm:grid-cols-[56px_minmax(0,1fr)] sm:items-center">
-                            <div className="text-xs font-medium text-stone-500 dark:text-stone-400">分类</div>
-                            <div className="thin-scrollbar flex max-h-[112px] flex-wrap gap-2 overflow-y-auto pr-1">
-                                {["", ...categories].map((category) => (
-                                    <Tag.CheckableTag key={category || "all"} checked={categoryFilter === category} className={cn("prompt-filter-tag", categoryFilter === category && "is-active")} onChange={() => {
-                                        setPage(1);
-                                        setCategoryFilter(category);
-                                    }}>
-                                        {category || "全部"}
-                                    </Tag.CheckableTag>
-                                ))}
-                            </div>
-                        </div>
-                        <div className="grid gap-2 sm:grid-cols-[56px_minmax(0,1fr)] sm:items-center">
-                            <div className="text-xs font-medium text-stone-500 dark:text-stone-400">标签</div>
-                            <div className="thin-scrollbar flex max-h-[112px] flex-wrap gap-2 overflow-y-auto pr-1">
-                                <Tag.CheckableTag checked={tagFilters.length === 0} className={cn("prompt-filter-tag", tagFilters.length === 0 && "is-active")} onChange={() => {
-                                    setPage(1);
-                                    setTagFilters([]);
-                                }}>
-                                    全部
-                                </Tag.CheckableTag>
-                                {tags.map((tag) => (
-                                    <Tag.CheckableTag key={tag} checked={tagFilters.includes(tag)} className={cn("prompt-filter-tag", tagFilters.includes(tag) && "is-active")} onChange={() => {
-                                        setPage(1);
-                                        setTagFilters((items) => items.includes(tag) ? items.filter((item) => item !== tag) : [...items, tag]);
-                                    }}>
-                                        {tag}
-                                    </Tag.CheckableTag>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
+    return <main className={s.viewport} {...viewport}>
+        <div className={s.library}>
+            <header className={s.header}>
+                <h1>我的素材 <span>{validAssets.length} 项</span></h1>
+                <div className={s.actions}>
+                    <button type="button" className={s.action} disabled={!!busy || !validAssets.length} title="导出全部素材为 ZIP" onClick={() => void exportAll()}><Download size={15} />{busy === "export" ? "导出中…" : "导出素材"}</button>
+                    <button type="button" className={s.action} disabled={!!busy} onClick={() => assetInputRef.current?.click()}><Upload size={15} />{busy === "import" ? "导入中…" : "导入素材"}</button>
+                    <button type="button" className={s.primary} onClick={() => openForm(null)}><Plus size={16} />新增素材</button>
+                    <input ref={assetInputRef} type="file" accept="application/zip,.zip" hidden onChange={event => void importZip(event.target.files?.[0])} />
                 </div>
-
-                <div className="mx-auto flex max-w-7xl flex-col gap-5">
-                    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                        {visibleAssets.map((asset) => (
-                            <AssetCard key={asset.id} asset={asset} onOpen={() => setPreviewAsset(asset)} onEdit={() => openEdit(asset)} onCopy={copyAssetText} onDownload={downloadAsset} onDelete={() => setDeletingAsset(asset)} />
-                        ))}
-                    </div>
-
-                    {!visibleAssets.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有找到素材" className="py-20" /> : null}
-
-                    <div className="flex justify-center">
-                        <Pagination
-                            current={page}
-                            pageSize={pageSize}
-                            total={filteredAssets.length}
-                            showSizeChanger
-                            pageSizeOptions={[12, 24, 48, 96]}
-                            onChange={(nextPage, nextPageSize) => {
-                                setPage(nextPage);
-                                setPageSize(nextPageSize);
-                            }}
-                        />
-                    </div>
+            </header>
+            <div className={s.controls}>
+                <div className={s.tabs} role="group" aria-label="素材类型">
+                    {(Object.keys(kinds) as View["kind"][]).map(value => <button type="button" key={value} aria-pressed={kind === value} onClick={() => filter({ kind: value })}>{kinds[value]}</button>)}
                 </div>
-            </main>
-
+                <div className={s.tools}>
+                    <LibrarySearch label="搜索标题、内容、分类、标签或来源" value={keyword} onChange={keyword => filter({ keyword })} />
+                    <select className={s.select} aria-label="素材分类" value={category} onChange={event => filter({ category: event.target.value })}>
+                        <option value="">全部分类</option>
+                        {categories.map(name => <option key={name} value={name}>{name}</option>)}
+                    </select>
+                    <button type="button" className={s.action} aria-expanded={showTags} onClick={() => setShowTags(!showTags)}><Tags size={15} />标签{tags.length > 0 && " · " + tags.length}</button>
+                </div>
+                {showTags && <div className={s.tags} role="group" aria-label="筛选标签">
+                    {allTags.length ? <>
+                        <button type="button" aria-pressed={!tags.length} onClick={() => filter({ tags: [] })}>全部标签</button>
+                        {allTags.map(tag => <button type="button" key={tag} aria-pressed={tags.includes(tag)} onClick={() => filter({ tags: tags.includes(tag) ? tags.filter(t => t !== tag) : [...tags, tag] })}>{tag}</button>)}
+                    </> : <span>编辑素材时可添加标签。</span>}
+                </div>}
+            </div>
+            {!visible.length ? <section className={s.empty}>
+                <FolderOpen size={32} strokeWidth={1.4} />
+                <h2>{validAssets.length ? "没有找到匹配的素材" : "还没有素材"}</h2>
+                {validAssets.length ? <button type="button" className={s.action} onClick={reset}>清除筛选</button> : <p>添加常用的文本、图片、视频或音频，也可以从作品库加入素材。</p>}
+            </section> : <>
+                <div className={s.resultLine}>
+                    <span>{filtered.length} 项素材</span>
+                    {(keyword || kind !== "all" || category || tags.length > 0) && <button type="button" onClick={reset}>清除筛选</button>}
+                </div>
+                <div className={s.assetGrid}>
+                    {visible.map(asset => {
+                        const usable = asset.kind === "text" || asset.kind === "image";
+                        const open = () => change({ selected: asset.id });
+                        return <article key={asset.id} data-library-id={asset.id} className={s.asset}>
+                            <button type="button" className={s.assetOpen} aria-label={"查看素材 " + asset.title} data-opener={selected === asset.id} onClick={open}>
+                                <span className={s.assetCover}>
+                                    <AssetMedia asset={asset} failed={failed(asset)} onError={() => markBroken(asset)} />
+                                    <span className={s.kind}>{kinds[asset.kind]}</span>
+                                </span>
+                                <span className={s.assetInfo}>
+                                    <strong>{asset.title || "未命名素材"}</strong>
+                                    <span>{[asset.category, ...asset.tags.slice(0, 3).map(tag => "#" + tag)].filter(Boolean).join(" · ") || asset.source || "未分类"}</span>
+                                </span>
+                            </button>
+                            <div className={s.assetTools}>
+                                <button type="button" className={s.use} onClick={open} disabled={usable && failed(asset)}>{usable ? "用于创作" : "查看详情"}<ArrowUpRight size={14} /></button>
+                                {saveButton(asset)}
+                                <button type="button" className={s.icon} aria-label={"编辑 " + asset.title} title="编辑" onClick={() => openForm(asset)}><PencilLine size={15} /></button>
+                                <button type="button" className={s.icon} aria-label={"删除 " + asset.title} title="删除" onClick={() => setDeletingAsset(asset)}><Trash2 size={15} /></button>
+                            </div>
+                        </article>;
+                    })}
+                </div>
+                <LibraryPager page={page} pages={pages} onChange={page => filter({ page })}>
+                    <select className={s.select} aria-label="每页素材数量" value={pageSize} onChange={event => filter({ pageSize: Number(event.target.value) })}>
+                        {[12, 24, 48, 96].map(value => <option value={value} key={value}>{value} 项 / 页</option>)}
+                    </select>
+                </LibraryPager>
+            </>}
+        </div>
+        {preview && <LibraryPreview title="素材详情" onClose={closePreview} media={<AssetMedia asset={preview} detailed failed={failed(preview)} onError={() => markBroken(preview)} />}>
+            <div><h3>{kinds[preview.kind]}</h3><h2>{preview.title || "未命名素材"}</h2></div>
+            <dl className={s.specs}>
+                <dt>来源</dt><dd>{preview.source || "未标注"}</dd>
+                <dt>分类</dt><dd>{preview.category || "未分类"}</dd>
+                <dt>标签</dt><dd>{preview.tags.join("、") || "无"}</dd>
+                {preview.kind !== "text" && <><dt>文件</dt><dd>{assetSummary(preview)}</dd></>}
+            </dl>
+            {failed(preview) && <p className={s.warning}>媒体已失效，无法下载或用于创作。请编辑素材并更换文件。</p>}
+            {(preview.kind === "image" || preview.kind === "text") && <div>
+                <h3>用于创作</h3>
+                <div className={s.choices}>
+                    <button type="button" className={s.primary} disabled={failed(preview)} onClick={() => sendAsset(preview, "image")}><Images size={16} />{preview.kind === "text" ? "追加到图片提示词" : "用作图片参考"}</button>
+                    <button type="button" className={s.action} disabled={failed(preview)} onClick={() => sendAsset(preview, "video")}><Video size={16} />{preview.kind === "text" ? "追加到视频提示词" : "用作视频首帧"}</button>
+                </div>
+            </div>}
+            <div className={s.choices}>
+                {saveButton(preview, true)}
+                <button type="button" className={s.action} onClick={() => openForm(preview)}><PencilLine size={15} />编辑素材</button>
+            </div>
+        </LibraryPreview>}
+        <ConfigProvider theme={{ token: { controlHeight: 44, controlHeightLG: 44, borderRadiusLG: 14 } }}>
             <AssetFormModal open={isAssetOpen} asset={editingAsset} onClose={() => setIsAssetOpen(false)} />
-
-            <AssetDrawer asset={previewAsset} onClose={() => setPreviewAsset(null)} onCopy={copyAssetText} onDownload={downloadAsset} />
-
-            <input ref={assetInputRef} type="file" accept="application/zip,.zip" className="hidden" onChange={(event) => void importAssetZip(event.target.files?.[0])} />
-
             <Modal title="删除素材" open={Boolean(deletingAsset)} onCancel={() => setDeletingAsset(null)} onOk={confirmDelete} okText="删除" okButtonProps={{ danger: true }} cancelText="取消">
                 确定删除「{deletingAsset?.title}」吗？删除后会从我的素材中移除。
             </Modal>
-        </div>
-    );
+        </ConfigProvider>
+    </main>;
 }
 
-function AssetCard({ asset, onOpen, onEdit, onCopy, onDownload, onDelete }: { asset: Asset; onOpen: () => void; onEdit: () => void; onCopy: (asset: Asset) => void; onDownload: (asset: Asset) => void; onDelete: () => void }) {
-    const cover = asset.coverUrl || (asset.kind === "image" ? asset.data.dataUrl : "");
-    const summary = assetSummary(asset);
-    return (
-        <Card
-            hoverable
-            className="overflow-hidden"
-            styles={{ body: { padding: 0 } }}
-            cover={
-                <button type="button" className="block w-full text-left" onClick={onOpen}>
-                    {cover ? (
-                        <img src={cover} alt={asset.title} className="aspect-[4/3] w-full object-cover" />
-                    ) : asset.kind === "video" ? (
-                        <video src={asset.data.url + "#t=0.1"} muted playsInline preload="metadata" className="aspect-[4/3] w-full object-cover" />
-                    ) : (
-                        <div className="flex aspect-[4/3] items-center justify-center bg-stone-100 p-5 text-center text-sm leading-6 text-stone-600 dark:bg-stone-900 dark:text-stone-300">{asset.kind === "text" ? asset.data.content : "暂无封面"}</div>
-                    )}
-                </button>
-            }
-        >
-            <button type="button" className="block w-full text-left" onClick={onOpen}>
-                <div className="p-4">
-                    <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                            <h2 className="line-clamp-1 text-sm font-semibold text-stone-950 dark:text-stone-100">{asset.title}</h2>
-                            <Typography.Text type="secondary" className="mt-1 block text-xs">
-                                {asset.source || "未标注来源"}
-                            </Typography.Text>
-                        </div>
-                        <Tag className="m-0 shrink-0 text-[11px]">{assetKindLabel(asset.kind)}</Tag>
-                    </div>
-                    <Typography.Paragraph type="secondary" ellipsis={{ rows: 3 }} className="!mb-0 !mt-2 !text-xs !leading-5">
-                        {summary}
-                    </Typography.Paragraph>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                        {(asset.tags || []).slice(0, 3).map((tag) => (
-                            <Tag key={tag} className="m-0 text-[11px]">
-                                {tag}
-                            </Tag>
-                        ))}
-                        {!asset.tags?.length ? <Tag className="m-0 text-[11px]">无标签</Tag> : null}
-                    </div>
-                </div>
-            </button>
-            <div className="flex items-center gap-2 px-4 pb-4">
-                <Button size="small" onClick={onOpen}>
-                    查看
-                </Button>
-                <Button size="small" icon={<PencilLine className="size-3.5" />} onClick={onEdit}>
-                    编辑
-                </Button>
-                {asset.kind === "text" ? (
-                    <Button size="small" icon={<Copy className="size-3.5" />} onClick={() => void onCopy(asset)}>
-                        复制
-                    </Button>
-                ) : null}
-                {asset.kind === "image" || asset.kind === "video" || asset.kind === "audio" ? (
-                    <Button size="small" icon={<Download className="size-3.5" />} onClick={() => onDownload(asset)}>
-                        下载
-                    </Button>
-                ) : null}
-                <Button size="small" danger icon={<Trash2 className="size-3.5" />} onClick={onDelete}>
-                    删除
-                </Button>
-            </div>
-        </Card>
-    );
+function AssetMedia({ asset, detailed, failed, onError }: { asset: Asset; detailed?: boolean; failed: boolean; onError: () => void }) {
+    const [badCover, setBadCover] = useState("");
+    if (failed) return <span className={s.missing}><ImageOff size={22} />媒体已失效</span>;
+    if (!detailed && asset.coverUrl && badCover !== asset.coverUrl && (asset.kind !== "image" || asset.coverUrl !== asset.data.dataUrl)) {
+        return <img loading="lazy" src={asset.coverUrl} alt="" onError={() => setBadCover(asset.coverUrl)} />;
+    }
+    if (asset.kind === "text") return <span className={s.textContent}>{asset.data.content}</span>;
+    if (asset.kind === "image") return <img loading={detailed ? "eager" : "lazy"} src={asset.data.dataUrl} alt={asset.title} onError={onError} />;
+    if (asset.kind === "video") return <video src={asset.data.url} poster={asset.coverUrl || undefined} muted={!detailed} controls={detailed} playsInline preload="metadata" onError={onError} />;
+    return <span className={s.audio}><AudioLines size={44} strokeWidth={1.4} />{detailed && <audio controls src={asset.data.url} onError={onError} />}</span>;
 }
 
-function AssetDrawer({ asset, onClose, onCopy, onDownload }: { asset: Asset | null; onClose: () => void; onCopy: (asset: Asset) => void; onDownload: (asset: Asset) => void }) {
-    const cover = asset ? asset.coverUrl || (asset.kind === "image" ? asset.data.dataUrl : "") : "";
-    return (
-        <Drawer title="素材详情" open={Boolean(asset)} size="large" onClose={onClose}>
-            {asset ? (
-                <div className="space-y-5">
-                    {cover ? (
-                        <Image src={cover} alt={asset.title} className="rounded-lg" />
-                    ) : (
-                        <div className="rounded-lg border border-stone-200 bg-stone-50 p-5 text-sm leading-6 text-stone-600 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">{asset.kind === "text" ? asset.data.content : "暂无封面"}</div>
-                    )}
-                    <div>
-                        <Typography.Title level={4} className="!mb-2">
-                            {asset.title}
-                        </Typography.Title>
-                        <Space size={[4, 4]} wrap>
-                            <Tag>{assetKindLabel(asset.kind)}</Tag>
-                            {(asset.tags || []).map((tag) => (
-                                <Tag key={tag}>{tag}</Tag>
-                            ))}
-                        </Space>
-                    </div>
-                    <div className="rounded-lg border border-stone-200 p-4 dark:border-stone-800">
-                        <Typography.Text type="secondary" className="block text-xs">
-                            内容
-                        </Typography.Text>
-                        {asset.kind === "text" ? (
-                            <Typography.Paragraph className="mt-2 whitespace-pre-wrap">{asset.data.content}</Typography.Paragraph>
-                        ) : asset.kind === "video" ? (
-                            <video src={asset.data.url} controls className="mt-2 aspect-video w-full rounded-lg bg-black" />
-                        ) : asset.kind === "audio" ? (
-                            <audio src={asset.data.url} controls className="mt-2 w-full" />
-                        ) : (
-                            <Typography.Text className="mt-2 block">
-                                {asset.data.width}x{asset.data.height} · {formatBytes(asset.data.bytes)} · {asset.data.mimeType}
-                            </Typography.Text>
-                        )}
-                    </div>
-                    {asset.category ? (
-                        <div>
-                            <Typography.Text type="secondary">分类</Typography.Text>
-                            <Typography.Paragraph className="mt-1">{asset.category}</Typography.Paragraph>
-                        </div>
-                    ) : null}
-                    <Space>
-                        {asset.kind === "text" ? (
-                            <Button type="primary" icon={<Copy className="size-4" />} onClick={() => onCopy(asset)}>
-                                复制文本
-                            </Button>
-                        ) : null}
-                        {asset.kind === "image" || asset.kind === "video" || asset.kind === "audio" ? (
-                            <Button type="primary" icon={<Download className="size-4" />} onClick={() => onDownload(asset)}>
-                                {asset.kind === "video" ? "下载视频" : asset.kind === "audio" ? "下载音频" : "下载图片"}
-                            </Button>
-                        ) : null}
-                    </Space>
-                </div>
-            ) : null}
-        </Drawer>
-    );
-}
-
-function assetSummary(asset: Asset) {
-    if (asset.kind === "text") return asset.data.content;
-    if (asset.kind === "audio") return `${formatBytes(asset.data.bytes || 0)} · ${asset.data.mimeType}`;
-    return `${asset.data.width}x${asset.data.height} · ${formatBytes(asset.data.bytes)} · ${asset.data.mimeType}`;
-}
-
-function assetSearchText(asset: Asset) {
-    return [asset.title, asset.source || "", asset.category || "", (asset.tags || []).join(" "), asset.kind === "text" ? asset.data.content : asset.data.mimeType].join(" ").toLowerCase();
-}
-
-function assetKindLabel(kind: AssetKind) {
-    if (kind === "image") return "图片";
-    if (kind === "video") return "视频";
-    if (kind === "audio") return "音频";
-    return "文本";
+function assetSummary(asset: Exclude<Asset, { kind: "text" }>) {
+    const dimensions = asset.kind !== "audio" && asset.data.width && asset.data.height ? asset.data.width + " × " + asset.data.height : "";
+    return [dimensions, asset.data.bytes && formatBytes(asset.data.bytes), asset.data.mimeType].filter(Boolean).join(" · ");
 }

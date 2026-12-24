@@ -89,9 +89,22 @@ function ruleFor(row: ModelPrice, kind: StudioPriceProps["kind"]) {
     return "按主站定价规则结算";
 }
 
+export type StudioQuote = { text: string; amount?: number; currency?: string; version?: string };
+
+export function studioQuote(props: StudioPriceProps, group: string, pricing: Pricing, status?: PriceStatus): StudioQuote {
+    const quote: StudioQuote = { text: "" };
+    quote.text = describePrice(props, group, pricing, status, quote);
+    return quote;
+}
+
 export function studioPriceText(props: StudioPriceProps, group: string, pricing: Pricing, status?: PriceStatus): string {
+    return studioQuote(props, group, pricing, status).text;
+}
+
+function describePrice(props: StudioPriceProps, group: string, pricing: Pricing, status: PriceStatus | undefined, quote: StudioQuote): string {
     const row = pricing.data.find((item) => item?.model_name === props.model);
     if (!row) return "暂无公开价格";
+    quote.version = JSON.stringify([row, group, pricing.group_ratio?.[group], status]);
     const rule = ruleFor(row, props.kind);
     if (group === "auto") return rule + " · 按实际路由分组结算";
     const ratio = pricing.group_ratio?.[group];
@@ -104,6 +117,8 @@ export function studioPriceText(props: StudioPriceProps, group: string, pricing:
     function estimate(usd: number, quantity: number | undefined, unit: string) {
         if (!valid(usd * ratio * rate)) return rule + suffix;
         if (!valid(quantity) || !quantity || !valid(usd * quantity * ratio * rate)) return "公开价 " + money(usd) + "/" + unit + suffix;
+        quote.amount = usd * quantity * ratio * rate;
+        quote.currency = symbol;
         return "公开价预估 " + money(usd * quantity) + suffix;
     }
 
@@ -134,4 +149,13 @@ export function studioPriceText(props: StudioPriceProps, group: string, pricing:
         if (valid(input * row.completion_ratio * rate * ratio)) return "公开价 输入 " + money(input) + " / 输出 " + money(input * row.completion_ratio) + " 每百万 Token" + suffix;
     }
     return rule + suffix;
+}
+
+export function summarizeQuotes(quotes: StudioQuote[]) {
+    const known = quotes.filter((q) => q.amount !== undefined && q.currency);
+    const currencies = new Set(known.map((q) => q.currency));
+    const unknown = quotes.length - known.length;
+    const sum = known.reduce((total, q) => total + q.amount!, 0);
+    const total = currencies.size === 1 && valid(sum) ? known[0].currency + numbers.format(sum) : undefined;
+    return { total, unknown, mixed: currencies.size > 1 };
 }

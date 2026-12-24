@@ -34,7 +34,15 @@ export type CameraControlOptions = {
     aperture: number;
 };
 
+export type CanvasProjectFields = {
+    revision?: number;
+    stylePreset?: import("./videvo/types").CanvasStylePreset;
+    storageLocation?: import("./videvo/types").CanvasStorageLocation;
+};
+
 export type CanvasNodeMetadata = {
+    /** 原版特有的节点属性。位置、标题、内容等公共字段由宿主负责。 */
+    videvo?: Omit<import("./videvo/types").CanvasNodeData, "kind" | "title" | "groupId" | "text" | "progress" | "naturalWidth" | "naturalHeight" | "startedAt">;
     content?: string;
     groupId?: string;
     composerContent?: string;
@@ -120,7 +128,15 @@ export type CanvasNodeMetadata = {
     panoramaFinalPrompt?: string;
     panoramaProjection?: "equirectangular";
     directorProject?: unknown;
+    shotOrder?: number;
+    directorSources?: string[];
+    directorPick?: "pending" | "selected";
+    directorVersions?: CanvasMediaVersion[];
+    directorCurrent?: string;
+    directorPrevious?: CanvasMediaVersion;
 };
+
+export type CanvasMediaVersion = { id: string; createdAt: number; content?: string; storageKey?: string; bytes?: number; mimeType?: string; naturalWidth?: number; naturalHeight?: number; model?: string; prompt?: string; seconds?: string; size?: string; quality?: string; vquality?: string; references?: string[] };
 
 export type CanvasDirectorPanorama = {
     edgeId: string;
@@ -154,6 +170,7 @@ export type CanvasNodeData = {
 };
 
 export type CanvasConnection = {
+    role?: import("./videvo/types").CanvasEdgeRole;
     id: string;
     fromNodeId: string;
     toNodeId: string;

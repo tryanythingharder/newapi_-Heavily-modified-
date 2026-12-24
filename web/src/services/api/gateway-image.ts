@@ -58,7 +58,7 @@ export function parseGatewayImageTask(
                 const urls = parseImages(result);
                 return { ...task, status: "completed", progress: 100, image_urls: urls, image_url: urls[0], url: urls[0] };
             } catch {
-                return { ...task, status: "failed", error: { message: "图片任务已完成，但未返回有效图片" } };
+                return { ...task, status: "failed", error: { message: "图片任务已完成，但未返回有效图片" }, error_detail: "invalid_result" };
             }
         }
         default: throw new Error("无法识别图片任务状态");

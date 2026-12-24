@@ -7,8 +7,8 @@ import "./globals.css";
 import React from "react";
 
 export const metadata: Metadata = {
-    title: "无限画布",
-    description: "一个无限画布创作工具",
+    title: "New API 创作台",
+    description: "创作图片、视频和电商套图，管理本机画布与素材。",
 };
 
 export default function RootLayout({
@@ -28,7 +28,7 @@ export default function RootLayout({
                     id="theme-script"
                     strategy="beforeInteractive"
                     dangerouslySetInnerHTML={{
-                        __html: `try{var s=JSON.parse(localStorage.getItem("infinite-canvas:theme_store")||"{}");var t=s.state&&s.state.theme==="light"?"light":"dark";document.documentElement.classList.toggle("dark",t==="dark");document.documentElement.style.colorScheme=t}catch(e){}`,
+                        __html: `(function(){var t="light";try{if(window.parent!==window&&window.parent.location.origin===location.origin){t=window.parent.document.documentElement.classList.contains("dark")?"dark":"light"}else{var s=JSON.parse(localStorage.getItem("infinite-canvas:theme_preference_v3")||"{}");var p=s&&s.state;if(p&&p.hasPreference===true&&p.theme==="dark")t="dark"}}catch(e){}document.documentElement.classList.toggle("dark",t==="dark");document.documentElement.style.colorScheme=t})()`,
                     }}
                 />
                 <AntdRegistry>

@@ -82,7 +82,7 @@ export function Empty({ text }: { text: string }) {
 }
 
 export const btn = {
-    primary: "inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background transition hover:opacity-85 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground",
+    primary: "inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background! transition hover:opacity-85 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground!",
     ghost: "inline-flex items-center justify-center gap-2 rounded-full px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40",
     outline: "inline-flex items-center justify-center gap-2 rounded-full border border-foreground/15 px-3 py-1.5 text-xs transition hover:border-foreground/35 hover:bg-muted disabled:opacity-40",
 };

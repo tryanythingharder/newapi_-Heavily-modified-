@@ -76,7 +76,7 @@ export async function collectWorks(accountKey: string, active: () => boolean) {
 }
 
 /** 只解析当前页作品的地址，避免把整个账号的历史图片一次性读进内存。 */
-export async function loadWorksPage(accountKey: string, active: () => boolean, options: { page: number; pageSize: number; filter: WorksFilter; search: string; newestFirst: boolean }) {
+export async function loadWorksPage(accountKey: string, active: () => boolean, options: { page: number; pageSize: number; filter: WorksFilter; search: string; newestFirst: boolean; includeUnavailableImages?: boolean }) {
     const all = await collectWorks(accountKey, active);
     const counts = { all: 0, image: 0, video: 0, favorite: 0 };
     for (const item of all) {
@@ -96,7 +96,7 @@ export async function loadWorksPage(accountKey: string, active: () => boolean, o
         const url = await (item.kind === "image" ? resolveImageUrl : resolveMediaUrl)(item.storageKey, "").catch(() => "");
         return { ...item, url };
     }));
-    return { items: resolved.filter((item) => item.url), total: filtered.length, counts };
+    return { items: resolved.filter((item) => item.url || (options.includeUnavailableImages && item.kind === "image" && item.storageKey)), total: filtered.length, counts };
 }
 
 export function groupWorks(items: LibraryItem[], filter: WorksFilter, newestFirst: boolean, limit = Infinity, now = dayjs()) {
@@ -107,7 +107,7 @@ export function groupWorks(items: LibraryItem[], filter: WorksFilter, newestFirs
     filtered.sort((a, b) => newestFirst ? b.createdAt - a.createdAt : a.createdAt - b.createdAt);
     const yesterday = now.subtract(1, "day");
     for (const item of filtered) {
-        if (!item.url) {
+        if (!item.url && !(item.kind === "image" && item.storageKey)) {
             missing++;
             continue;
         }
@@ -118,4 +118,29 @@ export function groupWorks(items: LibraryItem[], filter: WorksFilter, newestFirs
         groups.get(label)!.push(item);
     }
     return { groups, count, missing };
+}
+
+/** 只读取当前账户下指定的作品，子图编号不可退回同批次第一张。 */
+export async function readWorkRecord(id: string, accountKey: string, active: () => boolean, sourceLogId?: string): Promise<LibraryItem | null> {
+    if (!active()) return null;
+    if (id.startsWith("legacy:")) {
+        const work = await readImportedWork(id, accountKey, active);
+        return active() && work?.id === id ? work : null;
+    }
+    const kind = id.startsWith("video:") ? "video" : "image";
+    const raw = id.replace(/^(image|video):/, "");
+    // 多图任务的日志 ID 和子图 ID 都可能含有冒号，列表项已有日志 ID 时直接用它定位。
+    const logId = sourceLogId || (kind === "image" ? raw.slice(0, raw.lastIndexOf(":")) : raw);
+    if (!logId || (kind === "image" && !raw.startsWith(logId + ":"))) return null;
+    const log = await createPageHistoryStorage(kind === "image" ? imageDriver : videoDriver, accountKey, active).getItem<Log>(logId);
+    if (!active() || log?.id !== logId) return null;
+    return worksFromLogs(kind, [log]).find((work) => work.id === kind + ":" + raw) ?? null;
+}
+
+export async function resolveWork(id: string, accountKey: string, active: () => boolean): Promise<LibraryItem | null> {
+    const item = await readWorkRecord(id, accountKey, active);
+    if (!item || !active() || (!item.url && !item.storageKey && item.status !== "成功")) return null;
+    const resolve = item.kind === "image" ? resolveImageUrl : resolveMediaUrl;
+    const url = item.url || (item.storageKey ? await resolve(item.storageKey, "").catch(() => "") : "");
+    return active() ? { ...item, url, prompt: item.prompt || "" } : null;
 }

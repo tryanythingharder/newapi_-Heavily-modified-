@@ -5,10 +5,12 @@ import { CircleDot, Ellipsis, Eraser, FolderOpen, Grid2x2, Hand, Image as ImageI
 
 import { canvasThemes, type CanvasBackgroundMode, type CanvasColorTheme, type CanvasTheme } from "@/lib/canvas-theme";
 import { useThemeStore } from "@/stores/use-theme-store";
+import { CanvasManualControls, type CanvasManualEditor } from "./canvas-manual-controls";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 
 export function CanvasToolbar({
     selectedCount,
+    manual,
     canvasTool,
     canUndo,
     canRedo,
@@ -29,6 +31,7 @@ export function CanvasToolbar({
     onOpenMyAssets,
 }: {
     selectedCount: number;
+    manual?: CanvasManualEditor;
     canvasTool: "select" | "pan";
     canUndo: boolean;
     canRedo: boolean;
@@ -111,6 +114,7 @@ export function CanvasToolbar({
                 <ToolbarButton id="tool-assets" label="我的素材" hovered={hovered} hoverStyle={hoverStyle} wrapRef={wrapRef} onTipX={setTipX} onHover={setHovered} onClick={onOpenMyAssets}>
                     <FolderOpen className="size-4.5" />
                 </ToolbarButton>
+                <CanvasManualControls editor={manual} onToolChange={onCanvasToolChange} />
                 <ToolbarButton id="tool-more" label="更多" active={moreOpen} hovered={hovered} activeStyle={activeStyle} hoverStyle={hoverStyle} wrapRef={wrapRef} onTipX={setTipX} onHover={setHovered} onClick={(event) => {
                     setPanelX(getTipX(wrapRef.current, event.currentTarget));
                     setMoreOpen((value) => !value);

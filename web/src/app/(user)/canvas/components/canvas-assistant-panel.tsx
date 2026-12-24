@@ -100,14 +100,11 @@ type CanvasAssistantPanelProps = {
     getAgentContext: (state: CanvasAgentState) => CanvasAgentContext;
     onExecuteAction: (action: CanvasAgentAction, messageReferenceNodeIds: string[]) => Promise<CanvasAgentToolResult>;
     onCollapseStart: () => void;
-    onCollapse: () => void;
+    collapsed: boolean;
+    onStartDraft: (text: string) => void;
+    onFinishDraft: (keep: boolean) => void;
     initialRequest?: { prompt: string; references: CanvasAssistantReference[]; skills: CanvasAgentSkillSelection[] } | null;
     onInitialRequestConsumed?: () => void;
-};
-
-type PendingDeleteConfirmation = {
-    title: string;
-    resolve: (confirmed: boolean) => void;
 };
 
 type PanelCardAction = { label: string; onClick: () => void | Promise<void>; danger?: boolean };
@@ -132,7 +129,9 @@ export function CanvasAssistantPanel({
     getAgentContext,
     onExecuteAction,
     onCollapseStart,
-    onCollapse,
+    collapsed: closing,
+    onStartDraft,
+    onFinishDraft,
     initialRequest,
     onInitialRequestConsumed,
 }: CanvasAssistantPanelProps) {
@@ -154,7 +153,6 @@ export function CanvasAssistantPanel({
     const agentTextChannelId = agentConfig.textModel ? agentConfig.textChannelId : effectiveConfig.textChannelId;
     const abortRef = useRef<AbortController | null>(null);
     const consumedInitialRequestRef = useRef<typeof initialRequest>(null);
-    const pendingDeleteRef = useRef<PendingDeleteConfirmation | null>(null);
     const messageListRef = useRef<HTMLDivElement>(null);
     const consumedReferenceNodeClickVersionRef = useRef(0);
     const [view, setView] = useState<"chat" | "history" | "connect">("chat");
@@ -163,12 +161,10 @@ export function CanvasAssistantPanel({
     const [checkedChatIds, setCheckedChatIds] = useState<string[]>([]);
     const [deleteChatIds, setDeleteChatIds] = useState<string[]>([]);
     const [settingsOpen, setSettingsOpen] = useState(false);
-    const [closing, setClosing] = useState(false);
     const [resizing, setResizing] = useState(false);
     const [composerReferenceIds, setComposerReferenceIds] = useState<string[]>([]);
     const [selectedSkills, setSelectedSkills] = useState<CanvasAgentSkillSelection[]>([]);
     const [removedReferenceIds, setRemovedReferenceIds] = useState<Set<string>>(new Set());
-    const [pendingDelete, setPendingDelete] = useState<PendingDeleteConfirmation | null>(null);
     const [codexConfirmations, setCodexConfirmations] = useState<CodexConfirmation[]>([]);
     const [initialSession] = useState(() => createSession(mode));
     const lastSessionIds = useRef<Partial<Record<"api" | "codex", string>>>({});
@@ -190,8 +186,6 @@ export function CanvasAssistantPanel({
         return () => {
             pageMounted.current = false;
             abortRef.current?.abort();
-            pendingDeleteRef.current?.resolve(false);
-            pendingDeleteRef.current = null;
         };
     }, []);
 
@@ -222,14 +216,6 @@ export function CanvasAssistantPanel({
         );
     }, [composerReferenceIds, referenceNodeClick, removedReferenceIds, resourceReferences, selectedNodeIds]);
     const iconButtonStyle = { color: theme.node.muted };
-    const settleDeleteConfirmation = (confirmed: boolean) => {
-        const pending = pendingDeleteRef.current;
-        if (!pending) return;
-        pendingDeleteRef.current = null;
-        setPendingDelete(null);
-        pending.resolve(confirmed);
-    };
-
     useEffect(() => {
         setRemovedReferenceIds(new Set());
     }, [selectedNodeKey]);
@@ -323,29 +309,7 @@ export function CanvasAssistantPanel({
                 return { ok: false, code: "skill_file_not_found", message: error instanceof Error ? error.message : "Skill 文件读取失败" };
             }
         }
-        if (action.name !== "delete_node") return onExecuteAction(action, messageReferenceNodeIds);
-        const nodeId = typeof action.arguments.nodeId === "string" ? action.arguments.nodeId : "";
-        const node = nodes.find((item) => item.id === nodeId);
-        let confirmed: boolean;
-        if (provider === "codex") {
-            confirmed = await confirmCodex(
-                `删除「${node?.title || "未命名节点"}」？`,
-                <div className="text-xs opacity-55">相关连线和任务记录将按现有逻辑清理</div>,
-                signal, "确认删除", "取消", true,
-            );
-        } else {
-            const cancel = () => settleDeleteConfirmation(false);
-            signal.addEventListener("abort", cancel, { once: true });
-            confirmed = await new Promise<boolean>((resolve) => {
-                pendingDeleteRef.current?.resolve(false);
-                const pending = { title: node?.title || "未命名节点", resolve };
-                pendingDeleteRef.current = pending;
-                setPendingDelete(pending);
-            });
-            signal.removeEventListener("abort", cancel);
-        }
-        signal.throwIfAborted();
-        return confirmed ? onExecuteAction(action, messageReferenceNodeIds) : { ok: false, code: "delete_cancelled", message: "用户取消删除，原节点已保留" };
+        return onExecuteAction(action, messageReferenceNodeIds);
     };
 
     const confirmCodex = (title: string, content: ReactNode, signal: AbortSignal, okText = "允许一次", cancelText = "拒绝", danger = false) => new Promise<boolean>((resolve) => {
@@ -489,6 +453,12 @@ export function CanvasAssistantPanel({
             return;
         }
 
+        try { onStartDraft(text); }
+        catch (error) {
+            setPrompt(text);
+            updateMessage(session.id, assistantId, { text: error instanceof Error ? error.message : "无法开始编排", status: "error", activity: undefined });
+            return;
+        }
         const controller = new AbortController();
         abortRef.current = controller;
         setIsRunning(true);
@@ -513,7 +483,7 @@ export function CanvasAssistantPanel({
             controller.signal.throwIfAborted();
             const result = await run({
                 config: executionConfig,
-                initialState: session.agentState,
+                initialState: { ...session.agentState, approvedNodeIds: [], approvedPlan: undefined },
                 protocolMessages: session.protocolMessages,
                 userText: text,
                 references: modelReferences,
@@ -555,6 +525,7 @@ export function CanvasAssistantPanel({
                 activity: undefined,
             });
         } finally {
+            onFinishDraft(!controller.signal.aborted && pageActive());
             if (abortRef.current === controller) abortRef.current = null;
             setIsRunning(false);
         }
@@ -564,7 +535,11 @@ export function CanvasAssistantPanel({
         if (!initialRequest || consumedInitialRequestRef.current === initialRequest) return;
         consumedInitialRequestRef.current = initialRequest;
         onInitialRequestConsumed?.();
-        void sendMessage(initialRequest.prompt, initialRequest.references, initialRequest.skills, initialRequest.skills.length > 0);
+        // 跨页带入只恢复为可编辑草稿；打开项目或刷新不能自动调用模型、写节点或提交媒体。
+        setView("chat");
+        setPrompt(initialRequest.prompt);
+        setComposerReferenceIds((current) => [...new Set([...current, ...initialRequest.references.map((reference) => reference.id)])]);
+        setSelectedSkills(initialRequest.skills);
     }, [initialRequest, onInitialRequestConsumed]);
 
     const submit = async (nextPrompt = prompt, referenceIds = composerReferenceIds) => {
@@ -596,14 +571,13 @@ export function CanvasAssistantPanel({
     };
 
     const collapse = () => {
-        setClosing(true);
         onCollapseStart();
-        window.setTimeout(onCollapse, PANEL_MOTION_MS);
     };
 
     return (
         <motion.div
             className="flex shrink-0"
+            inert={closing}
             initial={{ width: 0, opacity: 0 }}
             animate={{ width: closing ? 0 : width + 1, opacity: closing ? 0 : 1 }}
             transition={{ duration: resizing ? 0 : PANEL_MOTION_SECONDS, ease: [0.22, 1, 0.36, 1] }}
@@ -666,6 +640,7 @@ export function CanvasAssistantPanel({
                     </div>
                 </div>
 
+                {view === "chat" && <p className="px-4 pt-2 text-xs leading-5 opacity-70">主动发送或重试将调用文本模型，可能产生费用。编排草案需确认，媒体生成另行核费。</p>}
                 <div ref={messageListRef} className="thin-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
                     {showCodexConnection ? <CanvasCodexConnectView agent={codex} onChat={() => setView("chat")} /> : view === "history" ? (
                         <AssistantHistory
@@ -689,17 +664,13 @@ export function CanvasAssistantPanel({
                                 <Sparkles className="size-5" />
                             </div>
                             <div className="mt-4 text-base font-medium">从一个想法开始</div>
-                            <div className="mt-2 max-w-[260px] text-sm leading-6 opacity-55">描述故事、宣传片或现有素材，Agent 会与你沟通并直接操作当前画布</div>
+                            <div className="mt-2 max-w-[260px] text-sm leading-6 opacity-55">描述故事、宣传片或现有素材。导演会先准备可编辑的编排草案。</div>
                         </div>
                     )}
                 </div>
 
-                {(mode === "api" ? pendingDelete : codexConfirmations.length) ? (
+                {mode === "codex" && codexConfirmations.length > 0 ? (
                     <div className="thin-scrollbar max-h-[50%] shrink-0 space-y-2 overflow-y-auto pb-2">
-                        {mode === "api" && pendingDelete ? <AssistantPanelCard title={`删除「${pendingDelete.title}」？`} actions={[
-                            { label: "取消", onClick: () => settleDeleteConfirmation(false) },
-                            { label: "确认删除", danger: true, onClick: () => settleDeleteConfirmation(true) },
-                        ]}><div className="text-xs opacity-55">相关连线和任务记录将按现有逻辑清理</div></AssistantPanelCard> : null}
                         {mode === "codex" ? codexConfirmations.map((confirmation) => <AssistantPanelCard key={confirmation.id} title={confirmation.title} actions={confirmation.actions}>{confirmation.content}</AssistantPanelCard>) : null}
                     </div>
                 ) : null}
@@ -766,8 +737,8 @@ export function CanvasAssistantPanel({
                     </div> : null}
                     <div className="flex items-center justify-between gap-6 py-2">
                         <div className="min-w-0">
-                            <div className="text-sm font-medium">自动生成图片/视频/音频</div>
-                            <div className="mt-1 text-xs leading-5 opacity-55">开启后，Agent 可直接提交图片/视频/音频生成，无需再次确认</div>
+                            <div className="text-sm font-medium">应用编排后自动准备费用清单</div>
+                            <div className="mt-1 text-xs leading-5 opacity-55">只准备已就绪的项目，每次生成均需手动确认费用</div>
                         </div>
                         <Switch checked={agentConfig.autoGenerateMedia} onChange={(autoGenerateMedia) => onAgentConfigChange({ autoGenerateMedia })} />
                     </div>

@@ -4,6 +4,19 @@ import { withBasePath } from "@/lib/base-path";
 
 export type ApiParams = Record<string, string | string[] | number | number[] | undefined>;
 
+export class ApiRequestError extends Error {
+    status: number;
+    code: number;
+    data: unknown;
+    constructor(message: string, status: number, code: number, data: unknown) {
+        super(message);
+        this.name = "ApiRequestError";
+        this.status = status;
+        this.code = code;
+        this.data = data;
+    }
+}
+
 type ApiResponse<T> = {
     code: number;
     data: T;
@@ -79,7 +92,7 @@ async function apiRequest<T>(config: { url: string; method: "GET" | "POST" | "DE
 
     const payload = result as ApiResponse<T>;
     if (response.status < 200 || response.status >= 300 || payload.code !== 0) {
-        throw new Error(payload.msg || "请求失败");
+        throw new ApiRequestError(payload.msg || "请求失败", response.status, payload.code, payload.data);
     }
 
     return payload.data;

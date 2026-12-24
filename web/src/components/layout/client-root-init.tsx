@@ -1,8 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Fragment, useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { Fragment, Suspense, useEffect, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { App } from "antd";
 
@@ -21,16 +21,36 @@ export function isCanvasHostMessage(event: Pick<MessageEvent, "origin" | "source
     return window.parent !== window && event.origin === window.location.origin && event.source === window.parent;
 }
 
-export function requestCanvasHostNavigation(target: "keys" | "wallet" | "login") {
+export function requestCanvasHostNavigation(target: "keys" | "wallet" | "login" | "return" | "usage" | "tasks" | "canvas", projectId?: string) {
     if (window.parent === window) return;
-    window.parent.postMessage({ type: "canvas:host-navigate", target }, window.location.origin);
+    window.parent.postMessage({ type: "canvas:host-navigate", target, ...(target === "canvas" && projectId ? { projectId } : {}) }, window.location.origin);
 }
 
+/** Follow the host's single theme preference instead of persisting a second copy. */
+export function requestCanvasHostTheme(theme: "light" | "dark") {
+    if (window.parent === window) return;
+    window.parent.postMessage({ type: "canvas:theme-request", theme }, window.location.origin);
+}
+
+/** 只有同源主站控制台才省略外层重复顶栏；跨源访问父 window.location 时按独立页面处理。 */
+export function isCanvasConsoleEmbed() {
+    if (typeof window === "undefined" || window.parent === window) return false;
+    try {
+        return window.parent.location.origin === window.location.origin && window.parent.location.pathname.replace(/\/+$/, "") === "/playground-canvas";
+    } catch {
+        return false;
+    }
+}
+
+let lastCanvasRoute = "";
 export function notifyCanvasRoute() {
     if (window.parent === window) return;
     const { pathname, search, hash } = window.location;
     if (pathname !== "/canvas" && !pathname.startsWith("/canvas/")) return;
-    window.parent.postMessage({ type: "canvas:navigate", path: `${pathname}${search}${hash}` }, window.location.origin);
+    const path = `${pathname}${search}${hash}`;
+    if (path === lastCanvasRoute) return;
+    lastCanvasRoute = path;
+    window.parent.postMessage({ type: "canvas:navigate", path }, window.location.origin);
 }
 
 let bootstrapPromise: Promise<void> | null = null;
@@ -63,6 +83,26 @@ export function bootstrapCanvasIdentity(): Promise<void> {
     })();
     bootstrapPromise = promise;
     return promise;
+}
+
+// 仅路由通知需要读取查询串，静态预渲染时不要阻塞启动外壳与账户初始化。
+function CanvasRouteSync() {
+    const pathname = usePathname();
+    const query = useSearchParams();
+    useEffect(() => {
+        if (window.parent !== window) window.parent.postMessage({ type: "canvas:ready" }, window.location.origin);
+        window.addEventListener("hashchange", notifyCanvasRoute);
+        window.addEventListener("popstate", notifyCanvasRoute);
+        return () => {
+            window.removeEventListener("hashchange", notifyCanvasRoute);
+            window.removeEventListener("popstate", notifyCanvasRoute);
+            lastCanvasRoute = "";
+        };
+    }, []);
+    useEffect(() => {
+        notifyCanvasRoute();
+    }, [pathname, query]);
+    return null;
 }
 
 export function ClientRootInit({ children }: { children: ReactNode }) {
@@ -101,27 +141,16 @@ export function ClientRootInit({ children }: { children: ReactNode }) {
         const onHostMessage = (event: MessageEvent) => {
             if (!isCanvasHostMessage(event) || !event.data || typeof event.data !== "object") return;
             if (event.data.type === "new-api:canvas-session") refresh();
-            if (event.data.type === "new-api:canvas-theme" && (event.data.theme === "dark" || event.data.theme === "light")) useThemeStore.getState().setTheme(event.data.theme);
+            if (event.data.type === "new-api:canvas-theme" && (event.data.theme === "dark" || event.data.theme === "light")) useThemeStore.getState().setHostTheme(event.data.theme);
         };
         window.addEventListener("message", onHostMessage);
         window.addEventListener("online", refresh);
-        if (window.parent !== window) window.parent.postMessage({ type: "canvas:ready" }, window.location.origin);
         refresh();
         return () => {
             window.removeEventListener("message", onHostMessage);
             window.removeEventListener("online", refresh);
         };
     }, []);
-
-    useEffect(() => {
-        notifyCanvasRoute();
-        window.addEventListener("hashchange", notifyCanvasRoute);
-        window.addEventListener("popstate", notifyCanvasRoute);
-        return () => {
-            window.removeEventListener("hashchange", notifyCanvasRoute);
-            window.removeEventListener("popstate", notifyCanvasRoute);
-        };
-    }, [pathname]);
 
     useEffect(() => useUserStore.subscribe((state, previous) => {
         if (state.identityRevision === previous.identityRevision) return;
@@ -205,7 +234,12 @@ export function ClientRootInit({ children }: { children: ReactNode }) {
 
     // 模式待定、内置身份撤销与账号配置未就绪时，不挂载任何业务子树或登录表单，
     // 改为渲染不读取账号数据的加载外壳（此前直接 return null，慢网络下是纯白屏）。
-    if (runtimeMode === "pending" || runtimeMode === "embedded" && !isReady) return <BootstrapShell />;
-    if (!isLoginPage && (!isReady || !preparedSession || preparedSession.identityRevision !== identityRevision || preparedSession.accountKey !== accountKey)) return <BootstrapShell />;
-    return <Fragment key={`${runtimeMode}:${accountKey}:${identityRevision}`}>{children}</Fragment>;
+    const preparing = runtimeMode === "pending" || (runtimeMode === "embedded" && !isReady) ||
+        (!isLoginPage && (!isReady || !preparedSession || preparedSession.identityRevision !== identityRevision || preparedSession.accountKey !== accountKey));
+    return (
+        <>
+            <Suspense fallback={null}><CanvasRouteSync /></Suspense>
+            {preparing ? <BootstrapShell /> : <Fragment key={`${runtimeMode}:${accountKey}:${identityRevision}`}>{children}</Fragment>}
+        </>
+    );
 }

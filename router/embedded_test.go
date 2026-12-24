@@ -220,7 +220,7 @@ func TestEmbeddedModeRegression(t *testing.T) {
 			{"tampered role", tampered, http.StatusUnauthorized},
 		}
 		for _, test := range cases {
-			recorder := call(router, http.MethodGet, "/api/v1/canvas/projects", test.headers)
+			recorder := call(router, http.MethodGet, "/api/v1/user-data/assets", test.headers)
 			if recorder.Code != test.status {
 				t.Errorf("%s = %d %s, want %d", test.name, recorder.Code, recorder.Body.String(), test.status)
 			}
@@ -417,7 +417,7 @@ func TestEmbeddedModeRegression(t *testing.T) {
 		}
 		var polls atomic.Int32
 		before := upstreamCalls.Load()
-		service.StartVideoTaskPoller(func(model.VideoTask) (service.VideoTaskPollUpdate, error) {
+		service.StartVideoTaskPoller(func(context.Context, model.VideoTask) (service.VideoTaskPollUpdate, error) {
 			polls.Add(1)
 			return service.VideoTaskPollUpdate{}, errors.New("embedded poll callback must not execute")
 		})
@@ -449,7 +449,7 @@ func TestEmbeddedModeRegression(t *testing.T) {
 		config.Cfg.GatewayEmbedded = false
 		t.Cleanup(func() { config.Cfg.GatewayEmbedded = true })
 		standalone := New()
-		for _, path := range []string{"/api/v1/canvas/projects", "/api/v1/images/generations"} {
+		for _, path := range []string{"/api/v1/user-data/assets", "/api/v1/images/generations"} {
 			method := http.MethodGet
 			if strings.Contains(path, "generations") {
 				method = http.MethodPost
@@ -458,7 +458,7 @@ func TestEmbeddedModeRegression(t *testing.T) {
 				t.Errorf("unauthenticated standalone %s = %d", path, recorder.Code)
 			}
 		}
-		if recorder := call(standalone, http.MethodGet, "/api/v1/canvas/projects", localHeaders); recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), `"code":0`) {
+		if recorder := call(standalone, http.MethodGet, "/api/v1/user-data/assets", localHeaders); recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), `"code":0`) {
 			t.Errorf("standalone local JWT = %d %s", recorder.Code, recorder.Body.String())
 		}
 		if recorder := call(standalone, http.MethodGet, privatePath, nil); recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), objects[0].ID) {

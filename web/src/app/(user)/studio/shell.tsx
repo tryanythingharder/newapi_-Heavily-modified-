@@ -1,62 +1,93 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Frame, Images, LayoutTemplate, Shirt, Sparkles } from "lucide-react";
-
+import { Suspense, useEffect, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Camera, Check, ChevronDown, FolderOpen, Images, LogOut, Moon, PanelsTopLeft, Sparkles, Sun, UserRound } from "lucide-react";
+import { Popover } from "radix-ui";
+import { requestCanvasHostNavigation, requestCanvasHostTheme } from "@/components/layout/client-root-init";
+import { StudioTaskButton } from "@/components/studio-tasks-tray";
 import { useConfigStore } from "@/stores/use-config-store";
+import { studioTheme, useThemeStore } from "@/stores/use-theme-store";
 import { useUserStore } from "@/stores/use-user-store";
-import { ToastProvider, cn } from "./ui";
+import { useStudioScope } from "./use-studio-scope";
+import { lastMode, rememberMode } from "./studio-session";
+import { ToastProvider } from "./ui";
+import styles from "./workspace.module.css";
 
 const NAV = [
-    { href: "/studio", label: "创作", icon: Sparkles },
-    { href: "/studio/ecommerce", label: "电商生图", icon: Shirt },
-    { href: "/studio/workbench", label: "创作台", icon: LayoutTemplate },
-    { href: "/canvas", label: "画布", icon: Frame },
-    { href: "/studio/works", label: "作品库", icon: Images },
+    { href: "/studio", label: "创作", Icon: Sparkles },
+    { href: "/studio/ecommerce", label: "电商摄影", Icon: Camera },
+    { href: "/canvas", label: "画布", Icon: PanelsTopLeft },
+    { href: "/studio/works", label: "作品库", Icon: Images },
+    { href: "/assets", label: "我的素材", Icon: FolderOpen },
 ];
 
+function StudioNavigation() {
+    const path = usePathname();
+    const mode = useSearchParams().get("mode");
+    const scope = useStudioScope();
+    const [open, setOpen] = useState(false);
+    const current = NAV.find(item => item.href === path) ?? NAV[0];
+    useEffect(() => {
+        setOpen(false);
+        if (scope && path === "/studio" && (mode === "image" || mode === "video")) rememberMode(scope, mode);
+    }, [path, mode, scope]);
+    const links = NAV.map(({ href, label, Icon }) => <Link key={href}
+        href={href === "/studio" && scope ? href + "?mode=" + (path === href && mode === "video" ? mode : lastMode(scope)) : href}
+        onClick={(event) => {
+            setOpen(false);
+            if (href !== "/canvas" || window.parent === window) return;
+            event.preventDefault();
+            requestCanvasHostNavigation("canvas");
+        }} aria-current={current.href === href ? "page" : undefined}>
+        <Icon size={16} aria-hidden />{label}{current.href === href && <Check className={styles.check} size={16} aria-hidden />}
+    </Link>);
+    return <>
+        <nav className={styles.nav} aria-label="工作区">{links}</nav>
+        <Popover.Root open={open} onOpenChange={setOpen}>
+            <Popover.Trigger className={styles.mobile} aria-label={"切换工作区，当前" + current.label}><current.Icon size={17} />{current.label}<ChevronDown size={16} /></Popover.Trigger>
+            <Popover.Content align="start" sideOffset={4} collisionPadding={8} className={styles.menu} aria-label="切换工作区"><nav>{links}</nav></Popover.Content>
+        </Popover.Root>
+    </>;
+}
+
 export function StudioShell({ children }: { children: React.ReactNode }) {
-    const pathname = usePathname();
+    const path = usePathname();
     const user = useUserStore((s) => s.user);
     const gateway = useConfigStore((s) => s.gateway);
-    // 内嵌模式由主站网关下发身份，没有独立登录态时用网关账号兜底。
-    const account = user?.displayName || user?.username || (gateway?.authenticated ? "主站用户 " + (gateway.userId || "") : "");
-    const active = [...NAV].filter((n) => pathname === n.href || pathname.startsWith(n.href + "/")).sort((a, b) => b.href.length - a.href.length)[0]?.href;
-
-    return (
-        <ToastProvider>
-            <div className="flex h-full min-h-0 w-full bg-background text-foreground">
-                <aside className="hidden w-[220px] shrink-0 flex-col border-r border-foreground/10 bg-background md:flex">
-                    <div className="flex h-14 items-center gap-2 px-5 text-[15px] font-semibold tracking-tight">
-                        <span className="grid size-6 place-items-center rounded-lg bg-foreground text-background"><Sparkles className="size-3.5" /></span>
-                        AI 创作台
-                    </div>
-                    <nav className="flex flex-1 flex-col gap-1 px-3 py-2">
-                        {NAV.map((item) => {
-                            const on = active === item.href;
-                            return (
-                                <Link key={item.href} href={item.href}
-                                    className={cn("flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition",
-                                        on ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
-                                    <item.icon className="size-4" />{item.label}
-                                </Link>
-                            );
-                        })}
-                    </nav>
-                    <div className="border-t border-foreground/10 px-5 py-3 text-xs text-muted-foreground">
-                        {account ? <span className="truncate">当前账号 · {account}</span> : <span>未登录主站</span>}
-                    </div>
-                </aside>
-                <div className="flex min-w-0 flex-1 flex-col">
-                    <div className="flex h-11 shrink-0 items-center gap-1 overflow-x-auto border-b border-foreground/10 px-3 md:hidden">
-                        {NAV.map((item) => (
-                            <Link key={item.href} href={item.href} className={cn("shrink-0 rounded-lg px-2.5 py-1.5 text-xs", active === item.href ? "bg-muted font-medium text-foreground" : "text-muted-foreground")}>{item.label}</Link>
-                        ))}
-                    </div>
-                    <div className="min-h-0 flex-1 overflow-hidden">{children}</div>
+    const theme = useThemeStore(studioTheme);
+    const setTheme = useThemeStore((s) => s.setTheme);
+    const account = user?.displayName || user?.username || (gateway?.authenticated ? "主站用户 " + (gateway.userId || "") : "访客预览");
+    const embedded = Boolean(gateway?.embedded);
+    const host = process.env.NEXT_PUBLIC_BASE_PATH ? "/" : process.env.NEXT_PUBLIC_STUDIO_HOME;
+    const home = () => {
+        if (embedded && window.parent !== window) requestCanvasHostNavigation("return");
+        else if (host) window.location.assign(host);
+    };
+    return <ToastProvider>
+        <div className={styles.shell} data-shop={path === "/studio/ecommerce"} data-workbench={path === "/studio"} data-theme={theme}>
+            <header className={styles.header}>
+                {!embedded && <Link href="/studio" className={styles.brand} aria-label="New API 创作台"><Sparkles size={19} />创作台</Link>}
+                <Suspense><StudioNavigation /></Suspense>
+                <div className={styles.tools}>
+                    <StudioTaskButton />
+                    <Popover.Root key={path}>
+                        <Popover.Trigger className={styles.account} aria-label={"账号菜单，" + account}>
+                            <UserRound size={16} /><span>{account}</span><ChevronDown size={14} />
+                        </Popover.Trigger>
+                        <Popover.Content align="end" sideOffset={4} collisionPadding={8} className={styles.menu} aria-label="账号和外观">
+                            <strong>{account}</strong>
+                            <button onClick={() => {
+                                const next = theme === "dark" ? "light" : "dark";
+                                if (window.parent !== window) requestCanvasHostTheme(next); else setTheme(next);
+                            }}>{theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}切换{theme === "dark" ? "浅色" : "深色"}模式</button>
+                            {(embedded || host) && <button onClick={home}><LogOut size={17} />返回主站</button>}
+                        </Popover.Content>
+                    </Popover.Root>
                 </div>
-            </div>
-        </ToastProvider>
-    );
+            </header>
+            <div className={styles.stage}>{children}</div>
+        </div>
+    </ToastProvider>;
 }

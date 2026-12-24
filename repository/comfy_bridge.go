@@ -488,6 +488,10 @@ func CleanupComfyBridgeRequests(before, inspectBefore time.Time) error {
 	if err != nil {
 		return err
 	}
+	// Store/query boundaries in UTC so SQLite text comparisons remain correct
+	// on hosts whose local timezone is not UTC.
+	before = before.UTC()
+	inspectBefore = inspectBefore.UTC()
 	return db.Where(
 		"status IN ? AND cleanup_ready_at IS NOT NULL AND ((kind = ? AND cleanup_ready_at <= ?) OR (kind <> ? AND cleanup_ready_at <= ?))",
 		[]string{"succeeded", "failed"},

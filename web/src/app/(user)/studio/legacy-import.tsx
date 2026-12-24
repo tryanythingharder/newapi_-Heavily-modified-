@@ -83,7 +83,8 @@ function LegacyDialog({ session, onImport, close }: LegacyImportProps & { sessio
                             ref={input}
                             type="file"
                             multiple
-                            hidden
+                            className="sr-only"
+                            aria-label="选择 ZIP 备份文件"
                             accept=".zip,application/zip"
                             onChange={(event) => {
                                 setFiles(Array.from(event.target.files ?? []));

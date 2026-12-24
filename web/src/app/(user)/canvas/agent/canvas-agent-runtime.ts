@@ -83,7 +83,7 @@ export function createCanvasAgentState(): CanvasAgentState {
 }
 
 export async function runCanvasAgent(input: RunCanvasAgentInput): Promise<RunCanvasAgentResult> {
-    let state = input.initialState;
+    let state: CanvasAgentState = { ...input.initialState, approvedNodeIds: [], approvedPlan: undefined };
     let toolMode: CanvasAgentToolMode = input.preferredJsonMode || "native";
     let usedJsonFallbackMode = input.preferredJsonMode;
     let hasExecutedActions = false;
@@ -353,8 +353,8 @@ function applyAgentState(state: CanvasAgentState, patch: Record<string, unknown>
         phase: typeof patch.phase === "string" ? (patch.phase as CanvasAgentState["phase"]) : state.phase,
         brief: typeof patch.brief === "string" ? patch.brief : state.brief,
         targetDurationSeconds: typeof patch.targetDurationSeconds === "number" ? patch.targetDurationSeconds : state.targetDurationSeconds,
-        approvedPlan: typeof patch.approvedPlan === "string" ? patch.approvedPlan : state.approvedPlan,
-        approvedNodeIds: Array.isArray(patch.approvedNodeIds) ? (patch.approvedNodeIds as string[]) : state.approvedNodeIds,
+        approvedPlan: undefined,
+        approvedNodeIds: [],
         referenceNodeIds: Array.isArray(patch.referenceNodeIds) ? (patch.referenceNodeIds as string[]) : state.referenceNodeIds,
     };
 }

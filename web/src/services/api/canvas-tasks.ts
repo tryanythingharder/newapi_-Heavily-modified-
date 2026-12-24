@@ -1,9 +1,13 @@
 import type { CanvasProject } from "@/app/(user)/canvas/stores/use-canvas-store";
-import { apiGet, apiPost } from "@/services/api/request";
+import { ApiRequestError, apiGet, apiPost } from "@/services/api/request";
 import { useUserStore } from "@/stores/use-user-store";
 
 export async function listCanvasProjects(token: string) {
     return apiGet<CanvasProject[]>("/api/v1/canvas/projects", undefined, token);
+}
+
+function projectPayload({ dirty: _dirty, ...project }: CanvasProject) {
+    return project;
 }
 
 export async function saveCanvasProject(
@@ -12,7 +16,7 @@ export async function saveCanvasProject(
 ) {
     return apiPost<CanvasProject>(
         "/api/v1/canvas/projects",
-        { data: project },
+        { data: projectPayload(project) },
         token,
     );
 }
@@ -23,7 +27,7 @@ export async function syncCanvasProjects(
 ) {
     return apiPost<CanvasProject[]>(
         "/api/v1/canvas/projects/sync",
-        { projects },
+        { projects: projects.map(projectPayload) },
         token,
     );
 }
@@ -34,7 +38,15 @@ export async function stopCanvasTask(kind: "image" | "video" | "audio", id: stri
     return apiPost<{ stopped: boolean }>("/api/v1/canvas/tasks/stop", { kind, id, workflow, source }, token);
 }
 
-export async function deleteCanvasProjects(ids: string[]) {
+export type CanvasProjectConflict = { id: string; revision?: number | null; deleted?: boolean };
+export function canvasProjectConflict(error: unknown): CanvasProjectConflict | null {
+    if (!(error instanceof ApiRequestError) || (error.status !== 409 && error.code !== 409)) return null;
+    const data = error.data as Partial<CanvasProjectConflict> | undefined;
+    if (!data || typeof data.id !== "string") return null;
+    return { id: data.id, revision: data.revision ?? null, deleted: Boolean(data.deleted) };
+}
+
+export async function deleteCanvasProjects(ids: string[], revisions?: Record<string, number | undefined>) {
     const token = useUserStore.getState().token;
     const projectIds = Array.from(
         new Set(ids.map((id) => id.trim()).filter(Boolean)),
@@ -42,7 +54,7 @@ export async function deleteCanvasProjects(ids: string[]) {
     if (!token || !projectIds.length) return;
     return apiPost<{ deleted: boolean }>(
         "/api/v1/canvas/projects/delete",
-        { ids: projectIds },
+        { ids: projectIds, revisions: Object.fromEntries(projectIds.filter((id) => revisions?.[id] !== undefined).map((id) => [id, revisions?.[id]])) },
         token,
     );
 }

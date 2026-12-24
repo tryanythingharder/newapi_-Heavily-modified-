@@ -199,9 +199,9 @@
 
     .prompt-filter-tag.ant-tag-checkable.is-active,
     .prompt-filter-tag.ant-tag-checkable-checked {
-        background: #111111;
-        border-color: #111111;
-        color: #ffffff;
+        background: #B41D12 !important;
+        border-color: #B41D12 !important;
+        color: #ffffff !important;
         font-weight: 600;
     }
 
@@ -216,12 +216,13 @@
 
     .dark .prompt-filter-tag.ant-tag-checkable.is-active,
     .dark .prompt-filter-tag.ant-tag-checkable-checked {
-        background: rgba(250, 250, 249, 0.96);
-        border-color: rgba(255, 255, 255, 0.88);
+        background: #E0281A !important;
+        border-color: #E0281A !important;
+        color: #ffffff;
         box-shadow:
             0 0 0 1px rgba(255, 255, 255, 0.18),
             0 6px 18px rgba(0, 0, 0, 0.22);
-        color: #0c0a09 !important;
+        color: #ffffff !important;
         font-weight: 700;
     }
 

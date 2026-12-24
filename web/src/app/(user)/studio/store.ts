@@ -9,9 +9,11 @@ export type StudioMedia = { url: string; storageKey?: string; width?: number; he
 export type StudioDraft = { prompt: string; image?: StudioMedia; retryId?: string; reuseId?: string; mask?: boolean };
 export type StudioItem = StudioMedia & {
     id: string; kind: MediaKind; prompt: string; model: string; createdAt: number; status: string;
+    batchId?: string; parentId?: string; size?: string; quality?: string; seconds?: number | string; resolution?: string;
     error?: string; logId?: string; projectId?: string; assetId?: string; collection?: string;
 };
 type Log = {
+    batchId?: string; parentId?: string; size?: string; quality?: string; seconds?: number | string; resolution?: string;
     id: string; createdAt: number; status: string; prompt: string; model: string; error?: string; errors?: string[];
     images?: (Omit<StudioMedia, "url"> & { id: string; dataUrl: string })[];
     video?: StudioMedia;
@@ -20,6 +22,7 @@ type Log = {
 export function worksFromLogs(kind: MediaKind, logs: Log[]): StudioItem[] {
     return logs.flatMap((log) => {
         const base = { id: kind + ":" + log.id, logId: log.id, kind, prompt: log.prompt, model: log.model, createdAt: log.createdAt,
+            batchId: log.batchId, parentId: log.parentId, size: log.size, quality: log.quality, seconds: log.seconds, resolution: log.resolution,
             status: log.status, error: log.error || log.errors?.[0], url: "" };
         if (kind === "image" && log.images?.length) return log.images.map((image) => ({...base, ...image, url: image.dataUrl, id: base.id + ":" + image.id}));
         return [{...base, ...log.video, id: base.id}];

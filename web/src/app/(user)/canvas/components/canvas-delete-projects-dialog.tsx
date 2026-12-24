@@ -2,7 +2,6 @@
 
 import { Button, Modal } from "antd";
 
-import { deleteCanvasProjects } from "@/services/api/canvas-tasks";
 import { useAssetStore } from "@/stores/use-asset-store";
 import { useCanvasStore } from "../stores/use-canvas-store";
 import { useCanvasUiStore } from "../stores/use-canvas-ui-store";
@@ -13,9 +12,9 @@ export function CanvasDeleteProjectsDialog() {
     const removeSelectedIds = useCanvasUiStore((state) => state.removeSelectedProjectIds);
     const deleteProjects = useCanvasStore((state) => state.deleteProjects);
     const cleanupImages = useAssetStore((state) => state.cleanupImages);
-    const confirm = () => {
-        void deleteCanvasProjects(ids).catch(() => undefined);
-        deleteProjects(ids);
+    const confirm = async () => {
+        const deleted = await deleteProjects(ids);
+        if (!deleted) return;
         cleanupImages();
         removeSelectedIds(ids);
         setDeleteIds([]);
@@ -30,7 +29,7 @@ export function CanvasDeleteProjectsDialog() {
             footer={
                 <>
                     <Button onClick={() => setDeleteIds([])}>取消</Button>
-                    <Button danger type="primary" onClick={confirm}>
+                    <Button danger type="primary" onClick={() => void confirm()}>
                         删除
                     </Button>
                 </>

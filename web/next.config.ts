@@ -17,6 +17,9 @@ const basePath = (process.env.CANVAS_BASE_PATH || "").replace(/\/+$/, "");
 export default function nextConfig(phase: string): NextConfig {
     const isDev = phase === PHASE_DEVELOPMENT_SERVER;
     const releases = parseChangelog(localChangelog);
+    const host = process.env.CANVAS_HOST_ORIGIN;
+    const home = host && URL.canParse(host) ? new URL(host) : null;
+    const studioHome = home && ["http:", "https:"].includes(home.protocol) && !home.username && !home.password ? home.origin : "";
 
     return {
         output: "standalone",
@@ -27,6 +30,7 @@ export default function nextConfig(phase: string): NextConfig {
         },
         env: {
             NEXT_PUBLIC_BASE_PATH: basePath,
+            NEXT_PUBLIC_STUDIO_HOME: studioHome,
             NEXT_PUBLIC_APP_VERSION: localVersion,
             NEXT_PUBLIC_APP_RELEASES: JSON.stringify(releases),
         },
