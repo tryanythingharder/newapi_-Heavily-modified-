@@ -17,11 +17,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 /*
- * Fridge home chrome: the top bar, its menus / notice note / dialogs and the
- * footer, in the prototype's sticker language (paper tags, ink outlines,
- * offset shadows, Archivo Narrow caps). Header and footer rules live under
- * .fridge; popups are portaled to <body>, so they carry .fz-layer, which
- * re-declares the palette. Only the home route uses these class names.
+ * Fridge chrome (shared kit): the sticker top bar, its menus / notice note /
+ * dialogs and the footer, in the prototype's sticker language (paper tags, ink
+ * outlines, offset shadows, Archivo Narrow caps). Header and footer rules live
+ * under .fridge-ui; popups are portaled to <body>, so they carry .fz-layer,
+ * which re-declares the palette. See README.md in this folder.
  */
 .fz-layer {
   --cream: #f2efe6;
@@ -39,13 +39,13 @@ For commercial licensing, please contact support@quantumnous.com
   -webkit-font-smoothing: antialiased;
   color-scheme: light;
 }
-.fridge {
+.fridge-ui {
   --paper: #fbf8f1;
   --die: 0 0 0 3px #fff, 0 0 0 4.5px var(--ink);
 }
 
 /* ---------- sticker (shared by header, drawer, buttons) ---------- */
-.fridge .stk,
+.fridge-ui .stk,
 .fz-layer .fz-btn {
   display: inline-flex;
   align-items: center;
@@ -67,69 +67,69 @@ For commercial licensing, please contact support@quantumnous.com
   position: relative;
   cursor: pointer;
 }
-.fridge .stk:hover,
-.fridge .stk[data-popup-open] {
+.fridge-ui .stk:hover,
+.fridge-ui .stk[data-popup-open] {
   transform: rotate(calc(var(--r, 0deg) * -1)) translateY(-3px) scale(1.06);
 }
-.fridge .stk:active {
+.fridge-ui .stk:active {
   transform: rotate(var(--r, 0deg)) translateY(1px) scale(0.98);
 }
-.fridge .stk.is-active,
-.fridge .stk[data-popup-open] {
+.fridge-ui .stk.is-active,
+.fridge-ui .stk[data-popup-open] {
   background: var(--yellow);
 }
-.fridge .stk.is-disabled {
+.fridge-ui .stk.is-disabled {
   opacity: 0.5;
   pointer-events: none;
 }
-.fridge .stk.cta {
+.fridge-ui .stk.cta {
   background: var(--ink);
   color: var(--cream);
   box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px var(--ink), 4px 4px 0 4.5px var(--orange);
   font-size: 15px;
   padding: 0 16px;
 }
-.fridge .stk.cta b {
+.fridge-ui .stk.cta b {
   color: var(--orange);
   font-family: var(--narrow), var(--cjk);
   font-weight: 700;
   font-size: 17px;
   letter-spacing: 0.02em;
 }
-.fridge .stk.cta .fz-ico {
+.fridge-ui .stk.cta .fz-ico {
   color: var(--orange);
 }
-.fridge .stk.snd {
+.fridge-ui .stk.snd {
   font-size: 13px;
   padding: 0 11px;
 }
-.fridge .stk.snd i {
+.fridge-ui .stk.snd i {
   font-style: normal;
   font-family: var(--narrow), var(--cjk);
   font-weight: 700;
   letter-spacing: 0.06em;
 }
-.fridge .stk.snd[aria-pressed='true'] {
+.fridge-ui .stk.snd[aria-pressed='true'] {
   background: var(--yellow);
 }
-.fridge .stk.ico {
+.fridge-ui .stk.ico {
   width: 40px;
   padding: 0;
 }
-.fridge .fz-ico,
+.fridge-ui .fz-ico,
 .fz-layer .fz-ico {
   width: 17px;
   height: 17px;
   stroke-width: 2.2;
   flex: none;
 }
-.fridge .fz-code {
+.fridge-ui .fz-code {
   font-family: var(--narrow), var(--cjk);
   font-weight: 700;
   font-size: 15px;
   letter-spacing: 0.02em;
 }
-.fridge .fz-badge {
+.fridge-ui .fz-badge {
   position: absolute;
   top: -10px;
   right: -10px;
@@ -147,13 +147,13 @@ For commercial licensing, please contact support@quantumnous.com
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-.fridge .fz-skel {
+.fridge-ui .fz-skel {
   width: 72px;
   opacity: 0.55;
 }
 
 /* ---------- top bar ---------- */
-.fridge .fz-hd {
+.fridge-ui .fz-hd {
   position: fixed;
   top: 12px;
   left: 14px;
@@ -165,16 +165,16 @@ For commercial licensing, please contact support@quantumnous.com
   gap: 16px;
   pointer-events: none;
 }
-.fridge .fz-hd > * {
+.fridge-ui .fz-hd > * {
   pointer-events: auto;
 }
-.fridge .fz-brand {
+.fridge-ui .fz-brand {
   display: flex;
   align-items: center;
   gap: 14px;
   min-width: 0;
 }
-.fridge .fz-logo {
+.fridge-ui .fz-logo {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -191,29 +191,29 @@ For commercial licensing, please contact support@quantumnous.com
   letter-spacing: 0.06em;
   transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
-.fridge .fz-logo:hover {
+.fridge-ui .fz-logo:hover {
   transform: rotate(1deg) translateY(-2px) scale(1.04);
 }
-.fridge .fz-name {
+.fridge-ui .fz-name {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 11em;
 }
-.fridge .fz-mark {
+.fridge-ui .fz-mark {
   position: relative;
   flex: none;
   width: 28px;
   height: 28px;
 }
-.fridge .fz-ring {
+.fridge-ui .fz-ring {
   position: absolute;
   inset: 0;
   border-radius: 50%;
   border: 7px solid var(--orange);
   box-shadow: 0 0 0 1.5px var(--ink), inset 0 0 0 1.5px var(--ink);
 }
-.fridge .fz-mark img {
+.fridge-ui .fz-mark img {
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -224,11 +224,11 @@ For commercial licensing, please contact support@quantumnous.com
   background: #fff;
   box-shadow: 0 0 0 1.5px var(--ink);
 }
-.fridge .fz-sysupd:empty {
+.fridge-ui .fz-sysupd:empty {
   display: none;
 }
-.fridge .fz-sysupd button,
-.fridge .fz-sysupd [data-slot='badge'] {
+.fridge-ui .fz-sysupd button,
+.fridge-ui .fz-sysupd [data-slot='badge'] {
   background: var(--cream) !important;
   color: var(--ink) !important;
   border: 2px solid var(--ink) !important;
@@ -239,36 +239,36 @@ For commercial licensing, please contact support@quantumnous.com
   font-size: 12px;
   letter-spacing: 0.04em;
 }
-.fridge .fz-right {
+.fridge-ui .fz-right {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
 }
-.fridge .fz-nav,
-.fridge .fz-tools {
+.fridge-ui .fz-nav,
+.fridge-ui .fz-tools {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.fridge .fz-desk {
+.fridge-ui .fz-desk {
   display: contents;
 }
-.fridge .fz-nav {
+.fridge-ui .fz-nav {
   display: none;
 }
-.fridge .fz-tools .fz-desk {
+.fridge-ui .fz-tools .fz-desk {
   display: none;
 }
-.fridge .fz-burger {
+.fridge-ui .fz-burger {
   display: inline-flex;
 }
-.fridge .fz-bars {
+.fridge-ui .fz-bars {
   position: relative;
   width: 18px;
   height: 14px;
 }
-.fridge .fz-bars i {
+.fridge-ui .fz-bars i {
   position: absolute;
   left: 0;
   right: 0;
@@ -277,53 +277,53 @@ For commercial licensing, please contact support@quantumnous.com
   background: var(--ink);
   transition: transform 0.3s, opacity 0.2s, top 0.3s;
 }
-.fridge .fz-bars i:nth-child(1) { top: 0; }
-.fridge .fz-bars i:nth-child(2) { top: 5.75px; }
-.fridge .fz-bars i:nth-child(3) { top: 11.5px; }
-.fridge .is-open .fz-bars i:nth-child(1) { top: 5.75px; transform: rotate(45deg); }
-.fridge .is-open .fz-bars i:nth-child(2) { opacity: 0; }
-.fridge .is-open .fz-bars i:nth-child(3) { top: 5.75px; transform: rotate(-45deg); }
-.fridge .fz-hd.is-open .fz-burger {
+.fridge-ui .fz-bars i:nth-child(1) { top: 0; }
+.fridge-ui .fz-bars i:nth-child(2) { top: 5.75px; }
+.fridge-ui .fz-bars i:nth-child(3) { top: 11.5px; }
+.fridge-ui .is-open .fz-bars i:nth-child(1) { top: 5.75px; transform: rotate(45deg); }
+.fridge-ui .is-open .fz-bars i:nth-child(2) { opacity: 0; }
+.fridge-ui .is-open .fz-bars i:nth-child(3) { top: 5.75px; transform: rotate(-45deg); }
+.fridge-ui .fz-hd.is-open .fz-burger {
   background: var(--yellow);
 }
 
 @media (min-width: 1100px) {
-  .fridge .fz-hd {
+  .fridge-ui .fz-hd {
     top: 16px;
     left: 22px;
     right: 22px;
   }
-  .fridge .fz-logo {
+  .fridge-ui .fz-logo {
     font-size: 17px;
     padding: 6px 16px 6px 7px;
   }
-  .fridge .fz-nav {
+  .fridge-ui .fz-nav {
     display: flex;
   }
-  .fridge .fz-tools .fz-desk {
+  .fridge-ui .fz-tools .fz-desk {
     display: contents;
   }
-  .fridge .fz-burger {
+  .fridge-ui .fz-burger {
     display: none;
   }
-  .fridge .fz-drawer {
+  .fridge-ui .fz-drawer {
     display: none;
   }
-  .fridge .fz-hd.is-tight .fz-nav,
-  .fridge .fz-hd.is-tight .fz-tools .fz-desk {
+  .fridge-ui .fz-hd.is-tight .fz-nav,
+  .fridge-ui .fz-hd.is-tight .fz-tools .fz-desk {
     display: none;
   }
-  .fridge .fz-hd.is-tight .fz-burger,
-  .fridge .fz-drawer.is-tight {
+  .fridge-ui .fz-hd.is-tight .fz-burger,
+  .fridge-ui .fz-drawer.is-tight {
     display: inline-flex;
   }
-  .fridge .fz-drawer.is-tight {
+  .fridge-ui .fz-drawer.is-tight {
     display: block;
   }
 }
 
 /* ---------- mobile drawer: a door full of stickers ---------- */
-.fridge .fz-drawer {
+.fridge-ui .fz-drawer {
   position: fixed;
   inset: 0;
   z-index: 45;
@@ -332,11 +332,11 @@ For commercial licensing, please contact support@quantumnous.com
   pointer-events: none;
   transition: opacity 0.3s;
 }
-.fridge .fz-drawer.is-open {
+.fridge-ui .fz-drawer.is-open {
   opacity: 1;
   pointer-events: auto;
 }
-.fridge .fz-sheet {
+.fridge-ui .fz-sheet {
   position: absolute;
   inset: 8px;
   overflow-y: auto;
@@ -353,10 +353,10 @@ For commercial licensing, please contact support@quantumnous.com
   transform: translateY(-14px) scale(0.98);
   transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.fridge .fz-drawer.is-open .fz-sheet {
+.fridge-ui .fz-drawer.is-open .fz-sheet {
   transform: none;
 }
-.fridge .fz-kicker,
+.fridge-ui .fz-kicker,
 .fz-layer .fz-kicker {
   display: flex;
   align-items: center;
@@ -367,7 +367,7 @@ For commercial licensing, please contact support@quantumnous.com
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
-.fridge .fz-kicker::before,
+.fridge-ui .fz-kicker::before,
 .fz-layer .fz-kicker::before {
   content: '';
   width: 9px;
@@ -375,22 +375,22 @@ For commercial licensing, please contact support@quantumnous.com
   border-radius: 50%;
   background: currentColor;
 }
-.fridge .fz-dnav {
+.fridge-ui .fz-dnav {
   display: flex;
   flex-wrap: wrap;
   gap: 18px 16px;
   margin-top: 18px;
 }
-.fridge .stk.big {
+.fridge-ui .stk.big {
   height: 50px;
   font-size: 20px;
   padding: 0 18px;
   border-radius: 14px;
 }
-.fridge .fz-drow {
+.fridge-ui .fz-drow {
   margin-top: 26px;
 }
-.fridge .fz-dlab {
+.fridge-ui .fz-dlab {
   display: block;
   font-family: var(--narrow), var(--cjk);
   font-weight: 700;
@@ -399,12 +399,12 @@ For commercial licensing, please contact support@quantumnous.com
   text-transform: uppercase;
   margin-bottom: 10px;
 }
-.fridge .fz-chips {
+.fridge-ui .fz-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-.fridge .fz-chips button {
+.fridge-ui .fz-chips button {
   font-family: var(--cjk);
   font-size: 13.5px;
   border: 1.5px solid var(--ink);
@@ -413,11 +413,11 @@ For commercial licensing, please contact support@quantumnous.com
   background: #fff;
   color: var(--ink);
 }
-.fridge .fz-chips button[aria-pressed='true'] {
+.fridge-ui .fz-chips button[aria-pressed='true'] {
   background: var(--ink);
   color: var(--cream);
 }
-.fridge .fz-dacct {
+.fridge-ui .fz-dacct {
   margin-top: 28px;
   background: var(--paper);
   border: 2.5px solid var(--ink);
@@ -426,12 +426,12 @@ For commercial licensing, please contact support@quantumnous.com
   padding: 14px 16px 18px;
   transform: rotate(-0.8deg);
 }
-.fridge .fz-dlinks {
+.fridge-ui .fz-dlinks {
   display: flex;
   flex-direction: column;
   margin-top: 8px;
 }
-.fridge .fz-dlinks > * {
+.fridge-ui .fz-dlinks > * {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -440,33 +440,33 @@ For commercial licensing, please contact support@quantumnous.com
   text-align: left;
   border-bottom: 2px dashed rgba(10, 10, 10, 0.2);
 }
-.fridge .fz-dlinks > :last-child {
+.fridge-ui .fz-dlinks > :last-child {
   border-bottom: 0;
 }
-.fridge .fz-dlinks .danger,
+.fridge-ui .fz-dlinks .danger,
 .fz-layer .fz-item.danger {
   color: #c42d10;
 }
-.fridge .fz-dcta {
+.fridge-ui .fz-dcta {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
   margin-top: 26px;
 }
-.fridge .fz-dacct .fz-dcta {
+.fridge-ui .fz-dacct .fz-dcta {
   margin-top: 12px;
 }
-.fridge .fz-dcta .stk {
+.fridge-ui .fz-dcta .stk {
   height: 46px;
   font-size: 16px;
   padding: 0 18px;
 }
-.fridge .fz-dcta .stk.cta b {
+.fridge-ui .fz-dcta .stk.cta b {
   font-size: 19px;
 }
 
 /* ---------- account bits ---------- */
-.fridge .fz-ava,
+.fridge-ui .fz-ava,
 .fz-layer .fz-ava {
   display: inline-grid;
   place-items: center;
@@ -480,14 +480,14 @@ For commercial licensing, please contact support@quantumnous.com
   color: #fff;
   flex: none;
 }
-.fridge .fz-ava.big,
+.fridge-ui .fz-ava.big,
 .fz-layer .fz-ava.big {
   width: 38px;
   height: 38px;
   font-size: 18px;
   box-shadow: 2px 2px 0 var(--ink);
 }
-.fridge .fz-who,
+.fridge-ui .fz-who,
 .fz-layer .fz-who {
   display: flex;
   align-items: center;
@@ -495,11 +495,11 @@ For commercial licensing, please contact support@quantumnous.com
   padding: 6px 8px 8px;
   min-width: 0;
 }
-.fridge .fz-who > div,
+.fridge-ui .fz-who > div,
 .fz-layer .fz-who > div {
   min-width: 0;
 }
-.fridge .fz-who > div > b,
+.fridge-ui .fz-who > div > b,
 .fz-layer .fz-who > div > b {
   display: block;
   font-size: 15.5px;
@@ -508,7 +508,7 @@ For commercial licensing, please contact support@quantumnous.com
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.fridge .fz-who > div > span,
+.fridge-ui .fz-who > div > span,
 .fz-layer .fz-who > div > span {
   display: block;
   font-size: 12px;
@@ -828,7 +828,7 @@ For commercial licensing, please contact support@quantumnous.com
 }
 
 /* ---------- footer: cream type on the floor under the fridge ---------- */
-.fridge .fz-ft {
+.fridge-ui .fz-ft {
   position: relative;
   z-index: 3;
   padding: 34px 4vw 34px;
@@ -836,40 +836,40 @@ For commercial licensing, please contact support@quantumnous.com
   font-family: var(--cjk);
   font-size: 12.5px;
 }
-.fridge .fz-ft a:hover {
+.fridge-ui .fz-ft a:hover {
   opacity: 1;
 }
-.fridge .fz-ft-top {
+.fridge-ui .fz-ft-top {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 28px 48px;
 }
-.fridge .fz-ft-brand {
+.fridge-ui .fz-ft-brand {
   display: inline-flex;
   align-items: center;
   gap: 12px;
 }
-.fridge .fz-ft-brand .fz-ring {
+.fridge-ui .fz-ft-brand .fz-ring {
   box-shadow: 0 0 0 1.5px var(--cream), inset 0 0 0 1.5px var(--cream);
 }
-.fridge .fz-ft-brand b {
+.fridge-ui .fz-ft-brand b {
   display: block;
   font-size: 15px;
   letter-spacing: 0.06em;
 }
-.fridge .fz-ft-brand small {
+.fridge-ui .fz-ft-brand small {
   display: block;
   font-size: 12px;
   opacity: 0.6;
   margin-top: 2px;
 }
-.fridge .fz-ft-cols {
+.fridge-ui .fz-ft-cols {
   display: grid;
   grid-template-columns: repeat(3, auto);
   gap: 20px 56px;
 }
-.fridge .fz-ft-h {
+.fridge-ui .fz-ft-h {
   display: block;
   font-family: var(--narrow), var(--cjk);
   font-weight: 700;
@@ -879,18 +879,18 @@ For commercial licensing, please contact support@quantumnous.com
   opacity: 0.55;
   margin-bottom: 10px;
 }
-.fridge .fz-ft-cols ul {
+.fridge-ui .fz-ft-cols ul {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   gap: 8px;
 }
-.fridge .fz-ft-cols a {
+.fridge-ui .fz-ft-cols a {
   font-size: 13px;
   opacity: 0.8;
 }
-.fridge .fz-ft-row {
+.fridge-ui .fz-ft-row {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -901,29 +901,29 @@ For commercial licensing, please contact support@quantumnous.com
   border-top: 1.5px dashed rgba(242, 239, 230, 0.22);
   opacity: 0.75;
 }
-.fridge .fz-ft-row:first-child {
+.fridge-ui .fz-ft-row:first-child {
   margin-top: 0;
   padding-top: 0;
   border-top: 0;
 }
-.fridge .fz-ft-meta {
+.fridge-ui .fz-ft-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 16px;
 }
-.fridge .fz-ft-row a,
-.fridge .fz-ft-custom a {
+.fridge-ui .fz-ft-row a,
+.fridge-ui .fz-ft-custom a {
   border-bottom: 1px solid currentColor;
 }
-.fridge .fz-ft-custom {
+.fridge-ui .fz-ft-custom {
   min-width: 0;
   line-height: 1.7;
 }
 @media (prefers-reduced-motion: reduce) {
-  .fridge .stk,
-  .fridge .fz-logo,
-  .fridge .fz-sheet,
+  .fridge-ui .stk,
+  .fridge-ui .fz-logo,
+  .fridge-ui .fz-sheet,
   .fz-layer.fz-menu,
   .fz-layer.fz-notice,
   .fz-layer.fz-dialog {

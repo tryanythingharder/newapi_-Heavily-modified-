@@ -62,7 +62,7 @@ import { ROLE } from '@/lib/roles'
 import { formatDateTimeObject } from '@/lib/time'
 import { useAuthStore, type AuthUser } from '@/stores/auth-store'
 
-import { LANG_SHORT, splitKeyLabel, tilt } from '../chrome'
+import { LANG_SHORT, splitKeyLabel, tilt } from './chrome'
 
 const THEMES = [
   { value: 'light', label: 'Light', Icon: Sun },

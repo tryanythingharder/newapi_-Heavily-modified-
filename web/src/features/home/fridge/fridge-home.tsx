@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import '@fontsource/archivo-narrow/latin-700.css'
 import './fridge.css'
-import './fridge-chrome.css'
+import '@/components/fridge/fridge-chrome.css'
 
 import { useNavigate } from '@tanstack/react-router'
 import {
@@ -34,6 +34,8 @@ import {
 } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
+import { FridgeFooter } from '@/components/fridge/fridge-footer'
+import { FridgeHeader } from '@/components/fridge/fridge-header'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { useStatus } from '@/hooks/use-status'
@@ -42,8 +44,6 @@ import { useAuthStore } from '@/stores/auth-store'
 
 import { boardReducer, EMPTY_BOARD } from './board'
 import { ChargeSection } from './components/charge-section'
-import { FridgeFooter } from './components/fridge-footer'
-import { FridgeHeader } from './components/fridge-header'
 import { Headline, LatinLine } from './components/headline'
 import { HookSection } from './components/hook-section'
 import { MagnetSticker } from './components/magnet-sticker'
@@ -335,7 +335,7 @@ export function FridgeHome() {
   return (
     <div
       ref={rootRef}
-      className={['fridge', flat ? 'is-flat' : 'is-3d', reducedMotion ? 'is-rm' : ''].join(' ')}
+      className={['fridge fridge-ui', flat ? 'is-flat' : 'is-3d', reducedMotion ? 'is-rm' : ''].join(' ')}
     >
       <div data-fx='fx-layer' aria-hidden='true' />
       <div className='grain' aria-hidden='true' />

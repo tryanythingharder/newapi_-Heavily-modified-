@@ -107,7 +107,7 @@ For commercial licensing, please contact support@quantumnous.com
   inset: -60px;
   z-index: 90;
   pointer-events: none;
-  background-image: url('./assets/grain.png');
+  background-image: url('../../../components/fridge/assets/grain.png');
   background-size: 220px 220px;
   opacity: 0.36;
   animation: fridge-grain 1s steps(5) infinite;
@@ -162,7 +162,7 @@ For commercial licensing, please contact support@quantumnous.com
     linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0, rgba(0, 0, 0, 0) 2.2%, rgba(255, 255, 255, 0.11) 9%, rgba(255, 255, 255, 0) 30%, rgba(0, 0, 0, 0) 78%, rgba(255, 255, 255, 0.06) 92%, rgba(0, 0, 0, 0.22) 100%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0, rgba(255, 255, 255, 0) 7%, rgba(0, 0, 0, 0) 86%, rgba(0, 0, 0, 0.16) 100%),
     linear-gradient(115deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0.07) 44%, rgba(255, 255, 255, 0) 52%),
-    url('./assets/brush.png');
+    url('../../../components/fridge/assets/brush.png');
   background-size: auto, auto, auto, 600px 220px;
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.25), inset 0 0 0 1.5px rgba(0, 0, 0, 0.35);
 }
