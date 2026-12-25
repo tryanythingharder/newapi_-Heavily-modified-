@@ -16,44 +16,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import {
-  Zap,
-  Shield,
-  Globe,
-  Code,
-  Gauge,
-  DollarSign,
-  Users,
-  HeartHandshake,
-  type LucideIcon,
-} from 'lucide-react'
+import { getLobeIcon } from '@/lib/lobe-icon'
 
-/**
- * Map of icon names to Lucide icon components
- */
-const ICON_MAP: Record<string, LucideIcon> = {
-  Zap,
-  Shield,
-  Globe,
-  Code,
-  Gauge,
-  DollarSign,
-  Users,
-  HeartHandshake,
-}
-
-/**
- * Get a Lucide icon component by name
- */
-export function getFeatureIcon(
-  iconName: string,
-  className?: string
-): React.ReactNode {
-  const Icon = ICON_MAP[iconName]
-  if (!Icon) {
-    // eslint-disable-next-line no-console
-    console.warn(`Icon "${iconName}" not found in icon map`)
-    return null
-  }
-  return <Icon className={className} />
+/** Flat die-cut sticker used when the 3D layer is off (mobile, no WebGL). */
+export function MagnetSticker(props: { icon: string; size: number }) {
+  return (
+    <span className='sticker' aria-hidden='true'>
+      {getLobeIcon(props.icon, Math.round(props.size * 0.62))}
+    </span>
+  )
 }
