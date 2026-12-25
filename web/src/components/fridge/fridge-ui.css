@@ -28,30 +28,11 @@ For commercial licensing, please contact support@quantumnous.com
  * The palette is fixed (light) in both themes, like the home page.
  */
 
+@import './fridge-tokens.css';
+
 /* ---------- tokens ---------- */
 .fridge-ui,
 .fridge-layer {
-  --cream: #f2efe6;
-  --paper: #fbf8f1;
-  --ink: #0a0a0a;
-  --orange: #ff4f1f;
-  --yellow: #ffd23f;
-  --pink: #ff8fc7;
-  --mint: #9be7c4;
-  --blue: #2f6bd9;
-  --floor: #141312;
-  --danger: #c2200f;
-  --narrow: 'Archivo Narrow', 'Arial Narrow', 'Helvetica Neue', sans-serif;
-  --cjk:
-    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC',
-    'Source Han Sans SC', system-ui, sans-serif;
-  --mono:
-    ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono',
-    monospace;
-  /* white die-cut edge + ink outline, then the offset print shadow */
-  --die: 0 0 0 3px #fff, 0 0 0 4.5px var(--ink);
-  --sticker: 0 0 0 3px #fff, 0 0 0 4.5px var(--ink), 4px 4px 0 4.5px var(--ink);
-  --focus: var(--yellow);
   /* shadcn tokens pinned to the fridge palette inside the scope */
   --background: var(--paper);
   --foreground: var(--ink);

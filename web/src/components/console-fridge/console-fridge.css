@@ -32,25 +32,23 @@ For commercial licensing, please contact support@quantumnous.com
  * shared fridge kit.
  */
 
-/* ---------- tokens ---------- */
+@import '../fridge/fridge-tokens.css';
+
+/* ---------- tokens (mapped from shared fridge-tokens.css) ---------- */
 .fxc-shell,
 html.fxc-on {
-  --fx-orange: #ff4f1f;
-  --fx-yellow: #ffd23f;
-  --fx-pink: #ff8fc7;
-  --fx-mint: #9be7c4;
-  --fx-blue: #2f6bd9;
-  --fx-black: #0a0a0a;
-  --fx-cream-fixed: #f2efe6;
-  --fx-frame: #141312;
-  --fx-narrow: 'Archivo Narrow', 'Arial Narrow', 'Helvetica Neue', sans-serif;
-  --fx-cjk:
-    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC',
-    'Source Han Sans SC', system-ui, sans-serif;
-  --fx-mono:
-    ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono',
-    monospace;
-  --fx-die: 0 0 0 3px #fff, 0 0 0 4.5px var(--fx-black);
+  --fx-orange: var(--orange);
+  --fx-yellow: var(--yellow);
+  --fx-pink: var(--pink);
+  --fx-mint: var(--mint);
+  --fx-blue: var(--blue);
+  --fx-black: var(--ink);
+  --fx-cream-fixed: var(--cream);
+  --fx-frame: var(--floor);
+  --fx-narrow: var(--narrow);
+  --fx-cjk: var(--cjk);
+  --fx-mono: var(--mono);
+  --fx-die: var(--die);
 }
 html.fxc-on,
 html .fxc-shell {
@@ -334,7 +332,7 @@ html.dark .fxc-shell {
       rgba(0, 0, 0, 0) 90%,
       rgba(0, 0, 0, 0.14) 100%
     ),
-    url('./assets/brush.png');
+    url('../fridge/assets/brush.png');
   background-size:
     auto,
     auto,
@@ -563,7 +561,7 @@ html.fxc-on .fxc-shell [data-slot='sidebar-inset'].fxc-door::before {
   inset: 0;
   pointer-events: none;
   border-radius: inherit;
-  background: url('./assets/brush.png');
+  background: url('../fridge/assets/brush.png');
   background-size: 600px 220px;
   opacity: 0.18;
   mix-blend-mode: multiply;
