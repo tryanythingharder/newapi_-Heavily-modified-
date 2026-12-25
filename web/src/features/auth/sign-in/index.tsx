@@ -34,53 +34,27 @@ export function SignIn() {
 
   return (
     <AuthLayout
-      metaLabel='ISSUE 02 — WELCOME BACK'
-      quoteLabel='欢迎回来 — WELCOME BACK'
-      quoteTitle={
-        <>
-          一个 Key，
-          <br />
-          <span className='text-primary'>所有模型</span>
-          <br />
-          <span
-            className='text-transparent'
-            style={{ WebkitTextStroke: '2px var(--background)' }}
-          >
-            随取随用。
-          </span>
-        </>
-      }
-      quoteText='登录后创建令牌、监控用量、管理余额。全部上架模型已就位，价格与倍率公开可查。'
-    >
-      <div className='w-full'>
-        <span className='mb-4 inline-block font-mono text-[10.5px] font-bold tracking-[0.14em] text-muted-foreground uppercase'>
-          SIGN IN — 登录
-        </span>
-        <h1 className='font-display text-4xl font-black tracking-[-0.02em]'>
-          {t('Sign in')}
-        </h1>
-        {showRegister && (
-          <p className='text-muted-foreground mt-2.5 text-sm'>
+      tone='orange'
+      latin='ONE KEY. EVERY MODEL.'
+      title={t('Welcome back')}
+      text={t(
+        'Sign in to create keys, watch usage and top up. Every listed model is ready, with public prices and ratios.'
+      )}
+      figures
+      noteKicker={t('Sign in')}
+      noteAside={
+        showRegister && (
+          <>
             {t("Don't have an account?")}{' '}
-            <Link
-              to='/sign-up'
-              className='text-primary font-bold underline underline-offset-4 hover:opacity-80'
-            >
+            <Link to='/sign-up' className='fz-link'>
               {t('Sign up')}
             </Link>
-          </p>
-        )}
-
-        <div className='mt-8'>
-          <UserAuthForm redirectTo={redirect} />
-        </div>
-
-        <TermsFooter
-          variant='sign-in'
-          status={status}
-          className='mt-6 text-center'
-        />
-      </div>
+          </>
+        )
+      }
+    >
+      <UserAuthForm redirectTo={redirect} />
+      <TermsFooter variant='sign-in' status={status} className='au-terms' />
     </AuthLayout>
   )
 }

@@ -24,8 +24,8 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import type { z } from 'zod'
 
+import { StickerButton } from '@/components/fridge'
 import { Turnstile } from '@/components/turnstile'
-import { Button } from '@/components/ui/button'
 import {
   Form,
   FormControl,
@@ -101,7 +101,7 @@ export function ForgotPasswordForm({
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className={cn('grid gap-2', className)}
+        className={cn('au-form', className)}
         {...props}
       >
         <FormField
@@ -109,34 +109,44 @@ export function ForgotPasswordForm({
           name='email'
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
+              <FormLabel>{t('Email')}</FormLabel>
               <FormControl>
-                <Input placeholder='name@example.com' {...field} />
+                <Input
+                  placeholder='name@example.com'
+                  inputMode='email'
+                  autoComplete='email'
+                  autoCapitalize='none'
+                  spellCheck={false}
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
 
-        <Button
-          type='submit'
-          className='mt-2'
-          disabled={isLoading || isActive || !turnstileReady}
-        >
-          {isActive
-            ? t('Resend ({{seconds}}s)', { seconds: secondsLeft })
-            : t('Send reset email')}
-          {isLoading ? <Loader2 className='animate-spin' /> : <ArrowRight />}
-        </Button>
-
         {isTurnstileEnabled && (
-          <div className='mt-2'>
+          <div className='au-turnstile'>
             <Turnstile
               siteKey={turnstileSiteKey}
               onVerify={setTurnstileToken}
             />
           </div>
         )}
+
+        <StickerButton
+          type='submit'
+          tone='ink'
+          size='lg'
+          block
+          className='mt-1'
+          disabled={isLoading || isActive || !turnstileReady}
+        >
+          {isActive
+            ? t('Resend ({{seconds}}s)', { seconds: secondsLeft })
+            : t('Send reset email')}
+          {isLoading ? <Loader2 className='animate-spin' /> : <ArrowRight />}
+        </StickerButton>
       </form>
     </Form>
   )

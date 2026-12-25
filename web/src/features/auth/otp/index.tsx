@@ -17,6 +17,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
+import { ShieldCheck } from 'lucide-react'
+import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AuthLayout } from '../auth-layout'
@@ -25,29 +27,38 @@ import { OtpForm } from './components/otp-form'
 export function Otp() {
   const { t } = useTranslation()
   return (
-    <AuthLayout>
-      <div className='w-full space-y-8'>
-        <div className='space-y-3'>
-          <h2 className='text-center text-2xl font-semibold tracking-tight sm:text-left'>
-            {t('Security verification')}
-          </h2>
-          <p className='text-muted-foreground text-left text-sm sm:text-base'>
-            {t('Verify your identity to finish signing in.')}
-          </p>
-          <p className='text-muted-foreground text-left text-sm sm:text-base'>
-            {t('Session expired?')}{' '}
-            <Link
-              to='/sign-in'
-              className='hover:text-primary font-medium underline underline-offset-4'
-            >
-              {t('Re-login')}
-            </Link>
-            .
-          </p>
-        </div>
-
-        <OtpForm />
+    <AuthLayout
+      tone='orange'
+      latin='TWO-STEP CHECK.'
+      title={t('Security verification')}
+      text={t('Verify your identity to finish signing in.')}
+      noteKicker={t('Complete sign-in')}
+      pin='#9be7c4'
+    >
+      <div className='au-status'>
+        <span
+          className='fz-magnet-disc au-wobble'
+          style={{ '--mag': 'var(--yellow)' } as CSSProperties}
+          aria-hidden='true'
+        >
+          <ShieldCheck />
+        </span>
+        <span className='au-status-line'>
+          {t('Waiting for your verification')}
+        </span>
+        <p>
+          {t(
+            'Use the verification note on screen: an authenticator code, a backup code or your Passkey.'
+          )}
+        </p>
+        <p>
+          {t('Session expired?')}{' '}
+          <Link to='/sign-in' className='fz-link'>
+            {t('Re-login')}
+          </Link>
+        </p>
       </div>
+      <OtpForm />
     </AuthLayout>
   )
 }

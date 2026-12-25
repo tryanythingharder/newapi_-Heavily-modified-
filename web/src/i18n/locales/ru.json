@@ -7689,6 +7689,22 @@
     "Mistral family": "Семейство Mistral",
     "Llama family": "Семейство Llama",
     "Language": "Язык",
-    "Main navigation": "Главная навигация"
+    "Main navigation": "Главная навигация",
+    "Models online": "Моделей онлайн",
+    "Days running": "Дней работы",
+    "Service figures": "Показатели сервиса",
+    "Every model, one key": "Все модели — один ключ",
+    "Or stick a magnet": "Или прилепите магнит",
+    "Scan with WeChat": "Сканируйте в WeChat",
+    "Reset link": "Ссылка для сброса",
+    "Waiting for your verification": "Ожидаем подтверждения",
+    "Use the verification note on screen: an authenticator code, a backup code or your Passkey.": "Подтвердите в окне проверки: код из приложения-аутентификатора, резервный код или Passkey.",
+    "Welcome back": "С возвращением",
+    "Sign in to create keys, watch usage and top up. Every listed model is ready, with public prices and ratios.": "Войдите, чтобы создавать ключи, следить за расходом и пополнять баланс. Все модели из каталога готовы, цены и коэффициенты открыты.",
+    "Sign up to create API keys and call every listed model. Pay as you go, with public prices and ratios.": "Зарегистрируйтесь, чтобы создавать API-ключи и вызывать любые модели из каталога. Оплата по факту, цены и коэффициенты открыты.",
+    "Invite code": "Код приглашения",
+    "By clicking sign in, you agree to our": "Нажимая «Войти», вы принимаете наши",
+    "By creating an account, you agree to our": "Создавая аккаунт, вы принимаете наши",
+    "account": "аккаунт"
   }
 }

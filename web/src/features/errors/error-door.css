@@ -1,0 +1,151 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+/* Error pages on the fridge door (built on @/components/fridge). */
+.fridge-ui.er-shell {
+  min-height: 100svh;
+  height: 100%;
+  padding: 10px;
+  background: var(--floor);
+  display: flex;
+  flex-direction: column;
+}
+.fridge-ui .er-door {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(340px, 440px);
+  align-items: center;
+  gap: 3vw;
+  min-height: calc(100svh - 20px);
+  padding: 96px 5.2vw 96px;
+  overflow: hidden;
+}
+.fridge-ui .er-door > .er-brand {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 60%;
+  background: var(--cream);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 5px 15px 5px 6px;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 4.5px var(--ink),
+    5px 5px 0 4.5px var(--ink);
+  transform: rotate(-2deg);
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.fridge-ui .er-brand:hover {
+  transform: rotate(1deg) translateY(-2px) scale(1.04);
+}
+.fridge-ui .er-brand > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fridge-ui .er-poster {
+  min-width: 0;
+}
+.fridge-ui .er-code {
+  display: block;
+  margin-top: 10px;
+  font-family: var(--narrow), var(--cjk);
+  font-weight: 700;
+  font-size: clamp(160px, 27vw, 420px);
+  line-height: 0.82;
+  letter-spacing: -0.04em;
+  color: var(--dfg);
+  -webkit-text-stroke: 0.02em currentColor;
+  paint-order: stroke fill;
+  text-shadow: 0.025em 0.03em 0 var(--dacc);
+  font-variant-numeric: tabular-nums;
+}
+.fridge-ui .er-note-wrap {
+  padding-top: 28px;
+  min-width: 0;
+}
+.fridge-ui .er-note {
+  padding: 52px 30px 28px;
+}
+.fridge-ui .er-title {
+  font-family: var(--narrow), var(--cjk);
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.fridge-ui .er-desc {
+  margin-top: 14px;
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: #3d3a33;
+}
+.fridge-ui .er-extra {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 2px dashed rgba(10, 10, 10, 0.35);
+  font-size: 13px;
+  line-height: 1.6;
+  color: #57534a;
+}
+.fridge-ui .er-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 14px;
+  margin-top: 26px;
+}
+.fridge-ui .er-door > .er-fallen {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.fridge-ui .er-fallen > span {
+  position: absolute;
+  z-index: 1;
+}
+.fridge-ui .er-min {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 240px;
+  padding: 24px;
+}
+.fridge-ui .er-min .er-note {
+  max-width: 420px;
+}
+
+@media (max-width: 1023px) {
+  .fridge-ui .er-door {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 90px 18px 72px;
+    gap: 22px;
+  }
+  .fridge-ui .er-code {
+    font-size: clamp(110px, 34vw, 220px);
+  }
+}

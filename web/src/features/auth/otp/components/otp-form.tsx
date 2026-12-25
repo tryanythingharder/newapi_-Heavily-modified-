@@ -20,6 +20,7 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { FRIDGE_LAYER } from '@/components/fridge'
 import { handleServerError } from '@/lib/handle-server-error'
 import { AuthOperationError } from '@/lib/secure-verification'
 import { useAuthStore } from '@/stores/auth-store'
@@ -97,5 +98,10 @@ export function OtpForm() {
     t,
   ])
 
-  return <SecureVerificationDialog {...verification.dialogProps} />
+  return (
+    <SecureVerificationDialog
+      {...verification.dialogProps}
+      contentClassName={FRIDGE_LAYER}
+    />
+  )
 }

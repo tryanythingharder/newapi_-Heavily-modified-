@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Loader2, Send, Shield, UserRound, type LucideIcon } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { IconGithub, IconLinuxDo, IconWeChat } from '@/assets/brand-icons'
@@ -32,6 +32,9 @@ type OAuthCallbackScreenProps = {
 type ProviderMeta = {
   label: string
   Icon: LucideIcon | ((props: { className?: string }) => React.JSX.Element)
+  /** Magnet fill and icon colour, as on the sign-in note. */
+  color?: string
+  foreground?: string
 }
 
 const providerDictionary: Record<string, ProviderMeta> = {
@@ -40,20 +43,30 @@ const providerDictionary: Record<string, ProviderMeta> = {
     Icon: (props: { className?: string }) => (
       <IconGithub className={props.className} focusable='false' />
     ),
+    color: '#0a0a0a',
+    foreground: '#f2efe6',
   },
-  oidc: { label: 'OIDC', Icon: Shield },
+  oidc: { label: 'OIDC', Icon: Shield, color: '#2f6bd9', foreground: '#fff' },
   linuxdo: {
     label: 'LinuxDO',
     Icon: (props: { className?: string }) => (
       <IconLinuxDo className={props.className} focusable='false' />
     ),
+    color: '#f2efe6',
   },
-  telegram: { label: 'Telegram', Icon: Send },
+  telegram: {
+    label: 'Telegram',
+    Icon: Send,
+    color: '#29a9eb',
+    foreground: '#fff',
+  },
   wechat: {
     label: 'WeChat',
     Icon: (props: { className?: string }) => (
       <IconWeChat className={props.className} focusable='false' />
     ),
+    color: '#07c160',
+    foreground: '#fff',
   },
 }
 
@@ -62,12 +75,14 @@ export function OAuthCallbackScreen({
   mode,
 }: OAuthCallbackScreenProps) {
   const { t } = useTranslation()
-  const { label, Icon } = useMemo(() => {
+  const { label, Icon, color, foreground } = useMemo(() => {
     const normalized = provider?.toLowerCase() ?? ''
     return (
       providerDictionary[normalized] || {
         label: 'account',
         Icon: UserRound,
+        color: undefined,
+        foreground: undefined,
       }
     )
   }, [provider])
@@ -98,35 +113,38 @@ export function OAuthCallbackScreen({
     secondaryNote = t('Return to the original window to continue.')
   }
 
-  return (
-    <AuthLayout>
-      <div className='w-full space-y-8'>
-        <div className='flex flex-col items-center space-y-4 text-center'>
-          <div className='bg-muted flex h-16 w-16 items-center justify-center rounded-2xl'>
-            <Icon className='h-8 w-8' />
-          </div>
-          <div className='space-y-2'>
-            <h2 className='text-center text-2xl font-semibold tracking-tight'>
-              {headline}
-            </h2>
-            <p className='text-muted-foreground text-sm sm:text-base'>
-              {description}
-            </p>
-          </div>
-        </div>
+  const magnetStyle = {
+    '--mag': color ?? 'var(--yellow)',
+    '--mag-fg': foreground ?? 'var(--ink)',
+  } as CSSProperties
 
-        <div className='space-y-4 text-center'>
-          <div className='flex items-center justify-center gap-2 text-sm font-medium'>
-            <Loader2 className='h-4 w-4 animate-spin' />
-            <span>{t('Processing OAuth response...')}</span>
-          </div>
-          <p className='text-muted-foreground text-sm'>{secondaryNote}</p>
-          <p className='text-muted-foreground text-xs'>
-            {t(
-              'This may take a few moments while we validate the request and update your session.'
-            )}
-          </p>
-        </div>
+  return (
+    <AuthLayout
+      tone='orange'
+      latin='ALMOST THERE.'
+      title={headline}
+      compactTitle
+      text={description}
+      noteKicker={providerLabel}
+    >
+      <div className='au-status' role='status' aria-live='polite'>
+        <span
+          className='fz-magnet-disc au-wobble'
+          style={magnetStyle}
+          aria-hidden='true'
+        >
+          <Icon />
+        </span>
+        <span className='au-status-line'>
+          <Loader2 className='size-4 animate-spin' aria-hidden='true' />
+          {t('Processing OAuth response...')}
+        </span>
+        <p>{secondaryNote}</p>
+        <p>
+          {t(
+            'This may take a few moments while we validate the request and update your session.'
+          )}
+        </p>
       </div>
     </AuthLayout>
   )

@@ -7689,6 +7689,22 @@
     "Mistral family": "Dòng Mistral",
     "Llama family": "Dòng Llama",
     "Language": "Ngôn ngữ",
-    "Main navigation": "Điều hướng chính"
+    "Main navigation": "Điều hướng chính",
+    "Models online": "Mô hình trực tuyến",
+    "Days running": "Ngày hoạt động",
+    "Service figures": "Số liệu dịch vụ",
+    "Every model, one key": "Mọi mô hình, một khóa",
+    "Or stick a magnet": "Hoặc dán một nam châm",
+    "Scan with WeChat": "Quét bằng WeChat",
+    "Reset link": "Liên kết đặt lại",
+    "Waiting for your verification": "Đang chờ bạn xác minh",
+    "Use the verification note on screen: an authenticator code, a backup code or your Passkey.": "Xác minh trong ghi chú trên màn hình: mã ứng dụng xác thực, mã dự phòng hoặc Passkey.",
+    "Welcome back": "Chào mừng trở lại",
+    "Sign in to create keys, watch usage and top up. Every listed model is ready, with public prices and ratios.": "Đăng nhập để tạo khóa, theo dõi mức dùng và nạp tiền. Mọi mô hình niêm yết đã sẵn sàng, giá và hệ số công khai.",
+    "Sign up to create API keys and call every listed model. Pay as you go, with public prices and ratios.": "Đăng ký để tạo khóa API và gọi mọi mô hình niêm yết. Trả theo mức dùng, giá và hệ số công khai.",
+    "Invite code": "Mã mời",
+    "By clicking sign in, you agree to our": "Khi đăng nhập, bạn đồng ý với",
+    "By creating an account, you agree to our": "Khi tạo tài khoản, bạn đồng ý với",
+    "account": "tài khoản"
   }
 }

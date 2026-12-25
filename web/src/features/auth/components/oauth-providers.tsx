@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { KeyRound, Loader2, ShieldCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -26,7 +27,7 @@ import {
   IconTelegram,
   IconWeChat,
 } from '@/assets/brand-icons'
-import { Button } from '@/components/ui/button'
+import { MagnetButton } from '@/components/fridge'
 import { cn } from '@/lib/utils'
 
 import { useOAuthLogin } from '../hooks/use-oauth-login'
@@ -39,14 +40,39 @@ type OAuthProvidersProps = {
   onWeChatLogin?: () => void
   isWeChatLoading?: boolean
   redirectTo?: string
+  /** Draw the dashed "or" divider above the magnets. */
+  withDivider?: boolean
+  /** Passkey sign-in, drawn as the first magnet (state is owned by the form). */
+  passkey?: {
+    label: string
+    onClick: () => void
+    disabled: boolean
+    loading: boolean
+  }
 }
 
 type ProviderButton = {
   key: string
+  /** Full action name, used as the accessible name and tooltip. */
   label: string
+  /** Short caption under the magnet. */
+  caption: string
   onClick: () => void
-  icon?: ReactNode
+  icon: ReactNode
+  /** Magnet fill / icon colour. */
+  color: string
+  foreground?: string
   disabled?: boolean
+  /** Ignore the shared disabled flags (the passkey owns its own state). */
+  ownDisabled?: boolean
+}
+
+/** Fills for magnets without a brand colour (OIDC, custom providers). */
+const SPARE_COLORS = ['#ff8fc7', '#9be7c4', '#ffd23f', '#2f6bd9', '#f2efe6']
+
+/** First letter of a provider name, for magnets without a brand icon. */
+function monogram(name: string) {
+  return [...name.trim()][0]?.toUpperCase() ?? '?'
 }
 
 export function OAuthProviders({
@@ -56,6 +82,8 @@ export function OAuthProviders({
   onWeChatLogin,
   isWeChatLoading = false,
   redirectTo,
+  withDivider = false,
+  passkey,
 }: OAuthProvidersProps) {
   const { t } = useTranslation()
   const {
@@ -72,12 +100,32 @@ export function OAuthProviders({
 
   const providerButtons: ProviderButton[] = []
 
+  if (passkey) {
+    providerButtons.push({
+      key: 'passkey',
+      label: passkey.label,
+      caption: 'Passkey',
+      onClick: passkey.onClick,
+      icon: passkey.loading ? (
+        <Loader2 className='animate-spin' />
+      ) : (
+        <KeyRound />
+      ),
+      color: '#ffd23f',
+      disabled: passkey.disabled,
+      ownDisabled: true,
+    })
+  }
+
   if (status?.wechat_login && onWeChatLogin) {
     providerButtons.push({
       key: 'wechat',
       label: t('Continue with WeChat'),
+      caption: 'WeChat',
       onClick: onWeChatLogin,
-      icon: <IconWeChat className='h-4 w-4' />,
+      icon: <IconWeChat />,
+      color: '#07c160',
+      foreground: '#fff',
       disabled: isWeChatLoading,
     })
   }
@@ -86,8 +134,11 @@ export function OAuthProviders({
     providerButtons.push({
       key: 'github',
       label: githubButtonText || t('Continue with GitHub'),
+      caption: 'GitHub',
       onClick: handleGitHubLogin,
-      icon: <IconGithub className='h-4 w-4' />,
+      icon: <IconGithub />,
+      color: '#0a0a0a',
+      foreground: '#f2efe6',
       disabled: githubButtonDisabled,
     })
   }
@@ -96,8 +147,11 @@ export function OAuthProviders({
     providerButtons.push({
       key: 'discord',
       label: t('Continue with Discord'),
+      caption: 'Discord',
       onClick: handleDiscordLogin,
-      icon: <IconDiscord className='h-4 w-4' />,
+      icon: <IconDiscord />,
+      color: '#5865f2',
+      foreground: '#fff',
     })
   }
 
@@ -108,7 +162,11 @@ export function OAuthProviders({
       label: t('Continue with {{name}}', {
         name: oidcDisplayName,
       }),
+      caption: oidcDisplayName,
       onClick: handleOIDCLogin,
+      icon: <ShieldCheck />,
+      color: '#2f6bd9',
+      foreground: '#fff',
     })
   }
 
@@ -116,8 +174,10 @@ export function OAuthProviders({
     providerButtons.push({
       key: 'linuxdo',
       label: t('Continue with LinuxDO'),
+      caption: 'LinuxDO',
       onClick: handleLinuxDOLogin,
-      icon: <IconLinuxDo className='h-4 w-4' />,
+      icon: <IconLinuxDo />,
+      color: '#f2efe6',
     })
   }
 
@@ -125,54 +185,54 @@ export function OAuthProviders({
     providerButtons.push({
       key: 'telegram',
       label: t('Continue with Telegram'),
+      caption: 'Telegram',
       onClick: handleTelegramLogin,
-      icon: <IconTelegram data-icon='inline-start' />,
+      icon: <IconTelegram />,
+      color: '#29a9eb',
+      foreground: '#fff',
     })
   }
 
   // Custom OAuth providers
   const customProviders = status?.custom_oauth_providers
   if (customProviders && customProviders.length > 0) {
-    for (const provider of customProviders) {
+    customProviders.forEach((provider, index) => {
       providerButtons.push({
         key: `custom-${provider.slug}`,
         label: t('Continue with {{name}}', { name: provider.name }),
+        caption: provider.name,
         onClick: () => handleCustomOAuthLogin(provider),
+        icon: monogram(provider.name),
+        color: SPARE_COLORS[index % SPARE_COLORS.length],
       })
-    }
+    })
   }
 
   if (providerButtons.length === 0) return null
 
   return (
-    <div className={cn('space-y-3', className)}>
-      <div className='relative'>
-        <div className='absolute inset-0 flex items-center'>
-          <span className='w-full border-t' />
-        </div>
-        <div className='relative flex justify-center text-xs uppercase'>
-          <span className='bg-background text-muted-foreground px-2'>
-            {t('Or continue with')}
-          </span>
-        </div>
-      </div>
-
-      <div className='flex flex-col gap-2'>
-        {providerButtons.map(
-          ({ key, label, onClick, icon, disabled: extraDisabled }) => (
-            <Button
-              key={key}
-              variant='outline'
-              type='button'
-              disabled={disabled || isLoading || extraDisabled}
-              onClick={onClick}
-              className='h-11 w-full justify-center gap-2 rounded-lg'
-            >
-              {icon}
-              {label}
-            </Button>
-          )
-        )}
+    <div className={cn('grid gap-4', className)}>
+      {withDivider && <div className='fz-or'>{t('Or stick a magnet')}</div>}
+      <div className='fz-magnets'>
+        {providerButtons.map((provider, index) => (
+          <MagnetButton
+            key={provider.key}
+            type='button'
+            aria-label={provider.label}
+            title={provider.label}
+            label={provider.caption}
+            icon={provider.icon}
+            color={provider.color}
+            foreground={provider.foreground}
+            tilt={[-4, 3, -2, 4, -3, 2][index % 6]}
+            disabled={
+              provider.ownDisabled
+                ? provider.disabled
+                : disabled || isLoading || provider.disabled
+            }
+            onClick={provider.onClick}
+          />
+        ))}
       </div>
     </div>
   )

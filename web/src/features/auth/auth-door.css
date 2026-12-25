@@ -1,0 +1,327 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+/*
+ * Auth pages on the fridge door (built on @/components/fridge): poster
+ * headline left, the form as a pinned paper note right. Desktop first;
+ * below 1024px the two stack.
+ */
+.fridge-ui .au-door {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(400px, 480px);
+  align-items: center;
+  gap: 4vw;
+  min-height: calc(100svh - 10px);
+  padding: 100px 5.2vw 72px;
+}
+.fridge-ui .au-poster {
+  align-self: center;
+  min-width: 0;
+}
+.fridge-ui .au-h {
+  margin-top: 16px;
+  text-transform: uppercase;
+  font-size: clamp(54px, 6.9vw, 112px);
+}
+.fridge-ui .au-h[data-compact='true'] {
+  font-size: clamp(44px, 4.8vw, 78px);
+  line-height: 1.02;
+}
+.fridge-ui .au-sub {
+  margin-top: 26px;
+}
+.fridge-ui .au-figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 22px;
+  margin: 46px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.fridge-ui .au-fig {
+  min-width: 128px;
+  padding: 12px 18px 11px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 5px 6px 0 var(--ink);
+  transform: rotate(var(--r, 0deg));
+}
+.fridge-ui .au-fig[data-tone='yellow'] {
+  background: var(--yellow);
+}
+.fridge-ui .au-fig[data-tone='mint'] {
+  background: var(--mint);
+}
+.fridge-ui .fz-door[data-tone='yellow'] .au-fig[data-tone='yellow'] {
+  background: var(--orange);
+  color: #fff;
+}
+.fridge-ui .au-fig b {
+  display: block;
+  font-family: var(--narrow), var(--cjk);
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.fridge-ui .au-fig span {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--narrow), var(--cjk);
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.fridge-ui .au-note-wrap {
+  padding: 30px 0 10px;
+  min-width: 0;
+}
+.fridge-ui .au-note {
+  padding: 46px 30px 26px;
+}
+.fridge-ui .au-note-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.fridge-ui .au-note-aside {
+  font-size: 13px;
+  color: #3d3a33;
+  text-align: right;
+}
+.fridge-ui .au-form {
+  display: grid;
+  gap: 14px;
+}
+.fridge-ui .au-form [data-slot='form-item'] {
+  position: relative;
+}
+.fridge-ui .au-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fridge-ui .au-mini-link {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #3d3a33;
+  text-decoration: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 3px;
+}
+.fridge-ui .au-mini-link:hover {
+  color: var(--ink);
+  text-decoration-style: solid;
+  text-decoration-color: var(--orange);
+}
+.fridge-ui .au-alt {
+  display: grid;
+  gap: 18px;
+  margin-top: 6px;
+}
+.fridge-ui .au-note .fz-magnets {
+  justify-content: center;
+  gap: 12px 10px;
+  padding-top: 4px;
+}
+.fridge-ui .au-note .fz-magnet-disc {
+  width: 52px;
+  height: 52px;
+}
+.fridge-ui .au-note .fz-magnet-disc svg {
+  width: 24px;
+  height: 24px;
+}
+.fridge-ui .au-terms {
+  margin-top: 18px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #57534a;
+  text-align: center;
+}
+.fridge-ui .au-terms a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.fridge-ui .au-code-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+.fridge-ui .au-code-row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.fridge-ui .au-code-row .fz-sbtn {
+  height: 48px;
+  min-width: 118px;
+}
+.fridge-ui .au-turnstile {
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+}
+.fridge-ui .au-invite {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+}
+.fridge-ui .au-invite code {
+  font-family: var(--mono);
+  font-weight: 700;
+}
+/* status notes (callback, two-step) */
+.fridge-ui .au-status {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+  padding: 6px 0 4px;
+}
+.fridge-ui .au-status .fz-magnet-disc {
+  width: 86px;
+  height: 86px;
+}
+.fridge-ui .au-status .fz-magnet-disc svg {
+  width: 38px;
+  height: 38px;
+}
+.fridge-ui .au-status-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--narrow), var(--cjk);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+.fridge-ui .au-status p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #4a463e;
+  max-width: 36ch;
+}
+.fridge-ui .au-wobble {
+  animation: au-wobble 1.6s ease-in-out infinite;
+}
+@keyframes au-wobble {
+  0%,
+  100% {
+    transform: rotate(-6deg) translateY(0);
+  }
+  50% {
+    transform: rotate(6deg) translateY(-4px);
+  }
+}
+/* ticket body for the reset flow */
+.fridge-ui .au-ticket-k {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--narrow), var(--cjk);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.fridge-ui .au-secret {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fridge-ui .au-secret > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.fridge-ui .au-alert {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 11px 13px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 3px 3px 0 var(--danger);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.fridge-ui .au-alert b {
+  color: var(--danger);
+  font-family: var(--narrow), var(--cjk);
+  letter-spacing: 0.08em;
+}
+
+@media (max-width: 1023px) {
+  .fridge-ui .au-door {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding: 96px 18px 48px;
+    min-height: 0;
+  }
+  .fridge-ui .au-h {
+    font-size: clamp(44px, 12vw, 84px);
+  }
+  .fridge-ui .au-figs {
+    display: none;
+  }
+  .fridge-ui .au-note-wrap {
+    width: 100%;
+    max-width: 520px;
+    justify-self: center;
+  }
+  .fridge-ui .au-note {
+    padding: 46px 20px 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fridge-ui .au-wobble {
+    animation: none;
+  }
+}
+
+/* WeChat QR in its dialog (portaled: .fridge-layer) */
+.fridge-layer .au-qr {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin: 4px auto 0;
+  width: max-content;
+  padding: 14px 14px 12px;
+  background: #fff;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 5px 6px 0 var(--ink);
+  transform: rotate(-1.5deg);
+}
+.fridge-layer .au-qr img {
+  width: 168px;
+  height: 168px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}

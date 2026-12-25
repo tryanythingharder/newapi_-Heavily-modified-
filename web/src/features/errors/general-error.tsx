@@ -17,11 +17,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate, useRouter } from '@tanstack/react-router'
+import { ArrowLeft, Bug, Home } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '@/components/ui/button'
+import { PaperCard, StickerButton } from '@/components/fridge'
 import { cn } from '@/lib/utils'
+
+import { ErrorDoor } from './error-door'
 
 const FEEDBACK_URL = 'https://github.com/QuantumNous/new-api/issues'
 
@@ -77,44 +80,66 @@ export function GeneralError({
     ? t('Please wait a moment before trying again.')
     : t('Please try again later.')
 
-  return (
-    <div className={cn('h-svh w-full', className)}>
-      <div className='m-auto flex h-full w-full flex-col items-center justify-center gap-2'>
-        {!minimal && status !== undefined && (
-          <h1 className='text-[7rem] leading-tight font-bold'>{status}</h1>
-        )}
-        <span className='font-medium'>{title}</span>
-        <p className='text-muted-foreground text-center'>
-          {t('We apologize for the inconvenience.')} <br /> {description}
-        </p>
-        {!minimal && (
-          <p className='text-muted-foreground text-center text-sm'>
-            {t('If this keeps happening, please report it on GitHub Issues.')}
-          </p>
-        )}
-        {!minimal && (
-          <div className='mt-6 flex flex-wrap justify-center gap-4'>
-            <Button variant='outline' onClick={() => history.go(-1)}>
-              {t('Go Back')}
-            </Button>
-            <Button
-              variant='outline'
-              render={
-                <a
-                  href={FEEDBACK_URL}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                />
-              }
-            >
-              {t('Report an issue')}
-            </Button>
-            <Button onClick={() => navigate({ to: '/' })}>
-              {t('Back to Home')}
-            </Button>
-          </div>
-        )}
+  const fullDescription = (
+    <>
+      {t('We apologize for the inconvenience.')} {description}
+    </>
+  )
+
+  if (minimal) {
+    return (
+      <div className={cn('fridge-ui er-min h-svh w-full', className)}>
+        <PaperCard className='er-note' pin pinRing tilt={1}>
+          <span className='er-title'>{title}</span>
+          <p className='er-desc'>{fullDescription}</p>
+        </PaperCard>
       </div>
-    </div>
+    )
+  }
+
+  return (
+    <ErrorDoor
+      className={className}
+      code={status}
+      tone={isRateLimited ? 'yellow' : 'ink'}
+      latin={isRateLimited ? 'EASY, ONE AT A TIME.' : 'SOMETHING CAME UNSTUCK.'}
+      title={title}
+      description={fullDescription}
+      note={t('If this keeps happening, please report it on GitHub Issues.')}
+      actions={
+        <>
+          <StickerButton
+            tone='cream'
+            tilt={-1.5}
+            onClick={() => history.go(-1)}
+          >
+            <ArrowLeft />
+            {t('Go Back')}
+          </StickerButton>
+          <StickerButton
+            tone='yellow'
+            tilt={1.5}
+            render={
+              <a
+                href={FEEDBACK_URL}
+                target='_blank'
+                rel='noopener noreferrer'
+              />
+            }
+          >
+            <Bug />
+            {t('Report an issue')}
+          </StickerButton>
+          <StickerButton
+            tone='ink'
+            tilt={-0.5}
+            onClick={() => navigate({ to: '/' })}
+          >
+            <Home />
+            {t('Back to Home')}
+          </StickerButton>
+        </>
+      }
+    />
   )
 }

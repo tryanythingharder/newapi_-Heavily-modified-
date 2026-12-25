@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { cn } from '@/lib/utils'
 
 import type { PasskeyDomains } from '../../passkey/assertion'
 import { PasskeyDomainSelector } from '../../passkey/components/passkey-domain-selector'
@@ -41,6 +42,8 @@ interface SecureVerificationDialogProps {
   onCancel: () => void
   onRetry: () => void
   onInputChange: (input: VerificationInput) => void
+  /** Extra classes for the dialog box (e.g. the fridge layer on auth pages). */
+  contentClassName?: string
 }
 
 const methodLabels: Record<VerificationMethod, string> = {
@@ -114,7 +117,7 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
           ? t('Verify your identity to finish signing in.')
           : t('Confirm your identity before accessing this sensitive action.'))
       }
-      contentClassName='sm:max-w-md'
+      contentClassName={cn('sm:max-w-md', props.contentClassName)}
       contentHeight='auto'
       titleClassName='flex items-center gap-2'
       footer={

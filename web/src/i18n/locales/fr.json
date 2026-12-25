@@ -7689,6 +7689,22 @@
     "Mistral family": "Famille Mistral",
     "Llama family": "Famille Llama",
     "Language": "Langue",
-    "Main navigation": "Navigation principale"
+    "Main navigation": "Navigation principale",
+    "Models online": "Modèles en ligne",
+    "Days running": "Jours en service",
+    "Service figures": "Chiffres du service",
+    "Every model, one key": "Tous les modèles, une seule clé",
+    "Or stick a magnet": "Ou collez un aimant",
+    "Scan with WeChat": "Scanner avec WeChat",
+    "Reset link": "Lien de réinitialisation",
+    "Waiting for your verification": "En attente de votre vérification",
+    "Use the verification note on screen: an authenticator code, a backup code or your Passkey.": "Utilisez la note de vérification à l'écran : code d'authentification, code de secours ou Passkey.",
+    "Welcome back": "Bon retour",
+    "Sign in to create keys, watch usage and top up. Every listed model is ready, with public prices and ratios.": "Connectez-vous pour créer des clés, suivre l'usage et recharger. Tous les modèles listés sont prêts, avec prix et ratios publics.",
+    "Sign up to create API keys and call every listed model. Pay as you go, with public prices and ratios.": "Inscrivez-vous pour créer des clés API et appeler tous les modèles listés. Paiement à l'usage, prix et ratios publics.",
+    "Invite code": "Code d'invitation",
+    "By clicking sign in, you agree to our": "En vous connectant, vous acceptez nos",
+    "By creating an account, you agree to our": "En créant un compte, vous acceptez nos",
+    "account": "compte"
   }
 }

@@ -17,15 +17,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate } from '@tanstack/react-router'
-import { CheckIcon, CopyIcon } from 'lucide-react'
+import { ArrowRight, CheckIcon, CopyIcon, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Field, FridgeInput, StickerButton } from '@/components/fridge'
 import { useCountdown } from '@/hooks/use-countdown'
 import { api } from '@/lib/api'
 import { copyToClipboard } from '@/lib/copy-to-clipboard'
@@ -110,101 +107,112 @@ export function ResetPasswordConfirm({
     }
   }
 
+  let submitLabel = t('auth.resetPasswordConfirm.confirm')
+  if (isActive) {
+    submitLabel = t('auth.resetPasswordConfirm.retry', {
+      seconds: secondsLeft,
+    })
+  }
+
   return (
-    <AuthLayout>
-      <div className='w-full space-y-8'>
-        <div className='space-y-2'>
-          <h2 className='text-center text-2xl font-semibold tracking-tight sm:text-left'>
-            {t('Reset password')}
-          </h2>
-          <p className='text-muted-foreground text-left text-sm sm:text-base'>
-            {newPassword
-              ? t('auth.resetPasswordConfirm.success')
-              : t('auth.resetPasswordConfirm.description')}
-          </p>
-        </div>
-
-        <div className='space-y-4'>
-          {!isValidResetLink && (
-            <Alert variant='destructive'>
-              <AlertDescription>
-                {t('Invalid reset link, please request a new password reset.')}
-              </AlertDescription>
-            </Alert>
-          )}
-
-          <div className='space-y-2'>
-            <Label htmlFor='email'>{t('Email')}</Label>
-            <Input
-              id='email'
-              type='email'
-              value={email || ''}
-              disabled
-              placeholder={t('Waiting for email...')}
-            />
+    <AuthLayout
+      tone='cream'
+      latin='NEW PASSWORD.'
+      title={t('Reset password')}
+      text={
+        newPassword
+          ? t('auth.resetPasswordConfirm.success')
+          : t('auth.resetPasswordConfirm.description')
+      }
+      noteTone='yellow'
+      ticket
+      noteKicker={newPassword ? t('Done') : t('Reset link')}
+    >
+      <div className='au-form'>
+        {!isValidResetLink && (
+          <div role='alert' className='au-alert'>
+            <b aria-hidden='true'>!</b>
+            <span>
+              {t('Invalid reset link, please request a new password reset.')}
+            </span>
           </div>
+        )}
 
-          {newPassword && (
-            <div className='space-y-2'>
-              <Label htmlFor='password'>{t('New password')}</Label>
-              <div className='flex gap-2'>
-                <Input
-                  id='password'
-                  value={newPassword}
-                  disabled
-                  className='font-mono'
-                />
-                <Button
-                  type='button'
-                  size='icon'
-                  variant='outline'
-                  onClick={handleCopy}
-                >
-                  {copied ? (
-                    <CheckIcon className='h-4 w-4' />
-                  ) : (
-                    <CopyIcon className='h-4 w-4' />
-                  )}
-                </Button>
-              </div>
-              <p className='text-muted-foreground text-xs'>
-                {t('Password has been copied to clipboard')}
-              </p>
-            </div>
-          )}
+        <Field id='reset-email' label={t('Email')}>
+          <FridgeInput
+            id='reset-email'
+            type='email'
+            autoComplete='username'
+            value={email || ''}
+            disabled
+            placeholder={t('Waiting for email...')}
+          />
+        </Field>
 
-          <Button
-            className='w-full'
-            onClick={
-              newPassword
-                ? () => navigate({ to: '/sign-in', replace: true })
-                : handleSubmit
-            }
-            disabled={
-              newPassword ? false : loading || isActive || !isValidResetLink
-            }
+        {newPassword && (
+          <Field
+            id='reset-new-password'
+            label={t('New password')}
+            hint={t('Password has been copied to clipboard')}
           >
-            {newPassword && t('auth.resetPasswordConfirm.backToLogin')}
-            {!newPassword &&
-              isActive &&
-              t('auth.resetPasswordConfirm.retry', {
-                seconds: secondsLeft,
-              })}
-            {!newPassword &&
-              !isActive &&
-              t('auth.resetPasswordConfirm.confirm')}
-          </Button>
+            <div className='au-secret'>
+              <FridgeInput
+                id='reset-new-password'
+                mono
+                value={newPassword}
+                disabled
+              />
+              <StickerButton
+                type='button'
+                tone='cream'
+                className='h-12 w-12 px-0'
+                aria-label={t('Copy')}
+                onClick={handleCopy}
+              >
+                {copied ? <CheckIcon /> : <CopyIcon />}
+              </StickerButton>
+            </div>
+          </Field>
+        )}
 
-          {!newPassword && (
-            <Button
-              variant='link'
-              className='w-full'
-              onClick={() => navigate({ to: '/sign-in', replace: true })}
-            >
-              {t('Back to login')}
-            </Button>
-          )}
-        </div>
+        {newPassword ? (
+          <StickerButton
+            type='button'
+            tone='ink'
+            size='lg'
+            block
+            className='mt-1'
+            onClick={() => navigate({ to: '/sign-in', replace: true })}
+          >
+            {t('auth.resetPasswordConfirm.backToLogin')}
+            <ArrowRight />
+          </StickerButton>
+        ) : (
+          <StickerButton
+            type='button'
+            tone='ink'
+            size='lg'
+            block
+            className='mt-1'
+            onClick={handleSubmit}
+            disabled={loading || isActive || !isValidResetLink}
+          >
+            {loading && <Loader2 className='animate-spin' />}
+            {submitLabel}
+          </StickerButton>
+        )}
+
+        {!newPassword && (
+          <StickerButton
+            type='button'
+            tone='ghost'
+            size='sm'
+            className='justify-self-center'
+            onClick={() => navigate({ to: '/sign-in', replace: true })}
+          >
+            {t('Back to login')}
+          </StickerButton>
+        )}
       </div>
     </AuthLayout>
   )

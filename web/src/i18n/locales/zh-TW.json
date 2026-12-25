@@ -7733,6 +7733,22 @@
     "Mistral family": "Mistral 家",
     "Llama family": "Llama 家",
     "Language": "語言",
-    "Main navigation": "主導覽"
+    "Main navigation": "主導覽",
+    "Models online": "線上模型",
+    "Days running": "穩定運行天數",
+    "Service figures": "服務數據",
+    "Every model, one key": "一個 Key，所有模型",
+    "Or stick a magnet": "或吸一塊磁貼登入",
+    "Scan with WeChat": "微信掃一掃",
+    "Reset link": "重設連結",
+    "Waiting for your verification": "等待你完成驗證",
+    "Use the verification note on screen: an authenticator code, a backup code or your Passkey.": "在彈出的驗證便籤上完成：驗證器代碼、備用碼或 Passkey 皆可。",
+    "Welcome back": "歡迎回來",
+    "Sign in to create keys, watch usage and top up. Every listed model is ready, with public prices and ratios.": "登入後建立權杖、查看用量、儲值餘額。全部上架模型已就位，價格與倍率公開可查。",
+    "Sign up to create API keys and call every listed model. Pay as you go, with public prices and ratios.": "註冊後即可建立 API 權杖，呼叫全部上架模型。按量計費，價格與倍率公開可查。",
+    "Invite code": "邀請碼",
+    "By clicking sign in, you agree to our": "點擊登入即表示你同意我們的",
+    "By creating an account, you agree to our": "建立帳戶即表示你同意我們的",
+    "account": "帳戶"
   }
 }

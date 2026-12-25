@@ -31,51 +31,26 @@ export function SignUp() {
 
   return (
     <AuthLayout
-      metaLabel='ISSUE 02 — GET STARTED'
-      quoteLabel='开启使用 — GET STARTED'
-      quoteTitle={
+      tone='yellow'
+      latin='GET YOUR KEY.'
+      title={t('Create an account')}
+      text={t(
+        'Sign up to create API keys and call every listed model. Pay as you go, with public prices and ratios.'
+      )}
+      figures
+      pin='#2f6bd9'
+      noteKicker={t('Sign up')}
+      noteAside={
         <>
-          一个账号，
-          <br />
-          <span className='text-primary'>即刻</span>
-          <br />
-          <span
-            className='text-transparent'
-            style={{ WebkitTextStroke: '2px var(--background)' }}
-          >
-            开工。
-          </span>
-        </>
-      }
-      quoteText='注册后即可创建 API 令牌，调用全部上架模型。按量计费，价格与倍率公开可查。'
-    >
-      <div className='w-full'>
-        <span className='mb-4 inline-block font-mono text-[10.5px] font-bold tracking-[0.14em] text-muted-foreground uppercase'>
-          SIGN UP — 注册
-        </span>
-        <h1 className='font-display text-4xl font-black tracking-[-0.02em]'>
-          {t('Create an account')}
-        </h1>
-        <p className='text-muted-foreground mt-2.5 text-sm'>
           {t('Already have an account?')}{' '}
-          <Link
-            to='/sign-in'
-            className='text-primary font-bold underline underline-offset-4 hover:opacity-80'
-          >
+          <Link to='/sign-in' className='fz-link'>
             {t('Sign in')}
           </Link>
-        </p>
-
-        <div className='mt-8'>
-          <SignUpForm />
-        </div>
-
-        <TermsFooter
-          variant='sign-up'
-          status={status}
-          className='mt-6 text-center'
-        />
-      </div>
+        </>
+      }
+    >
+      <SignUpForm />
+      <TermsFooter variant='sign-up' status={status} className='au-terms' />
     </AuthLayout>
   )
 }

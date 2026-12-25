@@ -42,8 +42,12 @@ For commercial licensing, please contact support@quantumnous.com
   --floor: #141312;
   --danger: #c2200f;
   --narrow: 'Archivo Narrow', 'Arial Narrow', 'Helvetica Neue', sans-serif;
-  --cjk: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', system-ui, sans-serif;
-  --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
+  --cjk:
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC',
+    'Source Han Sans SC', system-ui, sans-serif;
+  --mono:
+    ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono',
+    monospace;
   /* white die-cut edge + ink outline, then the offset print shadow */
   --die: 0 0 0 3px #fff, 0 0 0 4.5px var(--ink);
   --sticker: 0 0 0 3px #fff, 0 0 0 4.5px var(--ink), 4px 4px 0 4.5px var(--ink);
@@ -104,11 +108,21 @@ For commercial licensing, please contact support@quantumnous.com
   animation: fz-grain 1s steps(5) infinite;
 }
 @keyframes fz-grain {
-  0% { transform: translate(0, 0); }
-  20% { transform: translate(-37px, 21px); }
-  40% { transform: translate(23px, -41px); }
-  60% { transform: translate(-13px, -17px); }
-  80% { transform: translate(41px, 33px); }
+  0% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-37px, 21px);
+  }
+  40% {
+    transform: translate(23px, -41px);
+  }
+  60% {
+    transform: translate(-13px, -17px);
+  }
+  80% {
+    transform: translate(41px, 33px);
+  }
 }
 
 .fridge-ui .fz-door {
@@ -146,12 +160,39 @@ For commercial licensing, please contact support@quantumnous.com
   z-index: 0;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0, rgba(0, 0, 0, 0) 2.2%, rgba(255, 255, 255, 0.11) 9%, rgba(255, 255, 255, 0) 30%, rgba(0, 0, 0, 0) 78%, rgba(255, 255, 255, 0.06) 92%, rgba(0, 0, 0, 0.22) 100%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0, rgba(255, 255, 255, 0) 7%, rgba(0, 0, 0, 0) 86%, rgba(0, 0, 0, 0.16) 100%),
-    linear-gradient(115deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0.07) 44%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.2) 0,
+      rgba(0, 0, 0, 0) 2.2%,
+      rgba(255, 255, 255, 0.11) 9%,
+      rgba(255, 255, 255, 0) 30%,
+      rgba(0, 0, 0, 0) 78%,
+      rgba(255, 255, 255, 0.06) 92%,
+      rgba(0, 0, 0, 0.22) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.2) 0,
+      rgba(255, 255, 255, 0) 7%,
+      rgba(0, 0, 0, 0) 86%,
+      rgba(0, 0, 0, 0.16) 100%
+    ),
+    linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0) 38%,
+      rgba(255, 255, 255, 0.07) 44%,
+      rgba(255, 255, 255, 0) 52%
+    ),
     url('./assets/brush.png');
-  background-size: auto, auto, auto, 600px 220px;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.25), inset 0 0 0 1.5px rgba(0, 0, 0, 0.35);
+  background-size:
+    auto,
+    auto,
+    auto,
+    600px 220px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.25),
+    inset 0 0 0 1.5px rgba(0, 0, 0, 0.35);
 }
 .fridge-ui .fz-door > :not(.fz-tex) {
   position: relative;
@@ -278,7 +319,11 @@ For commercial licensing, please contact support@quantumnous.com
   --paper-bg: #fff;
 }
 .fridge-ui .fz-paper[data-lined='true'] {
-  background-image: repeating-linear-gradient(180deg, transparent 0 31px, rgba(47, 107, 217, 0.12) 31px 32px);
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0 31px,
+    rgba(47, 107, 217, 0.12) 31px 32px
+  );
 }
 /* ticket notches punched on both sides, filled with the door colour */
 .fridge-ui .fz-paper[data-ticket='true']::before,
@@ -317,14 +362,28 @@ For commercial licensing, please contact support@quantumnous.com
   width: var(--size);
   height: var(--size);
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.3) 0 40%, rgba(255, 255, 255, 0) 41%), var(--pin);
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      rgba(255, 255, 255, 0.3) 0 40%,
+      rgba(255, 255, 255, 0) 41%
+    ),
+    var(--pin);
   border: 2px solid var(--ink);
-  box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px var(--ink), 3px 5px 0 3px rgba(0, 0, 0, 0.32);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 4.5px var(--ink),
+    3px 5px 0 3px rgba(0, 0, 0, 0.32);
   pointer-events: none;
 }
 .fridge-ui .fz-pin[data-ring='true'],
 .fridge-layer .fz-pin[data-ring='true'] {
-  background: radial-gradient(circle, var(--ink) 0 30%, var(--pin) 31% 62%, #fbf7ee 63%);
+  background: radial-gradient(
+    circle,
+    var(--ink) 0 30%,
+    var(--pin) 31% 62%,
+    #fbf7ee 63%
+  );
 }
 .fridge-ui .fz-paper > .fz-pin,
 .fridge-layer .fz-paper > .fz-pin {
@@ -356,7 +415,10 @@ For commercial licensing, please contact support@quantumnous.com
   white-space: nowrap;
   box-shadow: var(--sticker);
   transform: rotate(var(--r, 0deg));
-  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.2s, background-color 0.2s;
+  transition:
+    transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1),
+    box-shadow 0.2s,
+    background-color 0.2s;
   cursor: pointer;
 }
 .fridge-ui .fz-sbtn svg,
@@ -374,21 +436,19 @@ For commercial licensing, please contact support@quantumnous.com
 .fridge-layer .fz-sbtn:active:not(:disabled) {
   transform: rotate(var(--r, 0deg)) translateY(1px) scale(0.98);
 }
-.fridge-ui .fz-sbtn:disabled,
-.fridge-ui .fz-sbtn[data-disabled],
-.fridge-layer .fz-sbtn:disabled,
-.fridge-layer .fz-sbtn[data-disabled] {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
+
 .fridge-ui .fz-sbtn[data-tone='ink'],
 .fridge-layer .fz-sbtn[data-tone='ink'] {
   background: var(--ink);
   color: var(--cream);
-  box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px var(--ink), 5px 5px 0 4.5px var(--orange);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 4.5px var(--ink),
+    5px 5px 0 4.5px var(--orange);
 }
 .fridge-ui .fz-sbtn[data-tone='ink']:hover:not(:disabled):not([data-disabled]),
-.fridge-layer .fz-sbtn[data-tone='ink']:hover:not(:disabled):not([data-disabled]) {
+.fridge-layer
+  .fz-sbtn[data-tone='ink']:hover:not(:disabled):not([data-disabled]) {
   background: var(--ink);
 }
 .fridge-ui .fz-sbtn[data-tone='ink'] b,
@@ -424,6 +484,20 @@ For commercial licensing, please contact support@quantumnous.com
   background: transparent;
   transform: none;
   text-decoration-color: var(--orange);
+}
+/* unavailable: a dashed outline instead of a printed sticker, whatever the tone */
+.fridge-ui .fz-sbtn:is(:disabled, [data-disabled]),
+.fridge-layer .fz-sbtn:is(:disabled, [data-disabled]) {
+  background: rgba(255, 255, 255, 0.45);
+  color: rgba(10, 10, 10, 0.5);
+  border: 2px dashed rgba(10, 10, 10, 0.55);
+  box-shadow: none;
+  opacity: 1;
+  cursor: not-allowed;
+}
+.fridge-ui .fz-sbtn:is(:disabled, [data-disabled]) :is(b, svg),
+.fridge-layer .fz-sbtn:is(:disabled, [data-disabled]) :is(b, svg) {
+  color: inherit;
 }
 .fridge-ui .fz-sbtn[data-size='lg'],
 .fridge-layer .fz-sbtn[data-size='lg'] {
@@ -484,10 +558,19 @@ For commercial licensing, please contact support@quantumnous.com
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.35) 0 18%, rgba(255, 255, 255, 0) 19%), var(--mag);
+  background:
+    radial-gradient(
+      circle at 34% 28%,
+      rgba(255, 255, 255, 0.35) 0 18%,
+      rgba(255, 255, 255, 0) 19%
+    ),
+    var(--mag);
   color: var(--mag-fg);
   border: 2px solid var(--ink);
-  box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px var(--ink), 3px 5px 0 3px rgba(0, 0, 0, 0.3);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 4.5px var(--ink),
+    3px 5px 0 3px rgba(0, 0, 0, 0.3);
   font-family: var(--narrow), var(--cjk);
   font-weight: 700;
   font-size: 22px;
@@ -537,7 +620,9 @@ For commercial licensing, please contact support@quantumnous.com
   opacity: 0.5;
 }
 
-/* ---------- form controls (shared components, skinned in scope) ---------- */
+/* ---------- form controls (shared components, skinned in scope) ----------
+ * Inside React Hook Form, FormControl renames an input's data-slot to
+ * 'form-control', so both slots are matched. */
 .fridge-ui .fz-field,
 .fridge-layer .fz-field {
   display: grid;
@@ -569,8 +654,18 @@ For commercial licensing, please contact support@quantumnous.com
   font-size: 12.5px;
   line-height: 1.55;
 }
-.fridge-ui :is([data-slot='input'], [data-slot='select-trigger']),
-.fridge-layer :is([data-slot='input'], [data-slot='select-trigger']) {
+.fridge-ui
+  :is(
+    [data-slot='input'],
+    input[data-slot='form-control'],
+    [data-slot='select-trigger']
+  ),
+.fridge-layer
+  :is(
+    [data-slot='input'],
+    input[data-slot='form-control'],
+    [data-slot='select-trigger']
+  ) {
   height: 48px;
   width: 100%;
   padding: 0 14px;
@@ -581,41 +676,70 @@ For commercial licensing, please contact support@quantumnous.com
   font-family: var(--cjk);
   font-size: 15px;
   box-shadow: inset 0 2px 0 rgba(10, 10, 10, 0.06);
-  transition: box-shadow 0.18s, transform 0.18s, background-color 0.18s;
+  transition:
+    box-shadow 0.18s,
+    transform 0.18s,
+    background-color 0.18s;
 }
-.fridge-ui [data-slot='input']::placeholder,
-.fridge-layer [data-slot='input']::placeholder {
+.fridge-ui
+  :is([data-slot='input'], input[data-slot='form-control'])::placeholder,
+.fridge-layer
+  :is([data-slot='input'], input[data-slot='form-control'])::placeholder {
   color: #8d877a;
 }
-.fridge-ui :is([data-slot='input'], [data-slot='select-trigger']):focus-visible,
-.fridge-layer :is([data-slot='input'], [data-slot='select-trigger']):focus-visible {
+.fridge-ui
+  :is(
+    [data-slot='input'],
+    input[data-slot='form-control'],
+    [data-slot='select-trigger']
+  ):focus-visible,
+.fridge-layer
+  :is(
+    [data-slot='input'],
+    input[data-slot='form-control'],
+    [data-slot='select-trigger']
+  ):focus-visible {
   outline: none;
   box-shadow: 4px 4px 0 var(--ink);
   transform: translate(-2px, -2px);
   background: #fffdf6;
 }
-.fridge-ui [data-slot='input'][aria-invalid='true'],
-.fridge-layer [data-slot='input'][aria-invalid='true'] {
+.fridge-ui
+  :is(
+    [data-slot='input'],
+    input[data-slot='form-control']
+  )[aria-invalid='true'],
+.fridge-layer
+  :is(
+    [data-slot='input'],
+    input[data-slot='form-control']
+  )[aria-invalid='true'] {
   border-color: var(--danger);
   background: #fff5f1;
   box-shadow: 4px 4px 0 var(--danger);
 }
-.fridge-ui [data-slot='input']:disabled,
-.fridge-layer [data-slot='input']:disabled {
+.fridge-ui :is([data-slot='input'], input[data-slot='form-control']):disabled,
+.fridge-layer
+  :is([data-slot='input'], input[data-slot='form-control']):disabled {
   opacity: 1;
   background: var(--cream);
   color: #4a463e;
   border-style: dashed;
 }
-.fridge-ui [data-slot='input'].fz-mono,
-.fridge-layer [data-slot='input'].fz-mono {
+.fridge-ui :is([data-slot='input'], input[data-slot='form-control']).fz-mono,
+.fridge-layer
+  :is([data-slot='input'], input[data-slot='form-control']).fz-mono {
   font-family: var(--mono);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
 /* the eye toggle inside PasswordInput */
-.fridge-ui [data-slot='input'] + [data-slot='button'],
-.fridge-layer [data-slot='input'] + [data-slot='button'] {
+.fridge-ui
+  input:is([data-slot='input'], [data-slot='form-control'])
+  + [data-slot='button'],
+.fridge-layer
+  input:is([data-slot='input'], [data-slot='form-control'])
+  + [data-slot='button'] {
   width: 34px;
   height: 34px;
   right: 7px;
@@ -623,8 +747,12 @@ For commercial licensing, please contact support@quantumnous.com
   border-radius: 9px;
   color: var(--ink);
 }
-.fridge-ui [data-slot='input'] + [data-slot='button']:hover,
-.fridge-layer [data-slot='input'] + [data-slot='button']:hover {
+.fridge-ui
+  input:is([data-slot='input'], [data-slot='form-control'])
+  + [data-slot='button']:hover,
+.fridge-layer
+  input:is([data-slot='input'], [data-slot='form-control'])
+  + [data-slot='button']:hover {
   background: var(--cream);
 }
 .fridge-ui [data-slot='checkbox'],
@@ -704,11 +832,16 @@ For commercial licensing, please contact support@quantumnous.com
 }
 
 /* ---------- portaled layers: dialog / popover / select list ---------- */
-[data-slot='dialog-overlay']:has(+ .fridge-layer) {
+[data-slot='dialog-overlay']:has(~ .fridge-layer) {
   background: rgba(20, 19, 18, 0.62);
   backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
-.fridge-layer:is([data-slot='dialog-content'], [data-slot='popover-content'], [data-slot='select-content']) {
+.fridge-layer:is(
+  [data-slot='dialog-content'],
+  [data-slot='popover-content'],
+  [data-slot='select-content']
+) {
   background: var(--paper);
   color: var(--ink);
   border: 2.5px solid var(--ink);
@@ -742,7 +875,12 @@ For commercial licensing, please contact support@quantumnous.com
   height: 30px;
   margin-left: -15px;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--ink) 0 30%, var(--pin, var(--orange)) 31% 62%, #fbf7ee 63%);
+  background: radial-gradient(
+    circle,
+    var(--ink) 0 30%,
+    var(--pin, var(--orange)) 31% 62%,
+    #fbf7ee 63%
+  );
   border: 2px solid var(--ink);
   box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.3);
 }
@@ -769,7 +907,10 @@ For commercial licensing, please contact support@quantumnous.com
   gap: 12px;
 }
 /* plain project buttons inside a fridge layer read as stickers too */
-.fridge-layer [data-slot='button']:not(.fz-sbtn):not(.fz-magnet):not([data-slot='dialog-close']):not([data-slot='input'] + *) {
+.fridge-layer
+  [data-slot='button']:not(.fz-sbtn):not(.fz-magnet):not(
+    [data-slot='dialog-close']
+  ):not(input + *) {
   height: 40px;
   padding: 0 16px;
   background: var(--cream);
@@ -809,7 +950,8 @@ For commercial licensing, please contact support@quantumnous.com
 
 /* ---------- toasts while a fridge page is mounted (PageShell sets the flag) ---------- */
 body[data-fridge-ui] [data-sonner-toaster] [data-sonner-toast] {
-  font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif !important;
+  font-family:
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif !important;
   background: #fbf8f1 !important;
   color: #0a0a0a !important;
   border: 2px solid #0a0a0a !important;
@@ -825,18 +967,33 @@ body[data-fridge-ui] [data-sonner-toaster] [data-sonner-toast] [data-icon] {
   display: grid;
   place-items: center;
 }
-body[data-fridge-ui] [data-sonner-toaster] [data-sonner-toast][data-type='error'] [data-icon] {
+body[data-fridge-ui]
+  [data-sonner-toaster]
+  [data-sonner-toast][data-type='error']
+  [data-icon] {
   background: #ff4f1f;
   color: #fff;
 }
-body[data-fridge-ui] [data-sonner-toaster] [data-sonner-toast][data-type='success'] [data-icon] {
+body[data-fridge-ui]
+  [data-sonner-toaster]
+  [data-sonner-toast][data-type='success']
+  [data-icon] {
   background: #9be7c4;
 }
-body[data-fridge-ui] [data-sonner-toaster] [data-sonner-toast][data-type='warning'] [data-icon],
-body[data-fridge-ui] [data-sonner-toaster] [data-sonner-toast][data-type='info'] [data-icon] {
+body[data-fridge-ui]
+  [data-sonner-toaster]
+  [data-sonner-toast][data-type='warning']
+  [data-icon],
+body[data-fridge-ui]
+  [data-sonner-toaster]
+  [data-sonner-toast][data-type='info']
+  [data-icon] {
   background: #ffd23f;
 }
-body[data-fridge-ui] [data-sonner-toaster] [data-sonner-toast] [data-close-button] {
+body[data-fridge-ui]
+  [data-sonner-toaster]
+  [data-sonner-toast]
+  [data-close-button] {
   background: #f2efe6 !important;
   color: #0a0a0a !important;
   border: 1.5px solid #0a0a0a !important;
@@ -850,8 +1007,8 @@ body[data-fridge-ui] [data-sonner-toaster] [data-sonner-toast] [data-close-butto
   .fridge-layer .fz-sbtn,
   .fridge-ui .fz-magnet,
   .fridge-layer .fz-magnet,
-  .fridge-ui [data-slot='input'],
-  .fridge-layer [data-slot='input'] {
+  .fridge-ui input:is([data-slot='input'], [data-slot='form-control']),
+  .fridge-layer input:is([data-slot='input'], [data-slot='form-control']) {
     transition: none;
   }
 }
