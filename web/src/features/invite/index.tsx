@@ -2,11 +2,16 @@ import { Clock, TrendingUp, Users, Wallet } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import {
+  ConsoleHead,
+  ConsolePage,
+  MagnetPin,
+  StatSticker,
+  Ticket,
+} from '@/components/console-fridge'
 import { CopyButton } from '@/components/copy-button'
 import { SectionPageLayout } from '@/components/layout'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -19,7 +24,11 @@ import {
 import { transferAffiliateQuota } from '@/features/wallet/api'
 import { TransferDialog } from '@/features/wallet/components/dialogs/transfer-dialog'
 import { generateAffiliateLink } from '@/features/wallet/lib/affiliate'
-import { getAffiliateRebates, getSelf, type AffiliateRebateItem } from '@/lib/api'
+import {
+  getAffiliateRebates,
+  getSelf,
+  type AffiliateRebateItem,
+} from '@/lib/api'
 import { formatQuota } from '@/lib/format'
 
 type AffiliateUser = {
@@ -40,7 +49,10 @@ export function InvitePage() {
 
   const load = useCallback(async () => {
     try {
-      const [self, rebateRes] = await Promise.all([getSelf(), getAffiliateRebates()])
+      const [self, rebateRes] = await Promise.all([
+        getSelf(),
+        getAffiliateRebates(),
+      ])
       if (self?.success && self.data) {
         setUser(self.data as AffiliateUser)
       }
@@ -102,168 +114,164 @@ export function InvitePage() {
     },
   ]
 
-  if (loading) {
-    return (
-      <div className='space-y-4'>
-        <Skeleton className='h-8 w-40' />
-        <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className='h-24 rounded-xl' />
-          ))}
-        </div>
-        <Skeleton className='h-40 rounded-xl' />
-      </div>
-    )
-  }
+  const steps = [
+    t('Share your invite link; new users register through it.'),
+    t(
+      'When an invited user tops up with a redemption code for the first time, you earn a percentage of the code value.'
+    ),
+    t(
+      'The rebate is held for 48 hours and then credited to your invitation quota automatically.'
+    ),
+    t('Transfer invitation quota to your balance and use it for API calls.'),
+  ]
+  const stepPins = ['#ff4f1f', '#2f6bd9', '#9be7c4', '#ffd23f']
+
+  const transferButton = (
+    <Button onClick={() => setTransferOpen(true)} disabled={available <= 0}>
+      <Wallet data-icon='inline-start' />
+      {t('Transfer to Balance')}
+    </Button>
+  )
 
   return (
     <SectionPageLayout>
       <SectionPageLayout.Content>
-        <div className='mg-page mx-auto flex w-full max-w-7xl flex-col gap-4 sm:gap-5'>
-          <div className='mg-page-head'>
-            <div>
-              <span className='mg-eyebrow'>
-                <span className='mg-idx'>09</span>INVITE — 邀请返利
-              </span>
-              <h1 className='mg-title'>
-                邀请返利<span className='mg-dot'>。</span>
-              </h1>
-              <p className='mg-sub'>
-                {t(
-                  'Invite friends to sign up. When they top up with a redemption code for the first time, you earn a rebate.'
-                )}
-              </p>
-            </div>
-            <div className='mg-actions'>
-              <Button
-                size='sm'
-                onClick={() => setTransferOpen(true)}
-                disabled={available <= 0}
-              >
-                <Wallet className='size-4' />
-                {t('Transfer to Balance')}
-              </Button>
-            </div>
-          </div>
-
-      <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
-        {stats.map((item) => (
-          <Card key={item.label} className='py-0'>
-            <CardContent className='flex items-center gap-3 p-4'>
-              <div className='bg-muted flex size-9 shrink-0 items-center justify-center rounded-lg'>
-                <item.icon className='size-4' />
-              </div>
-              <div className='min-w-0'>
-                <div className='text-muted-foreground truncate text-xs'>{item.label}</div>
-                <div className='truncate text-lg font-semibold tabular-nums'>{item.value}</div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <Card>
-        <CardHeader className='pb-3'>
-          <CardTitle className='text-base'>{t('Your invite link')}</CardTitle>
-        </CardHeader>
-        <CardContent className='space-y-3'>
-          <div className='flex items-center gap-2'>
-            <Input value={affiliateLink} readOnly className='font-mono text-xs' />
-            <CopyButton
-              value={affiliateLink}
-              variant='outline'
-              tooltip={t('Copy referral link')}
-              aria-label={t('Copy referral link')}
-            />
-          </div>
-          <div className='flex flex-wrap items-center gap-3'>
-            <div className='text-muted-foreground text-sm'>
-              {t('Invitation code')}:{' '}
-              <span className='text-foreground font-mono'>{user?.aff_code || '—'}</span>
-            </div>
-            <Button
-              size='sm'
-              onClick={() => setTransferOpen(true)}
-              disabled={available <= 0}
-              className='ml-auto'
-            >
-              {t('Transfer to Balance')}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className='pb-3'>
-          <CardTitle className='text-base'>{t('How it works')}</CardTitle>
-        </CardHeader>
-        <CardContent className='text-muted-foreground space-y-1.5 text-sm'>
-          <p>1. {t('Share your invite link; new users register through it.')}</p>
-          <p>
-            2.{' '}
-            {t(
-              'When an invited user tops up with a redemption code for the first time, you earn a percentage of the code value.'
+        <ConsolePage>
+          <ConsoleHead
+            no='05'
+            kicker={t('Invite & earn')}
+            title={
+              <>
+                {t('Invite Rebates')}
+                <em>.</em>
+              </>
+            }
+            sub={t(
+              'Invite friends to sign up. When they top up with a redemption code for the first time, you earn a rebate.'
             )}
-          </p>
-          <p>
-            3.{' '}
-            {t(
-              'The rebate is held for 48 hours and then credited to your invitation quota automatically.'
-            )}
-          </p>
-          <p>4. {t('Transfer invitation quota to your balance and use it for API calls.')}</p>
-        </CardContent>
-      </Card>
+            actions={transferButton}
+          />
 
-      <Card>
-        <CardHeader className='pb-3'>
-          <CardTitle className='text-base'>{t('Rebate details')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {rebates.length === 0 ? (
-            <p className='text-muted-foreground py-6 text-center text-sm'>
-              {t('No rebates yet. Share your link to get started.')}
-            </p>
+          {loading ? (
+            <div className='grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)]'>
+              <Skeleton className='h-44 rounded-2xl' />
+              <Skeleton className='h-44 rounded-2xl' />
+            </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('Invited User')}</TableHead>
-                  <TableHead>{t('Top-up')}</TableHead>
-                  <TableHead>{t('Rate')}</TableHead>
-                  <TableHead>{t('Rebate')}</TableHead>
-                  <TableHead>{t('Status')}</TableHead>
-                  <TableHead>{t('Time')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rebates.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell className='font-medium'>{item.invitee}</TableCell>
-                    <TableCell className='tabular-nums'>{formatQuota(item.base_quota)}</TableCell>
-                    <TableCell className='tabular-nums'>{item.rate}%</TableCell>
-                    <TableCell className='font-semibold tabular-nums'>
-                      +{formatQuota(item.rebate_quota)}
-                    </TableCell>
-                    <TableCell>
-                      {item.status === 2 ? (
-                        <span className='text-emerald-600'>{t('Credited')}</span>
-                      ) : item.status === 3 ? (
-                        <span className='text-muted-foreground'>{t('Canceled')}</span>
-                      ) : (
-                        <span className='text-amber-600'>{t('Settling')}</span>
-                      )}
-                    </TableCell>
-                    <TableCell className='text-muted-foreground text-xs'>
-                      {new Date(item.created_time * 1000).toLocaleString()}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <>
+              <div className='grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)] lg:items-stretch'>
+                <Ticket
+                  className='justify-between gap-4 px-7 py-5'
+                  notchY='56%'
+                >
+                  <span className='fxc-ticket-k'>{t('Your invite link')}</span>
+                  <div className='font-mono text-lg leading-snug font-bold break-all'>
+                    {affiliateLink}
+                  </div>
+                  <hr className='fxc-ticket-rule' />
+                  <div className='flex items-center justify-between gap-3'>
+                    <span className='text-sm'>
+                      {t('Invitation code')}:{' '}
+                      <span className='font-mono font-bold tracking-wider'>
+                        {user?.aff_code || '—'}
+                      </span>
+                    </span>
+                    <CopyButton
+                      value={affiliateLink}
+                      variant='outline'
+                      tooltip={t('Copy referral link')}
+                      aria-label={t('Copy referral link')}
+                    />
+                  </div>
+                </Ticket>
+
+                <div className='fxc-stats is-2'>
+                  {stats.map((item, index) => (
+                    <StatSticker
+                      key={item.label}
+                      label={item.label}
+                      value={item.value}
+                      tone={index === 2 ? 'mint' : 'paper'}
+                      icon={<item.icon aria-hidden='true' />}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <section className='flex flex-col gap-4'>
+                <h2 className='fxc-label'>{t('How it works')}</h2>
+                <ol className='grid gap-5 pt-3 sm:grid-cols-2 xl:grid-cols-4'>
+                  {steps.map((step, index) => (
+                    <li
+                      key={step}
+                      className='fxc-paper fxc-step px-5 pt-6 pb-5'
+                    >
+                      <MagnetPin color={stepPins[index]} />
+                      <span className='fxc-step-no'>
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <p className='mt-2 text-sm leading-relaxed'>{step}</p>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+
+              <section className='flex flex-col gap-4'>
+                <h2 className='fxc-label'>{t('Rebate details')}</h2>
+                <div className='fxc-paper overflow-hidden'>
+                  {rebates.length === 0 ? (
+                    <div className='fxc-empty'>
+                      <span className='fxc-empty-title'>
+                        {t('Nothing here yet')}
+                      </span>
+                      <p className='text-muted-foreground text-sm'>
+                        {t('No rebates yet. Share your link to get started.')}
+                      </p>
+                    </div>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>{t('Invited User')}</TableHead>
+                          <TableHead>{t('Top-up')}</TableHead>
+                          <TableHead>{t('Rate')}</TableHead>
+                          <TableHead>{t('Rebate')}</TableHead>
+                          <TableHead>{t('Status')}</TableHead>
+                          <TableHead>{t('Time')}</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {rebates.map((item) => (
+                          <TableRow key={item.id}>
+                            <TableCell className='font-medium'>
+                              {item.invitee}
+                            </TableCell>
+                            <TableCell className='tabular-nums'>
+                              {formatQuota(item.base_quota)}
+                            </TableCell>
+                            <TableCell className='tabular-nums'>
+                              {item.rate}%
+                            </TableCell>
+                            <TableCell className='font-semibold tabular-nums'>
+                              +{formatQuota(item.rebate_quota)}
+                            </TableCell>
+                            <TableCell>
+                              <RebateStatus status={item.status} />
+                            </TableCell>
+                            <TableCell className='text-muted-foreground text-xs'>
+                              {new Date(
+                                item.created_time * 1000
+                              ).toLocaleString()}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </div>
+              </section>
+            </>
           )}
-        </CardContent>
-      </Card>
 
           <TransferDialog
             open={transferOpen}
@@ -272,8 +280,28 @@ export function InvitePage() {
             availableQuota={available}
             transferring={transferring}
           />
-        </div>
+        </ConsolePage>
       </SectionPageLayout.Content>
     </SectionPageLayout>
+  )
+}
+
+/** Settlement state of one rebate as a small sticker tag. */
+function RebateStatus(props: { status: number }) {
+  const { t } = useTranslation()
+  if (props.status === 2) {
+    return (
+      <span className='fxc-tag' data-tone='mint'>
+        {t('Credited')}
+      </span>
+    )
+  }
+  if (props.status === 3) {
+    return <span className='fxc-tag'>{t('Canceled')}</span>
+  }
+  return (
+    <span className='fxc-tag' data-tone='yellow'>
+      {t('Settling')}
+    </span>
   )
 }

@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { Activity, BarChart3, Gift } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { StatSticker, Ticket } from '@/components/console-fridge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatQuota } from '@/lib/format'
 
@@ -29,77 +30,71 @@ interface WalletStatsCardProps {
   loading?: boolean
 }
 
-/* 余额带：墨底 hero + 三张统计卡（杂志版式，全部真实数据） */
+/* Balance ticket + three stat stickers (all real account data). */
 export function WalletStatsCard(props: WalletStatsCardProps) {
   const { t } = useTranslation()
-  if (props.loading) {
-    return (
-      <div className='mg-stats' style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
-        {[0, 1, 2, 3].map((key) => (
-          <div key={key} className='mg-stat'>
-            <Skeleton className='h-3 w-24' />
-            <Skeleton className='mt-3 h-8 w-28' />
-            <Skeleton className='mt-2 h-3 w-32' />
-          </div>
-        ))}
-      </div>
-    )
-  }
-
-  const stats: {
-    label: string
-    value: string
-    description: string
-    icon: typeof Activity
-  }[] = [
+  const stats = [
     {
       label: t('Total Usage'),
       value: formatQuota(props.user?.used_quota ?? 0),
       description: t('Total consumed quota'),
       icon: BarChart3,
+      tone: 'paper' as const,
     },
     {
       label: t('API Requests'),
       value: (props.user?.request_count ?? 0).toLocaleString(),
       description: t('Total requests made'),
       icon: Activity,
+      tone: 'paper' as const,
     },
     {
       label: t('Total Earned'),
       value: formatQuota(props.user?.aff_history_quota ?? 0),
-      description: t('Pending'),
+      description: t('Referral rewards to date'),
       icon: Gift,
+      tone: 'mint' as const,
     },
   ]
 
   return (
-    <div className='mg-stats' style={{ gridTemplateColumns: '1.35fr 1fr 1fr 1fr' }}>
-      {/* 墨底余额 hero */}
-      <div className='mg-hero'>
-        <div aria-hidden className='mg-hero-bg'>
-          ¥
-        </div>
-        <span className='mg-stat-label'>
-          {t('Current Balance')} — CASH BALANCE
-        </span>
-        <div className='mg-stat-val'>
-          <span className='mg-red'>¥ </span>
-          {formatQuota(props.user?.quota ?? 0)}
-        </div>
-        <span className='mg-stat-delta'>{t('Remaining quota')}</span>
-      </div>
-
-      {stats.map((item, index) => (
-        <div key={item.label} className='mg-stat'>
-          <item.icon aria-hidden className='mg-stat-corner size-5' />
-          <span className='mg-stat-label'>
-            <span className='mg-idx'>{String.fromCharCode(65 + index)}</span>
-            {item.label}
+    <div className='grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,2fr)] lg:items-stretch'>
+      <Ticket className='justify-between gap-4 px-7 py-5' notchY='64%'>
+        <div className='flex items-center justify-between gap-3'>
+          <span className='fxc-ticket-k'>{t('Current Balance')}</span>
+          <span className='fxc-ticket-k opacity-60'>
+            No.{props.user?.id ?? '—'}
           </span>
-          <div className='mg-stat-val'>{item.value}</div>
-          <span className='mg-stat-delta'>{item.description}</span>
         </div>
-      ))}
+        {props.loading ? (
+          <Skeleton className='h-12 w-48 bg-black/10' />
+        ) : (
+          <div className='fxc-ticket-v'>
+            {formatQuota(props.user?.quota ?? 0)}
+          </div>
+        )}
+        <hr className='fxc-ticket-rule' />
+        <div className='flex items-center justify-between gap-3 text-[13px]'>
+          <span>{t('Remaining quota')}</span>
+          <span className='font-mono text-xs opacity-70'>
+            {props.user?.group ? String(props.user.group) : ''}
+          </span>
+        </div>
+      </Ticket>
+
+      <div className='fxc-stats'>
+        {stats.map((item) => (
+          <StatSticker
+            key={item.label}
+            label={item.label}
+            value={item.value}
+            desc={item.description}
+            tone={item.tone}
+            loading={props.loading}
+            icon={<item.icon aria-hidden='true' />}
+          />
+        ))}
+      </div>
     </div>
   )
 }

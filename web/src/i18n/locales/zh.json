@@ -7754,6 +7754,21 @@
     "Mistral family": "Mistral 家",
     "Llama family": "Llama 家",
     "Language": "语言",
-    "Main navigation": "主导航"
+    "Main navigation": "主导航",
+    "Balance & top-up": "余额与充值",
+    "Balance, top-ups, subscriptions and referral rewards in one place.": "余额、充值、订阅和邀请奖励，都在这一页。",
+    "Charts for calls, spend and models over the range you pick.": "按你选的时间范围，查看调用量、消费和模型分布。",
+    "Every call, itemized": "每次调用，逐笔记账",
+    "Invite & earn": "邀请有礼",
+    "Invite Rebates": "邀请返利",
+    "Invite friends to sign up. When they top up with a redemption code for the first time, you earn a rebate.": "邀请好友注册，好友首次用兑换码充值时，你将获得返利。",
+    "Locks & keys": "门锁与钥匙",
+    "Member card": "会员卡",
+    "Nothing here yet": "这里还空着",
+    "Referral rewards to date": "累计邀请奖励",
+    "Sign-in methods, two-step verification, sessions and access tokens.": "登录方式、两步验证、会话和访问令牌。",
+    "Who you are here, how you are reminded, and what you see.": "你在这里的身份、提醒方式和显示偏好。",
+    "Your account": "你的账户",
+    "{{greeting}}, {{name}}": "{{greeting}}，{{name}}"
   }
 }

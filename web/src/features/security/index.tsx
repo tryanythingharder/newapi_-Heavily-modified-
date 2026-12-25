@@ -20,6 +20,7 @@ import { Link2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ConsoleHead, ConsolePage } from '@/components/console-fridge'
 import { SectionPageLayout } from '@/components/layout/components/section-page-layout'
 import { Button } from '@/components/ui/button'
 import {
@@ -79,7 +80,7 @@ export function Security() {
             aria-labelledby='security-authentication'
             className='space-y-3'
           >
-            <h3 id='security-authentication' className='text-sm font-semibold'>
+            <h3 id='security-authentication' className='fxc-label'>
               {t('Login & Authentication')}
             </h3>
             <AccountActionCard
@@ -101,14 +102,14 @@ export function Security() {
             </TitledCard>
           </section>
           <section aria-labelledby='security-access' className='space-y-4'>
-            <h3 id='security-access' className='text-sm font-semibold'>
+            <h3 id='security-access' className='fxc-label'>
               {t('Sessions & Access')}
             </h3>
             <LoginSessionsCard />
             <AccessTokensCard />
           </section>
           <section aria-labelledby='security-account' className='space-y-4'>
-            <h3 id='security-account' className='text-sm font-semibold'>
+            <h3 id='security-account' className='fxc-label'>
               {t('Account Actions')}
             </h3>
             <AccountActionCard action='delete' username={profile.username} />
@@ -119,14 +120,14 @@ export function Security() {
           className='min-w-0 space-y-4 sm:space-y-6 xl:sticky xl:top-0'
         >
           <div className='space-y-3'>
-            <h3 id='security-verification' className='text-sm font-semibold'>
+            <h3 id='security-verification' className='fxc-label'>
               {t('Security verification')}
             </h3>
             <PasskeyCard loading={loading} />
             <TwoFACard loading={loading} />
           </div>
           <section aria-labelledby='security-privacy' className='space-y-4'>
-            <h3 id='security-privacy' className='text-sm font-semibold'>
+            <h3 id='security-privacy' className='fxc-label'>
               {t('Privacy')}
             </h3>
             <PrivacyCard profile={profile} onUpdate={refreshProfile} />
@@ -138,11 +139,23 @@ export function Security() {
 
   return (
     <SectionPageLayout>
-      <SectionPageLayout.Title>
-        {t('Security & Access')}
-      </SectionPageLayout.Title>
       <SectionPageLayout.Content>
-        <div className='mx-auto w-full max-w-7xl'>{content}</div>
+        <ConsolePage>
+          <ConsoleHead
+            no='07'
+            kicker={t('Locks & keys')}
+            title={
+              <>
+                {t('Security & Access')}
+                <em>.</em>
+              </>
+            }
+            sub={t(
+              'Sign-in methods, two-step verification, sessions and access tokens.'
+            )}
+          />
+          {content}
+        </ConsolePage>
       </SectionPageLayout.Content>
     </SectionPageLayout>
   )

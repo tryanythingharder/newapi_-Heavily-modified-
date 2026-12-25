@@ -19,10 +19,11 @@ For commercial licensing, please contact support@quantumnous.com
 import { Activity, BarChart3, WalletCards } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { StatSticker } from '@/components/console-fridge'
 import { StatusBadge } from '@/components/status-badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Card, CardContent } from '@/components/ui/card'
-import { IconBadge, type IconBadgeTone } from '@/components/ui/icon-badge'
+import type { IconBadgeTone } from '@/components/ui/icon-badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getUserAvatarFallback, getUserAvatarStyle } from '@/lib/avatar'
 import { formatCompactNumber, formatQuota } from '@/lib/format'
@@ -115,23 +116,25 @@ export function ProfileHeader({ profile, loading }: ProfileHeaderProps) {
   ]
 
   return (
-    <Card data-card-hover='false' className='gap-0 overflow-hidden py-0'>
-      <CardContent className='p-3 sm:p-5'>
-        <div className='flex items-center gap-3 text-left sm:gap-4'>
-          <Avatar className='ring-background h-12 w-12 rounded-xl text-sm ring-2 sm:h-16 sm:w-16 sm:rounded-2xl sm:text-lg sm:ring-4'>
+    <div className='grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1.6fr)] lg:items-stretch'>
+      <div className='fxc-paper fxc-idcard overflow-hidden'>
+        <div className='fxc-idcard-band'>
+          <span>{t('Member card')}</span>
+          <span className='font-mono'>No.{profile.id}</span>
+        </div>
+        <div className='flex items-center gap-4 p-5'>
+          <Avatar className='fxc-idcard-avatar h-16 w-16 text-lg'>
             <AvatarFallback
-              className='rounded-xl font-semibold text-white sm:rounded-2xl'
+              className='font-semibold text-white'
               style={avatarFallbackStyle}
             >
               {avatarFallback}
             </AvatarFallback>
           </Avatar>
 
-          <div className='min-w-0 flex-1 space-y-1.5 sm:space-y-3'>
-            <div className='flex min-w-0 items-center gap-2'>
-              <h1 className='truncate text-xl font-semibold tracking-tight sm:text-2xl'>
-                {displayName}
-              </h1>
+          <div className='min-w-0 flex-1 space-y-2'>
+            <div className='flex min-w-0 flex-wrap items-center gap-2'>
+              <h2 className='fxc-idcard-name truncate'>{displayName}</h2>
               <StatusBadge
                 label={roleLabel}
                 variant='neutral'
@@ -144,47 +147,37 @@ export function ProfileHeader({ profile, loading }: ProfileHeaderProps) {
               />
             </div>
 
-            <div className='text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:gap-x-4 sm:text-sm'>
+            <div className='text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm'>
               <span className='truncate'>@{profile.username}</span>
               {profile.email && (
                 <>
-                  <span>•</span>
+                  <span aria-hidden='true'>•</span>
                   <span className='truncate'>{profile.email}</span>
                 </>
               )}
               {profile.group && (
                 <>
-                  <span>•</span>
+                  <span aria-hidden='true'>•</span>
                   <span className='truncate'>{profile.group}</span>
                 </>
               )}
             </div>
           </div>
         </div>
-      </CardContent>
-      <div className='border-t'>
-        <div className='divide-border/60 grid grid-cols-3 divide-x'>
-          {stats.map((item) => (
-            <div key={item.label} className='min-w-0 px-3 py-3 sm:px-5 sm:py-4'>
-              <div className='flex items-center gap-2'>
-                <IconBadge tone={item.tone} size='stat'>
-                  <item.icon />
-                </IconBadge>
-                <div className='text-muted-foreground truncate text-xs font-medium tracking-wider uppercase'>
-                  {item.label}
-                </div>
-              </div>
-
-              <div className='text-foreground mt-1.5 truncate font-mono text-lg font-bold tracking-tight tabular-nums sm:mt-2 sm:text-2xl'>
-                {item.value}
-              </div>
-              <div className='text-muted-foreground/60 mt-1 hidden text-xs md:block'>
-                {item.description}
-              </div>
-            </div>
-          ))}
-        </div>
       </div>
-    </Card>
+
+      <div className='fxc-stats'>
+        {stats.map((item, index) => (
+          <StatSticker
+            key={item.label}
+            label={item.label}
+            value={item.value}
+            desc={item.description}
+            tone={index === 0 ? 'yellow' : 'paper'}
+            icon={<item.icon aria-hidden='true' />}
+          />
+        ))}
+      </div>
+    </div>
   )
 }

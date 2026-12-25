@@ -41,6 +41,7 @@ import { useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { ConsoleHead, ConsolePage } from '@/components/console-fridge'
 import { SectionPageLayout } from '@/components/layout'
 import {
   CardStaggerContainer,
@@ -374,7 +375,7 @@ function RequestPreview(props: {
         )}
       </div>
 
-      <div className='bg-foreground/[0.035] my-3 rounded-xl p-3 font-mono text-xs'>
+      <div className='fxc-term bg-foreground/[0.035] my-3 rounded-xl p-3 font-mono text-xs'>
         <div className='mb-2 flex items-center gap-1.5'>
           <span className='bg-destructive size-2 rounded-full' />
           <span className='bg-warning size-2 rounded-full' />
@@ -639,46 +640,51 @@ export function OverviewDashboard() {
   return (
     <SectionPageLayout>
       <SectionPageLayout.Content>
-        <div className='mg-page flex flex-col gap-4'>
-          <div className='mg-page-head'>
-            <div>
-              <span className='mg-eyebrow'>
-                <span className='mg-idx'>03</span>OVERVIEW — 总览
-              </span>
-              <h1 className='mg-title'>
-                {greeting}，{user?.display_name?.trim() || user?.username}
-                <span className='mg-dot'>。</span>
-              </h1>
-              <p className='mg-sub'>
+        <ConsolePage>
+          <ConsoleHead
+            no='01'
+            kicker={t('Console')}
+            title={
+              <>
+                {t('{{greeting}}, {{name}}', {
+                  greeting,
+                  name: user?.display_name?.trim() || user?.username || '',
+                })}
+                <em>.</em>
+              </>
+            }
+            sub={
+              <>
                 {t('Your API has handled')}{' '}
                 <b>{requestCount.toLocaleString()}</b> {t('requests in total')}{' '}
                 · {t('Balance')} <b>{formatQuota(remainQuota)}</b>
-              </p>
-            </div>
-            <div className='mg-actions'>
-              {setupStatusReady && setupComplete && (
-                <Button
-                  ref={setupGuideToggleRef}
-                  variant='outline'
-                  size='sm'
-                  className='h-auto min-h-7 max-w-[60vw] whitespace-normal'
-                  aria-expanded={setupGuideExpanded}
-                  aria-controls={setupGuideId}
-                  onClick={handleSetupGuideToggle}
-                >
-                  {t('Setup guide')}
+              </>
+            }
+            actions={
+              <>
+                {setupStatusReady && setupComplete && (
+                  <Button
+                    ref={setupGuideToggleRef}
+                    variant='outline'
+                    className='h-auto min-h-8 max-w-[60vw] whitespace-normal'
+                    aria-expanded={setupGuideExpanded}
+                    aria-controls={setupGuideId}
+                    onClick={handleSetupGuideToggle}
+                  >
+                    {t('Setup guide')}
+                  </Button>
+                )}
+                <Button render={<Link to='/wallet' />}>
+                  <CreditCard data-icon='inline-start' />
+                  {t('Top-up')}
                 </Button>
-              )}
-              <Button size='sm' render={<Link to='/wallet' />}>
-                <CreditCard data-icon='inline-start' />
-                {t('Top-up')}
-              </Button>
-            </div>
-          </div>
+              </>
+            }
+          />
           <div id={setupGuideId} hidden={!setupGuideExpanded}>
             {setupGuideExpanded && (
               <CardStaggerContainer className='grid items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]'>
-                <CardStaggerItem className='bg-card h-full overflow-hidden rounded-2xl border shadow-xs'>
+                <CardStaggerItem className='fxc-card bg-card h-full overflow-hidden rounded-2xl border shadow-xs'>
                   <div className='relative h-full overflow-hidden p-4 sm:p-5'>
                     <SetupGuideBackdrop />
                     <div className='relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]'>
@@ -739,7 +745,7 @@ export function OverviewDashboard() {
                   </div>
                 </CardStaggerItem>
 
-                <CardStaggerItem className='bg-card h-full rounded-2xl border p-4 shadow-xs sm:p-5'>
+                <CardStaggerItem className='fxc-card bg-card h-full rounded-2xl border p-4 shadow-xs sm:p-5'>
                   <div className='flex h-full flex-col gap-4'>
                     <div className='flex flex-col gap-1'>
                       <div className='text-muted-foreground text-xs font-medium tracking-wider uppercase'>
@@ -761,7 +767,7 @@ export function OverviewDashboard() {
           </div>
           {!setupGuideExpanded && !setupComplete && (
             <CardStaggerContainer>
-              <CardStaggerItem className='bg-card overflow-hidden rounded-2xl border shadow-xs'>
+              <CardStaggerItem className='fxc-card bg-card overflow-hidden rounded-2xl border shadow-xs'>
                 <div className='relative overflow-hidden px-4 py-3 sm:px-5'>
                   <SetupGuideBackdrop compact />
                   <div className='relative flex flex-wrap items-center justify-between gap-3'>
@@ -865,7 +871,7 @@ export function OverviewDashboard() {
               )}
             </CardStaggerContainer>
           )}
-        </div>
+        </ConsolePage>
       </SectionPageLayout.Content>
     </SectionPageLayout>
   )
