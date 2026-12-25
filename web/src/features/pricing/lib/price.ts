@@ -274,3 +274,27 @@ export function formatRequestPrice(
     abbreviate: false,
   })
 }
+
+/**
+ * The vendor's list price: group ratio 1 and no top-up conversion. In the
+ * top-up view it stays in USD, the currency official prices are quoted in,
+ * so "official $3 → you pay ¥1.65" reads at a glance.
+ */
+export function formatOfficialPrice(
+  model: PricingModel,
+  type: PriceType | 'request',
+  tokenUnit: TokenUnit,
+  showWithRecharge = false
+): string {
+  const usd =
+    type === 'request'
+      ? Number(model.model_price ?? Number.NaN)
+      : calculateTokenPrice(model, type, 1) / TOKEN_UNIT_DIVISORS[tokenUnit]
+  if (!Number.isFinite(usd)) return '-'
+  if (showWithRecharge) return `$${stripTrailingZeros(usd.toFixed(6))}`
+  return formatBillingCurrencyFromUSD(usd, {
+    digitsLarge: 4,
+    digitsSmall: 6,
+    abbreviate: false,
+  })
+}

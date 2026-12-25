@@ -7733,6 +7733,24 @@
     "Mistral family": "Mistral 家",
     "Llama family": "Llama 家",
     "Language": "語言",
-    "Main navigation": "主導覽"
+    "Main navigation": "主導覽",
+    "Automatic route switching": "自動換線路",
+    "Best price": "最低價",
+    "Failed requests are free": "失敗不計費",
+    "Filter by vendor": "依供應商篩選",
+    "How prices are calculated": "價格是怎麼算的",
+    "Last 24h": "近 24 小時",
+    "Ledger": "帳本",
+    "Lowest ratio per model": "每個模型自動取最低倍率",
+    "Official price": "官方價",
+    "Official price · group ratio · failed = free": "官方價 · 分組倍率 · 失敗不計費",
+    "Page {{number}}": "第 {{number}} 頁",
+    "Pagination": "分頁",
+    "Price formula": "計費公式",
+    "Price tags": "價籤",
+    "Prices follow the group you pick": "選哪個分組，全頁價格就按它算",
+    "Remove filter {{name}}": "移除篩選 {{name}}",
+    "Top-up rate": "儲值折算",
+    "per {{unit}} input tokens · {{model}}": "每 {{unit}} 輸入 tokens · {{model}}"
   }
 }

@@ -7689,6 +7689,24 @@
     "Mistral family": "Famille Mistral",
     "Llama family": "Famille Llama",
     "Language": "Langue",
-    "Main navigation": "Navigation principale"
+    "Main navigation": "Navigation principale",
+    "Automatic route switching": "Bascule de route automatique",
+    "Best price": "Meilleur prix",
+    "Failed requests are free": "Les requêtes échouées sont gratuites",
+    "Filter by vendor": "Filtrer par fournisseur",
+    "How prices are calculated": "Comment les prix sont calculés",
+    "Last 24h": "Dernières 24 h",
+    "Ledger": "Registre",
+    "Lowest ratio per model": "Ratio le plus bas par modèle",
+    "Official price": "Prix officiel",
+    "Official price · group ratio · failed = free": "Prix officiel · ratio de groupe · échec = gratuit",
+    "Page {{number}}": "Page {{number}}",
+    "Pagination": "Pagination",
+    "Price formula": "Formule de prix",
+    "Price tags": "Étiquettes",
+    "Prices follow the group you pick": "Les prix suivent le groupe choisi",
+    "Remove filter {{name}}": "Retirer le filtre {{name}}",
+    "Top-up rate": "Taux de recharge",
+    "per {{unit}} input tokens · {{model}}": "par {{unit}} tokens en entrée · {{model}}"
   }
 }

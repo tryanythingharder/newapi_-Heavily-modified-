@@ -7689,6 +7689,24 @@
     "Mistral family": "Семейство Mistral",
     "Llama family": "Семейство Llama",
     "Language": "Язык",
-    "Main navigation": "Главная навигация"
+    "Main navigation": "Главная навигация",
+    "Automatic route switching": "Автопереключение маршрута",
+    "Best price": "Лучшая цена",
+    "Failed requests are free": "Неудачные запросы бесплатны",
+    "Filter by vendor": "Фильтр по поставщику",
+    "How prices are calculated": "Как считается цена",
+    "Last 24h": "За 24 ч",
+    "Ledger": "Таблица",
+    "Lowest ratio per model": "Минимальный коэффициент для каждой модели",
+    "Official price": "Официальная цена",
+    "Official price · group ratio · failed = free": "Офиц. цена · коэфф. группы · сбой = бесплатно",
+    "Page {{number}}": "Страница {{number}}",
+    "Pagination": "Пагинация",
+    "Price formula": "Формула цены",
+    "Price tags": "Ценники",
+    "Prices follow the group you pick": "Цены пересчитываются по выбранной группе",
+    "Remove filter {{name}}": "Убрать фильтр {{name}}",
+    "Top-up rate": "Курс пополнения",
+    "per {{unit}} input tokens · {{model}}": "за {{unit}} входных токенов · {{model}}"
   }
 }

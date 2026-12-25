@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import type { Row, PaginationState } from '@tanstack/react-table'
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -28,6 +28,8 @@ import {
 } from '@/components/data-table'
 
 import { DEFAULT_PRICING_PAGE_SIZE, DEFAULT_TOKEN_UNIT } from '../constants'
+import { usePerfMap } from '../hooks/use-perf-map'
+import { LedgerPerfContext } from '../plaza/perf-context'
 import type { PricingModel, TokenUnit } from '../types'
 import { usePricingColumns } from './pricing-columns'
 
@@ -39,6 +41,7 @@ export interface PricingTableProps {
   tokenUnit?: TokenUnit
   showRechargePrice?: boolean
   selectedGroup?: string
+  groupRatio?: Record<string, number>
   onModelClick?: (modelName: string) => void
 }
 
@@ -60,12 +63,21 @@ export function PricingTable(props: PricingTableProps) {
     pageSize: DEFAULT_PRICING_PAGE_SIZE,
   })
 
+  const pageNames = useMemo(() => {
+    const start = pagination.pageIndex * pagination.pageSize
+    return models
+      .slice(start, start + pagination.pageSize)
+      .map((model) => model.model_name)
+  }, [models, pagination])
+  const perfMap = usePerfMap(pageNames)
+
   const columns = usePricingColumns({
     tokenUnit,
     priceRate,
     usdExchangeRate,
     showRechargePrice,
     selectedGroup,
+    groupRatio: props.groupRatio,
   })
 
   const { table } = useDataTable({
@@ -88,28 +100,30 @@ export function PricingTable(props: PricingTableProps) {
   )
 
   return (
-    <div className='space-y-4'>
-      <DataTableView
-        table={table}
-        isLoading={isLoading}
-        emptyTitle={t('No Models Found')}
-        emptyDescription={t('No models match your current filters.')}
-        skeletonKeyPrefix='pricing-skeleton'
-        applyHeaderSize
-        getColumnClassName={(_columnId, kind) =>
-          kind === 'header' ? 'text-muted-foreground font-medium' : undefined
-        }
-        renderRow={(row: Row<PricingModel>) => (
-          <DataTableRow
-            key={row.id}
-            row={row}
-            className='hover:bg-muted/30 cursor-pointer transition-colors'
-            onClick={() => handleRowClick(row.original)}
-          />
-        )}
-      />
+    <LedgerPerfContext value={perfMap}>
+      <div className='pz-ledger'>
+        <DataTableView
+          table={table}
+          isLoading={isLoading}
+          emptyTitle={t('No Models Found')}
+          emptyDescription={t('No models match your current filters.')}
+          skeletonKeyPrefix='pricing-skeleton'
+          applyHeaderSize
+          getColumnClassName={(columnId) => `pz-col-${columnId}`}
+          renderRow={(row: Row<PricingModel>) => (
+            <DataTableRow
+              key={row.id}
+              row={row}
+              className='pz-ledger-row cursor-pointer'
+              onClick={() => handleRowClick(row.original)}
+            />
+          )}
+        />
 
-      {!isLoading && models.length > 0 && <DataTablePagination table={table} />}
-    </div>
+        {!isLoading && models.length > 0 && (
+          <DataTablePagination table={table} />
+        )}
+      </div>
+    </LedgerPerfContext>
   )
 }

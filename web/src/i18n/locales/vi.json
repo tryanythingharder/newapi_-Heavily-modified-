@@ -7689,6 +7689,24 @@
     "Mistral family": "Dòng Mistral",
     "Llama family": "Dòng Llama",
     "Language": "Ngôn ngữ",
-    "Main navigation": "Điều hướng chính"
+    "Main navigation": "Điều hướng chính",
+    "Automatic route switching": "Tự động chuyển tuyến",
+    "Best price": "Giá tốt nhất",
+    "Failed requests are free": "Yêu cầu lỗi không tính phí",
+    "Filter by vendor": "Lọc theo nhà cung cấp",
+    "How prices are calculated": "Cách tính giá",
+    "Last 24h": "24 giờ qua",
+    "Ledger": "Sổ cái",
+    "Lowest ratio per model": "Hệ số thấp nhất cho mỗi mô hình",
+    "Official price": "Giá chính thức",
+    "Official price · group ratio · failed = free": "Giá chính thức · hệ số nhóm · lỗi = miễn phí",
+    "Page {{number}}": "Trang {{number}}",
+    "Pagination": "Phân trang",
+    "Price formula": "Công thức giá",
+    "Price tags": "Thẻ giá",
+    "Prices follow the group you pick": "Giá theo nhóm bạn chọn",
+    "Remove filter {{name}}": "Bỏ bộ lọc {{name}}",
+    "Top-up rate": "Tỷ lệ nạp",
+    "per {{unit}} input tokens · {{model}}": "mỗi {{unit}} token đầu vào · {{model}}"
   }
 }
