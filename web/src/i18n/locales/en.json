@@ -7776,6 +7776,24 @@
     "Who you are here, how you are reminded, and what you see.": "Who you are here, how you are reminded, and what you see.",
     "Your account": "Your account",
     "Your invite link": "Your invite link",
-    "{{greeting}}, {{name}}": "{{greeting}}, {{name}}"
+    "{{greeting}}, {{name}}": "{{greeting}}, {{name}}",
+    "Automatic route switching": "Automatic route switching",
+    "Best price": "Best price",
+    "Failed requests are free": "Failed requests are free",
+    "Filter by vendor": "Filter by vendor",
+    "How prices are calculated": "How prices are calculated",
+    "Last 24h": "Last 24h",
+    "Ledger": "Ledger",
+    "Lowest ratio per model": "Lowest ratio per model",
+    "Official price": "Official price",
+    "Official price · group ratio · failed = free": "Official price · group ratio · failed = free",
+    "Page {{number}}": "Page {{number}}",
+    "Pagination": "Pagination",
+    "Price formula": "Price formula",
+    "Price tags": "Price tags",
+    "Prices follow the group you pick": "Prices follow the group you pick",
+    "Remove filter {{name}}": "Remove filter {{name}}",
+    "Top-up rate": "Top-up rate",
+    "per {{unit}} input tokens · {{model}}": "per {{unit}} input tokens · {{model}}"
   }
 }

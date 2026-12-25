@@ -37,8 +37,6 @@ import { CopyButton } from '@/components/copy-button'
 import { StaticDataTable } from '@/components/data-table'
 import { sideDrawerContentClassName } from '@/components/drawer-layout'
 import { GroupBadge } from '@/components/group-badge'
-import { PublicLayout } from '@/components/layout'
-import { Button } from '@/components/ui/button'
 import {
   Sheet,
   SheetContent,
@@ -95,6 +93,8 @@ import {
   taskThresholdNotes,
   pricingDisplayFallbackKey,
 } from '../lib/task-price-display'
+import { PlazaShell } from '../plaza/plaza-shell'
+import { modelPalette, paletteStyle } from '../plaza/vendor-palette'
 import type {
   ModelCapability,
   PriceType,
@@ -112,7 +112,7 @@ import { ModelDetailsPerformance } from './model-details-performance'
 
 function SectionTitle(props: { children: React.ReactNode }) {
   return (
-    <h2 className='text-muted-foreground mb-3 text-xs font-semibold tracking-wider uppercase'>
+    <h2 className='pz-dt-sec text-muted-foreground mb-3 text-xs font-semibold tracking-wider uppercase'>
       {props.children}
     </h2>
   )
@@ -599,37 +599,43 @@ function ModelHeader(props: { model: PricingModel }) {
   const { t } = useTranslation()
   const model = props.model
   const modelIconKey = model.icon || model.vendor_icon
-  const modelIcon = modelIconKey ? getLobeIcon(modelIconKey, 20) : null
+  const modelIcon = modelIconKey ? getLobeIcon(modelIconKey, 18) : null
   const description = model.description || model.vendor_description || null
+  const endpoints = model.supported_endpoint_types ?? []
+  const contextLength = model.context_length
 
   return (
-    <header className='pb-4'>
-      <div className='flex items-center gap-2.5'>
-        {modelIcon}
-        <h1 className='font-mono text-xl font-bold tracking-tight sm:text-2xl'>
-          {model.model_name}
-        </h1>
+    <header className='pz-dt-head' style={paletteStyle(modelPalette(model))}>
+      <span className='pz-dt-mark' aria-hidden>
+        {model.vendor_name || model.model_name}
+      </span>
+      <div className='pz-dt-vendor'>
+        <span className='pz-tag-icon' aria-hidden>
+          {modelIcon || model.model_name.charAt(0).toUpperCase()}
+        </span>
+        {model.vendor_name || t('Other')}
+      </div>
+      <div className='pz-dt-title'>
+        <h1>{model.model_name}</h1>
         <CopyButton
           value={model.model_name || ''}
-          className='size-6'
-          iconClassName='size-3'
+          className='pz-dt-copy size-8'
+          iconClassName='size-4'
           tooltip={t('Copy model name')}
           successTooltip={t('Copied!')}
           aria-label={t('Copy model name')}
         />
       </div>
-      <div className='mt-1 flex flex-wrap items-center gap-1.5 text-xs'>
-        {model.vendor_name && (
-          <span className='text-muted-foreground'>{model.vendor_name}</span>
-        )}
-        <span className='text-muted-foreground/30'>·</span>
-        <ModelBillingModeBadge model={model} />
+      {description && <p className='pz-dt-desc'>{description}</p>}
+      <div className='pz-dt-chips'>
+        <ModelBillingModeBadge model={model} appearance='caption' />
+        {contextLength ? (
+          <span>
+            {t('Context')} {formatCatalogTokenCount(contextLength)}
+          </span>
+        ) : null}
+        {endpoints.length > 0 && <span>{endpoints.join(' / ')}</span>}
       </div>
-      {description && (
-        <p className='text-muted-foreground mt-2 text-sm leading-relaxed'>
-          {description}
-        </p>
-      )}
     </header>
   )
 }
@@ -788,7 +794,7 @@ function PriceSection(props: {
                   <div className='text-muted-foreground text-xs'>
                     <DynamicPriceEntryLabel entry={entry} />
                   </div>
-                  <div className='text-foreground mt-1 font-mono text-base font-semibold tabular-nums'>
+                  <div className='pz-dt-big text-foreground mt-1 font-mono text-base font-semibold tabular-nums'>
                     {entry.formattedRange ?? entry.formatted}
                     <span className='text-muted-foreground/40 ml-1 text-xs font-normal'>
                       / {unitLabel}
@@ -897,7 +903,7 @@ function PriceSection(props: {
         {primaryPriceTypes.map((item) => (
           <div key={item.type} className='bg-muted/20 rounded-lg border p-3'>
             <div className='text-muted-foreground text-xs'>{item.label}</div>
-            <div className='text-foreground mt-1 font-mono text-base font-semibold tabular-nums'>
+            <div className='pz-dt-big text-foreground mt-1 font-mono text-base font-semibold tabular-nums'>
               {renderPrice(item.type)}
             </div>
           </div>
@@ -1313,7 +1319,9 @@ function ProviderGroupPricingSection(
                 {thresholdNotes.length > 0 && (
                   <div className='text-muted-foreground border-t px-3 py-2 text-xs'>
                     {thresholdNotes.map((note) => (
-                      <div key={note.field}>{`${note.label}: ${note.text}`}</div>
+                      <div
+                        key={note.field}
+                      >{`${note.label}: ${note.text}`}</div>
                     ))}
                   </div>
                 )}
@@ -1519,19 +1527,15 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
     taskTiers.length === 0
 
   return (
-    <div className='@container/details space-y-4'>
+    <div className='pz-details @container/details space-y-4'>
       <ModelHeader model={props.model} />
 
       <Tabs defaultValue='overview' className='gap-4'>
-        <TabsList className='bg-muted/60 grid w-full grid-cols-3 gap-1 rounded-lg p-1 group-data-horizontal/tabs:h-auto'>
+        <TabsList className='pz-dt-tabs'>
           {TAB_VALUES.map((value) => {
             const Icon = TAB_META[value].icon
             return (
-              <TabsTrigger
-                key={value}
-                value={value}
-                className='h-8 min-w-0 gap-1.5 rounded-md px-3 text-xs sm:text-sm'
-              >
+              <TabsTrigger key={value} value={value} className='pz-dt-tab'>
                 <Icon className='size-3.5' />
                 <span className='truncate'>{t(TAB_META[value].labelKey)}</span>
               </TabsTrigger>
@@ -1542,7 +1546,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
         <TabsContent value='overview' className='space-y-6 outline-none'>
           <OverviewSummaryGrid model={props.model} />
 
-          <section className='bg-card/60 space-y-5 rounded-xl border p-4 shadow-sm'>
+          <section className='pz-dt-panel space-y-5'>
             <SectionTitle>{t('Pricing')}</SectionTitle>
             {showBasePrices && (
               <PriceSection
@@ -1612,14 +1616,14 @@ export function ModelDetailsDrawer(props: ModelDetailsDrawerProps) {
       <SheetContent
         side='right'
         className={sideDrawerContentClassName(
-          'sm:max-w-2xl lg:max-w-3xl xl:max-w-4xl 2xl:max-w-5xl'
+          'pz-layer pz-sheet sm:max-w-2xl lg:max-w-3xl xl:max-w-4xl 2xl:max-w-5xl'
         )}
       >
         <SheetHeader className='sr-only'>
           <SheetTitle>{props.model.model_name}</SheetTitle>
           <SheetDescription>{t('Model details')}</SheetDescription>
         </SheetHeader>
-        <div className='flex-1 overflow-y-auto px-4 pt-11 pb-5 sm:px-6 sm:pt-12 sm:pb-6'>
+        <div className='pz-sheet-scroll flex-1 overflow-y-auto'>
           <ModelDetailsContent {...contentProps} />
         </div>
       </SheetContent>
@@ -1658,8 +1662,8 @@ export function ModelDetails() {
 
   if (isLoading) {
     return (
-      <PublicLayout>
-        <div className='mx-auto max-w-5xl px-4 sm:px-6'>
+      <PlazaShell>
+        <section className='pz-door pz-door-main pz-detail-door'>
           <Skeleton className='mb-4 h-5 w-16' />
           <div className='space-y-2'>
             <Skeleton className='h-7 w-64' />
@@ -1676,41 +1680,38 @@ export function ModelDetails() {
               <Skeleton key={`section-${key}`} className='h-24 w-full' />
             ))}
           </div>
-        </div>
-      </PublicLayout>
+        </section>
+      </PlazaShell>
     )
   }
 
   if (!model) {
     return (
-      <PublicLayout>
-        <div className='mx-auto max-w-2xl px-4 text-center sm:px-6'>
-          <h2 className='mb-1 text-base font-semibold'>
-            {t('Model not found')}
-          </h2>
-          <p className='text-muted-foreground mb-4 text-sm'>
-            {t("The model you're looking for doesn't exist.")}
-          </p>
-          <Button onClick={handleBack} variant='outline' size='sm'>
-            {t('Back to Models')}
-          </Button>
-        </div>
-      </PublicLayout>
+      <PlazaShell>
+        <section className='pz-door pz-door-main pz-detail-door'>
+          <div className='pz-empty'>
+            <h3>{t('Model not found')}</h3>
+            <p>{t("The model you're looking for doesn't exist.")}</p>
+            <button
+              type='button'
+              onClick={handleBack}
+              className='pz-stk pz-stk-ink'
+            >
+              {t('Back to Models')}
+            </button>
+          </div>
+        </section>
+      </PlazaShell>
     )
   }
 
   return (
-    <PublicLayout>
-      <div className='mx-auto max-w-5xl px-4 sm:px-6'>
-        <Button
-          variant='ghost'
-          size='sm'
-          onClick={handleBack}
-          className='text-muted-foreground hover:text-foreground mb-4 h-auto gap-1 px-0 py-1 text-xs'
-        >
-          <ArrowLeft className='size-3.5' />
+    <PlazaShell>
+      <section className='pz-door pz-door-main pz-detail-door'>
+        <button type='button' onClick={handleBack} className='pz-stk pz-back'>
+          <ArrowLeft className='size-3.5' aria-hidden />
           {t('Back')}
-        </Button>
+        </button>
 
         <ModelDetailsContent
           model={model}
@@ -1728,7 +1729,7 @@ export function ModelDetails() {
             >) || {}
           }
         />
-      </div>
-    </PublicLayout>
+      </section>
+    </PlazaShell>
   )
 }

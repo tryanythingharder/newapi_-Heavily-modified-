@@ -22,7 +22,9 @@ import type { CSSProperties } from 'react'
 export const TILTS = [-2, 1.5, -1, 2, 1, -1.5, 1.2, -0.8]
 
 export function tilt(i: number): CSSProperties {
-  return { '--r': `${TILTS[((i % TILTS.length) + TILTS.length) % TILTS.length]}deg` } as CSSProperties
+  return {
+    '--r': `${TILTS[((i % TILTS.length) + TILTS.length) % TILTS.length]}deg`,
+  } as CSSProperties
 }
 
 /** Short sticker label for each interface language. */
@@ -41,4 +43,14 @@ export function splitKeyLabel(label: string): [string, string] {
   const i = label.lastIndexOf('KEY')
   if (i < 0) return [label, '']
   return [label.slice(0, i), label.slice(i)]
+}
+
+/**
+ * A nav sticker is active on its own page and on pages nested under it
+ * (e.g. 模型广场 on /pricing/$modelId). "/" only matches itself.
+ */
+export function isNavActive(pathname: string, href: string): boolean {
+  if (pathname === href) return true
+  if (!href.startsWith('/') || href === '/') return false
+  return pathname.startsWith(href.endsWith('/') ? href : `${href}/`)
 }

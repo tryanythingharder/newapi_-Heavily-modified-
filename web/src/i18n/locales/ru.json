@@ -7736,6 +7736,24 @@
     "Who you are here, how you are reminded, and what you see.": "Кто вы здесь, как вас уведомлять и что вам показывать.",
     "Your account": "Ваш аккаунт",
     "Your invite link": "Ваша ссылка-приглашение",
-    "{{greeting}}, {{name}}": "{{greeting}}, {{name}}"
+    "{{greeting}}, {{name}}": "{{greeting}}, {{name}}",
+    "Automatic route switching": "Автопереключение маршрута",
+    "Best price": "Лучшая цена",
+    "Failed requests are free": "Неудачные запросы бесплатны",
+    "Filter by vendor": "Фильтр по поставщику",
+    "How prices are calculated": "Как считается цена",
+    "Last 24h": "За 24 ч",
+    "Ledger": "Таблица",
+    "Lowest ratio per model": "Минимальный коэффициент для каждой модели",
+    "Official price": "Официальная цена",
+    "Official price · group ratio · failed = free": "Офиц. цена · коэфф. группы · сбой = бесплатно",
+    "Page {{number}}": "Страница {{number}}",
+    "Pagination": "Пагинация",
+    "Price formula": "Формула цены",
+    "Price tags": "Ценники",
+    "Prices follow the group you pick": "Цены пересчитываются по выбранной группе",
+    "Remove filter {{name}}": "Убрать фильтр {{name}}",
+    "Top-up rate": "Курс пополнения",
+    "per {{unit}} input tokens · {{model}}": "за {{unit}} входных токенов · {{model}}"
   }
 }

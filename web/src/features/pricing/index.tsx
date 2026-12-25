@@ -16,28 +16,57 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useCallback, useMemo, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { PublicLayout } from '@/components/layout'
-import { PageTransition } from '@/components/page-transition'
+import { DEFAULT_PALETTE } from '@/features/home/fridge/providers'
+import { useMediaQuery } from '@/hooks/use-media-query'
 
 import {
-  LoadingSkeleton,
   EmptyState,
-  SearchBar,
-  PricingTable,
-  PricingSidebar,
-  PricingToolbar,
+  LoadingSkeleton,
   ModelCardGrid,
   ModelDetailsDrawer,
+  PricingSidebar,
+  PricingTable,
+  PricingToolbar,
+  SearchBar,
 } from './components'
-import { EXCLUDED_GROUPS, VIEW_MODES } from './constants'
+import {
+  ENDPOINT_TYPES,
+  EXCLUDED_GROUPS,
+  FILTER_ALL,
+  QUOTA_TYPES,
+  VIEW_MODES,
+  getEndpointTypeLabels,
+  getQuotaTypeLabels,
+  type EndpointTypeOption,
+  type QuotaTypeOption,
+} from './constants'
 import { useFilters } from './hooks/use-filters'
 import { usePricingData } from './hooks/use-pricing-data'
+import { ActiveFilters, type ActiveFilter } from './plaza/active-filters'
+import { pickFormulaSample } from './plaza/formula-sample'
+import { GroupRail } from './plaza/group-rail'
+import { PlazaHero } from './plaza/plaza-hero'
+import { PlazaShell } from './plaza/plaza-shell'
+import { usePlazaMotion } from './plaza/use-plaza-motion'
+import { VendorMagnets } from './plaza/vendor-magnets'
+import { findMagnet } from './plaza/vendor-palette'
 
 export function Pricing() {
   const { t } = useTranslation()
+  const rootRef = useRef<HTMLDivElement>(null)
+  const sentinelRef = useRef<HTMLDivElement>(null)
+  const [stuck, setStuck] = useState(false)
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const [selectedModelName, setSelectedModelName] = useState<string | null>(
     null
   )
@@ -110,6 +139,99 @@ export function Pricing() {
     clearSearch()
   }, [clearFilters, clearSearch])
 
+  // The toolbar gets a solid backing once it sticks under the header stickers.
+  useEffect(() => {
+    const sentinel = sentinelRef.current
+    if (!sentinel) return
+    const io = new IntersectionObserver(
+      ([entry]) => setStuck(!entry.isIntersecting),
+      { rootMargin: '-84px 0px 0px 0px' }
+    )
+    io.observe(sentinel)
+    return () => io.disconnect()
+  }, [isLoading])
+
+  const resultsKey = [
+    viewMode,
+    filteredModels.length,
+    filteredModels[0]?.model_name,
+    vendorFilter,
+    groupFilter,
+    quotaTypeFilter,
+    endpointTypeFilter,
+    tagFilter,
+    sortBy,
+  ].join('|')
+  usePlazaMotion(rootRef, isLoading ? 'loading' : resultsKey, reducedMotion)
+
+  const vendorMagnet = useMemo(() => {
+    if (vendorFilter === FILTER_ALL) return undefined
+    const vendor = vendors?.find((v) => v.name === vendorFilter)
+    return findMagnet(vendorFilter, vendor?.icon)
+  }, [vendorFilter, vendors])
+  const doorPalette = vendorMagnet ?? DEFAULT_PALETTE
+  const doorStyle = {
+    '--door-bg': doorPalette.bg,
+    '--door-fg': doorPalette.fg,
+    '--door-acc': doorPalette.acc,
+  } as CSSProperties
+
+  const quotaLabels = getQuotaTypeLabels(t)
+  const endpointLabels = getEndpointTypeLabels(t)
+  const activeFilters: ActiveFilter[] = []
+  if (searchInput) {
+    activeFilters.push({
+      key: 'search',
+      kind: t('Search'),
+      label: searchInput,
+      onRemove: clearSearch,
+    })
+  }
+  if (vendorFilter !== FILTER_ALL) {
+    activeFilters.push({
+      key: 'vendor',
+      kind: t('Vendor'),
+      label: vendorFilter,
+      onRemove: () => setVendorFilter(FILTER_ALL),
+    })
+  }
+  if (groupFilter !== FILTER_ALL) {
+    activeFilters.push({
+      key: 'group',
+      kind: t('Group'),
+      label: `${usableGroup?.[groupFilter]?.desc || groupFilter} ×${
+        groupRatio?.[groupFilter] ?? 1
+      }`,
+      onRemove: () => setGroupFilter(FILTER_ALL),
+    })
+  }
+  if (quotaTypeFilter !== QUOTA_TYPES.ALL) {
+    activeFilters.push({
+      key: 'quota',
+      kind: t('Type'),
+      label: quotaLabels[quotaTypeFilter as QuotaTypeOption] ?? quotaTypeFilter,
+      onRemove: () => setQuotaTypeFilter(QUOTA_TYPES.ALL),
+    })
+  }
+  if (endpointTypeFilter !== ENDPOINT_TYPES.ALL) {
+    activeFilters.push({
+      key: 'endpoint',
+      kind: t('Endpoint'),
+      label:
+        endpointLabels[endpointTypeFilter as EndpointTypeOption] ??
+        endpointTypeFilter,
+      onRemove: () => setEndpointTypeFilter(ENDPOINT_TYPES.ALL),
+    })
+  }
+  if (tagFilter !== FILTER_ALL) {
+    activeFilters.push({
+      key: 'tag',
+      kind: t('Tag'),
+      label: tagFilter,
+      onRemove: () => setTagFilter(FILTER_ALL),
+    })
+  }
+
   const renderPricingContent = () => {
     if (filteredModels.length === 0) {
       return (
@@ -143,6 +265,7 @@ export function Pricing() {
         tokenUnit={tokenUnit}
         showRechargePrice={showRechargePrice}
         selectedGroup={groupFilter}
+        groupRatio={groupRatio}
         onModelClick={handleModelClick}
       />
     )
@@ -150,140 +273,149 @@ export function Pricing() {
 
   if (isLoading) {
     return (
-      <PublicLayout showMainContainer={false}>
-        <div className='mx-auto w-full max-w-[1800px] px-3 pt-16 pb-8 sm:px-6 sm:pt-20 sm:pb-10 xl:px-8'>
-          <LoadingSkeleton viewMode={viewMode} />
-        </div>
-      </PublicLayout>
+      <PlazaShell>
+        <LoadingSkeleton viewMode={viewMode} />
+      </PlazaShell>
     )
   }
 
+  const sharedFilterProps = {
+    quotaTypeFilter,
+    endpointTypeFilter,
+    vendorFilter,
+    groupFilter,
+    tagFilter,
+    onQuotaTypeChange: setQuotaTypeFilter,
+    onEndpointTypeChange: setEndpointTypeFilter,
+    onVendorChange: setVendorFilter,
+    onGroupChange: setGroupFilter,
+    onTagChange: setTagFilter,
+    vendors: vendors || [],
+    groups: availableGroups,
+    groupRatios: groupRatio,
+    tags: availableTags,
+    models: models || [],
+    hasActiveFilters,
+    onClearFilters: clearFilters,
+  }
+
   return (
-    <PublicLayout showMainContainer={false}>
-      <div className='relative'>
-        <div
-          aria-hidden
-          className='pointer-events-none absolute inset-x-0 top-0 h-[600px] opacity-20 dark:opacity-[0.10]'
-          style={{
-            background: [
-              'radial-gradient(ellipse 60% 50% at 20% 20%, oklch(0.72 0.18 250 / 80%) 0%, transparent 70%)',
-              'radial-gradient(ellipse 50% 40% at 80% 15%, oklch(0.65 0.15 200 / 60%) 0%, transparent 70%)',
-              'radial-gradient(ellipse 40% 35% at 50% 70%, oklch(0.70 0.12 280 / 40%) 0%, transparent 70%)',
-            ].join(', '),
-            maskImage:
-              'linear-gradient(to bottom, black 40%, transparent 100%)',
-            WebkitMaskImage:
-              'linear-gradient(to bottom, black 40%, transparent 100%)',
-          }}
-        />
-        <PageTransition className='relative mx-auto w-full max-w-[1800px] px-3 pt-16 pb-8 sm:px-6 sm:pt-20 sm:pb-10 xl:px-8'>
-          <header className='mx-auto mb-5 max-w-3xl pt-5 text-center sm:mb-10 sm:pt-10'>
-            <h1 className='text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.15] font-bold tracking-tight'>
-              {t('Model Square')}
-            </h1>
-            <p className='text-muted-foreground/80 mt-3 text-sm sm:mt-4 sm:text-base'>
-              {t('This site currently has {{count}} models enabled', {
-                count: models?.length || 0,
-              })}
-            </p>
-            <p className='text-muted-foreground/60 mx-auto mt-2 max-w-2xl text-xs leading-relaxed sm:text-sm'>
-              {t(
-                'Discover curated AI models, compare pricing and capabilities, and choose the right model for every scenario.'
-              )}
-            </p>
-            <SearchBar
-              value={searchInput}
-              onChange={setSearchInput}
-              onClear={clearSearch}
-              placeholder={t(
-                'Search model name, provider, endpoint, or tag...'
-              )}
-              className='mx-auto mt-4 max-w-2xl sm:mt-6'
+    <PlazaShell>
+      <div ref={rootRef} className='pz-stack'>
+        <section
+          className='pz-door pz-door-top'
+          style={doorStyle}
+          data-vendor={vendorMagnet?.id ?? 'all'}
+        >
+          <PlazaHero
+            modelCount={models?.length || 0}
+            vendorCount={
+              (vendors || []).filter((v) =>
+                (models || []).some((m) => m.vendor_name === v.name)
+              ).length
+            }
+            groupCount={availableGroups.length}
+            sample={
+              pickFormulaSample(filteredModels) ??
+              pickFormulaSample(models || [])
+            }
+            selectedGroup={groupFilter}
+            tokenUnit={tokenUnit}
+            showRechargePrice={showRechargePrice}
+            rates={{ priceRate, usdExchangeRate }}
+            vendorName={vendorFilter === FILTER_ALL ? undefined : vendorFilter}
+          />
+          <VendorMagnets
+            vendors={vendors || []}
+            models={models || []}
+            value={vendorFilter}
+            onChange={setVendorFilter}
+          />
+        </section>
+
+        <div className='pz-handle' aria-hidden>
+          <i />
+        </div>
+
+        <section
+          className={
+            viewMode === VIEW_MODES.TABLE
+              ? 'pz-door pz-door-main is-ledger'
+              : 'pz-door pz-door-main'
+          }
+          data-plaza-results
+        >
+          <GroupRail
+            groups={availableGroups}
+            groupRatio={groupRatio || {}}
+            usableGroup={usableGroup || {}}
+            models={models || []}
+            value={groupFilter}
+            onChange={setGroupFilter}
+          />
+
+          <div ref={sentinelRef} className='pz-sentinel' aria-hidden />
+          <div className={stuck ? 'pz-bar is-stuck' : 'pz-bar'}>
+            <PricingToolbar
+              {...sharedFilterProps}
+              filteredCount={filteredModels.length}
+              totalCount={models?.length}
+              sortBy={sortBy}
+              onSortChange={setSortBy}
+              tokenUnit={tokenUnit}
+              onTokenUnitChange={setTokenUnit}
+              showRechargePrice={showRechargePrice}
+              onRechargePriceChange={setShowRechargePrice}
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
+              activeFilterCount={activeFilterCount}
+              leading={
+                <SearchBar
+                  value={searchInput}
+                  onChange={setSearchInput}
+                  onClear={clearSearch}
+                  placeholder={t(
+                    'Search model name, provider, endpoint, or tag...'
+                  )}
+                />
+              }
             />
-          </header>
-
-          <div className='grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)]'>
-            <PricingSidebar
-              quotaTypeFilter={quotaTypeFilter}
-              endpointTypeFilter={endpointTypeFilter}
-              vendorFilter={vendorFilter}
-              groupFilter={groupFilter}
-              tagFilter={tagFilter}
-              onQuotaTypeChange={setQuotaTypeFilter}
-              onEndpointTypeChange={setEndpointTypeFilter}
-              onVendorChange={setVendorFilter}
-              onGroupChange={setGroupFilter}
-              onTagChange={setTagFilter}
-              vendors={vendors || []}
-              groups={availableGroups}
-              groupRatios={groupRatio}
-              tags={availableTags}
-              models={models || []}
-              hasActiveFilters={hasActiveFilters}
-              onClearFilters={clearFilters}
-              className='hover-scrollbar sticky top-20 hidden max-h-[calc(100dvh-6rem)] self-start overflow-y-auto xl:block'
-            />
-
-            <main className='min-w-0 space-y-4'>
-              <PricingToolbar
-                filteredCount={filteredModels.length}
-                totalCount={models?.length}
-                sortBy={sortBy}
-                onSortChange={setSortBy}
-                tokenUnit={tokenUnit}
-                onTokenUnitChange={setTokenUnit}
-                showRechargePrice={showRechargePrice}
-                onRechargePriceChange={setShowRechargePrice}
-                viewMode={viewMode}
-                onViewModeChange={setViewMode}
-                quotaTypeFilter={quotaTypeFilter}
-                endpointTypeFilter={endpointTypeFilter}
-                vendorFilter={vendorFilter}
-                groupFilter={groupFilter}
-                tagFilter={tagFilter}
-                onQuotaTypeChange={setQuotaTypeFilter}
-                onEndpointTypeChange={setEndpointTypeFilter}
-                onVendorChange={setVendorFilter}
-                onGroupChange={setGroupFilter}
-                onTagChange={setTagFilter}
-                vendors={vendors || []}
-                groups={availableGroups}
-                groupRatios={groupRatio}
-                tags={availableTags}
-                models={models || []}
-                hasActiveFilters={hasActiveFilters}
-                activeFilterCount={activeFilterCount}
-                onClearFilters={clearFilters}
-              />
-
-              {renderPricingContent()}
-            </main>
+            <ActiveFilters items={activeFilters} onClearAll={handleClearAll} />
           </div>
 
-          {selectedModel && (
-            <ModelDetailsDrawer
-              open={Boolean(selectedModel)}
-              onOpenChange={(open) => {
-                if (!open) setSelectedModelName(null)
-              }}
-              model={selectedModel}
-              groupRatio={groupRatio || {}}
-              usableGroup={usableGroup || {}}
-              endpointMap={
-                (endpointMap as Record<
-                  string,
-                  { path?: string; method?: string }
-                >) || {}
-              }
-              autoGroups={autoGroups || []}
-              priceRate={priceRate ?? 1}
-              usdExchangeRate={usdExchangeRate ?? 1}
-              tokenUnit={tokenUnit}
-              showRechargePrice={showRechargePrice}
+          <div className='pz-body'>
+            <PricingSidebar
+              {...sharedFilterProps}
+              sections={['quota', 'endpoint', 'tag']}
+              className='pz-side'
             />
-          )}
-        </PageTransition>
+            <div className='pz-results'>{renderPricingContent()}</div>
+          </div>
+        </section>
       </div>
-    </PublicLayout>
+
+      {selectedModel && (
+        <ModelDetailsDrawer
+          open={Boolean(selectedModel)}
+          onOpenChange={(open) => {
+            if (!open) setSelectedModelName(null)
+          }}
+          model={selectedModel}
+          groupRatio={groupRatio || {}}
+          usableGroup={usableGroup || {}}
+          endpointMap={
+            (endpointMap as Record<
+              string,
+              { path?: string; method?: string }
+            >) || {}
+          }
+          autoGroups={autoGroups || []}
+          priceRate={priceRate ?? 1}
+          usdExchangeRate={usdExchangeRate ?? 1}
+          tokenUnit={tokenUnit}
+          showRechargePrice={showRechargePrice}
+        />
+      )}
+    </PlazaShell>
   )
 }

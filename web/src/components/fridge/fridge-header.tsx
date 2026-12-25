@@ -62,7 +62,7 @@ import { ROLE } from '@/lib/roles'
 import { formatDateTimeObject } from '@/lib/time'
 import { useAuthStore, type AuthUser } from '@/stores/auth-store'
 
-import { LANG_SHORT, splitKeyLabel, tilt } from './chrome'
+import { isNavActive, LANG_SHORT, splitKeyLabel, tilt } from './chrome'
 
 const THEMES = [
   { value: 'light', label: 'Light', Icon: Sun },
@@ -511,7 +511,7 @@ export function FridgeHeader({ sound }: FridgeHeaderProps) {
                 key={`${link.title}:${link.href}`}
                 link={link}
                 index={k}
-                active={pathname === link.href}
+                active={isNavActive(pathname, link.href)}
                 onClick={(e) => nav.handleNavLinkClick(e, link)}
               />
             ))}
@@ -576,7 +576,7 @@ export function FridgeHeader({ sound }: FridgeHeaderProps) {
                 key={`${link.title}:${link.href}`}
                 link={link}
                 index={k}
-                active={pathname === link.href}
+                active={isNavActive(pathname, link.href)}
                 className='big'
                 onClick={(e) => nav.handleNavLinkClick(e, link, true)}
               />

@@ -37,4 +37,4 @@ export {
 export { FridgeDialog } from './fridge-dialog'
 export { FridgeHeader, type FridgeHeaderProps } from './fridge-header'
 export { FridgeFooter } from './fridge-footer'
-export { tilt, TILTS } from './chrome'
+export { isNavActive, tilt, TILTS } from './chrome'

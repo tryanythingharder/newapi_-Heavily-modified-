@@ -7736,6 +7736,24 @@
     "Who you are here, how you are reminded, and what you see.": "ここでのあなた、通知の受け取り方、表示の設定。",
     "Your account": "あなたのアカウント",
     "Your invite link": "あなたの招待リンク",
-    "{{greeting}}, {{name}}": "{{greeting}}、{{name}}"
+    "{{greeting}}, {{name}}": "{{greeting}}、{{name}}",
+    "Automatic route switching": "ルート自動切替",
+    "Best price": "最安値",
+    "Failed requests are free": "失敗したリクエストは無料",
+    "Filter by vendor": "ベンダーで絞り込む",
+    "How prices are calculated": "価格の計算方法",
+    "Last 24h": "直近24時間",
+    "Ledger": "台帳",
+    "Lowest ratio per model": "モデルごとに最低倍率",
+    "Official price": "公式価格",
+    "Official price · group ratio · failed = free": "公式価格 · グループ倍率 · 失敗は無料",
+    "Page {{number}}": "{{number}} ページ",
+    "Pagination": "ページ送り",
+    "Price formula": "料金の式",
+    "Price tags": "値札",
+    "Prices follow the group you pick": "選んだグループで全価格を表示",
+    "Remove filter {{name}}": "フィルター {{name}} を外す",
+    "Top-up rate": "チャージ換算",
+    "per {{unit}} input tokens · {{model}}": "入力 {{unit}} トークンあたり · {{model}}"
   }
 }

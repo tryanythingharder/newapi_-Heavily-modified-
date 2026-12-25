@@ -20,8 +20,6 @@ import { ChevronDown, RotateCcw } from 'lucide-react'
 import { memo, useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import {
   Collapsible,
   CollapsibleContent,
@@ -74,7 +72,22 @@ export interface PricingSidebarProps {
   hasActiveFilters: boolean
   onClearFilters: () => void
   className?: string
+  /**
+   * Sections to show, in order. The model square's desktop rail leaves out
+   * vendors and groups, which it shows as magnets and price tags instead.
+   */
+  sections?: FilterSectionKey[]
 }
+
+export type FilterSectionKey = 'group' | 'vendor' | 'tag' | 'quota' | 'endpoint'
+
+const ALL_SECTIONS: FilterSectionKey[] = [
+  'group',
+  'vendor',
+  'tag',
+  'quota',
+  'endpoint',
+]
 
 function formatGroupRatio(ratio: number | undefined): string | undefined {
   if (ratio == null) return undefined
@@ -90,49 +103,35 @@ function FilterChip(props: {
   onClick: () => void
 }) {
   return (
-    <Button
+    <button
       type='button'
-      variant={props.active ? 'secondary' : 'outline'}
-      size='sm'
       onClick={props.onClick}
       aria-pressed={props.active}
-      className='h-auto max-w-full gap-1.5 px-2 py-1 text-xs'
+      className='pz-chip'
       title={props.option.label}
     >
       {props.option.icon && (
-        <span className='shrink-0'>{props.option.icon}</span>
+        <span className='pz-chip-icon'>{props.option.icon}</span>
       )}
-      <span className='truncate'>{props.option.label}</span>
+      <span className='pz-chip-label'>{props.option.label}</span>
       {(props.option.suffix || props.option.count != null) && (
-        <span
-          className={cn(
-            'rounded-md px-1.5 py-0.5 text-[12px]',
-            props.active
-              ? 'bg-background text-foreground'
-              : 'bg-muted text-muted-foreground'
-          )}
-        >
+        <span className='pz-chip-count'>
           {props.option.suffix ?? props.option.count}
         </span>
       )}
-    </Button>
+    </button>
   )
 }
 
 function FilterSection(props: FilterSectionProps) {
   return (
-    <Collapsible
-      defaultOpen
-      className='border-border/70 border-b pb-3 last:border-b-0'
-    >
-      <CollapsibleTrigger className='group flex w-full items-center justify-between py-2.5 text-left'>
-        <span className='text-foreground text-sm font-semibold'>
-          {props.title}
-        </span>
-        <ChevronDown className='text-muted-foreground size-4 transition-transform group-data-[panel-open]:rotate-180' />
+    <Collapsible defaultOpen className='pz-fsec'>
+      <CollapsibleTrigger className='pz-fsec-head group'>
+        <span>{props.title}</span>
+        <ChevronDown className='size-4 transition-transform group-data-[panel-open]:rotate-180' />
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div className='flex flex-wrap gap-1.5'>
+        <div className='pz-chips'>
           {props.options.map((option) => (
             <FilterChip
               key={option.value}
@@ -258,65 +257,65 @@ export const PricingSidebar = memo(function PricingSidebar(
       })),
   ]
 
+  const sections: Record<FilterSectionKey, FilterSectionProps> = {
+    group: {
+      title: t('Groups'),
+      value: props.groupFilter,
+      options: groupOptions,
+      onChange: props.onGroupChange,
+    },
+    vendor: {
+      title: t('All Vendors'),
+      value: props.vendorFilter,
+      options: vendorOptions,
+      onChange: props.onVendorChange,
+    },
+    tag: {
+      title: t('Model Tags'),
+      value: props.tagFilter,
+      options: tagOptions,
+      onChange: props.onTagChange,
+    },
+    quota: {
+      title: t('Pricing Type'),
+      value: props.quotaTypeFilter,
+      options: quotaOptions,
+      onChange: props.onQuotaTypeChange,
+    },
+    endpoint: {
+      title: t('Endpoint Type'),
+      value: props.endpointTypeFilter,
+      options: endpointOptions,
+      onChange: props.onEndpointTypeChange,
+    },
+  }
+
   return (
-    <aside className={cn('bg-card rounded-xl border p-3', props.className)}>
-      <div className='mb-2.5 flex items-center justify-between gap-2'>
+    <aside className={cn('pz-filters', props.className)}>
+      <div className='pz-filters-head'>
         <div>
-          <h2 className='text-foreground text-sm font-bold'>{t('Filter')}</h2>
-          <p className='text-muted-foreground mt-1 text-xs'>
-            {t('Refine models by provider, group, type, and tags.')}
-          </p>
+          <h2>{t('Filter')}</h2>
+          <p>{t('Refine models by provider, group, type, and tags.')}</p>
         </div>
-        <Button
+        <button
           type='button'
-          variant='ghost'
-          size='sm'
+          className='pz-reset'
           onClick={props.onClearFilters}
           disabled={!props.hasActiveFilters}
-          className='h-7 gap-1.5 px-2 text-xs'
         >
-          <RotateCcw className='size-3.5' />
+          <RotateCcw className='size-3.5' aria-hidden />
           {t('Reset')}
-        </Button>
+        </button>
       </div>
 
       {props.hasActiveFilters && (
-        <Badge variant='secondary' className='mb-3'>
-          {t('Filters active')}
-        </Badge>
+        <span className='pz-filters-on'>{t('Filters active')}</span>
       )}
 
-      <div className='space-y-1'>
-        <FilterSection
-          title={t('Groups')}
-          value={props.groupFilter}
-          options={groupOptions}
-          onChange={props.onGroupChange}
-        />
-        <FilterSection
-          title={t('All Vendors')}
-          value={props.vendorFilter}
-          options={vendorOptions}
-          onChange={props.onVendorChange}
-        />
-        <FilterSection
-          title={t('Model Tags')}
-          value={props.tagFilter}
-          options={tagOptions}
-          onChange={props.onTagChange}
-        />
-        <FilterSection
-          title={t('Pricing Type')}
-          value={props.quotaTypeFilter}
-          options={quotaOptions}
-          onChange={props.onQuotaTypeChange}
-        />
-        <FilterSection
-          title={t('Endpoint Type')}
-          value={props.endpointTypeFilter}
-          options={endpointOptions}
-          onChange={props.onEndpointTypeChange}
-        />
+      <div className='pz-fsecs'>
+        {(props.sections ?? ALL_SECTIONS).map((key) => (
+          <FilterSection key={key} {...sections[key]} />
+        ))}
       </div>
     </aside>
   )

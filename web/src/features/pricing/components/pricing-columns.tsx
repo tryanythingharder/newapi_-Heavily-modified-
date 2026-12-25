@@ -19,34 +19,48 @@ For commercial licensing, please contact support@quantumnous.com
 import type { ColumnDef } from '@tanstack/react-table'
 import { useTranslation } from 'react-i18next'
 
-import {
-  BadgeCell,
-  BadgeListCell,
-  DataTableColumnHeader,
-} from '@/components/data-table'
-import { GroupBadge } from '@/components/group-badge'
-import { StatusBadge } from '@/components/status-badge'
+import { CopyButton } from '@/components/copy-button'
+import { DataTableColumnHeader } from '@/components/data-table'
 import { getLobeIcon } from '@/lib/lobe-icon'
 
+import { isDynamicPricingModel } from '../lib/dynamic-price'
 import { parseTags } from '../lib/filters'
+import { isTokenBasedModel } from '../lib/model-helpers'
+import { formatOfficialPrice } from '../lib/price'
+import { LedgerList, LedgerPerfCell } from '../plaza/ledger-list'
+import { modelPalette, paletteStyle } from '../plaza/vendor-palette'
 import type { PricingModel } from '../types'
 import { CachedPriceCell } from './cached-price-cell'
 import { ModelBillingModeBadge } from './model-billing-mode-badge'
 import { ModelPriceCell, type ModelPriceCellOptions } from './model-price-cell'
 
 // ----------------------------------------------------------------------------
-// Pricing Table Columns
+// Pricing ledger columns
 // ----------------------------------------------------------------------------
 
-export type PricingColumnsOptions = ModelPriceCellOptions
+export type PricingColumnsOptions = ModelPriceCellOptions & {
+  /** Ratio of each group, shown beside the group names. */
+  groupRatio?: Record<string, number>
+}
 
 export function usePricingColumns(
   options: PricingColumnsOptions = {}
 ): ColumnDef<PricingModel>[] {
   const { t } = useTranslation()
+  const tokenUnit = options.tokenUnit ?? 'M'
 
   return [
-    // Model column
+    {
+      id: 'index',
+      header: '#',
+      cell: ({ row }) => (
+        <span className='pz-ledger-idx'>
+          {String(row.index + 1).padStart(2, '0')}
+        </span>
+      ),
+      size: 40,
+      enableSorting: false,
+    },
     {
       accessorKey: 'model_name',
       meta: { label: t('Model') },
@@ -55,33 +69,54 @@ export function usePricingColumns(
       ),
       cell: ({ row }) => {
         const model = row.original
-        const modelIconKey = model.icon || model.vendor_icon
-        const modelIcon = modelIconKey ? getLobeIcon(modelIconKey, 14) : null
-
+        const iconKey = model.icon || model.vendor_icon
+        const tags = parseTags(model.tags)
         return (
-          <div className='flex max-w-full min-w-0 items-center gap-2'>
-            {modelIcon}
-            <span className='truncate font-mono text-sm font-medium'>
-              {model.model_name}
+          <div
+            className='pz-ledger-model'
+            style={paletteStyle(modelPalette(model))}
+          >
+            <span className='pz-ledger-chip' aria-hidden>
+              {iconKey
+                ? getLobeIcon(iconKey, 14)
+                : model.model_name.charAt(0).toUpperCase()}
+            </span>
+            <span className='pz-ledger-name'>
+              <span className='pz-ledger-row1'>
+                <b title={model.model_name}>{model.model_name}</b>
+                <span
+                  className='pz-ledger-copy'
+                  onClick={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => e.stopPropagation()}
+                  role='presentation'
+                >
+                  <CopyButton
+                    value={model.model_name}
+                    tooltip={t('Copy model name')}
+                    aria-label={t('Copy model name')}
+                    className='size-6'
+                    iconClassName='size-3'
+                  />
+                </span>
+              </span>
+              <small>
+                {model.vendor_name || t('Other')}
+                {tags.length > 0 && <> · {tags.join(' · ')}</>}
+              </small>
             </span>
           </div>
         )
       },
+      size: 230,
       minSize: 200,
     },
-
-    // Type column
     {
       accessorKey: 'quota_type',
       header: t('Type'),
-      cell: ({ row }) => (
-        <ModelBillingModeBadge model={row.original} className='-ml-1.5' />
-      ),
-      size: 110,
+      cell: ({ row }) => <ModelBillingModeBadge model={row.original} />,
+      size: 96,
       enableSorting: false,
     },
-
-    // Price column
     {
       accessorKey: 'price',
       meta: { label: t('Price') },
@@ -89,115 +124,89 @@ export function usePricingColumns(
         <DataTableColumnHeader column={column} title={t('Price')} />
       ),
       cell: ({ row }) => (
-        <ModelPriceCell model={row.original} options={options} />
+        <div className='pz-ledger-pay'>
+          <ModelPriceCell model={row.original} options={options} />
+        </div>
       ),
-      size: 180,
+      size: 190,
       enableSorting: false,
     },
-
-    // Cached price column (Vercel AI Gateway style)
+    {
+      id: 'official_price',
+      header: t('Official price'),
+      cell: ({ row }) => {
+        const model = row.original
+        if (isDynamicPricingModel(model)) {
+          return <span className='pz-dim'>—</span>
+        }
+        if (!isTokenBasedModel(model)) {
+          return (
+            <span className='pz-ledger-official'>
+              {formatOfficialPrice(
+                model,
+                'request',
+                tokenUnit,
+                options.showRechargePrice
+              )}
+            </span>
+          )
+        }
+        return (
+          <span className='pz-ledger-official'>
+            {formatOfficialPrice(
+              model,
+              'input',
+              tokenUnit,
+              options.showRechargePrice
+            )}
+            <i> / </i>
+            {formatOfficialPrice(
+              model,
+              'output',
+              tokenUnit,
+              options.showRechargePrice
+            )}
+          </span>
+        )
+      },
+      size: 124,
+      enableSorting: false,
+    },
     {
       id: 'cached_price',
       header: t('Cached'),
       cell: ({ row }) => (
         <CachedPriceCell model={row.original} options={options} />
       ),
-      size: 110,
+      size: 100,
       enableSorting: false,
     },
-
-    // Vendor column
-    {
-      accessorKey: 'vendor_name',
-      header: t('Vendor'),
-      cell: ({ row }) => {
-        const model = row.original
-        if (!model.vendor_name) {
-          return <span className='text-muted-foreground/50 text-xs'>—</span>
-        }
-        const vendorIcon = model.vendor_icon
-          ? getLobeIcon(model.vendor_icon, 12)
-          : null
-        return (
-          <BadgeCell className='gap-1.5'>
-            {vendorIcon}
-            <StatusBadge
-              label={model.vendor_name}
-              autoColor={model.vendor_name}
-              size='sm'
-              copyable={false}
-            />
-          </BadgeCell>
-        )
-      },
-      size: 130,
-      enableSorting: false,
-    },
-
-    // Tags column
-    {
-      accessorKey: 'tags',
-      header: t('Tags'),
-      cell: ({ row }) => {
-        const tags = parseTags(row.original.tags)
-        return (
-          <BadgeListCell
-            items={tags.map((tag) => (
-              <StatusBadge
-                key={tag}
-                label={tag}
-                autoColor={tag}
-                size='sm'
-                copyable={false}
-              />
-            ))}
-          />
-        )
-      },
-      size: 140,
-      enableSorting: false,
-    },
-
-    // Endpoints column
-    {
-      accessorKey: 'supported_endpoint_types',
-      header: t('Endpoints'),
-      cell: ({ row }) => {
-        const endpoints = row.original.supported_endpoint_types || []
-        return (
-          <BadgeListCell
-            items={endpoints.map((ep) => (
-              <StatusBadge
-                key={ep}
-                label={ep}
-                autoColor={ep}
-                size='sm'
-                copyable={false}
-              />
-            ))}
-          />
-        )
-      },
-      size: 130,
-      enableSorting: false,
-    },
-
-    // Enable Groups column
     {
       accessorKey: 'enable_groups',
       header: t('Groups'),
-      cell: ({ row }) => {
-        const groups = row.original.enable_groups || []
-        return (
-          <BadgeListCell
-            items={groups.map((group) => (
-              <GroupBadge key={group} group={group} size='sm' />
-            ))}
-            tooltipClassName='max-w-[280px] p-2'
-          />
-        )
-      },
-      size: 130,
+      cell: ({ row }) => (
+        <LedgerList
+          items={row.original.enable_groups || []}
+          ratios={options.groupRatio}
+        />
+      ),
+      size: 140,
+      enableSorting: false,
+    },
+    {
+      accessorKey: 'supported_endpoint_types',
+      header: t('Endpoints'),
+      cell: ({ row }) => (
+        <LedgerList items={row.original.supported_endpoint_types || []} />
+      ),
+      size: 120,
+      enableSorting: false,
+    },
+    {
+      id: 'perf',
+      header: t('Last 24h'),
+      cell: ({ row }) => <LedgerPerfCell modelName={row.original.model_name} />,
+      size: 132,
       enableSorting: false,
     },
   ]
