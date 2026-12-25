@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useTranslation } from 'react-i18next'
 
+import { ConsoleHead, ConsolePage } from '@/components/console-fridge'
 import { SectionPageLayout } from '@/components/layout'
 
 import { ApiKeysDialogs } from './components/api-keys-dialogs'
@@ -31,30 +32,25 @@ export function ApiKeys() {
     <ApiKeysProvider>
       <SectionPageLayout fixedContent>
         <SectionPageLayout.Content>
-          <div className='mg-page flex h-full flex-col'>
-            <div className='mg-page-head'>
-              <div>
-                <span className='mg-eyebrow'>
-                  <span className='mg-idx'>07</span>API KEYS — 令牌管理
-                </span>
-                <h1 className='mg-title'>
+          <ConsolePage className='h-full'>
+            <ConsoleHead
+              no='02'
+              kicker={t('Credentials')}
+              title={
+                <>
                   {t('API Keys')}
-                  <span className='mg-dot'>。</span>
-                </h1>
-                <p className='mg-sub'>
-                  {t(
-                    'Each token can have its own quota, model whitelist, and expiry'
-                  )}
-                </p>
-              </div>
-              <div className='mg-actions'>
-                <ApiKeysPrimaryButtons />
-              </div>
-            </div>
+                  <em>.</em>
+                </>
+              }
+              sub={t(
+                'Each token can have its own quota, model whitelist, and expiry'
+              )}
+              actions={<ApiKeysPrimaryButtons />}
+            />
             <div className='min-h-0 flex-1'>
               <ApiKeysTable />
             </div>
-          </div>
+          </ConsolePage>
         </SectionPageLayout.Content>
       </SectionPageLayout>
 

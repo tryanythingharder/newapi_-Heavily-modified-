@@ -173,11 +173,15 @@ export function RechargeFormCard({
   const shopAmountTiles: LiandongAmountTile[] = hasShop
     ? (liandongShop?.amountLinks ?? [])
     : []
-  let cardDescription = t('Enter a code purchased from the shop to add balance.')
+  let cardDescription = t(
+    'Enter a code purchased from the shop to add balance.'
+  )
   if (hasAnyTopup) {
     cardDescription = t('Choose an amount and payment method')
   } else if (shopAmountTiles.length > 0) {
-    cardDescription = t('Pick an amount to buy it in the shop, then redeem the code.')
+    cardDescription = t(
+      'Pick an amount to buy it in the shop, then redeem the code.'
+    )
   }
 
   if (loading) {
@@ -292,7 +296,7 @@ export function RechargeFormCard({
               <>
                 {presetAmounts.length > 0 && (
                   <div className='space-y-2.5 sm:space-y-3'>
-                    <Label className='text-muted-foreground text-xs font-medium tracking-wider uppercase'>
+                    <Label className='fxc-label text-muted-foreground text-xs font-medium tracking-wider uppercase'>
                       {t('Amount')}
                     </Label>
                     <div className='grid grid-cols-2 gap-1.5 sm:gap-3 md:grid-cols-4'>
@@ -316,8 +320,11 @@ export function RechargeFormCard({
                           <Button
                             key={preset.value}
                             variant='outline'
+                            data-selected={
+                              selectedPreset === preset.value || undefined
+                            }
                             className={cn(
-                              'flex min-h-16 flex-col items-start rounded-lg px-3 py-2.5 text-left whitespace-normal sm:min-h-[72px] sm:p-4',
+                              'fxc-tier flex min-h-16 flex-col items-start rounded-lg px-3 py-2.5 text-left whitespace-normal sm:min-h-[72px] sm:p-4',
                               selectedPreset === preset.value
                                 ? 'border-foreground bg-foreground/5 dark:border-foreground dark:bg-foreground/10'
                                 : 'border-muted'
@@ -365,7 +372,7 @@ export function RechargeFormCard({
                 <div className='space-y-2.5 sm:space-y-3'>
                   <Label
                     htmlFor='topup-amount'
-                    className='text-muted-foreground text-xs font-medium tracking-wider uppercase'
+                    className='fxc-label text-muted-foreground text-xs font-medium tracking-wider uppercase'
                   >
                     {t('Custom Amount')}
                   </Label>
@@ -381,7 +388,7 @@ export function RechargeFormCard({
                       })}
                       className='h-9 text-base sm:h-10 sm:text-lg'
                     />
-                    <div className='bg-muted/30 flex min-h-9 items-center justify-between gap-2 rounded-md border px-3 lg:min-w-52'>
+                    <div className='fxc-paybox bg-muted/30 flex min-h-9 items-center justify-between gap-2 rounded-md border px-3 lg:min-w-52'>
                       <span className='text-muted-foreground truncate text-xs'>
                         {t('Amount to pay:')}
                       </span>
@@ -397,7 +404,7 @@ export function RechargeFormCard({
                 </div>
 
                 <div className='space-y-2.5 sm:space-y-3'>
-                  <Label className='text-muted-foreground text-xs font-medium tracking-wider uppercase'>
+                  <Label className='fxc-label text-muted-foreground text-xs font-medium tracking-wider uppercase'>
                     {t('Payment Method')}
                   </Label>
                   {hasStandardPaymentMethods ? (
@@ -432,7 +439,7 @@ export function RechargeFormCard({
                                 ? `${method.name}. ${disabledReason}`
                                 : method.name
                             }
-                            className='min-h-14 min-w-0 justify-start gap-2 rounded-lg px-3 py-2 text-left'
+                            className='fxc-pay min-h-14 min-w-0 justify-start gap-2 rounded-lg px-3 py-2 text-left'
                           >
                             {paymentLoading === method.type ? (
                               <Loader2 className='h-4 w-4 animate-spin' />
@@ -485,7 +492,7 @@ export function RechargeFormCard({
                   hasWaffoPaymentMethods &&
                   onWaffoMethodSelect && (
                     <div className='space-y-2.5 sm:space-y-3'>
-                      <Label className='text-muted-foreground text-xs font-medium tracking-wider uppercase'>
+                      <Label className='fxc-label text-muted-foreground text-xs font-medium tracking-wider uppercase'>
                         {t('Waffo Payment')}
                       </Label>
                       <div className='grid grid-cols-2 gap-1.5 sm:gap-3 lg:grid-cols-3'>
@@ -530,7 +537,7 @@ export function RechargeFormCard({
                                   ? `${method.name}. ${disabledReason}`
                                   : method.name
                               }
-                              className='min-h-14 min-w-0 justify-start gap-2 rounded-lg px-3 py-2 text-left'
+                              className='fxc-pay min-h-14 min-w-0 justify-start gap-2 rounded-lg px-3 py-2 text-left'
                             >
                               {methodIcon}
                               <span className='flex min-w-0 flex-col items-start gap-0.5'>
@@ -582,7 +589,7 @@ export function RechargeFormCard({
           creemProducts.length > 0 &&
           onCreemProductSelect && (
             <div className='space-y-2.5 border-t pt-4 sm:space-y-3 sm:pt-6'>
-              <Label className='text-muted-foreground text-xs font-medium tracking-wider uppercase'>
+              <Label className='fxc-label text-muted-foreground text-xs font-medium tracking-wider uppercase'>
                 {t('Creem Payment')}
               </Label>
               <CreemProductsSection
@@ -596,7 +603,7 @@ export function RechargeFormCard({
         {redemptionEnabled ? (
           <div
             className={cn(
-              'space-y-2.5 pt-4 sm:space-y-3 sm:pt-6',
+              'fxc-coupon space-y-2.5 pt-4 sm:space-y-3 sm:pt-6',
               hasAnyTopup || shopAmountTiles.length > 0
                 ? 'border-t'
                 : 'rounded-none border border-dashed border-warning/60 bg-warning/5 p-4 sm:p-5'
@@ -619,7 +626,7 @@ export function RechargeFormCard({
                 value={redemptionCode}
                 onChange={(e) => onRedemptionCodeChange(e.target.value)}
                 placeholder={t('Enter your redemption code')}
-                className='h-11 min-w-0 border-foreground bg-card font-mono text-base font-semibold tracking-wide shadow-[2px_2px_0_0_var(--foreground)] focus-visible:border-primary focus-visible:ring-primary/30 sm:h-12 sm:text-lg'
+                className='border-foreground bg-card focus-visible:border-primary focus-visible:ring-primary/30 h-11 min-w-0 font-mono text-base font-semibold tracking-wide shadow-[2px_2px_0_0_var(--foreground)] sm:h-12 sm:text-lg'
               />
               <Button
                 onClick={onRedeem}

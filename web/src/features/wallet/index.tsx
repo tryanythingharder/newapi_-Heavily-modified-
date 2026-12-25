@@ -16,12 +16,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { List, Plus } from 'lucide-react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '@/components/ui/button'
+import { ConsoleHead, ConsolePage } from '@/components/console-fridge'
 import { SectionPageLayout } from '@/components/layout'
+import { Button } from '@/components/ui/button'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { getSelf } from '@/lib/api'
@@ -313,41 +314,41 @@ export function Wallet(props: WalletProps) {
     <>
       <SectionPageLayout>
         <SectionPageLayout.Content>
-          <div className='mg-page mx-auto flex w-full max-w-7xl flex-col gap-4 sm:gap-5'>
-            <div className='mg-page-head'>
-              <div>
-                <span className='mg-eyebrow'>
-                  <span className='mg-idx'>08</span>WALLET — 钱包
-                </span>
-                <h1 className='mg-title'>
-                  钱包<span className='mg-dot'>。</span>
-                </h1>
-                <p className='mg-sub'>
-                  余额、充值、订阅与推广返利 —— 费率透明，明码实价。
-                </p>
-              </div>
-              <div className='mg-actions'>
-                <Button
-                  variant='outline'
-                  size='sm'
-                  onClick={() => setBillingDialogOpen(true)}
-                >
-                  <List data-icon='inline-start' />
-                  {t('Billing History')}
-                </Button>
-                <Button
-                  size='sm'
-                  onClick={() =>
-                    document
-                      .getElementById('wallet-add-funds')
-                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                  }
-                >
-                  <Plus data-icon='inline-start' />
-                  {t('Top-up')}
-                </Button>
-              </div>
-            </div>
+          <ConsolePage>
+            <ConsoleHead
+              no='04'
+              kicker={t('Balance & top-up')}
+              title={
+                <>
+                  {t('Wallet')}
+                  <em>.</em>
+                </>
+              }
+              sub={t(
+                'Balance, top-ups, subscriptions and referral rewards in one place.'
+              )}
+              actions={
+                <>
+                  <Button
+                    variant='outline'
+                    onClick={() => setBillingDialogOpen(true)}
+                  >
+                    <List data-icon='inline-start' />
+                    {t('Billing History')}
+                  </Button>
+                  <Button
+                    onClick={() =>
+                      document
+                        .querySelector('#wallet-add-funds')
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                    }
+                  >
+                    <Plus data-icon='inline-start' />
+                    {t('Top-up')}
+                  </Button>
+                </>
+              }
+            />
 
             <WalletStatsCard user={user} loading={userLoading} />
 
@@ -410,7 +411,7 @@ export function Wallet(props: WalletProps) {
               }
               loading={affiliateLoading}
             />
-          </div>
+          </ConsolePage>
         </SectionPageLayout.Content>
       </SectionPageLayout>
 

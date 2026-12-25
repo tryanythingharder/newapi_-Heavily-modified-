@@ -20,6 +20,7 @@ import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ConsoleHead, ConsolePage } from '@/components/console-fridge'
 import { SectionPageLayout } from '@/components/layout'
 import type { NavGroup } from '@/components/layout/types'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -126,35 +127,32 @@ function UsageLogsContent() {
     <>
       <SectionPageLayout fixedContent>
         <SectionPageLayout.Content>
-          <div className='mg-page flex h-full min-h-0 flex-col gap-4'>
-            <div className='mg-page-head'>
-              <div>
-                <span className='mg-eyebrow'>
-                  <span className='mg-idx'>06</span>USAGE LOGS — 使用日志
-                </span>
-                <h1 className='mg-title'>
+          <ConsolePage className='h-full min-h-0'>
+            <ConsoleHead
+              no='03'
+              kicker={t('Every call, itemized')}
+              title={
+                <>
                   {activeCategory === 'common'
                     ? t('Usage Logs')
                     : t(pageMeta.titleKey)}
-                  <span className='mg-dot'>。</span>
-                </h1>
-                <p className='mg-sub'>
-                  {t(
-                    'Every call, fully itemized — time, token, model, group, latency, and cost'
-                  )}
-                </p>
-              </div>
-              <div className='mg-actions'>
-                {canManageScope && (
+                  <em>.</em>
+                </>
+              }
+              sub={t(
+                'Every call, fully itemized — time, token, model, group, latency, and cost'
+              )}
+              actions={
+                canManageScope ? (
                   <Tabs value={viewScope} onValueChange={handleViewScopeChange}>
                     <TabsList>
                       <TabsTrigger value='all'>{t('All')}</TabsTrigger>
                       <TabsTrigger value='self'>{t('Only Mine')}</TabsTrigger>
                     </TabsList>
                   </Tabs>
-                )}
-              </div>
-            </div>
+                ) : undefined
+              }
+            />
             {showTaskSwitcher && (
               <Tabs value={activeCategory} onValueChange={handleSectionChange}>
                 <TabsList className='max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto'>
@@ -169,7 +167,7 @@ function UsageLogsContent() {
             <div className='min-h-0 flex-1'>
               <UsageLogsTable logCategory={activeCategory} />
             </div>
-          </div>
+          </ConsolePage>
         </SectionPageLayout.Content>
       </SectionPageLayout>
 
