@@ -17,22 +17,19 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import { Fragment, useMemo } from 'react'
+import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { cn } from '@/lib/utils'
 
-interface FooterLink {
-  text: string
-  href: string
-}
-
-interface FooterColumnProps {
-  title: string
-  links: FooterLink[]
-}
+import {
+  NEW_API_FOOTER_ATTRIBUTION_KEY,
+  useDefaultFooterColumns,
+  useLegalLinks,
+  type FooterColumnProps,
+  type FooterLink,
+} from '../hooks/use-footer-content'
 
 interface FooterProps {
   logo?: string
@@ -41,12 +38,6 @@ interface FooterProps {
   copyright?: string
   className?: string
 }
-
-const NEW_API_FOOTER_ATTRIBUTION_KEY = [
-  'footer',
-  'new' + 'api',
-  'projectAttributionSuffix',
-].join('.')
 
 function FooterLinkItem(props: { link: FooterLink }) {
   const { t } = useTranslation()
@@ -80,23 +71,7 @@ function FooterLinkItem(props: { link: FooterLink }) {
 // copyright row when either is configured in System Settings → Site. Emits
 // fragmented siblings so the parent flex container's gap controls spacing.
 function LegalLinks(props: { leadingSeparator?: boolean }) {
-  const { t } = useTranslation()
-  const { status } = useStatus()
-  const items: { key: string; label: string; href: string }[] = []
-  if (status?.user_agreement_enabled) {
-    items.push({
-      key: 'user-agreement',
-      label: t('User Agreement'),
-      href: '/user-agreement',
-    })
-  }
-  if (status?.privacy_policy_enabled) {
-    items.push({
-      key: 'privacy-policy',
-      label: t('Privacy Policy'),
-      href: '/privacy-policy',
-    })
-  }
+  const items = useLegalLinks()
   if (items.length === 0) {
     return null
   }
@@ -163,62 +138,7 @@ export function Footer(props: FooterProps) {
   const isDemoSiteMode = Boolean(demoSiteEnabled)
   const currentYear = new Date().getFullYear()
 
-  const fallbackColumns = useMemo<FooterColumnProps[]>(
-    () => [
-      {
-        title: t('footer.columns.about.title'),
-        links: [
-          {
-            text: t('footer.columns.about.links.aboutProject'),
-            href: '/about',
-          },
-          {
-            text: t('footer.columns.about.links.contact'),
-            href: '/about',
-          },
-          {
-            text: t('footer.columns.about.links.features'),
-            href: '/docs',
-          },
-        ],
-      },
-      {
-        title: t('footer.columns.docs.title'),
-        links: [
-          {
-            text: t('footer.columns.docs.links.quickStart'),
-            href: '/docs#quickstart',
-          },
-          {
-            text: t('footer.columns.docs.links.installation'),
-            href: '/docs#quickstart',
-          },
-          {
-            text: t('footer.columns.docs.links.apiDocs'),
-            href: '/docs',
-          },
-        ],
-      },
-      {
-        title: t('footer.columns.related.title'),
-        links: [
-          {
-            text: t('footer.columns.related.links.oneApi'),
-            href: 'https://github.com/songquanpeng/one-api',
-          },
-          {
-            text: t('footer.columns.related.links.midjourney'),
-            href: 'https://github.com/novicezk/midjourney-proxy',
-          },
-          {
-            text: t('footer.columns.related.links.newApiKeyTool'),
-            href: 'https://github.com/Calcium-Ion/new-api-key-tool',
-          },
-        ],
-      },
-    ],
-    [t]
-  )
+  const fallbackColumns = useDefaultFooterColumns()
 
   const displayColumns = props.columns ?? fallbackColumns
 

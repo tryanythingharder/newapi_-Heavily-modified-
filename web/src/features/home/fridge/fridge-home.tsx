@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import '@fontsource/archivo-narrow/latin-700.css'
 import './fridge.css'
+import './fridge-chrome.css'
 
 import { useNavigate } from '@tanstack/react-router'
 import {
@@ -33,7 +34,6 @@ import {
 } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
-import { Footer } from '@/components/layout/components/footer'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { useStatus } from '@/hooks/use-status'
@@ -42,6 +42,8 @@ import { useAuthStore } from '@/stores/auth-store'
 
 import { boardReducer, EMPTY_BOARD } from './board'
 import { ChargeSection } from './components/charge-section'
+import { FridgeFooter } from './components/fridge-footer'
+import { FridgeHeader } from './components/fridge-header'
 import { Headline, LatinLine } from './components/headline'
 import { HookSection } from './components/hook-section'
 import { MagnetSticker } from './components/magnet-sticker'
@@ -337,6 +339,7 @@ export function FridgeHome() {
     >
       <div data-fx='fx-layer' aria-hidden='true' />
       <div className='grain' aria-hidden='true' />
+      <FridgeHeader sound={flat ? undefined : { on: sound, toggle: () => setSound((v) => !v) }} />
       <div className='sr-only' aria-live='polite'>
         {live}
       </div>
@@ -373,16 +376,6 @@ export function FridgeHome() {
                 />
               </span>
               <span className='tip-mob'>{t('Tap a magnet to stick it on the display')}</span>
-              {!flat && (
-                <button
-                  type='button'
-                  className='snd'
-                  aria-pressed={sound}
-                  onClick={() => setSound((v) => !v)}
-                >
-                  {t('Click sound')} <i>{sound ? 'ON' : 'OFF'}</i>
-                </button>
-              )}
             </div>
             <div className='board'>
               <div className='bhead'>
@@ -495,7 +488,7 @@ export function FridgeHome() {
           onActivate={() => setCtaPhase('pulled')}
         />
       </main>
-      <Footer />
+      <FridgeFooter />
     </div>
   )
 }

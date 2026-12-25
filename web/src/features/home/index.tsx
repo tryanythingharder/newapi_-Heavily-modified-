@@ -116,9 +116,6 @@ export function Home() {
     )
   }
 
-  return (
-    <PublicLayout showMainContainer={false}>
-      <FridgeHome />
-    </PublicLayout>
-  )
+  // The fridge home draws its own sticker-style header and footer.
+  return <FridgeHome />
 }

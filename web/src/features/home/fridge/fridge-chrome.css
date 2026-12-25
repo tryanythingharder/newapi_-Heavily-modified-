@@ -1,0 +1,932 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+/*
+ * Fridge home chrome: the top bar, its menus / notice note / dialogs and the
+ * footer, in the prototype's sticker language (paper tags, ink outlines,
+ * offset shadows, Archivo Narrow caps). Header and footer rules live under
+ * .fridge; popups are portaled to <body>, so they carry .fz-layer, which
+ * re-declares the palette. Only the home route uses these class names.
+ */
+.fz-layer {
+  --cream: #f2efe6;
+  --paper: #fbf8f1;
+  --ink: #0a0a0a;
+  --orange: #ff4f1f;
+  --yellow: #ffd23f;
+  --mint: #9be7c4;
+  --blue: #2f6bd9;
+  --pink: #ff8fc7;
+  --narrow: 'Archivo Narrow', 'Arial Narrow', 'Helvetica Neue', sans-serif;
+  --cjk: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', system-ui, sans-serif;
+  color: var(--ink);
+  font-family: var(--cjk);
+  -webkit-font-smoothing: antialiased;
+  color-scheme: light;
+}
+.fridge {
+  --paper: #fbf8f1;
+  --die: 0 0 0 3px #fff, 0 0 0 4.5px var(--ink);
+}
+
+/* ---------- sticker (shared by header, drawer, buttons) ---------- */
+.fridge .stk,
+.fz-layer .fz-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  padding: 0 13px;
+  font-family: var(--cjk);
+  font-size: 14px;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px var(--ink), 4px 4px 0 4.5px var(--ink);
+  transform: rotate(var(--r, 0deg));
+  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.2s, background-color 0.2s;
+  position: relative;
+  cursor: pointer;
+}
+.fridge .stk:hover,
+.fridge .stk[data-popup-open] {
+  transform: rotate(calc(var(--r, 0deg) * -1)) translateY(-3px) scale(1.06);
+}
+.fridge .stk:active {
+  transform: rotate(var(--r, 0deg)) translateY(1px) scale(0.98);
+}
+.fridge .stk.is-active,
+.fridge .stk[data-popup-open] {
+  background: var(--yellow);
+}
+.fridge .stk.is-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.fridge .stk.cta {
+  background: var(--ink);
+  color: var(--cream);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px var(--ink), 4px 4px 0 4.5px var(--orange);
+  font-size: 15px;
+  padding: 0 16px;
+}
+.fridge .stk.cta b {
+  color: var(--orange);
+  font-family: var(--narrow), var(--cjk);
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+}
+.fridge .stk.cta .fz-ico {
+  color: var(--orange);
+}
+.fridge .stk.snd {
+  font-size: 13px;
+  padding: 0 11px;
+}
+.fridge .stk.snd i {
+  font-style: normal;
+  font-family: var(--narrow), var(--cjk);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.fridge .stk.snd[aria-pressed='true'] {
+  background: var(--yellow);
+}
+.fridge .stk.ico {
+  width: 40px;
+  padding: 0;
+}
+.fridge .fz-ico,
+.fz-layer .fz-ico {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.2;
+  flex: none;
+}
+.fridge .fz-code {
+  font-family: var(--narrow), var(--cjk);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+.fridge .fz-badge {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--orange);
+  color: #fff;
+  border: 2px solid var(--ink);
+  font-family: var(--narrow), var(--cjk);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 17px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.fridge .fz-skel {
+  width: 72px;
+  opacity: 0.55;
+}
+
+/* ---------- top bar ---------- */
+.fridge .fz-hd {
+  position: fixed;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
+}
+.fridge .fz-hd > * {
+  pointer-events: auto;
+}
+.fridge .fz-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.fridge .fz-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  background: var(--cream);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 5px 15px 5px 6px;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px var(--ink), 5px 5px 0 4.5px var(--ink);
+  transform: rotate(-2deg);
+  font-family: var(--cjk);
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.fridge .fz-logo:hover {
+  transform: rotate(1deg) translateY(-2px) scale(1.04);
+}
+.fridge .fz-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 11em;
+}
+.fridge .fz-mark {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.fridge .fz-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 7px solid var(--orange);
+  box-shadow: 0 0 0 1.5px var(--ink), inset 0 0 0 1.5px var(--ink);
+}
+.fridge .fz-mark img {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+.fridge .fz-sysupd:empty {
+  display: none;
+}
+.fridge .fz-sysupd button,
+.fridge .fz-sysupd [data-slot='badge'] {
+  background: var(--cream) !important;
+  color: var(--ink) !important;
+  border: 2px solid var(--ink) !important;
+  border-radius: 999px !important;
+  box-shadow: 3px 3px 0 var(--ink) !important;
+  font-family: var(--narrow), var(--cjk);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.fridge .fz-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.fridge .fz-nav,
+.fridge .fz-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fridge .fz-desk {
+  display: contents;
+}
+.fridge .fz-nav {
+  display: none;
+}
+.fridge .fz-tools .fz-desk {
+  display: none;
+}
+.fridge .fz-burger {
+  display: inline-flex;
+}
+.fridge .fz-bars {
+  position: relative;
+  width: 18px;
+  height: 14px;
+}
+.fridge .fz-bars i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--ink);
+  transition: transform 0.3s, opacity 0.2s, top 0.3s;
+}
+.fridge .fz-bars i:nth-child(1) { top: 0; }
+.fridge .fz-bars i:nth-child(2) { top: 5.75px; }
+.fridge .fz-bars i:nth-child(3) { top: 11.5px; }
+.fridge .is-open .fz-bars i:nth-child(1) { top: 5.75px; transform: rotate(45deg); }
+.fridge .is-open .fz-bars i:nth-child(2) { opacity: 0; }
+.fridge .is-open .fz-bars i:nth-child(3) { top: 5.75px; transform: rotate(-45deg); }
+.fridge .fz-hd.is-open .fz-burger {
+  background: var(--yellow);
+}
+
+@media (min-width: 1100px) {
+  .fridge .fz-hd {
+    top: 16px;
+    left: 22px;
+    right: 22px;
+  }
+  .fridge .fz-logo {
+    font-size: 17px;
+    padding: 6px 16px 6px 7px;
+  }
+  .fridge .fz-nav {
+    display: flex;
+  }
+  .fridge .fz-tools .fz-desk {
+    display: contents;
+  }
+  .fridge .fz-burger {
+    display: none;
+  }
+  .fridge .fz-drawer {
+    display: none;
+  }
+  .fridge .fz-hd.is-tight .fz-nav,
+  .fridge .fz-hd.is-tight .fz-tools .fz-desk {
+    display: none;
+  }
+  .fridge .fz-hd.is-tight .fz-burger,
+  .fridge .fz-drawer.is-tight {
+    display: inline-flex;
+  }
+  .fridge .fz-drawer.is-tight {
+    display: block;
+  }
+}
+
+/* ---------- mobile drawer: a door full of stickers ---------- */
+.fridge .fz-drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: rgba(20, 19, 18, 0.62);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.fridge .fz-drawer.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.fridge .fz-sheet {
+  position: absolute;
+  inset: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 24px;
+  padding: 80px 22px 30px;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.18) 0, rgba(0, 0, 0, 0) 3%, rgba(255, 255, 255, 0.1) 10%, rgba(255, 255, 255, 0) 32%, rgba(0, 0, 0, 0) 80%, rgba(0, 0, 0, 0.2) 100%),
+    url('./assets/brush.png'),
+    var(--orange);
+  background-size: auto, 600px 220px, auto;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.25), inset 0 0 0 1.5px rgba(0, 0, 0, 0.35);
+  color: var(--ink);
+  transform: translateY(-14px) scale(0.98);
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fridge .fz-drawer.is-open .fz-sheet {
+  transform: none;
+}
+.fridge .fz-kicker,
+.fz-layer .fz-kicker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--narrow), var(--cjk);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.fridge .fz-kicker::before,
+.fz-layer .fz-kicker::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.fridge .fz-dnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 16px;
+  margin-top: 18px;
+}
+.fridge .stk.big {
+  height: 50px;
+  font-size: 20px;
+  padding: 0 18px;
+  border-radius: 14px;
+}
+.fridge .fz-drow {
+  margin-top: 26px;
+}
+.fridge .fz-dlab {
+  display: block;
+  font-family: var(--narrow), var(--cjk);
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.fridge .fz-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fridge .fz-chips button {
+  font-family: var(--cjk);
+  font-size: 13.5px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: #fff;
+  color: var(--ink);
+}
+.fridge .fz-chips button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--cream);
+}
+.fridge .fz-dacct {
+  margin-top: 28px;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 6px 7px 0 var(--ink);
+  padding: 14px 16px 18px;
+  transform: rotate(-0.8deg);
+}
+.fridge .fz-dlinks {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+}
+.fridge .fz-dlinks > * {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 2px;
+  font-size: 15px;
+  text-align: left;
+  border-bottom: 2px dashed rgba(10, 10, 10, 0.2);
+}
+.fridge .fz-dlinks > :last-child {
+  border-bottom: 0;
+}
+.fridge .fz-dlinks .danger,
+.fz-layer .fz-item.danger {
+  color: #c42d10;
+}
+.fridge .fz-dcta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 26px;
+}
+.fridge .fz-dacct .fz-dcta {
+  margin-top: 12px;
+}
+.fridge .fz-dcta .stk {
+  height: 46px;
+  font-size: 16px;
+  padding: 0 18px;
+}
+.fridge .fz-dcta .stk.cta b {
+  font-size: 19px;
+}
+
+/* ---------- account bits ---------- */
+.fridge .fz-ava,
+.fz-layer .fz-ava {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  font-family: var(--narrow), var(--cjk);
+  font-weight: 700;
+  font-size: 14px;
+  color: #fff;
+  flex: none;
+}
+.fridge .fz-ava.big,
+.fz-layer .fz-ava.big {
+  width: 38px;
+  height: 38px;
+  font-size: 18px;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.fridge .fz-who,
+.fz-layer .fz-who {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 6px 8px 8px;
+  min-width: 0;
+}
+.fridge .fz-who > div,
+.fz-layer .fz-who > div {
+  min-width: 0;
+}
+.fridge .fz-who > div > b,
+.fz-layer .fz-who > div > b {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fridge .fz-who > div > span,
+.fz-layer .fz-who > div > span {
+  display: block;
+  font-size: 12px;
+  opacity: 0.65;
+  margin-top: 2px;
+}
+
+/* ---------- menus (language / theme / account) ---------- */
+.fz-pos {
+  z-index: 60;
+  outline: none;
+}
+.fz-layer.fz-menu {
+  min-width: 196px;
+  max-height: var(--available-height);
+  overflow-y: auto;
+  padding: 8px;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px var(--ink), 6px 7px 0 4.5px var(--ink);
+  transform-origin: var(--transform-origin);
+  transform: rotate(-0.6deg);
+  outline: none;
+  transition: transform 0.22s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.15s;
+}
+.fz-layer.fz-menu[data-starting-style],
+.fz-layer.fz-menu[data-ending-style],
+.fz-layer.fz-notice[data-starting-style],
+.fz-layer.fz-notice[data-ending-style] {
+  opacity: 0;
+  transform: rotate(-4deg) scale(0.9) translateY(-6px);
+}
+.fz-layer.fz-account {
+  min-width: 236px;
+}
+.fz-layer .fz-menu-tag {
+  font-family: var(--narrow), var(--cjk);
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.6;
+  padding: 4px 10px 6px;
+}
+.fz-layer .fz-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+.fz-layer .fz-item[data-highlighted] {
+  background: var(--yellow);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.fz-layer .fz-item[data-checked] {
+  font-weight: 700;
+}
+.fz-layer .fz-item-code {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  font-family: var(--narrow), var(--cjk);
+  font-weight: 700;
+  font-size: 12px;
+  background: #fff;
+}
+.fz-layer .fz-item[data-checked] .fz-item-code {
+  background: var(--ink);
+  color: var(--cream);
+}
+.fz-layer .fz-check {
+  margin-left: auto;
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+}
+.fz-layer .fz-sep {
+  border-top: 2px dashed rgba(10, 10, 10, 0.22);
+  margin: 6px 4px;
+}
+
+/* ---------- notice note ---------- */
+.fz-layer.fz-notice {
+  position: relative;
+  width: min(26rem, calc(100vw - 1rem));
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 8px 8px 6px 6px;
+  box-shadow: 7px 8px 0 var(--ink);
+  padding: 30px 18px 16px;
+  transform-origin: var(--transform-origin);
+  transform: rotate(-0.5deg);
+  outline: none;
+  transition: transform 0.24s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.15s;
+}
+.fz-layer .fz-pin {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  width: 32px;
+  height: 32px;
+  margin-left: -16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.3) 0 42%, transparent 43%), var(--orange);
+  border: 2px solid var(--ink);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px var(--ink), 3px 4px 0 3px rgba(0, 0, 0, 0.3);
+}
+.fz-layer .fz-notice-title,
+.fz-layer .fz-dialog-title {
+  display: block;
+  font-family: var(--cjk);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  margin: 8px 0 3px;
+}
+.fz-layer .fz-notice-sub,
+.fz-layer .fz-dialog-desc {
+  font-size: 13px;
+  line-height: 1.6;
+  opacity: 0.7;
+}
+.fz-layer .fz-tabs {
+  position: relative;
+  display: flex;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 3px;
+  box-shadow: 3px 3px 0 var(--ink);
+  margin: 14px 0 12px;
+}
+.fz-layer .fz-tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--cjk);
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  cursor: pointer;
+}
+.fz-layer .fz-tab .fz-ico {
+  width: 14px;
+  height: 14px;
+}
+.fz-layer .fz-tab[aria-selected='true'] {
+  background: var(--ink);
+  color: var(--cream);
+}
+.fz-layer .fz-panel {
+  min-height: 150px;
+  outline: none;
+}
+.fz-layer .fz-scroll {
+  max-height: min(46vh, 24rem);
+  overflow-y: auto;
+  padding-right: 6px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.fz-layer .fz-scroll a {
+  text-decoration: underline;
+}
+.fz-layer .fz-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 150px;
+  font-size: 14px;
+  opacity: 0.8;
+}
+.fz-layer .fz-empty-ring {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 2.5px dashed var(--ink);
+}
+.fz-layer .fz-empty-ring svg {
+  width: 22px;
+  height: 22px;
+}
+.fz-layer .fz-ann {
+  display: flex;
+  gap: 11px;
+  padding: 12px 0;
+  border-bottom: 2px dashed rgba(10, 10, 10, 0.18);
+}
+.fz-layer .fz-ann:last-child {
+  border-bottom: 0;
+}
+.fz-layer .fz-ann > i {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  margin-top: 6px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  background: #b9b4a7;
+}
+.fz-layer .fz-ann[data-type='ongoing'] > i { background: var(--blue); }
+.fz-layer .fz-ann[data-type='success'] > i { background: var(--mint); }
+.fz-layer .fz-ann[data-type='warning'] > i { background: var(--yellow); }
+.fz-layer .fz-ann[data-type='error'] > i { background: var(--orange); }
+.fz-layer .fz-ann-extra,
+.fz-layer .fz-ann-time {
+  font-size: 12px;
+  opacity: 0.62;
+  margin-top: 4px;
+}
+.fz-layer .fz-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 16px;
+}
+.fz-layer .fz-btn {
+  height: 38px;
+  padding: 0 16px;
+  transform: rotate(var(--r, 0deg));
+}
+.fz-layer .fz-btn:hover {
+  transform: translateY(-2px) scale(1.04);
+}
+.fz-layer .fz-btn.ink {
+  background: var(--ink);
+  color: var(--cream);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px var(--ink), 4px 4px 0 4.5px var(--orange);
+}
+.fz-layer .fz-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.fz-layer .fz-btn:focus-visible,
+.fz-layer .fz-tab:focus-visible,
+.fz-layer .fz-item:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 3px;
+}
+
+/* ---------- dialogs (sign in required / sign out) ---------- */
+.fz-layer.fz-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(20, 19, 18, 0.58);
+  transition: opacity 0.2s;
+}
+.fz-layer.fz-backdrop[data-starting-style],
+.fz-layer.fz-backdrop[data-ending-style] {
+  opacity: 0;
+}
+.fz-layer.fz-dialog {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 71;
+  width: min(420px, calc(100vw - 32px));
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 8px 8px 6px 6px;
+  box-shadow: 8px 9px 0 var(--ink);
+  padding: 34px 24px 20px;
+  transform: translate(-50%, -50%) rotate(-1deg);
+  outline: none;
+  transition: transform 0.28s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.18s;
+}
+.fz-layer.fz-dialog[data-starting-style],
+.fz-layer.fz-dialog[data-ending-style] {
+  opacity: 0;
+  transform: translate(-50%, -46%) rotate(-5deg) scale(0.92);
+}
+.fz-layer .fz-dialog-title {
+  font-size: 24px;
+}
+.fz-layer .fz-dialog-desc {
+  font-size: 14.5px;
+  opacity: 0.8;
+}
+.fz-layer .fz-count {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  background: var(--yellow);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-size: 13.5px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.fz-layer .fz-count b {
+  font-family: var(--narrow), var(--cjk);
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 1;
+}
+
+/* ---------- footer: cream type on the floor under the fridge ---------- */
+.fridge .fz-ft {
+  position: relative;
+  z-index: 3;
+  padding: 34px 4vw 34px;
+  color: var(--cream);
+  font-family: var(--cjk);
+  font-size: 12.5px;
+}
+.fridge .fz-ft a:hover {
+  opacity: 1;
+}
+.fridge .fz-ft-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 28px 48px;
+}
+.fridge .fz-ft-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.fridge .fz-ft-brand .fz-ring {
+  box-shadow: 0 0 0 1.5px var(--cream), inset 0 0 0 1.5px var(--cream);
+}
+.fridge .fz-ft-brand b {
+  display: block;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+}
+.fridge .fz-ft-brand small {
+  display: block;
+  font-size: 12px;
+  opacity: 0.6;
+  margin-top: 2px;
+}
+.fridge .fz-ft-cols {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 20px 56px;
+}
+.fridge .fz-ft-h {
+  display: block;
+  font-family: var(--narrow), var(--cjk);
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.55;
+  margin-bottom: 10px;
+}
+.fridge .fz-ft-cols ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.fridge .fz-ft-cols a {
+  font-size: 13px;
+  opacity: 0.8;
+}
+.fridge .fz-ft-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 24px;
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1.5px dashed rgba(242, 239, 230, 0.22);
+  opacity: 0.75;
+}
+.fridge .fz-ft-row:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.fridge .fz-ft-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+.fridge .fz-ft-row a,
+.fridge .fz-ft-custom a {
+  border-bottom: 1px solid currentColor;
+}
+.fridge .fz-ft-custom {
+  min-width: 0;
+  line-height: 1.7;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fridge .stk,
+  .fridge .fz-logo,
+  .fridge .fz-sheet,
+  .fz-layer.fz-menu,
+  .fz-layer.fz-notice,
+  .fz-layer.fz-dialog {
+    transition: none;
+  }
+}

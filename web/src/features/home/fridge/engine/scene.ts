@@ -117,7 +117,7 @@ function svgShapes(ds: string[], fillRule: string, viewBox = ''): Shape[] {
   const out: Shape[] = []
   new SVGLoader()
     .parse(svg)
-    .paths.forEach((p) => p.toShapes(true).forEach((s) => out.push(s)))
+    .paths.forEach((p) => p.toShapes().forEach((s) => out.push(s)))
   return out
 }
 const physical = (o: MeshPhysicalMaterialParameters) =>

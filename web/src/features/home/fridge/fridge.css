@@ -283,25 +283,6 @@ For commercial licensing, please contact support@quantumnous.com
 .fridge .tip-desk {
   display: none;
 }
-.fridge .snd {
-  font-size: 13px;
-  background: var(--cream);
-  color: var(--ink);
-  border: 2px solid var(--ink) !important;
-  border-radius: 12px;
-  padding: 4px 11px;
-  box-shadow: 3px 3px 0 var(--ink);
-}
-.fridge .snd i {
-  font-style: normal;
-  font-family: var(--narrow), var(--cjk);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-.fridge .snd[aria-pressed='true'] {
-  background: var(--yellow);
-}
-
 /* display board */
 .fridge .board {
   margin-top: 28px;

@@ -16,16 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { logout } from '@/features/auth/api'
-import { clearAuthenticatedClientState } from '@/lib/auth-session'
-import { handleServerError } from '@/lib/handle-server-error'
+import { useSignOut } from '@/hooks/use-sign-out'
 
 interface SignOutDialogProps {
   open: boolean
@@ -34,28 +28,7 @@ interface SignOutDialogProps {
 
 export function SignOutDialog({ open, onOpenChange }: SignOutDialogProps) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const [isSigningOut, setIsSigningOut] = useState(false)
-
-  const handleSignOut = async () => {
-    setIsSigningOut(true)
-    try {
-      const response = await logout()
-      if (!response.success) {
-        handleServerError(response, t('Failed to sign out session'))
-        return
-      }
-
-      clearAuthenticatedClientState(queryClient)
-      toast.success(t('Signed out'))
-      void navigate({ to: '/sign-in', replace: true })
-    } catch (error: unknown) {
-      handleServerError(error, t('Failed to sign out session'))
-    } finally {
-      setIsSigningOut(false)
-    }
-  }
+  const { isSigningOut, handleSignOut } = useSignOut()
 
   return (
     <ConfirmDialog
