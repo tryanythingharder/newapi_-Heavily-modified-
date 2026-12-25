@@ -82,6 +82,10 @@ For commercial licensing, please contact support@quantumnous.com
   text-shadow: 0.025em 0.03em 0 var(--dacc);
   font-variant-numeric: tabular-nums;
 }
+/* no status: the four-letter OOPS is wider than a three-digit code */
+.fridge-ui span.er-code {
+  font-size: clamp(120px, 19vw, 300px);
+}
 .fridge-ui .er-note-wrap {
   padding-top: 28px;
   min-width: 0;

@@ -276,6 +276,86 @@ For commercial licensing, please contact support@quantumnous.com
   letter-spacing: 0.08em;
 }
 
+/* Desktop compact pass: the sign-in note, with every provider and the
+ * Turnstile widget on, fits one 1280x800 screen; sign-up stays close. */
+@media (min-width: 1024px) {
+  .fridge-ui .au-door {
+    padding: 84px 5.2vw 28px;
+  }
+  .fridge-ui .au-note-wrap {
+    padding: 22px 0 0;
+  }
+  .fridge-ui .au-note {
+    padding: 36px 26px 18px;
+  }
+  .fridge-ui .au-note-hd {
+    margin-bottom: 12px;
+  }
+  .fridge-ui .au-form {
+    gap: 11px;
+  }
+  .fridge-ui .au-note [data-slot='form-item'] {
+    gap: 5px;
+  }
+  .fridge-ui
+    .au-note
+    :is([data-slot='input'], input[data-slot='form-control']) {
+    height: 44px;
+  }
+  .fridge-ui .au-note .fz-sbtn[data-size='lg'] {
+    height: 50px;
+  }
+  .fridge-ui .au-alt {
+    gap: 10px;
+    margin-top: 6px;
+  }
+  /* providers sit on one row (eight fit); more wrap to a second */
+  .fridge-ui .au-note .fz-magnets {
+    gap: 8px 2px;
+    padding-top: 2px;
+  }
+  .fridge-ui .au-note .fz-magnet {
+    min-width: 0;
+    width: 49px;
+    gap: 6px;
+    padding: 2px 0;
+  }
+  .fridge-ui .au-note .fz-magnet-disc {
+    width: 40px;
+    height: 40px;
+    font-size: 17px;
+  }
+  .fridge-ui .au-note .fz-magnet-disc svg {
+    width: 19px;
+    height: 19px;
+  }
+  .fridge-ui .au-note .fz-magnet-label {
+    max-width: 54px;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+  }
+  .fridge-ui .au-terms {
+    margin-top: 10px;
+  }
+  .fridge-ui .au-figs {
+    margin-top: 34px;
+  }
+  .fridge-ui .au-sub {
+    margin-top: 18px;
+  }
+}
+@media (min-width: 1024px) and (max-height: 820px) {
+  .fridge-ui .au-h {
+    font-size: clamp(48px, 6vw, 92px);
+  }
+  .fridge-ui .au-door {
+    padding-top: 76px;
+  }
+  .fridge-ui .au-note {
+    padding-top: 32px;
+  }
+}
+
 @media (max-width: 1023px) {
   .fridge-ui .au-door {
     grid-template-columns: minmax(0, 1fr);

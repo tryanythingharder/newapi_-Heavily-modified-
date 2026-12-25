@@ -832,10 +832,13 @@ For commercial licensing, please contact support@quantumnous.com
 }
 
 /* ---------- portaled layers: dialog / popover / select list ---------- */
+/* the shadcn overlay ships `supports-backdrop-filter:backdrop-blur-xs`;
+   the fridge never frosts glass, so kill it outright */
 [data-slot='dialog-overlay']:has(~ .fridge-layer) {
-  background: rgba(20, 19, 18, 0.62);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  --tw-backdrop-blur: ;
+  background: rgba(20, 19, 18, 0.62) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 .fridge-layer:is(
   [data-slot='dialog-content'],
