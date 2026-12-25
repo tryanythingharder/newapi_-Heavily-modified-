@@ -30,6 +30,7 @@ import {
 import { DEFAULT_PRICING_PAGE_SIZE, DEFAULT_TOKEN_UNIT } from '../constants'
 import { usePerfMap } from '../hooks/use-perf-map'
 import { LedgerPerfContext } from '../plaza/perf-context'
+import { modelPalette, paletteStyle } from '../plaza/vendor-palette'
 import type { PricingModel, TokenUnit } from '../types'
 import { usePricingColumns } from './pricing-columns'
 
@@ -42,6 +43,8 @@ export interface PricingTableProps {
   showRechargePrice?: boolean
   selectedGroup?: string
   groupRatio?: Record<string, number>
+  pinnedModelNames?: string[]
+  onTogglePin?: (modelName: string) => void
   onModelClick?: (modelName: string) => void
 }
 
@@ -78,6 +81,8 @@ export function PricingTable(props: PricingTableProps) {
     showRechargePrice,
     selectedGroup,
     groupRatio: props.groupRatio,
+    pinnedModelNames: props.pinnedModelNames,
+    onTogglePin: props.onTogglePin,
   })
 
   const { table } = useDataTable({
@@ -114,11 +119,23 @@ export function PricingTable(props: PricingTableProps) {
             <DataTableRow
               key={row.id}
               row={row}
+              style={paletteStyle(modelPalette(row.original))}
               className='pz-ledger-row cursor-pointer'
               onClick={() => handleRowClick(row.original)}
             />
           )}
         />
+
+        {!isLoading && models.length > 0 && (
+          <div className='pz-tfoot'>
+            <span>
+              {t(
+                'Unit: per {{unit}} tokens for text models · Actual pay = Official price × Group ratio',
+                { unit: tokenUnit === 'K' ? '1K' : '1M' }
+              )}
+            </span>
+          </div>
+        )}
 
         {!isLoading && models.length > 0 && (
           <DataTablePagination table={table} />

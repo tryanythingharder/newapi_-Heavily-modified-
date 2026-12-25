@@ -16,8 +16,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { ChevronRight } from 'lucide-react'
-import { memo, useMemo, type ReactNode } from 'react'
+import { AlignLeft, ChevronRight, Eye, Pin, Wrench, Zap } from 'lucide-react'
+import {
+  memo,
+  useCallback,
+  useMemo,
+  useRef,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
@@ -42,8 +50,13 @@ import {
   formatRequestPrice,
 } from '../lib/price'
 import { taskPriceLabel, taskUsageUnitLabel } from '../lib/task-price-display'
-import { modelPalette, paletteStyle } from '../plaza/vendor-palette'
-import type { PricingModel, PriceType, TokenUnit } from '../types'
+import {
+  formatMultiplier,
+  getActiveDisplayGroup,
+  modelPalette,
+  paletteStyle,
+} from '../plaza/vendor-palette'
+import type { PricingModel, TokenUnit } from '../types'
 import { ModelBillingModeBadge } from './model-billing-mode-badge'
 import { ModelPerfBadge, type ModelPerfBadgeData } from './model-perf-badge'
 
@@ -55,11 +68,81 @@ export interface ModelCardProps {
   tokenUnit?: TokenUnit
   showRechargePrice?: boolean
   selectedGroup?: string
+  usableGroup?: Record<string, { desc: string; ratio: number }>
   perf?: ModelPerfBadgeData
+  pinned?: boolean
+  onTogglePin?: (modelName: string) => void
+  reducedMotion?: boolean
+}
+
+function formatContextCompact(tokens: number): string {
+  if (tokens >= 1_000_000) {
+    const val = tokens / 1_000_000
+    return `${Number.isInteger(val) ? val : val.toFixed(1)}M`
+  }
+  if (tokens >= 1_000) {
+    return `${Math.round(tokens / 1_000)}K`
+  }
+  return String(tokens)
+}
+
+function getCapabilityIcons(model: PricingModel) {
+  const caps = new Set(model.capabilities ?? [])
+  const tagText = (model.tags ?? '').toLowerCase()
+  const items: { key: string; title: string; icon: ReactNode }[] = []
+  if (
+    caps.has('vision') ||
+    model.input_modalities?.includes('image') ||
+    tagText.includes('vision') ||
+    tagText.includes('视觉')
+  ) {
+    items.push({
+      key: 'vision',
+      title: 'Vision',
+      icon: <Eye className='size-3' aria-hidden='true' />,
+    })
+  }
+  if (
+    caps.has('tools') ||
+    caps.has('function_calling') ||
+    tagText.includes('tool') ||
+    tagText.includes('工具')
+  ) {
+    items.push({
+      key: 'tools',
+      title: 'Tools',
+      icon: <Wrench className='size-3' aria-hidden='true' />,
+    })
+  }
+  if (
+    caps.has('reasoning') ||
+    tagText.includes('reason') ||
+    tagText.includes('think') ||
+    tagText.includes('推理')
+  ) {
+    items.push({
+      key: 'reasoning',
+      title: 'Reasoning',
+      icon: <Zap className='size-3' aria-hidden='true' />,
+    })
+  }
+  if (
+    (model.context_length ?? 0) >= 128_000 ||
+    tagText.includes('long') ||
+    tagText.includes('长上下文')
+  ) {
+    items.push({
+      key: 'long',
+      title: 'Long context',
+      icon: <AlignLeft className='size-3' aria-hidden='true' />,
+    })
+  }
+  return items
 }
 
 export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
   const { t, i18n } = useTranslation()
+  const cardRef = useRef<HTMLElement>(null)
   const tokenUnit = props.tokenUnit ?? DEFAULT_TOKEN_UNIT
   const priceRate = props.priceRate ?? 1
   const usdExchangeRate = props.usdExchangeRate ?? 1
@@ -70,11 +153,62 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
   const groups = props.model.enable_groups || []
   const endpoints = props.model.supported_endpoint_types || []
   const modelIconKey = props.model.icon || props.model.vendor_icon
-  const modelIcon = modelIconKey ? getLobeIcon(modelIconKey, 18) : null
-  const initial = props.model.model_name?.charAt(0).toUpperCase() || '?'
+  const modelIcon = modelIconKey ? getLobeIcon(modelIconKey, 15) : null
+  const initial =
+    props.model.vendor_name?.charAt(0).toUpperCase() ||
+    props.model.model_name?.charAt(0).toUpperCase() ||
+    '?'
   const isUnconfiguredTaskUsage = isUnconfiguredTaskUsageModel(props.model)
   const billingTime = useBillingTime(props.model.billing_expr)
   const currency = useSystemConfigStore((state) => state.config.currency)
+  const activeGroup = useMemo(
+    () =>
+      getActiveDisplayGroup(
+        props.model,
+        props.selectedGroup,
+        props.usableGroup
+      ),
+    [props.model, props.selectedGroup, props.usableGroup]
+  )
+  const capabilityIcons = useMemo(
+    () => getCapabilityIcons(props.model),
+    [props.model]
+  )
+
+  const handlePointerMove = useCallback(
+    (e: PointerEvent<HTMLElement>) => {
+      if (props.reducedMotion) return
+      const el = cardRef.current
+      if (!el) return
+      const rect = el.getBoundingClientRect()
+      if (!rect.width || !rect.height) return
+      const px = (e.clientX - rect.left) / rect.width
+      const py = (e.clientY - rect.top) / rect.height
+      const rx = (0.5 - py) * 7
+      const ry = (px - 0.5) * 9
+      el.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`)
+      el.style.setProperty('--my', `${(py * 100).toFixed(1)}%`)
+      el.style.setProperty('--sx', `${(140 - px * 160).toFixed(1)}%`)
+      el.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-4px)`
+    },
+    [props.reducedMotion]
+  )
+
+  const handlePointerLeave = useCallback(() => {
+    const el = cardRef.current
+    if (!el) return
+    el.style.transform = ''
+  }, [])
+
+  const handleCardClick = useCallback(
+    (e: MouseEvent<HTMLElement>) => {
+      const target = e.target as HTMLElement | null
+      if (target?.closest('button, a')) return
+      props.onClick(props.model.model_name || '')
+    },
+    [props]
+  )
+
   const dynamicPriceOptions = useMemo(
     () => ({
       now: billingTime === undefined ? undefined : new Date(billingTime),
@@ -97,25 +231,28 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
       usdExchangeRate,
     ]
   )
+
   const dynamicSummary = useMemo(
     () => getDynamicPricingSummary(props.model, dynamicPriceOptions),
     // Currency is read indirectly by the price formatter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [props.model, dynamicPriceOptions, currency]
   )
+
   const cardExamplePrice = useMemo(
     () => getCardExamplePrice(props.model, dynamicPriceOptions),
     // Currency is read indirectly by the price formatter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [props.model, dynamicPriceOptions, currency]
   )
+
   let priceSummary: ReactNode
+  let cacheLine: ReactNode = null
+
   if (dynamicSummary) {
     const cacheReadEntries = dynamicSummary.secondaryEntries.filter(
       (entry) => entry.field === 'cacheReadPrice' && entry.unit === 'token'
     )
-    // 只按次计费的任务模型没有按量单价，卡片要退回到「每次请求」的价格，
-    // 否则会只剩「动态定价」而看不到金额。
     const requestEntries =
       dynamicSummary.primaryEntries.length === 0
         ? dynamicSummary.secondaryEntries.filter(
@@ -133,12 +270,8 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
     if (dynamicSummary.isSpecialExpression) {
       priceSummary = (
         <div className='col-span-full min-w-0'>
-          <span className='text-warning'>
-            {t('Special billing expression')}
-          </span>
-          <code className='text-muted-foreground mt-1 line-clamp-2 block font-mono text-xs break-all'>
-            {dynamicSummary.rawExpression}
-          </code>
+          <span className='pz-warn-txt'>{t('Special billing expression')}</span>
+          <code className='pz-raw-expr'>{dynamicSummary.rawExpression}</code>
         </div>
       )
     } else if (summaryEntries.length > 0) {
@@ -151,29 +284,28 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
               i18n.language,
               unitLabelKey ? t(unitLabelKey) : tokenUnitLabel
             )
-            let label: ReactNode = null
-            if (entry.labelKind !== 'schema') {
-              label = t(entry.shortLabel)
-            } else {
-              label = taskPriceLabel(
-                entry.description,
-                entry.shortLabel,
-                i18n.language
-              )
-            }
+            const label: ReactNode =
+              entry.labelKind !== 'schema'
+                ? t(entry.shortLabel)
+                : taskPriceLabel(
+                    entry.description,
+                    entry.shortLabel,
+                    i18n.language
+                  )
             return (
               <div
                 key={entry.key}
                 className={cn(
-                  'pz-price',
-                  dynamicSummary.isTaskUsage && 'col-span-full'
+                  'pz-pc',
+                  (dynamicSummary.isTaskUsage || summaryEntries.length === 1) &&
+                    'col-span-full'
                 )}
               >
-                {label && <span className='pz-price-label'>{label}</span>}
-                <span className='pz-price-value is-compact'>
+                {label && <div className='pz-pc-k'>{label}</div>}
+                <div className='pz-pc-v is-compact'>
                   <span>{entry.formattedRange ?? entry.formatted}</span>
-                  <span className='pz-price-unit'> / {unitLabel}</span>
-                </span>
+                  <span className='pz-pc-u'> / {unitLabel}</span>
+                </div>
               </div>
             )
           })}
@@ -218,47 +350,106 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
       </span>
     )
   } else if (isTokenBased) {
-    const prices: { type: PriceType; label: string; lead: boolean }[] = [
-      { type: 'input', label: t('Input'), lead: true },
-      { type: 'output', label: t('Output'), lead: true },
-      ...(props.model.cache_ratio != null
-        ? [{ type: 'cache' as const, label: t('Cached'), lead: false }]
-        : []),
-    ]
-    priceSummary = prices.map((price) => {
-      const pay = formatPrice(
+    const inputPay = formatPrice(
+      props.model,
+      'input',
+      tokenUnit,
+      showRechargePrice,
+      priceRate,
+      usdExchangeRate,
+      props.selectedGroup
+    )
+    const inputOfficial = formatOfficialPrice(
+      props.model,
+      'input',
+      tokenUnit,
+      showRechargePrice
+    )
+    const outputPay = formatPrice(
+      props.model,
+      'output',
+      tokenUnit,
+      showRechargePrice,
+      priceRate,
+      usdExchangeRate,
+      props.selectedGroup
+    )
+    const outputOfficial = formatOfficialPrice(
+      props.model,
+      'output',
+      tokenUnit,
+      showRechargePrice
+    )
+
+    priceSummary = (
+      <>
+        <div className='pz-pc'>
+          <div className='pz-pc-k'>{t('Input')}</div>
+          <div className='pz-pc-v'>
+            <span>{inputPay}</span>
+            <span className='pz-pc-u'> / {tokenUnitLabel}</span>
+          </div>
+          {inputOfficial !== inputPay && inputOfficial !== '-' && (
+            <div className='pz-pc-o'>
+              <span>{t('Official')} </span>
+              <s>{inputOfficial}</s>
+            </div>
+          )}
+        </div>
+        <div className='pz-pc'>
+          <div className='pz-pc-k'>{t('Output')}</div>
+          <div className='pz-pc-v'>
+            <span>{outputPay}</span>
+            <span className='pz-pc-u'> / {tokenUnitLabel}</span>
+          </div>
+          {outputOfficial !== outputPay && outputOfficial !== '-' && (
+            <div className='pz-pc-o'>
+              <span>{t('Official')} </span>
+              <s>{outputOfficial}</s>
+            </div>
+          )}
+        </div>
+      </>
+    )
+
+    if (props.model.cache_ratio != null) {
+      const cachePay = formatPrice(
         props.model,
-        price.type,
+        'cache',
         tokenUnit,
         showRechargePrice,
         priceRate,
         usdExchangeRate,
         props.selectedGroup
       )
-      const official = formatOfficialPrice(
-        props.model,
-        price.type,
-        tokenUnit,
-        showRechargePrice
-      )
-      return (
-        <div
-          key={price.type}
-          className={cn('pz-price', !price.lead && 'is-minor')}
-        >
-          <span className='pz-price-label'>{price.label}</span>
-          <span className='pz-price-value'>{pay}</span>
-          <span className='pz-price-sub'>
-            <span className='pz-price-unit'> / {tokenUnitLabel}</span>
-            {official !== pay && official !== '-' && (
-              <s className='pz-price-official' title={t('Official price')}>
-                {official}
-              </s>
+      const cacheWritePay =
+        props.model.create_cache_ratio != null
+          ? formatPrice(
+              props.model,
+              'create_cache',
+              tokenUnit,
+              showRechargePrice,
+              priceRate,
+              usdExchangeRate,
+              props.selectedGroup
+            )
+          : null
+      cacheLine = (
+        <div className='pz-cache'>
+          <span>{t('Cached')}</span>
+          <span className='pz-mono'>
+            {cachePay}
+            <span className='pz-cache-u'> / {tokenUnitLabel}</span>
+            {cacheWritePay && cacheWritePay !== '-' && (
+              <span className='pz-cache-w'>
+                {' '}
+                · {t('Write')} {cacheWritePay}
+              </span>
             )}
           </span>
         </div>
       )
-    })
+    }
   } else {
     const pay = formatRequestPrice(
       props.model,
@@ -274,50 +465,102 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
       showRechargePrice
     )
     priceSummary = (
-      <div className='pz-price col-span-full'>
-        <span className='pz-price-value'>{pay}</span>
-        <span className='pz-price-sub'>
-          <span className='pz-price-unit'> / {t('request')}</span>
-          {official !== pay && official !== '-' && (
-            <s className='pz-price-official' title={t('Official price')}>
-              {official}
-            </s>
-          )}
-        </span>
+      <div className='pz-pc col-span-full'>
+        <div className='pz-pc-v'>
+          <span>{pay}</span>
+          <span className='pz-pc-u'> / {t('request')}</span>
+        </div>
+        {official !== pay && official !== '-' && (
+          <div className='pz-pc-o'>
+            <span>{t('Official')} </span>
+            <s>{official}</s>
+          </div>
+        )}
       </div>
     )
   }
 
   return (
     <article
-      className='pz-tag'
+      ref={cardRef}
+      className={cn('pz-card', props.pinned && 'is-pinned')}
       style={paletteStyle(modelPalette(props.model))}
       data-plaza-card
+      onClick={handleCardClick}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
     >
-      <header className='pz-tag-band'>
-        <span className='pz-tag-icon' aria-hidden>
+      <header className='pz-band'>
+        <span className='pz-pm' aria-hidden='true'>
           {modelIcon || initial}
         </span>
-        <span className='pz-tag-vendor' title={props.model.vendor_name}>
+        <span className='pz-pn' title={props.model.vendor_name}>
           {props.model.vendor_name || t('Other')}
         </span>
-        <span className='pz-tag-hole' aria-hidden />
+        {props.onTogglePin && (
+          <button
+            type='button'
+            className={cn('pz-pin', props.pinned && 'is-on')}
+            aria-pressed={props.pinned}
+            aria-label={
+              props.pinned ? t('Remove from compare') : t('Pin to compare')
+            }
+            title={
+              props.pinned ? t('Remove from compare') : t('Pin to compare')
+            }
+            onClick={(e) => {
+              e.stopPropagation()
+              props.onTogglePin?.(props.model.model_name || '')
+            }}
+          >
+            <Pin className='size-3.5' aria-hidden='true' />
+          </button>
+        )}
+        <span className='pz-sheen' aria-hidden='true' />
       </header>
-      <div className='pz-tag-body'>
-        <div className='pz-tag-title'>
-          <h3 className='pz-tag-name' title={props.model.model_name}>
+
+      <div className='pz-cb'>
+        <div className='pz-idr'>
+          <h3 className='pz-id' title={props.model.model_name}>
             {props.model.model_name}
           </h3>
-          <CopyButton
-            value={props.model.model_name}
-            tooltip={t('Copy model name')}
-            className='pz-copy size-7'
-            iconClassName='size-3.5'
-          />
+          <span
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            role='presentation'
+          >
+            <CopyButton
+              value={props.model.model_name}
+              tooltip={t('Copy model name')}
+              className='pz-cp size-6'
+              iconClassName='size-3.5'
+            />
+          </span>
         </div>
-        <p className='pz-tag-desc'>
+
+        {(props.model.context_length || capabilityIcons.length > 0) && (
+          <div className='pz-meta-row'>
+            {props.model.context_length ? (
+              <span className='pz-ctx'>
+                {formatContextCompact(props.model.context_length)}
+              </span>
+            ) : null}
+            {capabilityIcons.length > 0 && (
+              <span className='pz-caps'>
+                {capabilityIcons.map((cap) => (
+                  <span key={cap.key} className='pz-cap' title={t(cap.title)}>
+                    {cap.icon}
+                  </span>
+                ))}
+              </span>
+            )}
+          </div>
+        )}
+
+        <p className='pz-desc' title={props.model.description || undefined}>
           {props.model.description || t('No description available.')}
         </p>
+
         {tags.length > 0 && (
           <div role='group' aria-label={t('Tags')} className='pz-tag-meta'>
             <span className='pz-meta-k'>{t('Tags')}</span>
@@ -331,21 +574,37 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
             )}
           </div>
         )}
-        <div role='group' aria-label={t('Pricing')} className='pz-tag-prices'>
-          <div className='pz-tag-mode'>
-            <ModelBillingModeBadge model={props.model} appearance='caption' />
-            {dynamicSummary?.providerCount && (
-              <span className='pz-price-note'>
-                {t('{{count}} providers', {
-                  count: dynamicSummary.providerCount,
-                })}
-                {dynamicSummary.hasUnconfiguredProviders &&
-                  ` · ${t('Not configured for some providers')}`}
+
+        <div role='group' aria-label={t('Pricing')} className='pz-price-box'>
+          <div className='pz-ph'>
+            <span className='pz-ph-mode'>
+              <ModelBillingModeBadge model={props.model} appearance='caption' />
+              {dynamicSummary?.providerCount && (
+                <span className='pz-price-note'>
+                  {t('{{count}} providers', {
+                    count: dynamicSummary.providerCount,
+                  })}
+                  {dynamicSummary.hasUnconfiguredProviders &&
+                    ` · ${t('Not configured for some providers')}`}
+                </span>
+              )}
+            </span>
+            {activeGroup && (
+              <span
+                className='pz-gb'
+                title={`${activeGroup.label} ${formatMultiplier(activeGroup.ratio)}`}
+              >
+                <span className='pz-gb-name'>{activeGroup.label}</span>
+                <span className='pz-mono'>
+                  {formatMultiplier(activeGroup.ratio)}
+                </span>
               </span>
             )}
           </div>
-          <div className='pz-price-grid'>{priceSummary}</div>
+          <div className='pz-pr'>{priceSummary}</div>
+          {cacheLine}
         </div>
+
         {(groups.length > 0 || endpoints.length > 0) && (
           <dl className='pz-tag-dl'>
             {groups.length > 0 && (
@@ -387,18 +646,25 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
           </dl>
         )}
       </div>
-      <footer className='pz-tag-foot'>
+
+      <footer className='pz-stub'>
         <ModelPerfBadge perf={props.perf} className='pz-perf'>
           <button
             type='button'
             className='pz-more'
-            onClick={() => props.onClick(props.model.model_name || '')}
+            onClick={(e) => {
+              e.stopPropagation()
+              props.onClick(props.model.model_name || '')
+            }}
           >
             {t('Details')}
-            <ChevronRight aria-hidden className='size-3.5' />
+            <ChevronRight aria-hidden='true' className='size-3.5' />
           </button>
         </ModelPerfBadge>
       </footer>
+
+      <div className='pz-shade' aria-hidden='true' />
+      <div className='pz-shine' aria-hidden='true' />
     </article>
   )
 })

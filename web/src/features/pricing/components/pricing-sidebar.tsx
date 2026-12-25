@@ -16,16 +16,25 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { ChevronDown, RotateCcw } from 'lucide-react'
-import { memo, useMemo, type ReactNode } from 'react'
+import {
+  AlignLeft,
+  Code2,
+  Eye,
+  Image,
+  Mic,
+  Video,
+  Wrench,
+  Zap,
+} from 'lucide-react'
+import {
+  memo,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@/components/ui/collapsible'
-import { getLobeIcon } from '@/lib/lobe-icon'
 import { cn } from '@/lib/utils'
 
 import {
@@ -36,6 +45,7 @@ import {
   getQuotaTypeLabels,
 } from '../constants'
 import { getModelQuotaType, parseTags } from '../lib/filters'
+import { vendorPalette } from '../plaza/vendor-palette'
 import type { PricingModel, PricingVendor } from '../types'
 
 type FilterOption = {
@@ -44,13 +54,18 @@ type FilterOption = {
   count?: number
   suffix?: string
   icon?: ReactNode
+  swatch?: string
+  activeStyle?: CSSProperties
 }
 
-type FilterSectionProps = {
+type FilterFacetProps = {
   title: string
+  kicker: string
   value: string
   options: FilterOption[]
   onChange: (value: string) => void
+  isProvider?: boolean
+  maxVisible?: number
 }
 
 export interface PricingSidebarProps {
@@ -72,21 +87,18 @@ export interface PricingSidebarProps {
   hasActiveFilters: boolean
   onClearFilters: () => void
   className?: string
-  /**
-   * Sections to show, in order. The model square's desktop rail leaves out
-   * vendors and groups, which it shows as magnets and price tags instead.
-   */
+  /** Sections to show, in order. */
   sections?: FilterSectionKey[]
 }
 
 export type FilterSectionKey = 'group' | 'vendor' | 'tag' | 'quota' | 'endpoint'
 
 const ALL_SECTIONS: FilterSectionKey[] = [
-  'group',
+  'quota',
   'vendor',
   'tag',
-  'quota',
   'endpoint',
+  'group',
 ]
 
 function formatGroupRatio(ratio: number | undefined): string | undefined {
@@ -97,52 +109,126 @@ function formatGroupRatio(ratio: number | undefined): string | undefined {
   return `x${formatted}`
 }
 
-function FilterChip(props: {
-  option: FilterOption
-  active: boolean
-  onClick: () => void
-}) {
-  return (
-    <button
-      type='button'
-      onClick={props.onClick}
-      aria-pressed={props.active}
-      className='pz-chip'
-      title={props.option.label}
-    >
-      {props.option.icon && (
-        <span className='pz-chip-icon'>{props.option.icon}</span>
-      )}
-      <span className='pz-chip-label'>{props.option.label}</span>
-      {(props.option.suffix || props.option.count != null) && (
-        <span className='pz-chip-count'>
-          {props.option.suffix ?? props.option.count}
-        </span>
-      )}
-    </button>
-  )
+function getTagIcon(tag: string): ReactNode {
+  const low = tag.toLowerCase()
+  if (
+    low.includes('vision') ||
+    low.includes('视觉') ||
+    low.includes('multimodal')
+  ) {
+    return <Eye className='size-3 shrink-0' aria-hidden='true' />
+  }
+  if (
+    low.includes('tool') ||
+    low.includes('function') ||
+    low.includes('agent') ||
+    low.includes('工具')
+  ) {
+    return <Wrench className='size-3 shrink-0' aria-hidden='true' />
+  }
+  if (
+    low.includes('reason') ||
+    low.includes('think') ||
+    low.includes('推理') ||
+    low.includes('r1')
+  ) {
+    return <Zap className='size-3 shrink-0' aria-hidden='true' />
+  }
+  if (
+    low.includes('long') ||
+    low.includes('context') ||
+    low.includes('长上下文')
+  ) {
+    return <AlignLeft className='size-3 shrink-0' aria-hidden='true' />
+  }
+  if (low.includes('code') || low.includes('codex') || low.includes('编程')) {
+    return <Code2 className='size-3 shrink-0' aria-hidden='true' />
+  }
+  if (low.includes('image') || low.includes('图片')) {
+    return <Image className='size-3 shrink-0' aria-hidden='true' />
+  }
+  if (low.includes('video') || low.includes('视频')) {
+    return <Video className='size-3 shrink-0' aria-hidden='true' />
+  }
+  if (low.includes('audio') || low.includes('speech') || low.includes('语音')) {
+    return <Mic className='size-3 shrink-0' aria-hidden='true' />
+  }
+  return null
 }
 
-function FilterSection(props: FilterSectionProps) {
+function FacetSection(props: FilterFacetProps) {
+  const { t } = useTranslation()
+  const [expanded, setExpanded] = useState(false)
+  const limit = props.maxVisible
+  const canCollapse = limit != null && props.options.length > limit
+  const visibleOptions = useMemo(() => {
+    if (!canCollapse || expanded) return props.options
+    const head = props.options.slice(0, limit)
+    if (
+      props.value !== FILTER_ALL &&
+      !head.some((opt) => opt.value === props.value)
+    ) {
+      const selected = props.options.find((opt) => opt.value === props.value)
+      if (selected) return [...head.slice(0, limit - 1), selected]
+    }
+    return head
+  }, [canCollapse, expanded, limit, props.options, props.value])
+
   return (
-    <Collapsible defaultOpen className='pz-fsec'>
-      <CollapsibleTrigger className='pz-fsec-head group'>
-        <span>{props.title}</span>
-        <ChevronDown className='size-4 transition-transform group-data-[panel-open]:rotate-180' />
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <div className='pz-chips'>
-          {props.options.map((option) => (
-            <FilterChip
+    <div className='pz-fac'>
+      <h4>
+        {props.title}
+        <span>{props.kicker}</span>
+      </h4>
+      <div className='pz-fg'>
+        {visibleOptions.map((option) => {
+          const active = props.value === option.value
+          const isZero =
+            option.count === 0 && !active && option.value !== FILTER_ALL
+          return (
+            <button
               key={option.value}
-              option={option}
-              active={props.value === option.value}
+              type='button'
               onClick={() => props.onChange(option.value)}
-            />
-          ))}
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
+              aria-pressed={active}
+              title={option.label}
+              style={option.activeStyle}
+              className={cn(
+                'pz-fo',
+                props.isProvider && option.swatch && 'is-pv',
+                active && 'is-on',
+                isZero && 'is-dis',
+                option.value === FILTER_ALL && 'is-all'
+              )}
+            >
+              {option.swatch && (
+                <span
+                  className='pz-pd'
+                  style={{ background: option.swatch }}
+                  aria-hidden='true'
+                />
+              )}
+              {option.icon}
+              <span className='pz-fo-nm'>{option.label}</span>
+              {(option.suffix || option.count != null) && (
+                <span className='pz-fo-c'>{option.suffix ?? option.count}</span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+      {canCollapse && (
+        <button
+          type='button'
+          className='pz-fac-more'
+          onClick={() => setExpanded((prev) => !prev)}
+        >
+          {expanded
+            ? t('Show fewer')
+            : t('Show all ({{count}})', { count: props.options.length })}
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -175,6 +261,7 @@ export const PricingSidebar = memo(function PricingSidebar(
     }
     return { vendors, tags, endpoints, quotas }
   }, [props.models])
+
   const quotaTypeLabels = getQuotaTypeLabels(t)
   const endpointTypeLabels = getEndpointTypeLabels(t)
 
@@ -185,12 +272,19 @@ export const PricingSidebar = memo(function PricingSidebar(
       count: props.models.length,
     },
     ...props.vendors
-      .map((vendor) => ({
-        value: vendor.name,
-        label: vendor.name,
-        count: counts.vendors.get(vendor.name) ?? 0,
-        icon: vendor.icon ? getLobeIcon(vendor.icon, 14) : undefined,
-      }))
+      .map((vendor) => {
+        const pal = vendorPalette(vendor.name, vendor.icon)
+        return {
+          value: vendor.name,
+          label: vendor.name,
+          count: counts.vendors.get(vendor.name) ?? 0,
+          swatch: pal.bg,
+          activeStyle: {
+            '--pc': pal.bg,
+            '--pf': pal.fg,
+          } as CSSProperties,
+        }
+      })
       .filter((vendor) => vendor.count > 0),
   ]
 
@@ -238,6 +332,7 @@ export const PricingSidebar = memo(function PricingSidebar(
     ...props.tags.map((tag) => ({
       value: tag,
       label: tag,
+      icon: getTagIcon(tag),
       count: counts.tags.get(tag.toLowerCase()) ?? 0,
     })),
   ]
@@ -257,66 +352,74 @@ export const PricingSidebar = memo(function PricingSidebar(
       })),
   ]
 
-  const sections: Record<FilterSectionKey, FilterSectionProps> = {
-    group: {
-      title: t('Groups'),
-      value: props.groupFilter,
-      options: groupOptions,
-      onChange: props.onGroupChange,
-    },
-    vendor: {
-      title: t('All Vendors'),
-      value: props.vendorFilter,
-      options: vendorOptions,
-      onChange: props.onVendorChange,
-    },
-    tag: {
-      title: t('Model Tags'),
-      value: props.tagFilter,
-      options: tagOptions,
-      onChange: props.onTagChange,
-    },
+  const sections: Record<FilterSectionKey, FilterFacetProps> = {
     quota: {
-      title: t('Pricing Type'),
+      title: t('Type'),
+      kicker: 'TYPE',
       value: props.quotaTypeFilter,
       options: quotaOptions,
       onChange: props.onQuotaTypeChange,
     },
+    vendor: {
+      title: t('Provider'),
+      kicker: 'PROVIDER',
+      value: props.vendorFilter,
+      options: vendorOptions,
+      onChange: props.onVendorChange,
+      isProvider: true,
+      maxVisible: 11,
+    },
+    tag: {
+      title: t('Model Tags'),
+      kicker: 'CAPS',
+      value: props.tagFilter,
+      options: tagOptions,
+      onChange: props.onTagChange,
+      maxVisible: 11,
+    },
     endpoint: {
-      title: t('Endpoint Type'),
+      title: t('Endpoint'),
+      kicker: 'ENDPOINT',
       value: props.endpointTypeFilter,
       options: endpointOptions,
       onChange: props.onEndpointTypeChange,
     },
+    group: {
+      title: t('Groups'),
+      kicker: 'GROUPS',
+      value: props.groupFilter,
+      options: groupOptions,
+      onChange: props.onGroupChange,
+      maxVisible: 11,
+    },
   }
 
   return (
-    <aside className={cn('pz-filters', props.className)}>
-      <div className='pz-filters-head'>
-        <div>
-          <h2>{t('Filter')}</h2>
-          <p>{t('Refine models by provider, group, type, and tags.')}</p>
-        </div>
+    <aside className={cn('pz-side', props.className)}>
+      <div className='pz-side-hd'>
+        <span className='pz-side-title'>FILTERS</span>
         <button
           type='button'
           className='pz-reset'
           onClick={props.onClearFilters}
           disabled={!props.hasActiveFilters}
         >
-          <RotateCcw className='size-3.5' aria-hidden />
           {t('Reset')}
         </button>
       </div>
 
-      {props.hasActiveFilters && (
-        <span className='pz-filters-on'>{t('Filters active')}</span>
-      )}
-
       <div className='pz-fsecs'>
-        {(props.sections ?? ALL_SECTIONS).map((key) => (
-          <FilterSection key={key} {...sections[key]} />
-        ))}
+        {(props.sections ?? ALL_SECTIONS).map((key) => {
+          if (key === 'tag' && props.tags.length === 0) return null
+          return <FacetSection key={key} {...sections[key]} />
+        })}
       </div>
+
+      <p className='pz-sidenote'>
+        {t(
+          'Actual pay = Official price × Group ratio. Cache reads and tiered rates follow the same multiplier.'
+        )}
+      </p>
     </aside>
   )
 })

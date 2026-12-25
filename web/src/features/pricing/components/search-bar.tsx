@@ -30,18 +30,44 @@ export interface SearchBarProps {
   className?: string
 }
 
+function isEditableElement(el: Element | null): boolean {
+  if (!el) return false
+  const tag = el.tagName
+  return (
+    tag === 'INPUT' ||
+    tag === 'TEXTAREA' ||
+    tag === 'SELECT' ||
+    (el as HTMLElement).isContentEditable
+  )
+}
+
 export function SearchBar(props: SearchBarProps) {
   const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
+  const valueRef = useRef(props.value)
+  const onClearRef = useRef(props.onClear)
+  valueRef.current = props.value
+  onClearRef.current = props.onClear
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
         e.preventDefault()
         inputRef.current?.focus()
+        inputRef.current?.select()
+        return
+      }
+      if (e.key === '/' && !isEditableElement(document.activeElement)) {
+        e.preventDefault()
+        inputRef.current?.focus()
+        return
       }
       if (e.key === 'Escape' && document.activeElement === inputRef.current) {
-        inputRef.current?.blur()
+        if (valueRef.current) {
+          onClearRef.current()
+        } else {
+          inputRef.current?.blur()
+        }
       }
     }
     document.addEventListener('keydown', handleKeyDown)
@@ -49,8 +75,8 @@ export function SearchBar(props: SearchBarProps) {
   }, [])
 
   return (
-    <div className={cn('pz-search', props.className)}>
-      <Search className='pz-search-icon' aria-hidden />
+    <label className={cn('pz-search', props.className)}>
+      <Search className='pz-search-icon' aria-hidden='true' />
       <input
         ref={inputRef}
         type='text'
@@ -58,21 +84,29 @@ export function SearchBar(props: SearchBarProps) {
         value={props.value}
         onChange={(e) => props.onChange(e.target.value)}
         aria-label={t('Search models')}
+        autoComplete='off'
+        spellCheck={false}
       />
-      <div className='pz-search-end'>
+      <span className='pz-search-end'>
         {props.value ? (
           <button
             type='button'
-            onClick={props.onClear}
+            onClick={(e) => {
+              e.preventDefault()
+              props.onClear()
+            }}
             className='pz-search-clear'
             aria-label={t('Clear search')}
           >
-            <X className='size-4' aria-hidden />
+            <X className='size-3.5' aria-hidden='true' />
           </button>
         ) : (
-          <kbd>⌘K</kbd>
+          <>
+            <kbd className='pz-kbd'>⌘K</kbd>
+            <kbd className='pz-kbd'>/</kbd>
+          </>
         )}
-      </div>
-    </div>
+      </span>
+    </label>
   )
 }

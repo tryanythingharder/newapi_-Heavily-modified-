@@ -16,26 +16,23 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import {
   ArrowLeft,
   CalendarClock,
-  Code2,
   FileText,
-  HeartPulse,
-  Info,
   Layers,
   Maximize2,
+  Pin,
   Sparkles,
-  Timer,
 } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
 import { StaticDataTable } from '@/components/data-table'
 import { sideDrawerContentClassName } from '@/components/drawer-layout'
+import { FRIDGE_LAYER } from '@/components/fridge'
 import { GroupBadge } from '@/components/group-badge'
 import {
   Sheet,
@@ -46,16 +43,8 @@ import {
 } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { getPerfMetrics } from '@/features/performance-metrics/api'
-import {
-  formatLatency,
-  formatThroughput,
-  formatUptimePct,
-  getSuccessRateTextClass,
-} from '@/features/performance-metrics/lib/format'
 import { PluginIcon } from '@/features/task-plugins/components/plugin-icon'
 import { getLobeIcon } from '@/lib/lobe-icon'
-import { requireServerSuccess } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
@@ -78,7 +67,11 @@ import {
 import { parseTags } from '../lib/filters'
 import { getAvailableGroups, isTokenBasedModel } from '../lib/model-helpers'
 import { withPluginPricing } from '../lib/plugin-pricing'
-import { formatFixedPrice, formatGroupPrice } from '../lib/price'
+import {
+  formatFixedPrice,
+  formatGroupPrice,
+  formatOfficialPrice,
+} from '../lib/price'
 import {
   evaluateTaskUsageExamples,
   getTaskEnumFields,
@@ -94,7 +87,12 @@ import {
   pricingDisplayFallbackKey,
 } from '../lib/task-price-display'
 import { PlazaShell } from '../plaza/plaza-shell'
-import { modelPalette, paletteStyle } from '../plaza/vendor-palette'
+import {
+  formatMultiplier,
+  getActiveDisplayGroup,
+  modelPalette,
+  paletteStyle,
+} from '../plaza/vendor-palette'
 import type {
   ModelCapability,
   PriceType,
@@ -110,11 +108,12 @@ import { ModelDetailsPerformance } from './model-details-performance'
 // Local UI helpers
 // ----------------------------------------------------------------------------
 
-function SectionTitle(props: { children: React.ReactNode }) {
+function SectionTitle(props: { children: ReactNode; aside?: ReactNode }) {
   return (
-    <h2 className='pz-dt-sec text-muted-foreground mb-3 text-xs font-semibold tracking-wider uppercase'>
-      {props.children}
-    </h2>
+    <h5 className='pz-sec-h'>
+      <span>{props.children}</span>
+      {props.aside && <span className='pz-sec-aside'>{props.aside}</span>}
+    </h5>
   )
 }
 
@@ -238,70 +237,6 @@ function normalizeCatalogItems(items?: readonly string[]): string[] {
   return items.filter((item) => item.trim().length > 0)
 }
 
-function OverviewMetric(props: {
-  icon: React.ComponentType<{ className?: string }>
-  label: string
-  value: React.ReactNode
-  valueClassName?: string
-}) {
-  const Icon = props.icon
-
-  return (
-    <div className='flex min-w-0 items-center gap-2 px-3 py-2'>
-      <Icon className='text-muted-foreground/70 size-3.5 shrink-0' />
-      <div className='min-w-0 flex-1'>
-        <div className='text-muted-foreground truncate text-[10px] font-medium tracking-wider uppercase'>
-          {props.label}
-        </div>
-        <div
-          className={cn(
-            'text-foreground truncate font-mono text-sm font-semibold tabular-nums',
-            props.valueClassName
-          )}
-        >
-          {props.value}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function OverviewSummaryGrid(props: { model: PricingModel }) {
-  const { t } = useTranslation()
-  const metricsQuery = useQuery({
-    queryKey: ['perf-metrics', props.model.model_name],
-    queryFn: async () =>
-      requireServerSuccess(await getPerfMetrics(props.model.model_name, 24)),
-    staleTime: 60 * 1000,
-  })
-
-  const summary = metricsQuery.data?.data.summary
-  const successRate = summary?.success_rate ?? Number.NaN
-  const avgTps = summary?.avg_tps ?? 0
-  const avgLatency = summary?.avg_latency_ms ?? 0
-
-  return (
-    <div className='bg-muted/20 grid overflow-hidden rounded-lg border sm:grid-cols-3 sm:divide-x'>
-      <OverviewMetric
-        icon={Timer}
-        label='TPS'
-        value={formatThroughput(avgTps)}
-      />
-      <OverviewMetric
-        icon={Timer}
-        label={t('Average latency')}
-        value={formatLatency(avgLatency)}
-      />
-      <OverviewMetric
-        icon={HeartPulse}
-        label={t('Success rate')}
-        value={formatUptimePct(successRate)}
-        valueClassName={getSuccessRateTextClass(successRate)}
-      />
-    </div>
-  )
-}
-
 function CatalogPillList(props: { items: string[] }) {
   return (
     <div className='flex min-w-0 flex-wrap gap-1.5'>
@@ -322,17 +257,6 @@ function CatalogTextValue(props: { children: React.ReactNode }) {
     <span className='text-foreground min-w-0 truncate text-sm font-semibold'>
       {props.children}
     </span>
-  )
-}
-
-function CatalogInfoCell(props: { label: string; children: React.ReactNode }) {
-  return (
-    <div className='bg-card flex min-w-0 flex-col gap-1 px-3 py-2.5'>
-      <span className='text-muted-foreground text-[10px] font-medium tracking-wider uppercase'>
-        {props.label}
-      </span>
-      {props.children}
-    </div>
   )
 }
 
@@ -518,64 +442,89 @@ function ModelBackendSignalsSection(props: { model: PricingModel }) {
 function ModelBackendProviderSection(props: { model: PricingModel }) {
   const { t } = useTranslation()
   const model = props.model
-  const groups = normalizeCatalogItems(model.enable_groups)
   const endpoints = normalizeCatalogItems(model.supported_endpoint_types)
+  const capabilities = normalizeCatalogItems(model.capabilities)
   const tags = parseTags(model.tags)
-  const cells: React.ReactNode[] = []
+  const rows: {
+    key: string
+    label: string
+    value: ReactNode
+    mono?: boolean
+  }[] = []
 
-  if (model.vendor_name) {
-    cells.push(
-      <CatalogInfoCell key='provider' label={t('Provider')}>
-        <CatalogTextValue>{model.vendor_name}</CatalogTextValue>
-      </CatalogInfoCell>
-    )
+  rows.push({
+    key: 'provider',
+    label: t('Provider'),
+    value: model.vendor_name || t('Other'),
+  })
+  rows.push({
+    key: 'type',
+    label: t('Type'),
+    value: <ModelBillingModeBadge model={model} appearance='caption' />,
+  })
+  if (model.context_length) {
+    rows.push({
+      key: 'context',
+      label: t('Context'),
+      value: formatCatalogTokenCount(model.context_length),
+      mono: true,
+    })
   }
-
-  cells.push(
-    <CatalogInfoCell key='type' label={t('Type')}>
-      <ModelBillingModeBadge model={model} />
-    </CatalogInfoCell>
-  )
-
-  if (groups.length > 0) {
-    cells.push(
-      <CatalogInfoCell key='groups' label={t('Groups')}>
-        <CatalogPillList items={groups} />
-      </CatalogInfoCell>
-    )
+  if (model.max_output_tokens) {
+    rows.push({
+      key: 'max_output',
+      label: t('Max output'),
+      value: formatCatalogTokenCount(model.max_output_tokens),
+      mono: true,
+    })
   }
-
   if (endpoints.length > 0) {
-    cells.push(
-      <CatalogInfoCell key='endpoints' label={t('Endpoints')}>
-        <CatalogPillList items={endpoints} />
-      </CatalogInfoCell>
-    )
+    rows.push({
+      key: 'endpoints',
+      label: t('Endpoints'),
+      value: endpoints.join(' / '),
+      mono: true,
+    })
   }
-
-  if (tags.length > 0) {
-    cells.push(
-      <CatalogInfoCell key='tags' label={t('Tags')}>
-        <CatalogPillList items={tags} />
-      </CatalogInfoCell>
-    )
+  if (capabilities.length > 0 || tags.length > 0) {
+    const labels =
+      capabilities.length > 0
+        ? capabilities.map((c) =>
+            t(CAPABILITY_LABEL_KEYS[c as ModelCapability] ?? c)
+          )
+        : tags
+    rows.push({
+      key: 'capabilities',
+      label: t('Capabilities'),
+      value: labels.join(' · '),
+    })
   }
-
   if (model.parameter_count) {
-    cells.push(
-      <CatalogInfoCell key='parameters' label={t('Parameters')}>
-        <CatalogTextValue>{model.parameter_count}</CatalogTextValue>
-      </CatalogInfoCell>
-    )
+    rows.push({
+      key: 'parameters',
+      label: t('Parameters'),
+      value: model.parameter_count,
+      mono: true,
+    })
   }
-
-  if (cells.length === 0) return null
+  rows.push({
+    key: 'failed',
+    label: t('Failed requests'),
+    value: `${t('Failed requests are free')} · ${t('Automatic route switching')}`,
+  })
 
   return (
-    <section>
-      <SectionTitle>{t('Model')}</SectionTitle>
-      <div className='border-border/60 bg-border/60 grid grid-cols-1 gap-px overflow-hidden rounded-lg border sm:grid-cols-2'>
-        {cells}
+    <section className='pz-sec'>
+      <SectionTitle aside='INFO'>{t('Model info')}</SectionTitle>
+      <div className='pz-info'>
+        {rows.map((row) => (
+          <div key={row.key}>
+            <i>{row.label}</i>
+            <span className={row.mono ? 'pz-mono' : undefined}>
+              {row.value}
+            </span>
+          </div>
+        ))}
       </div>
     </section>
   )
@@ -595,47 +544,101 @@ function ModelBackendDetailsSection(props: { model: PricingModel }) {
 // Model header (always visible above the detail sections)
 // ----------------------------------------------------------------------------
 
-function ModelHeader(props: { model: PricingModel }) {
+function ModelHeader(props: {
+  model: PricingModel
+  activeGroupLabel?: string
+  pinned?: boolean
+  onTogglePin?: (modelName: string) => void
+  onClose?: () => void
+  tabsSlot?: ReactNode
+}) {
   const { t } = useTranslation()
   const model = props.model
   const modelIconKey = model.icon || model.vendor_icon
-  const modelIcon = modelIconKey ? getLobeIcon(modelIconKey, 18) : null
+  const modelIcon = modelIconKey ? getLobeIcon(modelIconKey, 16) : null
   const description = model.description || model.vendor_description || null
   const endpoints = model.supported_endpoint_types ?? []
   const contextLength = model.context_length
+  const maxOutput = model.max_output_tokens
 
   return (
-    <header className='pz-dt-head' style={paletteStyle(modelPalette(model))}>
-      <span className='pz-dt-mark' aria-hidden>
+    <header className='pz-dh' style={paletteStyle(modelPalette(model))}>
+      <div className='pz-dh-big' aria-hidden='true'>
         {model.vendor_name || model.model_name}
-      </span>
-      <div className='pz-dt-vendor'>
-        <span className='pz-tag-icon' aria-hidden>
-          {modelIcon || model.model_name.charAt(0).toUpperCase()}
-        </span>
-        {model.vendor_name || t('Other')}
       </div>
-      <div className='pz-dt-title'>
+
+      <div className='pz-dh-top'>
+        <span className='pz-dh-pm' aria-hidden='true'>
+          {modelIcon ||
+            (model.vendor_name || model.model_name).charAt(0).toUpperCase()}
+        </span>
+        <span className='pz-dh-pn'>{model.vendor_name || t('Other')}</span>
+
+        <div className='pz-dh-x'>
+          {props.onTogglePin && (
+            <button
+              type='button'
+              className={cn('pz-dbtn', props.pinned && 'is-on')}
+              aria-pressed={props.pinned}
+              onClick={() => props.onTogglePin?.(model.model_name)}
+            >
+              <Pin className='size-3.5' aria-hidden='true' />
+              <span>
+                {props.pinned ? t('In compare') : t('Pin to compare')}
+              </span>
+            </button>
+          )}
+          {props.onClose && (
+            <button
+              type='button'
+              className='pz-dbtn'
+              onClick={props.onClose}
+              aria-label={t('Close')}
+            >
+              <span>{t('Close')}</span>
+              <kbd className='pz-dh-kbd'>Esc</kbd>
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className='pz-dh-mid'>
         <h1>{model.model_name}</h1>
         <CopyButton
           value={model.model_name || ''}
-          className='pz-dt-copy size-8'
+          className='pz-dh-copy size-7'
           iconClassName='size-4'
           tooltip={t('Copy model name')}
           successTooltip={t('Copied!')}
           aria-label={t('Copy model name')}
         />
       </div>
-      {description && <p className='pz-dt-desc'>{description}</p>}
-      <div className='pz-dt-chips'>
-        <ModelBillingModeBadge model={model} appearance='caption' />
+
+      {description && <p className='pz-dh-desc'>{description}</p>}
+
+      <div className='pz-dh-chips'>
+        <span className='pz-dh-chip'>
+          <ModelBillingModeBadge model={model} appearance='caption' />
+        </span>
         {contextLength ? (
-          <span>
+          <span className='pz-dh-chip'>
             {t('Context')} {formatCatalogTokenCount(contextLength)}
           </span>
         ) : null}
-        {endpoints.length > 0 && <span>{endpoints.join(' / ')}</span>}
+        {maxOutput ? (
+          <span className='pz-dh-chip'>
+            {t('Max output')} {formatCatalogTokenCount(maxOutput)}
+          </span>
+        ) : null}
+        {endpoints.length > 0 && (
+          <span className='pz-dh-chip'>{endpoints.join(' / ')}</span>
+        )}
+        {props.activeGroupLabel && (
+          <span className='pz-dh-chip'>{props.activeGroupLabel}</span>
+        )}
       </div>
+
+      {props.tabsSlot}
     </header>
   )
 }
@@ -650,12 +653,14 @@ function PriceSection(props: {
   usdExchangeRate: number
   tokenUnit: TokenUnit
   showRechargePrice: boolean
+  activeGroup?: { key: string; label: string; ratio: number } | null
 }) {
   const { t, i18n } = useTranslation()
   const isTokenBased = isTokenBasedModel(props.model)
   const tokenUnitLabel = props.tokenUnit === 'K' ? '1K' : '1M'
-  const baseGroupKey = '_base'
-  const baseGroupRatioMap = { [baseGroupKey]: 1 }
+  const activeRatio = props.activeGroup?.ratio ?? 1
+  const activeGroupKey = '_active'
+  const activeGroupRatioMap = { [activeGroupKey]: activeRatio }
   const currency = useSystemConfigStore((state) => state.config.currency)
   const billingTime = useBillingTime(props.model.billing_expr)
   const dynamicSummary = useMemo(
@@ -681,25 +686,11 @@ function PriceSection(props: {
     ]
   )
 
-  const primaryPriceTypes: { label: string; type: PriceType }[] = [
-    { label: t('Input'), type: 'input' },
-    { label: t('Output'), type: 'output' },
-  ]
-  const secondaryPriceTypes: {
+  const extraMediaPriceTypes: {
     label: string
     type: PriceType
     available: boolean
   }[] = [
-    {
-      label: t('Cached input'),
-      type: 'cache',
-      available: props.model.cache_ratio != null,
-    },
-    {
-      label: t('Cache write'),
-      type: 'create_cache',
-      available: props.model.create_cache_ratio != null,
-    },
     {
       label: t('Image input'),
       type: 'image',
@@ -855,77 +846,124 @@ function PriceSection(props: {
   }
 
   if (!isTokenBased) {
+    const pay = formatFixedPrice(
+      props.model,
+      activeGroupKey,
+      props.showRechargePrice,
+      props.priceRate,
+      props.usdExchangeRate,
+      activeGroupRatioMap
+    )
+    const official = formatOfficialPrice(
+      props.model,
+      'request',
+      props.tokenUnit,
+      props.showRechargePrice
+    )
     return (
-      <section>
-        <SectionTitle>{t('Base Price')}</SectionTitle>
-        <div className='flex items-baseline justify-between'>
-          <span className='text-muted-foreground text-sm'>
-            {t('Per request')}
-          </span>
-          <span className='text-foreground font-mono text-sm font-semibold tabular-nums'>
-            {formatFixedPrice(
-              props.model,
-              baseGroupKey,
-              props.showRechargePrice,
-              props.priceRate,
-              props.usdExchangeRate,
-              baseGroupRatioMap
-            )}
-          </span>
+      <section className='pz-sec'>
+        <SectionTitle
+          aside={
+            props.activeGroup
+              ? `${props.activeGroup.label} ${formatMultiplier(props.activeGroup.ratio)}`
+              : undefined
+          }
+        >
+          {t('Base Price')}
+        </SectionTitle>
+        <div className='pz-pbig is-single'>
+          <div>
+            <i>{t('Per request')}</i>
+            <b>{pay}</b>
+            {official !== pay && official !== '-' && <s>{official}</s>}
+          </div>
         </div>
       </section>
     )
   }
 
-  const secondaryItems = secondaryPriceTypes.filter((p) => p.available)
-  const renderPrice = (type: PriceType) => (
-    <>
-      {formatGroupPrice(
-        props.model,
-        baseGroupKey,
-        type,
-        props.tokenUnit,
-        props.showRechargePrice,
-        props.priceRate,
-        props.usdExchangeRate,
-        baseGroupRatioMap
-      )}
-      <span className='text-muted-foreground/40 ml-1 text-xs font-normal'>
-        / {tokenUnitLabel}
-      </span>
-    </>
-  )
+  const extraMedia = extraMediaPriceTypes.filter((p) => p.available)
+  const priceFor = (type: PriceType) =>
+    formatGroupPrice(
+      props.model,
+      activeGroupKey,
+      type,
+      props.tokenUnit,
+      props.showRechargePrice,
+      props.priceRate,
+      props.usdExchangeRate,
+      activeGroupRatioMap
+    )
+  const officialFor = (type: PriceType) =>
+    formatOfficialPrice(
+      props.model,
+      type,
+      props.tokenUnit,
+      props.showRechargePrice
+    )
+
+  const gridItems: {
+    key: PriceType
+    label: string
+    available: boolean
+    emptyNote: string
+  }[] = [
+    { key: 'input', label: t('Input'), available: true, emptyNote: '—' },
+    { key: 'output', label: t('Output'), available: true, emptyNote: '—' },
+    {
+      key: 'cache',
+      label: t('Cached input'),
+      available: props.model.cache_ratio != null,
+      emptyNote: t('Not supported'),
+    },
+    {
+      key: 'create_cache',
+      label: t('Cache write'),
+      available: props.model.create_cache_ratio != null,
+      emptyNote: props.model.cache_ratio != null ? t('No extra charge') : '—',
+    },
+  ]
 
   return (
-    <section>
-      <SectionTitle>{t('Base Price')}</SectionTitle>
-      <div className='grid grid-cols-2 gap-2'>
-        {primaryPriceTypes.map((item) => (
-          <div key={item.type} className='bg-muted/20 rounded-lg border p-3'>
-            <div className='text-muted-foreground text-xs'>{item.label}</div>
-            <div className='pz-dt-big text-foreground mt-1 font-mono text-base font-semibold tabular-nums'>
-              {renderPrice(item.type)}
+    <section className='pz-sec'>
+      <SectionTitle aside={t('Per {{unit}} tokens', { unit: tokenUnitLabel })}>
+        {t('Base Price')}
+        {props.activeGroup
+          ? ` · ${props.activeGroup.label} ${formatMultiplier(props.activeGroup.ratio)}`
+          : ''}
+      </SectionTitle>
+      <div className='pz-pbig'>
+        {gridItems.map((item) => {
+          const pay = item.available ? priceFor(item.key) : '—'
+          const official = item.available ? officialFor(item.key) : null
+          return (
+            <div key={item.key}>
+              <i>{item.label}</i>
+              <b className={!item.available ? 'is-muted' : undefined}>{pay}</b>
+              {item.available &&
+              official &&
+              official !== pay &&
+              official !== '-' ? (
+                <s>{official}</s>
+              ) : (
+                <span className='pz-pbig-sub'>
+                  {item.available ? t('Official') : item.emptyNote}
+                </span>
+              )}
             </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
-      {secondaryItems.length > 0 && (
-        <div className='bg-muted/20 mt-3 rounded-lg border px-3 py-2.5'>
-          <div className='space-y-1.5'>
-            {secondaryItems.map((item) => (
-              <div
-                key={item.type}
-                className='flex items-baseline justify-between gap-4'
-              >
-                <span className='text-muted-foreground/70 text-sm'>
-                  {item.label}
-                </span>
-                <span className='text-muted-foreground font-mono text-sm tabular-nums'>
-                  {renderPrice(item.type)}
-                </span>
-              </div>
-            ))}
-          </div>
+      {extraMedia.length > 0 && (
+        <div className='pz-info mt-3'>
+          {extraMedia.map((item) => (
+            <div key={item.type}>
+              <i>{item.label}</i>
+              <span className='pz-mono'>
+                {priceFor(item.type)} / {tokenUnitLabel}
+              </span>
+            </div>
+          ))}
         </div>
       )}
     </section>
@@ -1010,6 +1048,7 @@ type GroupPricingSectionProps = {
   usdExchangeRate: number
   tokenUnit: TokenUnit
   showRechargePrice?: boolean
+  activeGroupKey?: string
 }
 
 function GroupPricingSection(props: GroupPricingSectionProps) {
@@ -1413,30 +1452,55 @@ function ProviderGroupPricingSection(
       props.groupRatio
     )
 
+  const sortedGroups = [...availableGroups].sort(
+    (a, b) => (props.groupRatio[a] ?? 1) - (props.groupRatio[b] ?? 1)
+  )
+  const lowestRatio = sortedGroups.length
+    ? (props.groupRatio[sortedGroups[0]] ?? 1)
+    : 1
+
   return (
-    <section>
-      {!props.hideTitle && <SectionTitle>{t('Pricing by Group')}</SectionTitle>}
+    <section className='pz-sec'>
+      {!props.hideTitle && (
+        <SectionTitle aside={t('Official price × Group ratio')}>
+          {t('Pricing by Group')}
+        </SectionTitle>
+      )}
       <AutoGroupChain model={props.model} autoGroups={props.autoGroups} />
       <StaticDataTable
-        className='-mx-4 rounded-none border-0 sm:mx-0'
+        className='pz-dt-tbl'
         tableClassName='text-sm'
         headerRowClassName='hover:bg-transparent'
-        data={availableGroups}
+        data={sortedGroups}
         getRowKey={(group) => group}
+        getRowClassName={(group) =>
+          group === props.activeGroupKey ? 'pz-row-cur' : undefined
+        }
         columns={[
           {
             id: 'group',
             header: t('Group'),
             className: thClass,
             cellClassName: 'py-2.5',
-            cell: (group) => <GroupBadge group={group} size='sm' />,
+            cell: (group) => {
+              const ratio = props.groupRatio[group] ?? 1
+              const desc = props.usableGroup[group]?.desc
+              return (
+                <span className='inline-flex items-center gap-1.5'>
+                  <GroupBadge group={desc || group} size='sm' />
+                  {sortedGroups.length > 1 && ratio === lowestRatio && (
+                    <span className='pz-low-tag'>{t('Lowest')}</span>
+                  )}
+                </span>
+              )
+            },
           },
           {
             id: 'ratio',
             header: t('Ratio'),
-            className: thClass,
-            cellClassName: 'text-muted-foreground py-2.5 font-mono',
-            cell: (group) => `${props.groupRatio[group] || 1}x`,
+            className: `${thClass} text-right`,
+            cellClassName: 'text-muted-foreground py-2.5 text-right font-mono',
+            cell: (group) => formatMultiplier(props.groupRatio[group] ?? 1),
           },
           ...(isTokenBased
             ? [
@@ -1444,7 +1508,7 @@ function ProviderGroupPricingSection(
                   id: 'input',
                   header: t('Input'),
                   className: `${thClass} text-right`,
-                  cellClassName: 'py-2.5 text-right font-mono',
+                  cellClassName: 'pz-or-cell py-2.5 text-right font-mono',
                   cell: (group: string) => renderGroupPrice(group, 'input'),
                 },
                 {
@@ -1467,19 +1531,33 @@ function ProviderGroupPricingSection(
                   id: 'price',
                   header: t('Price'),
                   className: `${thClass} text-right`,
-                  cellClassName: 'py-2.5 text-right font-mono',
+                  cellClassName: 'pz-or-cell py-2.5 text-right font-mono',
                   cell: renderFixedGroupPrice,
                 },
               ]),
+          {
+            id: 'savings',
+            header: t('vs Official'),
+            className: `${thClass} text-right`,
+            cellClassName: 'py-2.5 text-right font-mono text-xs',
+            cell: (group) => {
+              const ratio = props.groupRatio[group] ?? 1
+              if (ratio < 1) {
+                return t('Save {{pct}}%', {
+                  pct: Math.round((1 - ratio) * 100),
+                })
+              }
+              if (ratio === 1) return t('Base')
+              return `+${Math.round((ratio - 1) * 100)}%`
+            },
+          },
         ]}
       />
-      <div className='-mx-4 sm:mx-0'>
-        {isTokenBased && (
-          <p className='text-muted-foreground/40 mt-1.5 px-4 text-[10px] sm:px-0'>
-            {t('Prices shown per {{unit}} tokens', { unit: tokenUnitLabel })}
-          </p>
-        )}
-      </div>
+      {isTokenBased && (
+        <p className='text-muted-foreground mt-1.5 text-[11px]'>
+          {t('Prices shown per {{unit}} tokens', { unit: tokenUnitLabel })}
+        </p>
+      )}
     </section>
   )
 }
@@ -1487,13 +1565,10 @@ function ProviderGroupPricingSection(
 const TAB_VALUES = ['overview', 'performance', 'api'] as const
 type TabValue = (typeof TAB_VALUES)[number]
 
-const TAB_META: Record<
-  TabValue,
-  { icon: React.ComponentType<{ className?: string }>; labelKey: string }
-> = {
-  overview: { icon: Info, labelKey: 'Overview' },
-  performance: { icon: HeartPulse, labelKey: 'Performance' },
-  api: { icon: Code2, labelKey: 'API' },
+const TAB_META: Record<TabValue, { labelKey: string; badge: string }> = {
+  overview: { labelKey: 'Overview', badge: 'OVERVIEW' },
+  performance: { labelKey: 'Performance', badge: 'PERF' },
+  api: { labelKey: 'Integration', badge: 'API' },
 }
 
 export interface ModelDetailsContentProps {
@@ -1506,6 +1581,10 @@ export interface ModelDetailsContentProps {
   usdExchangeRate: number
   tokenUnit: TokenUnit
   showRechargePrice?: boolean
+  selectedGroup?: string
+  pinned?: boolean
+  onTogglePin?: (modelName: string) => void
+  onClose?: () => void
 }
 
 export function ModelDetailsContent(props: ModelDetailsContentProps) {
@@ -1526,28 +1605,50 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
     simpleTaskPricing ||
     taskTiers.length === 0
 
+  const modelWithRatios = useMemo(
+    () =>
+      props.model.group_ratio
+        ? props.model
+        : { ...props.model, group_ratio: props.groupRatio },
+    [props.model, props.groupRatio]
+  )
+  const activeGroup = useMemo(
+    () =>
+      getActiveDisplayGroup(
+        modelWithRatios,
+        props.selectedGroup,
+        props.usableGroup
+      ),
+    [modelWithRatios, props.selectedGroup, props.usableGroup]
+  )
+
   return (
-    <div className='pz-details @container/details space-y-4'>
-      <ModelHeader model={props.model} />
+    <div className='pz-details @container/details'>
+      <Tabs defaultValue='overview' className='gap-0'>
+        <ModelHeader
+          model={props.model}
+          activeGroupLabel={
+            activeGroup
+              ? `${activeGroup.label} ${formatMultiplier(activeGroup.ratio)}`
+              : undefined
+          }
+          pinned={props.pinned}
+          onTogglePin={props.onTogglePin}
+          onClose={props.onClose}
+          tabsSlot={
+            <TabsList className='pz-dt-tabs'>
+              {TAB_VALUES.map((value) => (
+                <TabsTrigger key={value} value={value} className='pz-dt-tab'>
+                  <span>{t(TAB_META[value].labelKey)}</span>
+                  <b>{TAB_META[value].badge}</b>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          }
+        />
 
-      <Tabs defaultValue='overview' className='gap-4'>
-        <TabsList className='pz-dt-tabs'>
-          {TAB_VALUES.map((value) => {
-            const Icon = TAB_META[value].icon
-            return (
-              <TabsTrigger key={value} value={value} className='pz-dt-tab'>
-                <Icon className='size-3.5' />
-                <span className='truncate'>{t(TAB_META[value].labelKey)}</span>
-              </TabsTrigger>
-            )
-          })}
-        </TabsList>
-
-        <TabsContent value='overview' className='space-y-6 outline-none'>
-          <OverviewSummaryGrid model={props.model} />
-
-          <section className='pz-dt-panel space-y-5'>
-            <SectionTitle>{t('Pricing')}</SectionTitle>
+        <div className='pz-db'>
+          <TabsContent value='overview' className='space-y-6 outline-none'>
             {showBasePrices && (
               <PriceSection
                 model={props.model}
@@ -1555,18 +1656,22 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
                 usdExchangeRate={props.usdExchangeRate}
                 tokenUnit={props.tokenUnit}
                 showRechargePrice={showRechargePrice}
+                activeGroup={activeGroup}
               />
             )}
             {isDynamic && !simpleTaskPricing && (
-              <DynamicPricingBreakdown
-                billingExpr={props.model.billing_expr}
-                usageSchema={props.model.billing_usage_schema}
-                taskPriceOptions={{
-                  showRechargePrice,
-                  priceRate: props.priceRate,
-                  usdExchangeRate: props.usdExchangeRate,
-                }}
-              />
+              <section className='pz-sec'>
+                <SectionTitle>{t('Tiered pricing')}</SectionTitle>
+                <DynamicPricingBreakdown
+                  billingExpr={props.model.billing_expr}
+                  usageSchema={props.model.billing_usage_schema}
+                  taskPriceOptions={{
+                    showRechargePrice,
+                    priceRate: props.priceRate,
+                    usdExchangeRate: props.usdExchangeRate,
+                  }}
+                />
+              </section>
             )}
             <GroupPricingSection
               model={props.model}
@@ -1577,22 +1682,22 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
               usdExchangeRate={props.usdExchangeRate}
               tokenUnit={props.tokenUnit}
               showRechargePrice={showRechargePrice}
+              activeGroupKey={activeGroup?.key}
             />
-          </section>
+            <ModelBackendDetailsSection model={props.model} />
+          </TabsContent>
 
-          <ModelBackendDetailsSection model={props.model} />
-        </TabsContent>
+          <TabsContent value='performance' className='outline-none'>
+            <ModelDetailsPerformance model={props.model} />
+          </TabsContent>
 
-        <TabsContent value='performance' className='outline-none'>
-          <ModelDetailsPerformance model={props.model} />
-        </TabsContent>
-
-        <TabsContent value='api' className='outline-none'>
-          <ModelDetailsApi
-            model={props.model}
-            endpointMap={props.endpointMap}
-          />
-        </TabsContent>
+          <TabsContent value='api' className='outline-none'>
+            <ModelDetailsApi
+              model={props.model}
+              endpointMap={props.endpointMap}
+            />
+          </TabsContent>
+        </div>
       </Tabs>
     </div>
   )
@@ -1615,8 +1720,12 @@ export function ModelDetailsDrawer(props: ModelDetailsDrawerProps) {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side='right'
+        showCloseButton={false}
         className={sideDrawerContentClassName(
-          'pz-layer pz-sheet sm:max-w-2xl lg:max-w-3xl xl:max-w-4xl 2xl:max-w-5xl'
+          cn(
+            FRIDGE_LAYER,
+            'pz-layer pz-sheet sm:max-w-[660px] lg:max-w-[700px]'
+          )
         )}
       >
         <SheetHeader className='sr-only'>
@@ -1624,7 +1733,10 @@ export function ModelDetailsDrawer(props: ModelDetailsDrawerProps) {
           <SheetDescription>{t('Model details')}</SheetDescription>
         </SheetHeader>
         <div className='pz-sheet-scroll flex-1 overflow-y-auto'>
-          <ModelDetailsContent {...contentProps} />
+          <ModelDetailsContent
+            {...contentProps}
+            onClose={() => onOpenChange(false)}
+          />
         </div>
       </SheetContent>
     </Sheet>
@@ -1662,33 +1774,35 @@ export function ModelDetails() {
 
   if (isLoading) {
     return (
-      <PlazaShell>
-        <section className='pz-door pz-door-main pz-detail-door'>
-          <Skeleton className='mb-4 h-5 w-16' />
-          <div className='space-y-2'>
-            <Skeleton className='h-7 w-64' />
-            <Skeleton className='h-4 w-40' />
-            <Skeleton className='h-4 w-full max-w-md' />
+      <PlazaShell unit={tokenUnit}>
+        <div className='pz-wrap pz-detail-page'>
+          <div className='pz-detail-card p-6'>
+            <Skeleton className='mb-4 h-5 w-16' />
+            <div className='space-y-2'>
+              <Skeleton className='h-7 w-64' />
+              <Skeleton className='h-4 w-40' />
+              <Skeleton className='h-4 w-full max-w-md' />
+            </div>
+            <div className='mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4'>
+              {MODEL_DETAILS_SKELETON_KEYS.map((key) => (
+                <Skeleton key={`metric-${key}`} className='h-16 w-full' />
+              ))}
+            </div>
+            <div className='mt-6 space-y-3'>
+              {MODEL_DETAILS_SKELETON_KEYS.map((key) => (
+                <Skeleton key={`section-${key}`} className='h-24 w-full' />
+              ))}
+            </div>
           </div>
-          <div className='mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4'>
-            {MODEL_DETAILS_SKELETON_KEYS.map((key) => (
-              <Skeleton key={`metric-${key}`} className='h-16 w-full' />
-            ))}
-          </div>
-          <div className='mt-6 space-y-3'>
-            {MODEL_DETAILS_SKELETON_KEYS.map((key) => (
-              <Skeleton key={`section-${key}`} className='h-24 w-full' />
-            ))}
-          </div>
-        </section>
+        </div>
       </PlazaShell>
     )
   }
 
   if (!model) {
     return (
-      <PlazaShell>
-        <section className='pz-door pz-door-main pz-detail-door'>
+      <PlazaShell unit={tokenUnit}>
+        <div className='pz-wrap pz-detail-page'>
           <div className='pz-empty'>
             <h3>{t('Model not found')}</h3>
             <p>{t("The model you're looking for doesn't exist.")}</p>
@@ -1700,36 +1814,39 @@ export function ModelDetails() {
               {t('Back to Models')}
             </button>
           </div>
-        </section>
+        </div>
       </PlazaShell>
     )
   }
 
   return (
-    <PlazaShell>
-      <section className='pz-door pz-door-main pz-detail-door'>
+    <PlazaShell unit={tokenUnit}>
+      <div className='pz-wrap pz-detail-page'>
         <button type='button' onClick={handleBack} className='pz-stk pz-back'>
-          <ArrowLeft className='size-3.5' aria-hidden />
+          <ArrowLeft className='size-3.5' aria-hidden='true' />
           {t('Back')}
         </button>
 
-        <ModelDetailsContent
-          model={model}
-          groupRatio={groupRatio || {}}
-          usableGroup={usableGroup || {}}
-          autoGroups={autoGroups || []}
-          priceRate={priceRate ?? 1}
-          usdExchangeRate={usdExchangeRate ?? 1}
-          tokenUnit={tokenUnit}
-          showRechargePrice={search.rechargePrice ?? false}
-          endpointMap={
-            (endpointMap as Record<
-              string,
-              { path?: string; method?: string }
-            >) || {}
-          }
-        />
-      </section>
+        <div className='pz-detail-card'>
+          <ModelDetailsContent
+            model={model}
+            groupRatio={groupRatio || {}}
+            usableGroup={usableGroup || {}}
+            autoGroups={autoGroups || []}
+            priceRate={priceRate ?? 1}
+            usdExchangeRate={usdExchangeRate ?? 1}
+            tokenUnit={tokenUnit}
+            showRechargePrice={search.rechargePrice ?? false}
+            selectedGroup={search.group}
+            endpointMap={
+              (endpointMap as Record<
+                string,
+                { path?: string; method?: string }
+              >) || {}
+            }
+          />
+        </div>
+      </div>
     </PlazaShell>
   )
 }

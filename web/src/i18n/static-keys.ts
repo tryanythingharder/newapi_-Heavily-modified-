@@ -926,4 +926,10 @@ export const STATIC_I18N_KEYS = [
   'Extra credit added to your first top-up',
   'Lifetime referral share',
   'You get 2% of every top-up your friends make',
+  // Model plaza v7 capability badge tooltips and detail tab labels.
+  'Vision',
+  'Tools',
+  'Reasoning',
+  'Long context',
+  'Integration',
 ] as const

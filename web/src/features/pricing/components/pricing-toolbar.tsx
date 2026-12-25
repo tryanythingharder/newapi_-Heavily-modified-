@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { ArrowUpDown, Check, Filter, LayoutGrid, Rows3 } from 'lucide-react'
+import { Check, ChevronDown, Filter, LayoutGrid, Rows3 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -25,6 +25,7 @@ import {
   sideDrawerFormClassName,
   sideDrawerHeaderClassName,
 } from '@/components/drawer-layout'
+import { FRIDGE_LAYER } from '@/components/fridge'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,7 +40,10 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { toIntlLocale } from '@/i18n/languages'
+import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import {
   getSortLabels,
@@ -83,9 +87,14 @@ export interface PricingToolbarProps {
   leading?: ReactNode
 }
 
-type Segment<T extends string> = { value: T; label: ReactNode; aria?: string }
+type Segment<T extends string> = {
+  value: T
+  label: ReactNode
+  aria?: string
+  accent?: 'orange'
+}
 
-function SegmentedSticker<T extends string>(props: {
+function SegmentedControl<T extends string>(props: {
   label: string
   value: T
   segments: Segment<T>[]
@@ -93,85 +102,88 @@ function SegmentedSticker<T extends string>(props: {
 }) {
   return (
     <div role='group' aria-label={props.label} className='pz-seg'>
-      {props.segments.map((segment) => (
-        <button
-          key={segment.value}
-          type='button'
-          aria-pressed={segment.value === props.value}
-          aria-label={segment.aria}
-          onClick={() => {
-            if (segment.value !== props.value) props.onChange(segment.value)
-          }}
-        >
-          {segment.label}
-        </button>
-      ))}
+      {props.segments.map((segment) => {
+        const active = segment.value === props.value
+        return (
+          <button
+            key={segment.value}
+            type='button'
+            aria-pressed={active}
+            aria-label={segment.aria}
+            className={cn(
+              active && 'is-on',
+              active && segment.accent === 'orange' && 'is-or'
+            )}
+            onClick={() => {
+              if (!active) props.onChange(segment.value)
+            }}
+          >
+            {segment.label}
+          </button>
+        )
+      })}
     </div>
   )
 }
 
 export function PricingToolbar(props: PricingToolbarProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   const sortLabels = getSortLabels(t)
+  const currency = useSystemConfigStore((s) => s.config.currency)
+  let paySymbol = '$'
+  if (currency.quotaDisplayType === 'CNY') {
+    paySymbol = '¥'
+  } else if (currency.quotaDisplayType === 'CUSTOM') {
+    paySymbol = currency.customCurrencySymbol || '$'
+  }
 
   return (
     <div className='pz-toolbar'>
-      <div className='pz-toolbar-row'>
+      <div className='pz-ctla'>
         <button
           type='button'
           onClick={() => setMobileFiltersOpen(true)}
           className='pz-stk pz-filter-btn'
         >
-          <Filter className='size-4' aria-hidden />
+          <Filter className='size-3.5' aria-hidden='true' />
           {t('Filter')}
           {props.activeFilterCount > 0 && (
-            <span className='pz-badge'>{props.activeFilterCount}</span>
+            <span className='pz-badge-cnt'>{props.activeFilterCount}</span>
           )}
         </button>
+
         {props.leading}
 
         <div className='pz-count'>
-          <b>{props.filteredCount.toLocaleString()}</b>
+          <b>{formatNumber(props.filteredCount, locale)}</b>
           <span>{props.filteredCount === 1 ? t('model') : t('models')}</span>
           {props.totalCount != null &&
             props.filteredCount !== props.totalCount && (
               <span className='pz-count-total'>
-                / {props.totalCount.toLocaleString()}
+                / {formatNumber(props.totalCount, locale)}
               </span>
             )}
         </div>
 
-        <div className='pz-controls'>
-          <SegmentedSticker
-            label={t('Price display mode')}
-            value={props.showRechargePrice ? 'recharge' : 'standard'}
-            onChange={(value) =>
-              props.onRechargePriceChange(value === 'recharge')
-            }
-            segments={[
-              { value: 'standard', label: t('Standard') },
-              { value: 'recharge', label: t('Recharge') },
-            ]}
-          />
-          <SegmentedSticker
-            label={t('Token unit')}
-            value={props.tokenUnit}
-            onChange={props.onTokenUnitChange}
-            segments={[
-              { value: 'M', label: '/1M' },
-              { value: 'K', label: '/1K' },
-            ]}
-          />
+        <div className='pz-sp' />
 
+        <div className='pz-controls'>
+          <span className='pz-ctl-l'>{t('Sort')}</span>
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger
-              render={<button type='button' className='pz-stk pz-sort' />}
+              render={<button type='button' className='pz-sel' />}
             >
-              <ArrowUpDown className='size-3.5' aria-hidden />
-              <span>{sortLabels[props.sortBy as SortOption] || t('Sort')}</span>
+              <span className='truncate'>
+                {sortLabels[props.sortBy as SortOption] || t('Sort')}
+              </span>
+              <ChevronDown className='size-3.5 shrink-0' aria-hidden='true' />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align='end' className='w-52'>
+            <DropdownMenuContent
+              align='end'
+              className={cn(FRIDGE_LAYER, 'pz-layer w-56')}
+            >
               <DropdownMenuGroup>
                 {Object.entries(sortLabels).map(([value, label]) => (
                   <DropdownMenuItem
@@ -192,7 +204,49 @@ export function PricingToolbar(props: PricingToolbarProps) {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <SegmentedSticker
+          <span className='pz-ctl-l'>{t('Show')}</span>
+          <SegmentedControl
+            label={t('Price display mode')}
+            value={props.showRechargePrice ? 'recharge' : 'standard'}
+            onChange={(value) =>
+              props.onRechargePriceChange(value === 'recharge')
+            }
+            segments={[
+              {
+                value: 'standard',
+                aria: t('Standard'),
+                label: (
+                  <>
+                    {t('Official price')} <span className='pz-mono'>$</span>
+                  </>
+                ),
+              },
+              {
+                value: 'recharge',
+                aria: t('Recharge'),
+                accent: 'orange',
+                label: (
+                  <>
+                    {t('You pay')} <span className='pz-mono'>{paySymbol}</span>
+                  </>
+                ),
+              },
+            ]}
+          />
+
+          <span className='pz-ctl-l'>{t('Unit')}</span>
+          <SegmentedControl
+            label={t('Token unit')}
+            value={props.tokenUnit}
+            onChange={props.onTokenUnitChange}
+            segments={[
+              { value: 'M', label: '/1M' },
+              { value: 'K', label: '/1K' },
+            ]}
+          />
+
+          <span className='pz-ctl-l'>{t('View as')}</span>
+          <SegmentedControl
             label={t('View mode')}
             value={props.viewMode}
             onChange={props.onViewModeChange}
@@ -202,8 +256,8 @@ export function PricingToolbar(props: PricingToolbarProps) {
                 aria: t('Card view'),
                 label: (
                   <>
-                    <LayoutGrid className='size-3.5' aria-hidden />
-                    {t('Price tags')}
+                    <LayoutGrid className='size-3.5' aria-hidden='true' />
+                    {t('Cards')}
                   </>
                 ),
               },
@@ -212,8 +266,8 @@ export function PricingToolbar(props: PricingToolbarProps) {
                 aria: t('Table view'),
                 label: (
                   <>
-                    <Rows3 className='size-3.5' aria-hidden />
-                    {t('Ledger')}
+                    <Rows3 className='size-3.5' aria-hidden='true' />
+                    {t('Table')}
                   </>
                 ),
               },
@@ -225,7 +279,9 @@ export function PricingToolbar(props: PricingToolbarProps) {
       <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
         <SheetContent
           side='left'
-          className={sideDrawerContentClassName('pz-layer sm:max-w-md')}
+          className={sideDrawerContentClassName(
+            cn(FRIDGE_LAYER, 'pz-layer pz-filter-sheet sm:max-w-md')
+          )}
         >
           <SheetHeader className={sideDrawerHeaderClassName()}>
             <SheetTitle>{t('Filter')}</SheetTitle>

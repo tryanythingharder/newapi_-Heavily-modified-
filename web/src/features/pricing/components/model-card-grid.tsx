@@ -18,6 +18,8 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { memo, useMemo, useState } from 'react'
 
+import { useMediaQuery } from '@/hooks/use-media-query'
+
 import { DEFAULT_PRICING_PAGE_SIZE, DEFAULT_TOKEN_UNIT } from '../constants'
 import { usePerfMap } from '../hooks/use-perf-map'
 import { PlazaPager } from '../plaza/plaza-pager'
@@ -32,16 +34,24 @@ export interface ModelCardGridProps {
   tokenUnit?: TokenUnit
   showRechargePrice?: boolean
   selectedGroup?: string
+  usableGroup?: Record<string, { desc: string; ratio: number }>
+  pinnedModelNames?: string[]
+  onTogglePin?: (modelName: string) => void
 }
 
 export const ModelCardGrid = memo(function ModelCardGrid(
   props: ModelCardGridProps
 ) {
   const [page, setPage] = useState(1)
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const pageSize = DEFAULT_PRICING_PAGE_SIZE
   const tokenUnit = props.tokenUnit ?? DEFAULT_TOKEN_UNIT
   const totalPages = Math.max(1, Math.ceil(props.models.length / pageSize))
   const currentPage = Math.min(page, totalPages)
+  const pinnedSet = useMemo(
+    () => new Set(props.pinnedModelNames ?? []),
+    [props.pinnedModelNames]
+  )
 
   const pagedModels = useMemo(() => {
     const start = (currentPage - 1) * pageSize
@@ -56,7 +66,7 @@ export const ModelCardGrid = memo(function ModelCardGrid(
   return (
     <div className='pz-grid-wrap'>
       <div
-        className='pz-grid grid grid-cols-1 gap-5 min-[1760px]:grid-cols-4 md:grid-cols-2 xl:grid-cols-3'
+        className='pz-grid grid grid-cols-1 gap-5 min-[1400px]:grid-cols-4 md:grid-cols-2 xl:grid-cols-3'
         data-page={currentPage}
       >
         {pagedModels.map((model) => (
@@ -68,7 +78,11 @@ export const ModelCardGrid = memo(function ModelCardGrid(
             usdExchangeRate={props.usdExchangeRate}
             showRechargePrice={props.showRechargePrice}
             selectedGroup={props.selectedGroup}
+            usableGroup={props.usableGroup}
             perf={perfMap.get(model.model_name || '')}
+            pinned={pinnedSet.has(model.model_name || '')}
+            onTogglePin={props.onTogglePin}
+            reducedMotion={reducedMotion}
             onClick={props.onModelClick}
           />
         ))}

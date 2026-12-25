@@ -22,56 +22,51 @@ export interface LoadingSkeletonProps {
   viewMode?: ViewMode
 }
 
-const CARD_KEYS = ['a', 'b', 'c', 'd', 'e', 'f']
+const CARD_KEYS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
 const ROW_KEYS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j']
-const MAGNET_KEYS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l']
 
-/** Placeholder doors in the model square's own shapes while prices load. */
+/** V7 paper-ticket skeleton while /api/pricing loads. */
 export function LoadingSkeleton(props: LoadingSkeletonProps) {
   return (
-    <div className='pz-stack' aria-busy='true'>
-      <section className='pz-door pz-door-top'>
-        <div className='pz-skel-hero'>
-          <i className='pz-skel' style={{ width: 160, height: 14 }} />
+    <div aria-busy='true'>
+      <div className='pz-hero'>
+        <div className='pz-wrap'>
+          <div className='pz-hero-a'>
+            <div className='pz-skel-col'>
+              <i className='pz-skel' style={{ width: 220, height: 14 }} />
+              <i
+                className='pz-skel'
+                style={{ width: 'min(520px, 80vw)', height: 64 }}
+              />
+            </div>
+            <i className='pz-skel' style={{ width: 420, height: 64 }} />
+          </div>
           <i
             className='pz-skel'
-            style={{ width: 'min(620px, 80%)', height: 96 }}
-          />
-          <i
-            className='pz-skel'
-            style={{ width: 'min(420px, 60%)', height: 14 }}
+            style={{ width: '100%', height: 40, marginBottom: 12 }}
           />
         </div>
-        <div className='pz-magnets'>
-          {MAGNET_KEYS.map((key) => (
-            <i key={key} className='pz-skel pz-skel-magnet' />
-          ))}
-        </div>
-      </section>
-      <div className='pz-handle' aria-hidden>
-        <i />
       </div>
-      <section className='pz-door pz-door-main'>
-        <i className='pz-skel' style={{ width: '100%', height: 64 }} />
+      <div className='pz-wrap'>
         <div className='pz-body'>
           <div className='pz-side'>
             <i className='pz-skel' style={{ width: '100%', height: 420 }} />
           </div>
           {props.viewMode === VIEW_MODES.TABLE ? (
-            <div className='pz-results'>
+            <div className='pz-results space-y-2'>
               {ROW_KEYS.map((key) => (
                 <i key={key} className='pz-skel pz-skel-row' />
               ))}
             </div>
           ) : (
-            <div className='pz-results pz-grid grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3'>
+            <div className='pz-results pz-grid grid grid-cols-1 gap-5 min-[1400px]:grid-cols-4 md:grid-cols-2 xl:grid-cols-3'>
               {CARD_KEYS.map((key) => (
                 <i key={key} className='pz-skel pz-skel-card' />
               ))}
             </div>
           )}
         </div>
-      </section>
+      </div>
     </div>
   )
 }

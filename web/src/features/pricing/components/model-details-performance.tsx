@@ -46,32 +46,16 @@ import { LatencyTrendChart, UptimeTrendChart } from './model-details-charts'
 import { UptimeSparkline } from './model-details-uptime-sparkline'
 
 function StatCard(props: {
-  icon: React.ComponentType<{ className?: string }>
   label: string
   value: React.ReactNode
   hint?: string
   valueClassName?: string
 }) {
-  const Icon = props.icon
   return (
-    <div className='bg-background flex flex-col gap-1 rounded-lg border p-3'>
-      <span className='text-muted-foreground inline-flex items-center gap-1.5 text-[10px] font-medium tracking-wider uppercase'>
-        <Icon className='size-3' />
-        {props.label}
-      </span>
-      <span
-        className={cn(
-          'text-foreground font-mono text-lg font-semibold tabular-nums',
-          props.valueClassName
-        )}
-      >
-        {props.value}
-      </span>
-      {props.hint && (
-        <span className='text-muted-foreground/70 text-[11px]'>
-          {props.hint}
-        </span>
-      )}
+    <div className='pz-kpi'>
+      <i>{props.label}</i>
+      <b className={cn(props.valueClassName)}>{props.value}</b>
+      {props.hint && <em>{props.hint}</em>}
     </div>
   )
 }
@@ -161,7 +145,7 @@ export function ModelDetailsPerformance(props: { model: PricingModel }) {
 
   if (metricsQuery.isLoading || performances.length === 0) {
     return (
-      <div className='text-muted-foreground rounded-lg border p-6 text-center text-sm'>
+      <div className='pz-perf-empty'>
         {t('Performance data is not yet available for this model.')}
       </div>
     )
@@ -169,46 +153,97 @@ export function ModelDetailsPerformance(props: { model: PricingModel }) {
 
   const avgTps = summary?.avg_tps ?? 0
   const avgLatency = summary?.avg_latency_ms ?? 0
+  const ttftPoints = series.filter(
+    (p) => Number.isFinite(p.avg_ttft_ms) && p.avg_ttft_ms > 0
+  )
+  const avgTtft =
+    ttftPoints.length > 0
+      ? ttftPoints.reduce((acc, p) => acc + p.avg_ttft_ms, 0) /
+        ttftPoints.length
+      : 0
   const successRate = summary?.success_rate ?? Number.NaN
   const incidentCount = uptimeSeries.reduce((s, p) => s + p.incidents, 0)
 
   return (
-    <div className='flex flex-col gap-4'>
-      <div className='grid grid-cols-1 gap-2 sm:grid-cols-3'>
-        <StatCard
-          icon={Timer}
-          label='TPS'
-          value={formatThroughput(avgTps)}
-          hint={t('Sustained tokens per second')}
-        />
-        <StatCard
-          icon={Timer}
-          label={t('Average latency')}
-          value={formatLatency(avgLatency)}
-        />
-        <StatCard
-          icon={HeartPulse}
-          label={t('Success rate')}
-          value={formatUptimePct(successRate)}
-          hint={
-            incidentCount > 0
-              ? t('{{count}} incidents in the last 24 hours', {
-                  count: incidentCount,
-                })
-              : t('No incidents in the last 24 hours')
-          }
-          valueClassName={getSuccessRateTextClass(successRate)}
-        />
-      </div>
+    <div className='pz-perf-wrap'>
+      <section className='pz-sec'>
+        <h5>
+          {t('Performance summary')}
+          <span>{t('Last 24h')}</span>
+        </h5>
+        <div className='pz-kpis'>
+          <StatCard
+            label='TPS'
+            value={formatThroughput(avgTps)}
+            hint={t('Sustained tokens per second')}
+          />
+          <StatCard
+            label={t('Average TTFT')}
+            value={formatLatency(avgTtft)}
+            hint={t('First token latency')}
+          />
+          <StatCard
+            label={t('Average latency')}
+            value={formatLatency(avgLatency)}
+            hint={t('Full response')}
+          />
+          <StatCard
+            label={t('Success rate')}
+            value={formatUptimePct(successRate)}
+            hint={
+              incidentCount > 0
+                ? t('{{count}} incidents in the last 24 hours', {
+                    count: incidentCount,
+                  })
+                : t('No incidents in the last 24 hours')
+            }
+            valueClassName={getSuccessRateTextClass(successRate)}
+          />
+        </div>
+      </section>
 
-      <section>
+      <section className='pz-sec'>
+        <SectionHeader
+          icon={Timer}
+          title={t('Latency trend (last 24h)')}
+          description={t('Average TTFT')}
+        />
+        <div className='pz-chart-frame'>
+          <LatencyTrendChart series={latencySeries} />
+        </div>
+      </section>
+
+      <section className='pz-sec'>
+        <SectionHeader
+          icon={HeartPulse}
+          title={t('Availability (last 24h)')}
+          description={t(
+            'Success rate excludes business rejections and includes the current partial hour.'
+          )}
+          accent={
+            incidentCount > 0 ? (
+              <span className='inline-flex items-center gap-1 text-amber-600'>
+                <AlertTriangle className='size-3.5' />
+                {t('{{count}} incidents', {
+                  count: incidentCount,
+                })}
+              </span>
+            ) : null
+          }
+        />
+        <div className='pz-chart-frame'>
+          <UptimeTrendChart series={uptimeSeries} />
+        </div>
+      </section>
+
+      <section className='pz-sec'>
         <SectionHeader
           icon={HeartPulse}
           title={t('Per-group performance')}
           description={t('Average latency, TTFT, TPS, and success rate')}
         />
         <StaticDataTable
-          className='rounded-lg'
+          className='pz-dt-tbl'
           tableClassName='text-sm'
           headerRowClassName={tableStyles.compactHeaderRow}
           data={performances}
@@ -258,36 +293,6 @@ export function ModelDetailsPerformance(props: { model: PricingModel }) {
           ]}
         />
       </section>
-
-      <section>
-        <SectionHeader
-          icon={Timer}
-          title={t('Latency trend (last 24h)')}
-          description={t('Average TTFT')}
-        />
-        <LatencyTrendChart series={latencySeries} />
-      </section>
-
-      <section>
-        <SectionHeader
-          icon={HeartPulse}
-          title={t('Availability (last 24h)')}
-          description={t(
-            'Success rate excludes business rejections and includes the current partial hour.'
-          )}
-          accent={
-            incidentCount > 0 ? (
-              <span className='inline-flex items-center gap-1 text-amber-600 dark:text-amber-400'>
-                <AlertTriangle className='size-3.5' />
-                {t('{{count}} incidents', {
-                  count: incidentCount,
-                })}
-              </span>
-            ) : null
-          }
-        />
-        <UptimeTrendChart series={uptimeSeries} />
-      </section>
     </div>
   )
 }
@@ -298,25 +303,12 @@ function SectionHeader(props: {
   description?: string
   accent?: React.ReactNode
 }) {
-  const Icon = props.icon
   return (
-    <div className='mb-2 flex flex-wrap items-center justify-between gap-2'>
-      <div className='flex min-w-0 items-center gap-2'>
-        <Icon className='text-muted-foreground/70 size-3.5 shrink-0' />
-        <div className='min-w-0'>
-          <div className='text-foreground text-sm font-semibold'>
-            {props.title}
-          </div>
-          {props.description && (
-            <p className='text-muted-foreground/80 text-xs'>
-              {props.description}
-            </p>
-          )}
-        </div>
-      </div>
-      {props.accent && (
-        <div className='shrink-0 text-xs font-medium'>{props.accent}</div>
-      )}
+    <div className='pz-sec-hd'>
+      <h5>
+        {props.title}
+        <span>{props.accent ?? props.description}</span>
+      </h5>
     </div>
   )
 }

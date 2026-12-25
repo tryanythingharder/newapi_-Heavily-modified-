@@ -18,31 +18,54 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import '@fontsource/archivo-narrow/latin-700.css'
 import '@/components/fridge/fridge-chrome.css'
+import '@/components/fridge/fridge-ui.css'
 import './plaza.css'
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, type CSSProperties, type ReactNode } from 'react'
 
 import { FridgeFooter, FridgeHeader } from '@/components/fridge'
 import { useMediaQuery } from '@/hooks/use-media-query'
 
+let mountedPlazaShells = 0
+
 /**
- * Page shell of the model square: the homepage's sticker header and footer
- * around a column of fridge doors. Keeps its own light palette in both themes.
- * The fridge chrome rules are scoped under .fridge, so the root carries it.
+ * Page shell of the v7 Model Plaza: warm cream paper canvas (#F2EFE6) framed
+ * by the site-wide sticker FridgeHeader and FridgeFooter so navigation stays
+ * unified across the relay redesign.
  */
 export function PlazaShell(props: {
   children: ReactNode
   style?: CSSProperties
+  unit?: 'M' | 'K'
 }) {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+
+  useEffect(() => {
+    mountedPlazaShells += 1
+    document.body.dataset.fridgeUi = ''
+    return () => {
+      mountedPlazaShells -= 1
+      if (mountedPlazaShells === 0) delete document.body.dataset.fridgeUi
+    }
+  }, [])
+
+  const classes = [
+    'fridge-ui',
+    'plaza',
+    reducedMotion ? 'is-rm' : '',
+    props.unit === 'K' ? 'is-k1' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
-    <div
-      className={reducedMotion ? 'fridge plaza is-rm' : 'fridge plaza'}
-      style={props.style}
-    >
-      <div className='pz-grain' aria-hidden='true' />
-      <FridgeHeader />
+    <div className={classes} style={props.style}>
+      <div className='pz-nav-bar'>
+        <FridgeHeader />
+      </div>
       <main className='pz-main'>{props.children}</main>
-      <FridgeFooter />
+      <div className='pz-foot-bar'>
+        <FridgeFooter />
+      </div>
     </div>
   )
 }

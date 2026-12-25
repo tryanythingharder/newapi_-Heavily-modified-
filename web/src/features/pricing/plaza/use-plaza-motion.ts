@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, type RefObject } from 'react'
 
 type Gsap = typeof import('gsap').gsap
 
@@ -27,65 +27,34 @@ function loadGsap(): Promise<Gsap> {
 }
 
 /**
- * Light GSAP motion for the model square: magnets drop onto the door once,
- * and each new set of results is dealt onto the board (tags tumble in, ledger
- * rows slide in). Nothing runs when the user prefers reduced motion.
+ * Light GSAP motion for the v7 Model Plaza: each new set of results gently
+ * deals onto the paper canvas. Nothing runs under reduced motion.
  */
 export function usePlazaMotion(
   rootRef: RefObject<HTMLElement | null>,
   resultsKey: string,
   reducedMotion: boolean
 ) {
-  const magnetsDone = useRef(false)
-
-  useEffect(() => {
-    const root = rootRef.current
-    if (!root || reducedMotion || magnetsDone.current) return
-    const magnets = root.querySelectorAll('[data-plaza-magnets] > *')
-    if (magnets.length === 0) return
-    magnetsDone.current = true
-    let alive = true
-    loadGsap()
-      .then((gsap) => {
-        if (!alive) return
-        gsap.from(magnets, {
-          y: -26,
-          scale: 0.6,
-          opacity: 0,
-          rotation: () => gsap.utils.random(-14, 14),
-          duration: 0.55,
-          ease: 'back.out(2.2)',
-          stagger: 0.035,
-          clearProps: 'transform,opacity',
-        })
-      })
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
-  })
-
   useEffect(() => {
     const root = rootRef.current
     if (!root || reducedMotion) return
     let alive = true
-    const dealTags = (gsap: Gsap) => {
+    const dealCards = (gsap: Gsap) => {
       const cards = root.querySelectorAll('[data-plaza-card]')
       if (cards.length === 0) return
       gsap.from(cards, {
-        y: 22,
+        y: 20,
         opacity: 0,
-        rotation: () => gsap.utils.random(-2.5, 2.5),
-        duration: 0.5,
+        rotation: () => gsap.utils.random(-2, 2),
+        duration: 0.45,
         ease: 'power3.out',
-        stagger: { each: 0.025, from: 'start' },
+        stagger: { each: 0.02, from: 'start' },
         clearProps: 'transform,opacity',
       })
     }
-    // turning a page of the tag grid deals the new page too
     const pageObserver = new MutationObserver(() => {
       loadGsap()
-        .then((gsap) => alive && dealTags(gsap))
+        .then((gsap) => alive && dealCards(gsap))
         .catch(() => {})
     })
     pageObserver.observe(root, {
@@ -96,15 +65,15 @@ export function usePlazaMotion(
     loadGsap()
       .then((gsap) => {
         if (!alive) return
-        dealTags(gsap)
+        dealCards(gsap)
         const rows = root.querySelectorAll('.pz-ledger tbody tr')
         if (rows.length) {
           gsap.from(rows, {
-            x: -10,
+            x: -8,
             opacity: 0,
-            duration: 0.35,
+            duration: 0.3,
             ease: 'power2.out',
-            stagger: 0.012,
+            stagger: 0.01,
             clearProps: 'transform,opacity',
           })
         }

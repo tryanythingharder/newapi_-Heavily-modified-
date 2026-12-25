@@ -16,14 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import {
-  ChevronRight,
-  Gauge,
-  KeyRound,
-  ScrollText,
-  Sigma,
-  Zap,
-} from 'lucide-react'
+import { ChevronRight, Gauge, KeyRound, Sigma, Zap } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { BundledLanguage } from 'shiki/bundle/web'
@@ -53,7 +46,12 @@ import type { PricingModel } from '../types'
 // Per-model parameter docs
 // ---------------------------------------------------------------------------
 
-type DocParam = { name: string; type?: string; required?: string; usage?: string }
+type DocParam = {
+  name: string
+  type?: string
+  required?: string
+  usage?: string
+}
 
 let modelDocsPromise: Promise<Record<string, { params?: DocParam[] }>> | null =
   null
@@ -70,15 +68,16 @@ function loadModelDocs() {
 
 function toSupportedParameter(param: DocParam): SupportedParameter {
   const raw = (param.type || 'string').toLowerCase()
-  const type: SupportedParameter['type'] = raw.includes('[]') || raw === 'array'
-    ? 'array'
-    : raw.includes('integer')
-      ? 'integer'
-      : raw.includes('number')
-        ? 'number'
-        : raw.includes('boolean')
-          ? 'boolean'
-          : 'string'
+  let type: SupportedParameter['type'] = 'string'
+  if (raw.includes('[]') || raw === 'array') {
+    type = 'array'
+  } else if (raw.includes('integer')) {
+    type = 'integer'
+  } else if (raw.includes('number')) {
+    type = 'number'
+  } else if (raw.includes('boolean')) {
+    type = 'boolean'
+  }
   return {
     name: param.name,
     type,
@@ -96,13 +95,15 @@ function toSupportedParameter(param: DocParam): SupportedParameter {
 // types the model actually supports. This keeps copy-pasted code accurate and
 // provider-shaped (OpenAI vs Anthropic vs Gemini, etc.).
 
-type Lang = 'curl' | 'python' | 'typescript' | 'javascript'
+type Lang = 'curl' | 'python' | 'typescript' | 'javascript' | 'claude' | 'codex'
 
 const LANG_LABELS: Record<Lang, string> = {
   curl: 'cURL',
   python: 'Python',
   typescript: 'TypeScript',
   javascript: 'JavaScript',
+  claude: 'Claude Code',
+  codex: 'Codex config',
 }
 
 const LANG_HIGHLIGHT: Record<Lang, BundledLanguage> = {
@@ -110,6 +111,8 @@ const LANG_HIGHLIGHT: Record<Lang, BundledLanguage> = {
   python: 'python',
   typescript: 'typescript',
   javascript: 'javascript',
+  claude: 'bash',
+  codex: 'bash',
 }
 
 type SampleContext = {
@@ -147,7 +150,7 @@ function buildChatSample(lang: Lang, ctx: SampleContext): string {
       `curl ${url} \\`,
       `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
       `  -H "Content-Type: application/json" \\`,
-      `  -d '${bodyJson.replace(/\n/g, '\n     ')}'`,
+      `  -d '${bodyJson.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
 
@@ -215,7 +218,7 @@ function buildAnthropicSample(lang: Lang, ctx: SampleContext): string {
       `  -H "x-api-key: $${ctx.apiKeyEnv}" \\`,
       `  -H "anthropic-version: 2023-06-01" \\`,
       `  -H "Content-Type: application/json" \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
   if (lang === 'python') {
@@ -287,7 +290,7 @@ function buildGeminiSample(lang: Lang, ctx: SampleContext): string {
     return [
       `curl '${url}' \\`,
       `  -H 'Content-Type: application/json' \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
   if (lang === 'python') {
@@ -337,7 +340,7 @@ function buildEmbeddingSample(lang: Lang, ctx: SampleContext): string {
       `curl ${url} \\`,
       `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
       `  -H "Content-Type: application/json" \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
   if (lang === 'python') {
@@ -403,7 +406,7 @@ function buildImageSample(lang: Lang, ctx: SampleContext): string {
       `curl ${url} \\`,
       `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
       `  -H "Content-Type: application/json" \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
   if (lang === 'python') {
@@ -461,15 +464,42 @@ function buildImageSample(lang: Lang, ctx: SampleContext): string {
   ].join('\n')
 }
 
+function buildClaudeCodeSample(ctx: SampleContext): string {
+  return [
+    '# Claude Code · use the root URL (no /v1)',
+    `export ANTHROPIC_BASE_URL="${ctx.baseUrl}"`,
+    `export ANTHROPIC_AUTH_TOKEN="<YOUR_API_KEY>"`,
+    `export ANTHROPIC_MODEL="${ctx.modelName}"`,
+    'claude',
+  ].join('\n')
+}
+
+function buildCodexSample(ctx: SampleContext): string {
+  return [
+    '# ~/.codex/config.toml · Responses API with /v1',
+    `model = "${ctx.modelName}"`,
+    'model_provider = "relay"',
+    '',
+    '[model_providers.relay]',
+    'name = "Relay"',
+    `base_url = "${ctx.baseUrl}/v1"`,
+    `env_key = "${ctx.apiKeyEnv}"`,
+    'wire_api = "responses"',
+  ].join('\n')
+}
+
 function buildSample(
   lang: Lang,
   endpointType: string,
   ctx: SampleContext
 ): string {
+  if (lang === 'claude') return buildClaudeCodeSample(ctx)
+  if (lang === 'codex') return buildCodexSample(ctx)
   if (endpointType === 'anthropic') return buildAnthropicSample(lang, ctx)
   if (endpointType === 'gemini') return buildGeminiSample(lang, ctx)
-  if (endpointType === 'embeddings' || endpointType === 'jina-rerank')
+  if (endpointType === 'embeddings' || endpointType === 'jina-rerank') {
     return buildEmbeddingSample(lang, ctx)
+  }
   if (endpointType === 'image-generation') return buildImageSample(lang, ctx)
   return buildChatSample(lang, ctx)
 }
@@ -533,56 +563,103 @@ function CodeSamplesSection(props: {
     endpointPath: activeEndpoint.path,
   })
 
-  return (
-    <section>
-      <SectionTitle icon={ScrollText}>{t('Code samples')}</SectionTitle>
+  const verifyCommand = `curl ${baseUrl}/v1/models -H "Authorization: Bearer $NEW_API_KEY"`
 
-      <div className='flex flex-wrap items-center gap-2'>
-        {endpoints.length > 1 && (
-          <Tabs value={endpointType} onValueChange={setEndpointType}>
-            <TabsList className='bg-muted/40 h-8 p-0.5'>
-              {endpoints.map((ep) => (
-                <TabsTrigger
-                  key={ep.type}
-                  value={ep.type}
-                  className='h-7 px-2.5 text-xs'
-                >
-                  {ep.type}
+  return (
+    <div className='space-y-6'>
+      <section className='pz-sec'>
+        <h5>
+          Base URL
+          <span>ROOT vs /v1</span>
+        </h5>
+        <div className='pz-info is-single'>
+          <div>
+            <i>{t('OpenAI / Responses / Gemini compatible')}</i>
+            <span className='pz-mono'>{baseUrl}/v1</span>
+          </div>
+          <div>
+            <i>{t('Claude protocol (Claude Code, Anthropic SDK)')}</i>
+            <span className='pz-mono'>{baseUrl}</span>
+          </div>
+        </div>
+        <div className='pz-api-note'>
+          <span className='pz-api-note-ico' aria-hidden='true'>
+            ⚡
+          </span>
+          <div>
+            {t(
+              'Use the root address {{root}} for Claude Code — the client appends /v1/messages automatically. OpenAI-compatible SDKs and tools use /v1.',
+              { root: baseUrl }
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section className='pz-sec'>
+        <h5>
+          {t('Code samples')} · {props.model.model_name}
+          <span>{t('Copy and replace your API key')}</span>
+        </h5>
+
+        <div className='mt-3 flex flex-wrap items-center gap-2'>
+          {endpoints.length > 1 && (
+            <Tabs value={endpointType} onValueChange={setEndpointType}>
+              <TabsList className='pz-ctabs'>
+                {endpoints.map((ep) => (
+                  <TabsTrigger
+                    key={ep.type}
+                    value={ep.type}
+                    className='pz-ctab'
+                  >
+                    {ep.type}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          )}
+
+          <Tabs
+            value={lang}
+            onValueChange={(v) => setLang(v as Lang)}
+            className='ml-auto'
+          >
+            <TabsList className='pz-ctabs'>
+              {(Object.keys(LANG_LABELS) as Lang[]).map((l) => (
+                <TabsTrigger key={l} value={l} className='pz-ctab'>
+                  {LANG_LABELS[l]}
                 </TabsTrigger>
               ))}
             </TabsList>
           </Tabs>
-        )}
+        </div>
 
-        <Tabs
-          value={lang}
-          onValueChange={(v) => setLang(v as Lang)}
-          className='ml-auto'
-        >
-          <TabsList className='bg-muted/40 h-8 p-0.5'>
-            {(Object.keys(LANG_LABELS) as Lang[]).map((l) => (
-              <TabsTrigger key={l} value={l} className='h-7 px-2.5 text-xs'>
-                {LANG_LABELS[l]}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-      </div>
+        <div className='pz-code-wrap mt-2.5'>
+          <CodeBlock code={code} language={LANG_HIGHLIGHT[lang]}>
+            <CodeBlockCopyButton />
+          </CodeBlock>
+        </div>
 
-      <div className='mt-3'>
-        <CodeBlock code={code} language={LANG_HIGHLIGHT[lang]}>
-          <CodeBlockCopyButton />
-        </CodeBlock>
-      </div>
+        <p className='text-muted-foreground mt-2 text-xs'>
+          {t('Replace')}{' '}
+          <code className='bg-muted rounded px-1 py-0.5 font-mono text-[11px]'>
+            {'<YOUR_API_KEY>'}
+          </code>{' '}
+          {t('with the API key from your token settings.')}
+        </p>
+      </section>
 
-      <p className='text-muted-foreground mt-2 text-xs'>
-        {t('Replace')}{' '}
-        <code className='bg-muted rounded px-1 py-0.5 font-mono text-[11px]'>
-          {'<YOUR_API_KEY>'}
-        </code>{' '}
-        {t('with the API key from your token settings.')}
-      </p>
-    </section>
+      <section className='pz-sec'>
+        <h5>
+          {t('Zero-cost verification')}
+          <span>GET /v1/models</span>
+        </h5>
+        <div className='pz-code-wrap mt-2.5'>
+          <CodeBlock code={verifyCommand} language='bash'>
+            <CodeBlockCopyButton />
+          </CodeBlock>
+        </div>
+      </section>
+    </div>
   )
 }
 
@@ -596,14 +673,16 @@ function SupportedParametersSection(props: { model: PricingModel }) {
 
   useEffect(() => {
     let alive = true
-    loadModelDocs().then((docs) => {
-      const entry = docs[props.model.model_name]
-      if (alive && entry?.params?.length) {
-        setDocParams(entry.params.map(toSupportedParameter))
-      } else if (alive) {
-        setDocParams(null)
-      }
-    })
+    loadModelDocs()
+      .then((docs) => {
+        const entry = docs[props.model.model_name]
+        if (alive && entry?.params?.length) {
+          setDocParams(entry.params.map(toSupportedParameter))
+        } else if (alive) {
+          setDocParams(null)
+        }
+      })
+      .catch(() => {})
     return () => {
       alive = false
     }

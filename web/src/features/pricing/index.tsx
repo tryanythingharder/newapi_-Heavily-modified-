@@ -16,17 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-} from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
-import { DEFAULT_PALETTE } from '@/features/home/fridge/providers'
 import { useMediaQuery } from '@/hooks/use-media-query'
 
 import {
@@ -52,24 +45,29 @@ import {
 } from './constants'
 import { useFilters } from './hooks/use-filters'
 import { usePricingData } from './hooks/use-pricing-data'
+import { filterAndSortModels } from './lib/filters'
 import { ActiveFilters, type ActiveFilter } from './plaza/active-filters'
+import {
+  ComparePanel,
+  CompareTray,
+  MAX_COMPARE_MODELS,
+} from './plaza/compare-panel'
 import { pickFormulaSample } from './plaza/formula-sample'
 import { GroupRail } from './plaza/group-rail'
 import { PlazaHero } from './plaza/plaza-hero'
 import { PlazaShell } from './plaza/plaza-shell'
 import { usePlazaMotion } from './plaza/use-plaza-motion'
-import { VendorMagnets } from './plaza/vendor-magnets'
-import { findMagnet } from './plaza/vendor-palette'
 
 export function Pricing() {
   const { t } = useTranslation()
   const rootRef = useRef<HTMLDivElement>(null)
-  const sentinelRef = useRef<HTMLDivElement>(null)
-  const [stuck, setStuck] = useState(false)
+  const ctlRef = useRef<HTMLDivElement>(null)
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const [selectedModelName, setSelectedModelName] = useState<string | null>(
     null
   )
+  const [pinnedModelNames, setPinnedModelNames] = useState<string[]>([])
+  const [compareOpen, setCompareOpen] = useState(false)
 
   const {
     models,
@@ -79,6 +77,9 @@ export function Pricing() {
     endpointMap,
     autoGroups,
     isLoading,
+    isFetching,
+    dataUpdatedAt,
+    refetch,
     priceRate,
     usdExchangeRate,
   } = usePricingData()
@@ -112,9 +113,68 @@ export function Pricing() {
     clearSearch,
   } = useFilters(models || [])
 
+  // Models matching everything except groupFilter, so group counts reflect
+  // the current search & sidebar filters accurately.
+  const modelsWithoutGroupFilter = useMemo(
+    () =>
+      filterAndSortModels(models || [], {
+        search: searchInput,
+        vendor: vendorFilter,
+        group: FILTER_ALL,
+        quotaType: quotaTypeFilter,
+        endpointType: endpointTypeFilter,
+        tag: tagFilter,
+        sortBy,
+      }),
+    [
+      models,
+      searchInput,
+      vendorFilter,
+      quotaTypeFilter,
+      endpointTypeFilter,
+      tagFilter,
+      sortBy,
+    ]
+  )
+
   const handleModelClick = useCallback((modelName: string) => {
     setSelectedModelName(modelName)
   }, [])
+
+  const handleTogglePin = useCallback(
+    (modelName: string) => {
+      setPinnedModelNames((prev) => {
+        if (prev.includes(modelName)) {
+          const next = prev.filter((name) => name !== modelName)
+          if (next.length < 2) setCompareOpen(false)
+          return next
+        }
+        if (prev.length >= MAX_COMPARE_MODELS) {
+          toast.info(
+            t('You can compare up to {{max}} models at a time.', {
+              max: MAX_COMPARE_MODELS,
+            })
+          )
+          return prev
+        }
+        return [...prev, modelName]
+      })
+    },
+    [t]
+  )
+
+  const handleClearPins = useCallback(() => {
+    setPinnedModelNames([])
+    setCompareOpen(false)
+  }, [])
+
+  const pinnedModels = useMemo(() => {
+    if (!models || pinnedModelNames.length === 0) return []
+    const byName = new Map(models.map((m) => [m.model_name, m]))
+    return pinnedModelNames
+      .map((name) => byName.get(name))
+      .filter((m): m is NonNullable<typeof m> => Boolean(m))
+  }, [models, pinnedModelNames])
 
   const selectedModel = useMemo(
     () =>
@@ -139,16 +199,19 @@ export function Pricing() {
     clearSearch()
   }, [clearFilters, clearSearch])
 
-  // The toolbar gets a solid backing once it sticks under the header stickers.
+  // Keep --ctlH synced to the sticky controls bar height so sidebar & table
+  // headers align snugly right underneath it.
   useEffect(() => {
-    const sentinel = sentinelRef.current
-    if (!sentinel) return
-    const io = new IntersectionObserver(
-      ([entry]) => setStuck(!entry.isIntersecting),
-      { rootMargin: '-84px 0px 0px 0px' }
-    )
-    io.observe(sentinel)
-    return () => io.disconnect()
+    const el = ctlRef.current
+    const root = rootRef.current
+    if (!el || !root) return
+    const update = () => {
+      root.style.setProperty('--ctlH', `${el.offsetHeight}px`)
+    }
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
   }, [isLoading])
 
   const resultsKey = [
@@ -163,18 +226,6 @@ export function Pricing() {
     sortBy,
   ].join('|')
   usePlazaMotion(rootRef, isLoading ? 'loading' : resultsKey, reducedMotion)
-
-  const vendorMagnet = useMemo(() => {
-    if (vendorFilter === FILTER_ALL) return undefined
-    const vendor = vendors?.find((v) => v.name === vendorFilter)
-    return findMagnet(vendorFilter, vendor?.icon)
-  }, [vendorFilter, vendors])
-  const doorPalette = vendorMagnet ?? DEFAULT_PALETTE
-  const doorStyle = {
-    '--door-bg': doorPalette.bg,
-    '--door-fg': doorPalette.fg,
-    '--door-acc': doorPalette.acc,
-  } as CSSProperties
 
   const quotaLabels = getQuotaTypeLabels(t)
   const endpointLabels = getEndpointTypeLabels(t)
@@ -253,6 +304,9 @@ export function Pricing() {
           tokenUnit={tokenUnit}
           showRechargePrice={showRechargePrice}
           selectedGroup={groupFilter}
+          usableGroup={usableGroup}
+          pinnedModelNames={pinnedModelNames}
+          onTogglePin={handleTogglePin}
         />
       )
     }
@@ -266,6 +320,8 @@ export function Pricing() {
         showRechargePrice={showRechargePrice}
         selectedGroup={groupFilter}
         groupRatio={groupRatio}
+        pinnedModelNames={pinnedModelNames}
+        onTogglePin={handleTogglePin}
         onModelClick={handleModelClick}
       />
     )
@@ -273,7 +329,7 @@ export function Pricing() {
 
   if (isLoading) {
     return (
-      <PlazaShell>
+      <PlazaShell unit={tokenUnit}>
         <LoadingSkeleton viewMode={viewMode} />
       </PlazaShell>
     )
@@ -299,63 +355,37 @@ export function Pricing() {
     onClearFilters: clearFilters,
   }
 
+  const formulaSample =
+    selectedModel && pickFormulaSample([selectedModel])
+      ? selectedModel
+      : (pickFormulaSample(filteredModels) ?? pickFormulaSample(models || []))
+
   return (
-    <PlazaShell>
-      <div ref={rootRef} className='pz-stack'>
-        <section
-          className='pz-door pz-door-top'
-          style={doorStyle}
-          data-vendor={vendorMagnet?.id ?? 'all'}
-        >
-          <PlazaHero
-            modelCount={models?.length || 0}
-            vendorCount={
-              (vendors || []).filter((v) =>
-                (models || []).some((m) => m.vendor_name === v.name)
-              ).length
-            }
-            groupCount={availableGroups.length}
-            sample={
-              pickFormulaSample(filteredModels) ??
-              pickFormulaSample(models || [])
-            }
-            selectedGroup={groupFilter}
-            tokenUnit={tokenUnit}
-            showRechargePrice={showRechargePrice}
-            rates={{ priceRate, usdExchangeRate }}
-            vendorName={vendorFilter === FILTER_ALL ? undefined : vendorFilter}
-          />
-          <VendorMagnets
-            vendors={vendors || []}
-            models={models || []}
-            value={vendorFilter}
-            onChange={setVendorFilter}
-          />
-        </section>
-
-        <div className='pz-handle' aria-hidden>
-          <i />
-        </div>
-
-        <section
-          className={
-            viewMode === VIEW_MODES.TABLE
-              ? 'pz-door pz-door-main is-ledger'
-              : 'pz-door pz-door-main'
+    <PlazaShell unit={tokenUnit}>
+      <div ref={rootRef} className='pz-root'>
+        <PlazaHero
+          modelCount={models?.length || 0}
+          vendorCount={
+            (vendors || []).filter((v) =>
+              (models || []).some((m) => m.vendor_name === v.name)
+            ).length
           }
-          data-plaza-results
-        >
-          <GroupRail
-            groups={availableGroups}
-            groupRatio={groupRatio || {}}
-            usableGroup={usableGroup || {}}
-            models={models || []}
-            value={groupFilter}
-            onChange={setGroupFilter}
-          />
+          groupCount={availableGroups.length}
+          sample={formulaSample}
+          selectedGroup={groupFilter}
+          tokenUnit={tokenUnit}
+          showRechargePrice={showRechargePrice}
+          rates={{ priceRate, usdExchangeRate }}
+          vendorName={vendorFilter === FILTER_ALL ? undefined : vendorFilter}
+          dataUpdatedAt={dataUpdatedAt}
+          isFetching={isFetching}
+          onRefresh={() => {
+            void refetch()
+          }}
+        />
 
-          <div ref={sentinelRef} className='pz-sentinel' aria-hidden />
-          <div className={stuck ? 'pz-bar is-stuck' : 'pz-bar'}>
+        <div ref={ctlRef} className='pz-ctl'>
+          <div className='pz-wrap'>
             <PricingToolbar
               {...sharedFilterProps}
               filteredCount={filteredModels.length}
@@ -380,19 +410,52 @@ export function Pricing() {
                 />
               }
             />
+
+            <GroupRail
+              groups={availableGroups}
+              groupRatio={groupRatio || {}}
+              usableGroup={usableGroup || {}}
+              models={models || []}
+              scopedModels={modelsWithoutGroupFilter}
+              value={groupFilter}
+              onChange={setGroupFilter}
+            />
+
             <ActiveFilters items={activeFilters} onClearAll={handleClearAll} />
           </div>
+        </div>
 
-          <div className='pz-body'>
+        <div className='pz-wrap'>
+          <div className='pz-body' data-plaza-results>
             <PricingSidebar
               {...sharedFilterProps}
-              sections={['quota', 'endpoint', 'tag']}
-              className='pz-side'
+              sections={['quota', 'vendor', 'tag', 'endpoint']}
+              className='pz-side-desk'
             />
-            <div className='pz-results'>{renderPricingContent()}</div>
+            <section className='pz-results'>{renderPricingContent()}</section>
           </div>
-        </section>
+        </div>
       </div>
+
+      <CompareTray
+        pinnedModels={pinnedModels}
+        onRemove={handleTogglePin}
+        onClear={handleClearPins}
+        onOpenCompare={() => setCompareOpen(true)}
+      />
+
+      <ComparePanel
+        open={compareOpen}
+        onOpenChange={setCompareOpen}
+        models={pinnedModels}
+        selectedGroup={groupFilter}
+        usableGroup={usableGroup || {}}
+        tokenUnit={tokenUnit}
+        showRechargePrice={showRechargePrice}
+        priceRate={priceRate}
+        usdExchangeRate={usdExchangeRate}
+        onSelectModel={handleModelClick}
+      />
 
       {selectedModel && (
         <ModelDetailsDrawer
@@ -414,6 +477,9 @@ export function Pricing() {
           usdExchangeRate={usdExchangeRate ?? 1}
           tokenUnit={tokenUnit}
           showRechargePrice={showRechargePrice}
+          selectedGroup={groupFilter}
+          pinned={pinnedModelNames.includes(selectedModel.model_name)}
+          onTogglePin={handleTogglePin}
         />
       )}
     </PlazaShell>

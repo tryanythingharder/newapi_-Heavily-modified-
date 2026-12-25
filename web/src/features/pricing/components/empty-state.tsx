@@ -16,7 +16,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 export interface EmptyStateProps {
@@ -31,10 +30,29 @@ export function EmptyState(props: EmptyStateProps) {
 
   return (
     <div className='pz-empty'>
-      <span className='pz-empty-mag' aria-hidden>
-        <Search className='size-9' />
-      </span>
-      <h3>{t('No models found')}</h3>
+      <svg
+        width='150'
+        height='96'
+        viewBox='0 0 150 96'
+        fill='none'
+        stroke='#0A0A0A'
+        strokeWidth='2.5'
+        strokeLinejoin='round'
+        strokeLinecap='round'
+        aria-hidden='true'
+      >
+        <rect x='8' y='22' width='56' height='52' rx='14' fill='#FF4F1F' />
+        <rect x='18' y='32' width='36' height='32' rx='8' fill='#F2EFE6' />
+        <path d='M29 40v8M43 40v8' />
+        <circle cx='36' cy='56' r='2.5' fill='#0A0A0A' />
+        <path d='M64 40h10M64 56h10' strokeWidth='3' />
+        <path d='M84 30l6 6M84 66l6-6M96 48h8' stroke='#FF4F1F' />
+        <rect x='108' y='20' width='36' height='56' rx='10' fill='#0A0A0A' />
+        <circle cx='126' cy='48' r='11' fill='#F2EFE6' />
+      </svg>
+      <h3>
+        {t('No models found')} <em>NO MATCH</em>
+      </h3>
       <p>
         {hasSearch
           ? t(

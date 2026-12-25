@@ -17,11 +17,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import type { ColumnDef } from '@tanstack/react-table'
+import { Pin } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
 import { DataTableColumnHeader } from '@/components/data-table'
 import { getLobeIcon } from '@/lib/lobe-icon'
+import { cn } from '@/lib/utils'
 
 import { isDynamicPricingModel } from '../lib/dynamic-price'
 import { parseTags } from '../lib/filters'
@@ -34,13 +36,20 @@ import { CachedPriceCell } from './cached-price-cell'
 import { ModelBillingModeBadge } from './model-billing-mode-badge'
 import { ModelPriceCell, type ModelPriceCellOptions } from './model-price-cell'
 
-// ----------------------------------------------------------------------------
-// Pricing ledger columns
-// ----------------------------------------------------------------------------
-
 export type PricingColumnsOptions = ModelPriceCellOptions & {
   /** Ratio of each group, shown beside the group names. */
   groupRatio?: Record<string, number>
+  pinnedModelNames?: string[]
+  onTogglePin?: (modelName: string) => void
+}
+
+function formatContextShort(tokens?: number): string {
+  if (!tokens || tokens <= 0) return '—'
+  if (tokens >= 1_000_000) {
+    const val = tokens / 1_000_000
+    return `${Number.isInteger(val) ? val : val.toFixed(1)}M`
+  }
+  return `${Math.round(tokens / 1_000)}K`
 }
 
 export function usePricingColumns(
@@ -48,8 +57,9 @@ export function usePricingColumns(
 ): ColumnDef<PricingModel>[] {
   const { t } = useTranslation()
   const tokenUnit = options.tokenUnit ?? 'M'
+  const pinnedSet = new Set(options.pinnedModelNames ?? [])
 
-  return [
+  const columns: ColumnDef<PricingModel>[] = [
     {
       id: 'index',
       header: '#',
@@ -76,10 +86,12 @@ export function usePricingColumns(
             className='pz-ledger-model'
             style={paletteStyle(modelPalette(model))}
           >
-            <span className='pz-ledger-chip' aria-hidden>
+            <span className='pz-ledger-chip' aria-hidden='true'>
               {iconKey
-                ? getLobeIcon(iconKey, 14)
-                : model.model_name.charAt(0).toUpperCase()}
+                ? getLobeIcon(iconKey, 13)
+                : (model.vendor_name || model.model_name)
+                    .charAt(0)
+                    .toUpperCase()}
             </span>
             <span className='pz-ledger-name'>
               <span className='pz-ledger-row1'>
@@ -101,34 +113,31 @@ export function usePricingColumns(
               </span>
               <small>
                 {model.vendor_name || t('Other')}
-                {tags.length > 0 && <> · {tags.join(' · ')}</>}
+                {tags.length > 0 && <> · {tags.slice(0, 3).join(' · ')}</>}
               </small>
             </span>
           </div>
         )
       },
-      size: 230,
-      minSize: 200,
+      size: 206,
+      minSize: 180,
     },
     {
       accessorKey: 'quota_type',
       header: t('Type'),
       cell: ({ row }) => <ModelBillingModeBadge model={row.original} />,
-      size: 96,
+      size: 76,
       enableSorting: false,
     },
     {
-      accessorKey: 'price',
-      meta: { label: t('Price') },
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={t('Price')} />
-      ),
+      id: 'context_length',
+      header: t('Context'),
       cell: ({ row }) => (
-        <div className='pz-ledger-pay'>
-          <ModelPriceCell model={row.original} options={options} />
-        </div>
+        <span className='pz-mono pz-ledger-ctx'>
+          {formatContextShort(row.original.context_length)}
+        </span>
       ),
-      size: 190,
+      size: 56,
       enableSorting: false,
     },
     {
@@ -169,7 +178,21 @@ export function usePricingColumns(
           </span>
         )
       },
-      size: 124,
+      size: 102,
+      enableSorting: false,
+    },
+    {
+      accessorKey: 'price',
+      meta: { label: t('You pay') },
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={t('You pay')} />
+      ),
+      cell: ({ row }) => (
+        <div className='pz-ledger-pay'>
+          <ModelPriceCell model={row.original} options={options} />
+        </div>
+      ),
+      size: 150,
       enableSorting: false,
     },
     {
@@ -178,7 +201,7 @@ export function usePricingColumns(
       cell: ({ row }) => (
         <CachedPriceCell model={row.original} options={options} />
       ),
-      size: 100,
+      size: 76,
       enableSorting: false,
     },
     {
@@ -190,7 +213,7 @@ export function usePricingColumns(
           ratios={options.groupRatio}
         />
       ),
-      size: 140,
+      size: 120,
       enableSorting: false,
     },
     {
@@ -199,15 +222,45 @@ export function usePricingColumns(
       cell: ({ row }) => (
         <LedgerList items={row.original.supported_endpoint_types || []} />
       ),
-      size: 120,
+      size: 92,
       enableSorting: false,
     },
     {
       id: 'perf',
       header: t('Last 24h'),
       cell: ({ row }) => <LedgerPerfCell modelName={row.original.model_name} />,
-      size: 132,
+      size: 112,
       enableSorting: false,
     },
   ]
+
+  if (options.onTogglePin) {
+    columns.push({
+      id: 'compare',
+      header: '',
+      cell: ({ row }) => {
+        const name = row.original.model_name
+        const pinned = pinnedSet.has(name)
+        return (
+          <button
+            type='button'
+            className={cn('pz-pin pz-row-pin', pinned && 'is-on')}
+            aria-pressed={pinned}
+            aria-label={pinned ? t('Remove from compare') : t('Pin to compare')}
+            title={pinned ? t('Remove from compare') : t('Pin to compare')}
+            onClick={(e) => {
+              e.stopPropagation()
+              options.onTogglePin?.(name)
+            }}
+          >
+            <Pin className='size-3.5' aria-hidden='true' />
+          </button>
+        )
+      },
+      size: 40,
+      enableSorting: false,
+    })
+  }
+
+  return columns
 }
