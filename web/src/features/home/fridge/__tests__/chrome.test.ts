@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import { INTERFACE_LANGUAGE_OPTIONS } from '@/i18n/languages'
 
-import { LANG_SHORT, splitKeyLabel, TILTS, tilt } from '../chrome'
+import { isNavActive, LANG_SHORT, splitKeyLabel, TILTS, tilt } from '../chrome'
 
 describe('fridge header chrome', () => {
   test('the free-key label inks only the trailing KEY', () => {
@@ -21,5 +21,14 @@ describe('fridge header chrome', () => {
     for (const lang of INTERFACE_LANGUAGE_OPTIONS) {
       expect(LANG_SHORT[lang.code]).toBeTruthy()
     }
+  })
+
+  test('nav stickers stay active on nested pages', () => {
+    expect(isNavActive('/pricing', '/pricing')).toBe(true)
+    expect(isNavActive('/pricing/gpt-4o', '/pricing')).toBe(true)
+    expect(isNavActive('/pricingx', '/pricing')).toBe(false)
+    expect(isNavActive('/pricing', '/')).toBe(false)
+    expect(isNavActive('/', '/')).toBe(true)
+    expect(isNavActive('/pricing', 'https://example.com')).toBe(false)
   })
 })
