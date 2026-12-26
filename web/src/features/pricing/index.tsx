@@ -76,6 +76,7 @@ export function Pricing() {
     usableGroup,
     endpointMap,
     autoGroups,
+    modelOrder,
     isLoading,
     isFetching,
     dataUpdatedAt,
@@ -111,7 +112,7 @@ export function Pricing() {
     availableTags,
     clearFilters,
     clearSearch,
-  } = useFilters(models || [])
+  } = useFilters(models || [], modelOrder)
 
   // Models matching everything except groupFilter, so group counts reflect
   // the current search & sidebar filters accurately.

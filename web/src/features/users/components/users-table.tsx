@@ -260,6 +260,7 @@ export function UsersTable(props?: { showTelemetryHero?: boolean }) {
                   value: group,
                 })),
                 singleSelect: true,
+                translateOptionLabels: false,
               },
             ],
           }}

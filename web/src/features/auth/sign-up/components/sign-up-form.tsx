@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { zodResolver } from '@hookform/resolvers/zod'
 import { KeyRound, Loader2 } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import type { z } from 'zod'
@@ -31,7 +31,12 @@ import {
   StickerTag,
 } from '@/components/fridge'
 import { PasswordInput } from '@/components/password-input'
+import {
+  PasswordConfirmationStatus,
+  PasswordStrength,
+} from '@/components/password-strength'
 import { Turnstile } from '@/components/turnstile'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   Form,
   FormControl,
@@ -70,17 +75,16 @@ export function SignUpForm({
   const [wechatCode, setWeChatCode] = useState('')
   const [isWeChatDialogOpen, setIsWeChatDialogOpen] = useState(false)
   const [isWeChatSubmitting, setIsWeChatSubmitting] = useState(false)
-  const [turnstileWidgetKey, setTurnstileWidgetKey] = useState(0)
   const [affiliateCode, setAffiliateCode] = useState(getAffiliateCode)
   const legalConsentErrorMessage = t('Please agree to the legal terms first')
 
   const { status } = useStatus()
   const {
     isTurnstileEnabled,
-    turnstileSiteKey,
-    turnstileToken,
-    setTurnstileToken,
-    validateTurnstile,
+    turnstileReady,
+    turnstileWidgetKey,
+    turnstileProps,
+    consumeTurnstileToken,
   } = useTurnstile()
   const { redirectToLogin, handleLoginResult } = useAuthRedirect()
   const {
@@ -88,10 +92,7 @@ export function SignUpForm({
     secondsLeft,
     isActive,
     sendCode,
-  } = useEmailVerification({
-    turnstileToken,
-    validateTurnstile,
-  })
+  } = useEmailVerification(consumeTurnstileToken)
 
   const form = useForm<z.infer<typeof registerFormSchema>>({
     resolver: zodResolver(registerFormSchema),
@@ -102,9 +103,21 @@ export function SignUpForm({
       confirmPassword: '',
     },
   })
+  const passwordValue = useWatch({ control: form.control, name: 'password' })
+  const confirmationValue = useWatch({
+    control: form.control,
+    name: 'confirmPassword',
+  })
 
   const emailValue = form.watch('email')
-  const emailVerificationRequired = !!status?.email_verification
+  const registrationEnabled =
+    status?.register_enabled ?? status?.data?.register_enabled ?? true
+  const passwordRegisterEnabled =
+    status?.password_register_enabled ??
+    status?.data?.password_register_enabled ??
+    true
+  const emailVerificationRequired =
+    status?.email_verification ?? status?.data?.email_verification ?? false
   const hasUserAgreement = Boolean(status?.user_agreement_enabled)
   const hasPrivacyPolicy = Boolean(status?.privacy_policy_enabled)
   const requiresLegalConsent = hasUserAgreement || hasPrivacyPolicy
@@ -113,7 +126,6 @@ export function SignUpForm({
     status?.data?.oauth_register_enabled ??
     true
   const hasWeChatLogin = Boolean(status?.wechat_login)
-  const turnstileReady = !isTurnstileEnabled || Boolean(turnstileToken)
 
   const wechatQrCodeUrl = useMemo(() => {
     return (
@@ -146,6 +158,14 @@ export function SignUpForm({
   }, [])
 
   async function onSubmit(data: z.infer<typeof registerFormSchema>) {
+    if (
+      !registrationEnabled ||
+      !passwordRegisterEnabled ||
+      isSendingCode ||
+      isLoading
+    ) {
+      return
+    }
     if (requiresLegalConsent && !agreedToLegal) {
       toast.error(legalConsentErrorMessage)
       return
@@ -163,7 +183,8 @@ export function SignUpForm({
       }
     }
 
-    if (!validateTurnstile()) return
+    const turnstileToken = consumeTurnstileToken()
+    if (turnstileToken === null) return
 
     setIsLoading(true)
     try {
@@ -188,13 +209,6 @@ export function SignUpForm({
       )
     } finally {
       setIsLoading(false)
-    }
-  }
-
-  async function handleSendVerificationCode() {
-    if (await sendCode(emailValue || '')) {
-      setTurnstileToken('')
-      setTurnstileWidgetKey((current) => current + 1)
     }
   }
 
@@ -241,6 +255,16 @@ export function SignUpForm({
     }
   }
 
+  if (!registrationEnabled) {
+    return (
+      <Alert>
+        <AlertDescription>
+          {t('New user registration has been disabled by administrator')}
+        </AlertDescription>
+      </Alert>
+    )
+  }
+
   let verificationCodeAction: ReactNode = t('Send code')
   if (isActive) {
     verificationCodeAction = t('Resend ({{seconds}}s)', {
@@ -250,13 +274,10 @@ export function SignUpForm({
     verificationCodeAction = <Loader2 className='h-4 w-4 animate-spin' />
   }
 
-  return (
-    <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className={cn('au-form', className)}
-        {...props}
-      >
+  let passwordFields: ReactNode
+  if (passwordRegisterEnabled) {
+    passwordFields = (
+      <>
         {affiliateCode && (
           <p className='au-invite'>
             <StickerTag tone='mint' dot>
@@ -267,7 +288,6 @@ export function SignUpForm({
             </span>
           </p>
         )}
-
         {/* Username Field */}
         <FormField
           control={form.control}
@@ -296,13 +316,17 @@ export function SignUpForm({
           render={({ field }) => (
             <FormItem>
               <FormLabel>{t('Password')}</FormLabel>
-              <FormControl>
+              <FormControl describedBy='sign-up-password-strength'>
                 <PasswordInput
                   placeholder={t('Enter password (8–128 characters)')}
                   autoComplete='new-password'
                   {...field}
                 />
               </FormControl>
+              <PasswordStrength
+                id='sign-up-password-strength'
+                value={passwordValue}
+              />
               <FormMessage />
             </FormItem>
           )}
@@ -312,16 +336,22 @@ export function SignUpForm({
         <FormField
           control={form.control}
           name='confirmPassword'
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <FormItem>
               <FormLabel>{t('Confirm password')}</FormLabel>
-              <FormControl>
+              <FormControl describedBy='sign-up-password-confirmation-status'>
                 <PasswordInput
                   placeholder={t('Confirm password')}
                   autoComplete='new-password'
                   {...field}
                 />
               </FormControl>
+              <PasswordConfirmationStatus
+                id='sign-up-password-confirmation-status'
+                password={passwordValue}
+                confirmation={confirmationValue}
+                hasFieldError={!!fieldState.error}
+              />
               <FormMessage />
             </FormItem>
           )}
@@ -376,7 +406,7 @@ export function SignUpForm({
                     !emailValue ||
                     !turnstileReady
                   }
-                  onClick={handleSendVerificationCode}
+                  onClick={() => void sendCode(emailValue || '')}
                 >
                   {verificationCodeAction}
                 </StickerButton>
@@ -388,14 +418,31 @@ export function SignUpForm({
         {/* Turnstile */}
         {isTurnstileEnabled && (
           <div className='au-turnstile'>
-            <Turnstile
-              key={turnstileWidgetKey}
-              siteKey={turnstileSiteKey}
-              onVerify={setTurnstileToken}
-            />
+            <Turnstile key={turnstileWidgetKey} {...turnstileProps} />
           </div>
         )}
+      </>
+    )
+  } else {
+    passwordFields = (
+      <Alert>
+        <AlertDescription>
+          {t(
+            'Password registration has been disabled by administrator, please use third-party account verification'
+          )}
+        </AlertDescription>
+      </Alert>
+    )
+  }
 
+  return (
+    <Form {...form}>
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className={cn('au-form', className)}
+        {...props}
+      >
+        {passwordFields}
         <LegalConsent
           status={status}
           checked={agreedToLegal}
@@ -403,21 +450,24 @@ export function SignUpForm({
         />
 
         {/* Submit Button */}
-        <StickerButton
-          type='submit'
-          tone='ink'
-          size='lg'
-          block
-          className='mt-1'
-          disabled={
-            isLoading ||
-            (requiresLegalConsent && !agreedToLegal) ||
-            !turnstileReady
-          }
-        >
-          {isLoading ? <Loader2 className='animate-spin' /> : <KeyRound />}
-          {t('Create account')}
-        </StickerButton>
+        {passwordRegisterEnabled && (
+          <StickerButton
+            type='submit'
+            tone='ink'
+            size='lg'
+            block
+            className='mt-1'
+            disabled={
+              isLoading ||
+              isSendingCode ||
+              (requiresLegalConsent && !agreedToLegal) ||
+              !turnstileReady
+            }
+          >
+            {isLoading ? <Loader2 className='animate-spin' /> : <KeyRound />}
+            {t('Create account')}
+          </StickerButton>
+        )}
 
         {oauthRegisterEnabled && (
           <OAuthProviders

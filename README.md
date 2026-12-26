@@ -133,3 +133,13 @@ git merge upstream/main   # 冲突大概率集中在 router/web-router.go 与导
 ## License
 
 本仓库遵循上游的 **AGPL-3.0**（见 [LICENSE](./LICENSE)）。`image-playground` 分支的绘图应用基于 MIT 协议，原作者署名已按协议保留。
+
+Additional terms under AGPLv3 Section 7 apply. Modified versions must preserve
+the author attribution notice `Frontend design and development by New API
+contributors.` in the appropriate legal notices and in any prominent about,
+legal, footer, or attribution location presented by the user interface.
+
+Modified versions that present a user interface must also preserve a visible
+link to the original project: <https://github.com/QuantumNous/new-api>.
+
+See [NOTICE](./NOTICE) and [third-party licenses](./THIRD-PARTY-LICENSES.md) for attribution and dependency notices.

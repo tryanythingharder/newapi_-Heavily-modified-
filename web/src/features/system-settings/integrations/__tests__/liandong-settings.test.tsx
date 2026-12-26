@@ -43,6 +43,9 @@ const defaults: ComponentProps<typeof PaymentSettingsSection> = {
     PayAddress: '',
     EpayId: '',
     EpayKey: '',
+    EpaySignType: 'MD5',
+    EpayMerchantPrivateKey: '',
+    EpayPlatformPublicKey: '',
     Price: 7.3,
     MinTopUp: 1,
     CustomCallbackAddress: '',
@@ -152,9 +155,7 @@ describe('Liandong shop settings in the shared payment form', () => {
         'No amount tiles yet. Add one for each fixed product in your shop.'
       )
     ).toBeVisible()
-    expect(
-      panel.getByRole('button', { name: 'Add amount link' })
-    ).toBeEnabled()
+    expect(panel.getByRole('button', { name: 'Add amount link' })).toBeEnabled()
     expect(
       panel.getByText(
         'Embed your redemption-code shop in the wallet. Users choose products and amounts in the shop.'
@@ -625,8 +626,16 @@ describe('Liandong shop URL validation and option contract', () => {
     expect(schema.safeParse(withLinks('[]')).success).toBe(true)
     expect(schema.safeParse(withLinks('not json')).success).toBe(false)
     expect(schema.safeParse(withLinks('{"amount":1}')).success).toBe(false)
-    expect(schema.safeParse(withLinks('[{"amount":0,"url":"https://shop.example.com"}]')).success).toBe(false)
-    expect(schema.safeParse(withLinks('[{"amount":1.5,"url":"https://shop.example.com"}]')).success).toBe(false)
+    expect(
+      schema.safeParse(
+        withLinks('[{"amount":0,"url":"https://shop.example.com"}]')
+      ).success
+    ).toBe(false)
+    expect(
+      schema.safeParse(
+        withLinks('[{"amount":1.5,"url":"https://shop.example.com"}]')
+      ).success
+    ).toBe(false)
     expect(
       schema.safeParse(
         withLinks(
@@ -635,8 +644,11 @@ describe('Liandong shop URL validation and option contract', () => {
       ).success
     ).toBe(false)
     expect(
-      schema.safeParse(withLinks('[{"amount":10,"url":"https://shop.example.com/?payOrderId=1"}]'))
-        .success
+      schema.safeParse(
+        withLinks(
+          '[{"amount":10,"url":"https://shop.example.com/?payOrderId=1"}]'
+        )
+      ).success
     ).toBe(false)
   })
 
@@ -647,7 +659,10 @@ describe('Liandong shop URL validation and option contract', () => {
           { key: 'LiandongEnabled', value: 'false' },
           { key: 'LiandongDisplayName', value: 'Stored store' },
           { key: 'LiandongShopUrl', value: 'https://shop.example.com' },
-          { key: 'LiandongAmountLinks', value: '[{"amount":10,"url":"https://shop.example.com/p"}]' },
+          {
+            key: 'LiandongAmountLinks',
+            value: '[{"amount":10,"url":"https://shop.example.com/p"}]',
+          },
           { key: 'LiandongProductLinks', value: 'ignored invalid old mapping' },
           { key: 'LiandongFallbackUrl', value: 'https://legacy.example.com' },
         ],
@@ -657,8 +672,7 @@ describe('Liandong shop URL validation and option contract', () => {
       LiandongEnabled: false,
       LiandongDisplayName: 'Stored store',
       LiandongShopUrl: 'https://shop.example.com',
-      LiandongAmountLinks:
-        '[{"amount":10,"url":"https://shop.example.com/p"}]',
+      LiandongAmountLinks: '[{"amount":10,"url":"https://shop.example.com/p"}]',
     })
   })
 

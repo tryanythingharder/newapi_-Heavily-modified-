@@ -16,13 +16,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import i18next from 'i18next'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { Alert, AlertDescription } from '@/components/ui/alert'
 
 declare global {
   interface Window {
     turnstile?: {
-      render: (element: HTMLElement, options: Record<string, unknown>) => void
+      render: (element: HTMLElement, options: Record<string, unknown>) => string
+      remove: (widgetId: string) => void
     }
   }
 }
@@ -44,21 +47,25 @@ export function Turnstile({
   onExpire,
   className,
 }: TurnstileProps) {
+  const { t } = useTranslation()
   const ref = useRef<HTMLDivElement | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [attempt, setAttempt] = useState(0)
 
   const retry = useCallback(() => {
-    document.getElementById(TURNSTILE_SCRIPT_ID)?.remove()
+    document.querySelector(`#${TURNSTILE_SCRIPT_ID}`)?.remove()
     setState('loading')
     setAttempt((value) => value + 1)
   }, [])
 
   useEffect(() => {
+    if (!siteKey) return
+    let widgetId: string | undefined
+    let script: HTMLScriptElement | null = null
     const render = () => {
       if (!ref.current || !window.turnstile) return
       try {
-        window.turnstile.render(ref.current, {
+        widgetId = window.turnstile.render(ref.current, {
           sitekey: siteKey,
           callback: (token: string) => onVerify(token),
           'error-callback': () => onExpire?.(),
@@ -72,35 +79,49 @@ export function Turnstile({
 
     if (window.turnstile) {
       render()
-      return
-    }
-    const existing = document.getElementById(TURNSTILE_SCRIPT_ID)
-    if (existing) {
-      // 脚本可能仍在下载：等它 load 完再渲染，不要放弃
-      existing.addEventListener('load', render, { once: true })
-      existing.addEventListener('error', () => setState('error'), {
-        once: true,
-      })
+    } else {
+      // A previous page may have started loading the script before navigation.
+      script = document.querySelector<HTMLScriptElement>(
+        `#${TURNSTILE_SCRIPT_ID}`
+      )
+      if (!script) {
+        script = document.createElement('script')
+        script.id = TURNSTILE_SCRIPT_ID
+        script.src = TURNSTILE_SCRIPT_SRC
+        script.async = true
+        script.defer = true
+        document.head.appendChild(script)
+      }
+      const handleError = () => setState('error')
+      script.addEventListener('load', render, { once: true })
+      script.addEventListener('error', handleError, { once: true })
       return () => {
-        existing.removeEventListener('load', render)
+        script?.removeEventListener('load', render)
+        script?.removeEventListener('error', handleError)
+        if (widgetId) window.turnstile?.remove(widgetId)
       }
     }
-    const s = document.createElement('script')
-    s.id = TURNSTILE_SCRIPT_ID
-    s.src = TURNSTILE_SCRIPT_SRC
-    s.async = true
-    s.defer = true
-    s.onload = () => render()
-    s.onerror = () => setState('error')
-    document.head.appendChild(s)
+    return () => {
+      if (widgetId) window.turnstile?.remove(widgetId)
+    }
   }, [siteKey, onVerify, onExpire, attempt])
+
+  if (!siteKey) {
+    return (
+      <Alert variant='destructive'>
+        <AlertDescription>
+          {t('Turnstile is enabled but site key is empty.')}
+        </AlertDescription>
+      </Alert>
+    )
+  }
 
   return (
     <div className={className}>
       <div ref={ref} />
       {state === 'loading' && (
         <p className='text-muted-foreground py-2 text-xs'>
-          {i18next.t('Please wait a moment, human check is initializing...')}
+          {t('Please wait a moment, human check is initializing...')}
         </p>
       )}
       {state === 'error' && (
@@ -109,7 +130,7 @@ export function Turnstile({
           onClick={retry}
           className='text-muted-foreground hover:text-foreground py-2 text-xs underline'
         >
-          {i18next.t('Human check failed to load, click to retry')}
+          {t('Human check failed to load, click to retry')}
         </button>
       )}
     </div>

@@ -592,6 +592,7 @@ export function ChannelsTable(props?: { showMatrixHero?: boolean }) {
                   title: t('Group'),
                   options: groupFilterOptions,
                   singleSelect: true,
+                  translateOptionLabels: false,
                 },
               ],
               preActions: (

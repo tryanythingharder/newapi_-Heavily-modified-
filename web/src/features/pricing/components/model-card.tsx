@@ -44,6 +44,7 @@ import {
 } from '../lib/dynamic-price'
 import { parseTags } from '../lib/filters'
 import { isTokenBasedModel } from '../lib/model-helpers'
+import { withBasePricing } from '../lib/plugin-pricing'
 import {
   formatOfficialPrice,
   formatPrice,
@@ -147,7 +148,9 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
   const priceRate = props.priceRate ?? 1
   const usdExchangeRate = props.usdExchangeRate ?? 1
   const showRechargePrice = props.showRechargePrice ?? false
-  const isTokenBased = isTokenBasedModel(props.model)
+  // Prices summarise the model-level price when ordinary requests pay it.
+  const model = useMemo(() => withBasePricing(props.model), [props.model])
+  const isTokenBased = isTokenBasedModel(model)
   const tokenUnitLabel = tokenUnit === 'K' ? '1K' : '1M'
   const tags = parseTags(props.model.tags)
   const groups = props.model.enable_groups || []
@@ -158,8 +161,8 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
     props.model.vendor_name?.charAt(0).toUpperCase() ||
     props.model.model_name?.charAt(0).toUpperCase() ||
     '?'
-  const isUnconfiguredTaskUsage = isUnconfiguredTaskUsageModel(props.model)
-  const billingTime = useBillingTime(props.model.billing_expr)
+  const isUnconfiguredTaskUsage = isUnconfiguredTaskUsageModel(model)
+  const billingTime = useBillingTime(model.billing_expr)
   const currency = useSystemConfigStore((state) => state.config.currency)
   const activeGroup = useMemo(
     () =>
@@ -217,12 +220,12 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
       priceRate,
       usdExchangeRate,
       groupRatioMultiplier: getDynamicDisplayGroupRatio(
-        props.model,
+        model,
         props.selectedGroup
       ),
     }),
     [
-      props.model,
+      model,
       props.selectedGroup,
       billingTime,
       tokenUnit,
@@ -233,17 +236,17 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
   )
 
   const dynamicSummary = useMemo(
-    () => getDynamicPricingSummary(props.model, dynamicPriceOptions),
+    () => getDynamicPricingSummary(model, dynamicPriceOptions),
     // Currency is read indirectly by the price formatter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [props.model, dynamicPriceOptions, currency]
+    [model, dynamicPriceOptions, currency]
   )
 
   const cardExamplePrice = useMemo(
-    () => getCardExamplePrice(props.model, dynamicPriceOptions),
+    () => getCardExamplePrice(model, dynamicPriceOptions),
     // Currency is read indirectly by the price formatter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [props.model, dynamicPriceOptions, currency]
+    [model, dynamicPriceOptions, currency]
   )
 
   let priceSummary: ReactNode
@@ -351,7 +354,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
     )
   } else if (isTokenBased) {
     const inputPay = formatPrice(
-      props.model,
+      model,
       'input',
       tokenUnit,
       showRechargePrice,
@@ -360,13 +363,13 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
       props.selectedGroup
     )
     const inputOfficial = formatOfficialPrice(
-      props.model,
+      model,
       'input',
       tokenUnit,
       showRechargePrice
     )
     const outputPay = formatPrice(
-      props.model,
+      model,
       'output',
       tokenUnit,
       showRechargePrice,
@@ -375,7 +378,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
       props.selectedGroup
     )
     const outputOfficial = formatOfficialPrice(
-      props.model,
+      model,
       'output',
       tokenUnit,
       showRechargePrice
