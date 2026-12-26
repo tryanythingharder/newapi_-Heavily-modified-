@@ -22,6 +22,8 @@ import { useTranslation } from 'react-i18next'
 
 import { ErrorState } from '@/components/error-state'
 import { SectionPageLayout } from '@/components/layout'
+import { SystemUpdateAction } from '@/features/system-update/system-update-action'
+import { useStatus } from '@/hooks/use-status'
 
 import { useSystemOptions, getOptionValue } from '../hooks/use-system-options'
 import type { SystemOption } from '../types'
@@ -57,6 +59,8 @@ type SettingsPageFrameProps = {
 }
 
 function SettingsPageFrame(props: SettingsPageFrameProps) {
+  const { t } = useTranslation()
+  const { status } = useStatus()
   const [actionsContainer, setActionsContainer] =
     useState<HTMLDivElement | null>(null)
   const [titleStatusContainer, setTitleStatusContainer] =
@@ -84,8 +88,31 @@ function SettingsPageFrame(props: SettingsPageFrameProps) {
           />
         </SectionPageLayout.Actions>
         <SectionPageLayout.Content>
-          <div className='flex h-full min-h-0 w-full flex-col gap-4'>
-            {props.children}
+          <div className='flex min-h-0 w-full flex-col gap-4'>
+            <div className='cd-obsidian flex flex-wrap items-center justify-between gap-3 px-5 py-3.5'>
+              <div className='flex flex-wrap items-center gap-3'>
+                <div>
+                  <div className='font-mono text-[9.5px] tracking-[0.12em] text-[#ff4f1f] uppercase'>
+                    SYSTEM CORE TELEMETRY
+                  </div>
+                  <div className='mt-0.5 font-mono text-lg leading-none font-bold text-[#f4f1ea]'>
+                    {status?.system_name || 'New API'}{' '}
+                    <span className='text-sm text-[#f4f1ea]/55'>
+                      {status?.version || 'v0.9'}
+                    </span>
+                  </div>
+                </div>
+                <span className='inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/8 px-2.5 py-1 font-mono text-[11px] text-[#f4f1ea]/85'>
+                  <i className='cd-led' aria-hidden='true' />
+                  {t('Online')}
+                </span>
+              </div>
+              <SystemUpdateAction compact={false} />
+            </div>
+
+            <div className='cd-settings-card flex flex-col gap-4'>
+              {props.children}
+            </div>
           </div>
         </SectionPageLayout.Content>
       </SectionPageLayout>

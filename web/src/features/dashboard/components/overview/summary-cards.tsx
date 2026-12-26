@@ -22,29 +22,21 @@ import { ArrowRight, Flame, ShieldCheck, TrendingDown } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Ticket } from '@/components/console-fridge'
 import { CopyButton } from '@/components/copy-button'
-import { StaggerContainer, StaggerItem } from '@/components/page-transition'
 import { Button } from '@/components/ui/button'
 import { getUserQuotaDates } from '@/features/dashboard/api'
-import { useSummaryCardsConfig } from '@/features/dashboard/hooks/use-dashboard-config'
 import { useApiInfo } from '@/features/dashboard/hooks/use-status-data'
 import type { QuotaDataItem } from '@/features/dashboard/types'
-import { useStatus } from '@/hooks/use-status'
-import { getCurrencyLabel, isCurrencyDisplayEnabled } from '@/lib/currency'
 import { formatNumber, formatQuota } from '@/lib/format'
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { computeTimeRange } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { StatCard } from '../ui/stat-card'
 import { RelayRouterStage } from './relay-router-stage'
 
-const SUMMARY_SPARKLINE_BUCKETS = 12
 const PILLAR_BUCKETS = 7
 
-type SummarySparklineKey = 'balance' | 'usage' | 'requests'
 type PillarMetric = 'usage' | 'requests'
 type QuickSdkId = 'claude' | 'openai' | 'codex' | 'curl'
 
@@ -63,45 +55,6 @@ function getBucketIndex(
   if (end <= start) return 0
   const ratio = (timestamp - start) / (end - start)
   return Math.min(bucketCount - 1, Math.max(0, Math.floor(ratio * bucketCount)))
-}
-
-function buildSummarySparklines(
-  data: QuotaDataItem[],
-  currentBalance: number,
-  start: number,
-  end: number
-): Record<SummarySparklineKey, number[]> {
-  const usage = Array.from({ length: SUMMARY_SPARKLINE_BUCKETS }, () => 0)
-  const requests = Array.from({ length: SUMMARY_SPARKLINE_BUCKETS }, () => 0)
-
-  for (const item of data) {
-    const timestamp = Number(item.created_at) || start
-    const index = getBucketIndex(
-      timestamp,
-      start,
-      end,
-      SUMMARY_SPARKLINE_BUCKETS
-    )
-    usage[index] += Number(item.quota) || 0
-    requests[index] += Number(item.count) || 0
-  }
-
-  let balance = currentBalance
-  const balanceTrend = Array.from(
-    { length: SUMMARY_SPARKLINE_BUCKETS },
-    () => 0
-  )
-
-  for (let index = SUMMARY_SPARKLINE_BUCKETS - 1; index >= 0; index--) {
-    balanceTrend[index] = Math.max(0, balance)
-    balance += usage[index]
-  }
-
-  return {
-    balance: balanceTrend,
-    usage,
-    requests,
-  }
 }
 
 function buildPillarBuckets(
@@ -133,15 +86,6 @@ function buildPillarBuckets(
   return buckets
 }
 
-function getSummarySparkline(
-  key: string,
-  sparklineData: Record<SummarySparklineKey, number[]>
-): number[] | undefined {
-  if (key === 'usage') return sparklineData.usage
-  if (key === 'requests') return sparklineData.requests
-  return undefined
-}
-
 function getRunwayDays(
   remainQuota: number,
   recentUsage: number
@@ -161,22 +105,10 @@ function getHealthLevel(remainQuota: number, recentUsage: number): HealthLevel {
   return 'healthy'
 }
 
-const HEALTH_CONFIG: Record<
-  HealthLevel,
-  { dotClass: string; labelKey: string }
-> = {
-  healthy: {
-    dotClass: 'bg-[#5ee39a]',
-    labelKey: 'Healthy',
-  },
-  caution: {
-    dotClass: 'bg-[#ffd23f]',
-    labelKey: 'Low balance',
-  },
-  critical: {
-    dotClass: 'bg-red-300',
-    labelKey: 'Balance depleted',
-  },
+const HEALTH_DOT: Record<HealthLevel, string> = {
+  healthy: 'bg-[#5ee39a]',
+  caution: 'bg-[#ffd23f]',
+  critical: 'bg-red-300',
 }
 
 const QUICK_SDK_TILES: readonly {
@@ -214,7 +146,6 @@ function buildQuickSdkCommand(sdk: QuickSdkId, origin: string): string {
 export function SummaryCards() {
   const { t } = useTranslation()
   const user = useAuthStore((state) => state.auth.user)
-  const { status, loading } = useStatus()
   const { items: apiInfoItems } = useApiInfo()
 
   const [pillarMetric, setPillarMetric] = useState<PillarMetric>('usage')
@@ -250,40 +181,6 @@ export function SummaryCards() {
     [usageTrendQuery.data?.data]
   )
 
-  const summaryValues = useMemo(() => {
-    return {
-      usedDisplay: formatQuota(usedQuota),
-      requestCountDisplay: formatNumber(requestCount),
-    }
-  }, [requestCount, usedQuota])
-
-  const currencyEnabledFromStore = isCurrencyDisplayEnabled()
-  const statusCurrencyFlag =
-    typeof status?.display_in_currency === 'boolean'
-      ? Boolean(status.display_in_currency)
-      : undefined
-  const currencyEnabled =
-    statusCurrencyFlag !== undefined
-      ? statusCurrencyFlag
-      : currencyEnabledFromStore
-  const currencyLabel = currencyEnabled ? getCurrencyLabel() : 'Tokens'
-
-  const sparklineData = useMemo(
-    () =>
-      buildSummarySparklines(
-        rawTrend,
-        remainQuota,
-        summaryTimeRange.start_timestamp,
-        summaryTimeRange.end_timestamp
-      ),
-    [
-      rawTrend,
-      remainQuota,
-      summaryTimeRange.end_timestamp,
-      summaryTimeRange.start_timestamp,
-    ]
-  )
-
   const pillars = useMemo(
     () =>
       buildPillarBuckets(
@@ -307,10 +204,9 @@ export function SummaryCards() {
   )
 
   const healthLevel = getHealthLevel(remainQuota, recentUsage)
-  const healthCfg = HEALTH_CONFIG[healthLevel]
   const runwayDays = getRunwayDays(remainQuota, recentUsage)
-
   const todayUsageDisplay = formatQuota(recentUsage)
+
   let runwayDisplay: string
   if (runwayDays !== null) {
     if (runwayDays < 1) {
@@ -325,29 +221,6 @@ export function SummaryCards() {
   } else {
     runwayDisplay = t('No recent usage')
   }
-
-  const items = useSummaryCardsConfig({
-    ...summaryValues,
-    todayUsageDisplay,
-    currencyEnabled,
-    currencyLabel,
-  }).map((config, index) => {
-    const tones = ['accent-1', 'accent-2', 'accent-3'] as const
-
-    return {
-      key: config.key,
-      title: config.title,
-      value: config.value,
-      desc: config.description,
-      icon: config.icon,
-      tone: tones[index] ?? 'accent-3',
-      sparkline:
-        config.key === 'todayUsage'
-          ? sparklineData.usage
-          : getSummarySparkline(config.key, sparklineData),
-      sparklineVariant: 'line' as const,
-    }
-  })
 
   const maxPillarValue = useMemo(() => {
     let maxVal = 0
@@ -385,14 +258,14 @@ export function SummaryCards() {
   const quickSdkCmd = buildQuickSdkCommand(activeSdk, baseOrigin)
 
   return (
-    <div className='grid gap-4 xl:grid-cols-[minmax(360px,0.96fr)_minmax(0,1.3fr)] xl:items-stretch'>
+    <div className='grid gap-4 xl:grid-cols-[minmax(420px,1.02fr)_minmax(0,1.24fr)] xl:items-stretch'>
       {/* Left: Flagship 3D 4-Blade AI Optical Router Showcase */}
       <RelayRouterStage requestCount={requestCount} />
 
       {/* Right Column: CoreDrill 24h Pillars + E-KOOL Balance Block & Plume Quick-Connect */}
       <div className='flex min-w-0 flex-col gap-4'>
         {/* Top panel: Usage at a glance + CoreDrill Pillars */}
-        <div className='fxc-paper flex flex-col gap-4 p-4 sm:p-5'>
+        <div className='fxc-paper flex flex-col justify-between gap-4 p-5'>
           <div className='flex flex-wrap items-start justify-between gap-2'>
             <div>
               <h3 className='fxc-label'>{t('Usage at a glance')}</h3>
@@ -434,31 +307,34 @@ export function SummaryCards() {
             </div>
           </div>
 
-          <div className='grid items-end gap-4 md:grid-cols-[152px_minmax(0,1fr)]'>
+          <div className='grid items-end gap-4 md:grid-cols-[164px_minmax(0,1fr)]'>
             <div className='min-w-0'>
-              <div className='truncate font-mono text-[34px] leading-none font-bold tracking-tight tabular-nums'>
+              <div className='truncate font-mono text-[40px] leading-none font-bold tracking-tight tabular-nums'>
                 {headlineReadout}
               </div>
-              <div className='text-muted-foreground mt-1.5 text-xs'>
-                {t('Last 24h usage')}
+              <div className='text-muted-foreground mt-2 text-xs'>
+                {t('Last 24h usage')} · {t('Total Usage')}{' '}
+                {formatQuota(usedQuota)}
               </div>
-              <Button
-                variant='outline'
-                size='sm'
-                className='mt-3 h-7 px-2.5 text-xs'
-                render={
-                  <Link
-                    to='/dashboard/$section'
-                    params={{ section: 'models' }}
-                  />
-                }
-              >
-                <span>{t('Analytics')}</span>
-                <ArrowRight data-icon='inline-end' />
-              </Button>
+              <div className='mt-3 flex flex-wrap items-center gap-2'>
+                <Button
+                  variant='outline'
+                  size='sm'
+                  className='h-7 px-2.5 text-xs'
+                  render={
+                    <Link
+                      to='/dashboard/$section'
+                      params={{ section: 'models' }}
+                    />
+                  }
+                >
+                  <span>{t('Analytics')}</span>
+                  <ArrowRight data-icon='inline-end' />
+                </Button>
+              </div>
             </div>
 
-            <div className='cd-pillars'>
+            <div className='cd-pillars h-[156px]'>
               {pillars.map((point, idx) => {
                 const rawVal =
                   pillarMetric === 'usage' ? point.usage : point.requests
@@ -491,84 +367,69 @@ export function SummaryCards() {
               })}
             </div>
           </div>
-
-          <StaggerContainer className='grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3'>
-            {items.map((it) => (
-              <StaggerItem key={it.key} className='fxc-cell'>
-                <StatCard
-                  title={it.title}
-                  value={it.value}
-                  description={it.desc}
-                  icon={it.icon}
-                  tone={it.tone}
-                  sparkline={it.sparkline}
-                  sparklineVariant={it.sparklineVariant}
-                  loading={loading}
-                  compactMobile
-                />
-              </StaggerItem>
-            ))}
-          </StaggerContainer>
         </div>
 
-        {/* Bottom 2-col row: E-KOOL Signal-Orange Balance Card + Plume Quick-Connect */}
+        {/* Bottom 2-col row: E-KOOL Signal-Orange Balance Block + Plume Quick-Connect */}
         <div className='grid flex-1 gap-4 md:grid-cols-[1.08fr_1fr]'>
-          <Ticket
-            tone='orange'
-            className='justify-between gap-3 px-5 py-5'
-            notchY='58%'
-          >
-            <div className='flex items-center justify-between gap-2'>
-              <span className='fxc-ticket-k'>{t('Credit remaining')}</span>
-              <span className='inline-flex items-center gap-1.5 rounded-full bg-black/20 px-2.5 py-0.5 text-[11px] font-semibold'>
-                <span
-                  className={cn('size-2 rounded-full', healthCfg.dotClass)}
-                  aria-hidden='true'
-                />
-                {t(healthCfg.labelKey)}
+          <div className='cd-orange-block' data-wm='¥1=$1'>
+            <div>
+              <div className='flex items-center justify-between gap-2 font-mono text-[10.5px] tracking-wider uppercase opacity-90'>
+                <span>{t('Credit remaining')}</span>
+                <span className='inline-flex items-center gap-1.5 rounded-full bg-black/22 px-2.5 py-0.5 text-[10px] font-semibold'>
+                  <span
+                    className={cn(
+                      'size-1.5 rounded-full',
+                      HEALTH_DOT[healthLevel]
+                    )}
+                    aria-hidden='true'
+                  />
+                  {runwayDisplay}
+                </span>
+              </div>
+
+              <div className='mt-3 font-mono text-[48px] leading-none font-bold tracking-tight tabular-nums'>
+                {formatQuota(remainQuota)}
+              </div>
+
+              <div className='mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] opacity-90'>
+                <span className='inline-flex items-center gap-1'>
+                  <Flame className='size-3' aria-hidden='true' />
+                  {t('Last 24h usage')} {formatQuota(recentUsage)}
+                </span>
+                <span className='inline-flex items-center gap-1'>
+                  {runwayDays !== null && runwayDays < 3 ? (
+                    <TrendingDown className='size-3' aria-hidden='true' />
+                  ) : (
+                    <ShieldCheck className='size-3' aria-hidden='true' />
+                  )}
+                  {formatNumber(requestCount)} {t('Requests')}
+                </span>
+              </div>
+            </div>
+
+            <div className='mt-4 flex items-center justify-between border-t border-white/25 pt-3'>
+              <div className='flex items-center gap-2'>
+                <Link
+                  to='/wallet'
+                  className='inline-flex h-8 items-center rounded-full bg-white px-3.5 text-xs font-bold text-[#0a0a0a] shadow-sm transition-colors hover:bg-[#141413] hover:text-white'
+                >
+                  {t('Top-up')}
+                </Link>
+                <Link
+                  to='/wallet'
+                  className='inline-flex h-8 items-center rounded-full border border-white/55 px-3 text-xs font-semibold text-white transition-colors hover:bg-white hover:text-[#0a0a0a]'
+                >
+                  {t('Wallet')}
+                </Link>
+              </div>
+              <span
+                className='font-mono text-2xl leading-none'
+                aria-hidden='true'
+              >
+                ↗
               </span>
             </div>
-
-            <div className='fxc-ticket-v'>{formatQuota(remainQuota)}</div>
-
-            <hr className='fxc-ticket-rule' />
-
-            <div className='grid grid-cols-2 gap-3 text-[12px]'>
-              <div className='min-w-0'>
-                <div className='flex items-center gap-1 font-semibold opacity-80'>
-                  <Flame className='size-3 shrink-0' aria-hidden='true' />
-                  <span className='truncate'>{t('Last 24h usage')}</span>
-                </div>
-                <div className='mt-1 truncate font-mono text-sm font-bold tabular-nums'>
-                  {formatQuota(recentUsage)}
-                </div>
-              </div>
-              <div className='min-w-0'>
-                <div className='flex items-center gap-1 font-semibold opacity-80'>
-                  {runwayDays !== null && runwayDays < 3 ? (
-                    <TrendingDown
-                      className='size-3 shrink-0'
-                      aria-hidden='true'
-                    />
-                  ) : (
-                    <ShieldCheck
-                      className='size-3 shrink-0'
-                      aria-hidden='true'
-                    />
-                  )}
-                  <span className='truncate'>{t('Runway')}</span>
-                </div>
-                <div className='mt-1 truncate font-mono text-sm font-bold tabular-nums'>
-                  {runwayDisplay}
-                </div>
-              </div>
-            </div>
-
-            <Button className='justify-between' render={<Link to='/wallet' />}>
-              <span>{t('Wallet')}</span>
-              <ArrowRight data-icon='inline-end' />
-            </Button>
-          </Ticket>
+          </div>
 
           {/* Plume 2x2 Quick-Connect Panel */}
           <div className='fxc-paper flex flex-col justify-between gap-3 p-4 sm:p-5'>
@@ -589,7 +450,7 @@ export function SummaryCards() {
                     onClick={() => setActiveSdk(tile.id)}
                     aria-pressed={isOn}
                     className={cn(
-                      'flex h-[62px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border transition-all',
+                      'flex h-[66px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border transition-all',
                       isOn
                         ? 'border-[#141413] bg-[#141413] text-white shadow-md dark:border-[#ff4f1f] dark:bg-[#ff4f1f]'
                         : 'border-[var(--fx-rule)] bg-[var(--fx-stone)] text-[var(--fx-ink)] hover:border-[var(--fx-ink)]'

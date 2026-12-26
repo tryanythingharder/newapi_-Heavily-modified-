@@ -7829,6 +7829,24 @@
     "Page Balance Pool": "Tổng số dư trang",
     "User Groups": "Nhóm người dùng",
     "Total Codes": "Tổng số mã",
-    "Available Value": "Giá trị khả dụng"
+    "Available Value": "Giá trị khả dụng",
+    "Hardware Keycard Vault": "Kho thẻ khóa phần cứng",
+    "Instant": "Tức thì",
+    "Key Consumption Breakdown": "Phân bổ tiêu thụ theo khóa",
+    "Keys": "khóa",
+    "Call Activity & Token Distribution": "Hoạt động gọi API & phân bổ token",
+    "Model Cost Breakdown": "Phân bổ chi phí theo mô hình",
+    "Current page distribution by model": "Phân bổ trang hiện tại theo mô hình",
+    "Channel Health Matrix": "Ma trận sức khỏe kênh",
+    "Hover any node LED to inspect real channel telemetry": "Di chuột vào đèn LED để xem chỉ số kênh thực tế",
+    "Protocol Latency Comparison": "So sánh độ trễ theo giao thức",
+    "Average response latency by channel protocol": "Độ trễ phản hồi trung bình theo giao thức",
+    "Tenant Quota & Usage Distribution": "Phân bổ hạn mức & sử dụng người dùng",
+    "Voucher Minting Press": "Đài phát hành mã quy đổi",
+    "Expiring": "Có thời hạn",
+    "Permanent": "Vĩnh viễn",
+    "Redeemed on page": "Đã dùng trên trang này",
+    "Redemption Rate": "Tỷ lệ quy đổi",
+    "Activated share of current redemption codes": "Tỷ lệ mã đã kích hoạt trong danh sách"
   }
 }

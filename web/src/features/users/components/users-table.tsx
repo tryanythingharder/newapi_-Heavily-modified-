@@ -22,7 +22,6 @@ import type { OnChangeFn, SortingState } from '@tanstack/react-table'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { StatSticker } from '@/components/console-fridge'
 import {
   DISABLED_ROW_DESKTOP,
   DISABLED_ROW_MOBILE,
@@ -31,7 +30,6 @@ import {
 } from '@/components/data-table'
 import { useMediaQuery } from '@/hooks'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
-import { formatNumber, formatQuota } from '@/lib/format'
 import {
   createServerError,
   requireServerSuccess,
@@ -48,6 +46,7 @@ import type { User, UserSortBy } from '../types'
 import { DataTableBulkActions } from './data-table-bulk-actions'
 import { useUsersColumns } from './users-columns'
 import { useUsers } from './users-provider'
+import { UsersTelemetryHero } from './users-telemetry-hero'
 
 const route = getRouteApi('/_authenticated/users/')
 
@@ -64,7 +63,7 @@ function isDisabledUserRow(user: User) {
   return isUserDeleted(user) || user.status === USER_STATUS.DISABLED
 }
 
-export function UsersTable() {
+export function UsersTable(props?: { showTelemetryHero?: boolean }) {
   const { t } = useTranslation()
   const columns = useUsersColumns()
   const { refreshTrigger } = useUsers()
@@ -216,45 +215,15 @@ export function UsersTable() {
     ensurePageInRange,
   })
 
-  const userStats = useMemo(() => {
-    const list = data?.items ?? []
-    let activeCount = 0
-    let quotaPool = 0
-    for (const u of list) {
-      if (!isDisabledUserRow(u)) activeCount += 1
-      quotaPool += Number(u.quota) || 0
-    }
-    return { activeCount, quotaPool }
-  }, [data?.items])
-
   return (
-    <div className='flex h-full min-h-0 flex-col'>
-      <div className='cd-admin-strip hidden md:grid'>
-        <StatSticker
-          tone='ink'
-          label={t('Total Users')}
-          value={formatNumber(data?.total ?? users.length)}
-          loading={isLoading}
+    <div className='flex min-h-0 flex-col'>
+      {props?.showTelemetryHero && (
+        <UsersTelemetryHero
+          users={users}
+          total={data?.total ?? users.length}
+          groupCount={groupsData?.data?.length ?? 0}
         />
-        <StatSticker
-          tone='mint'
-          label={t('Active')}
-          value={formatNumber(userStats.activeCount)}
-          loading={isLoading}
-        />
-        <StatSticker
-          tone='orange'
-          label={t('Page Balance Pool')}
-          value={formatQuota(userStats.quotaPool)}
-          loading={isLoading}
-        />
-        <StatSticker
-          tone='paper'
-          label={t('User Groups')}
-          value={formatNumber(groupsData?.data?.length ?? 0)}
-          loading={isLoading}
-        />
-      </div>
+      )}
       <div className='min-h-0 flex-1'>
         <DataTablePage
           table={table}

@@ -30,9 +30,9 @@ export function ApiKeys() {
   const { t } = useTranslation()
   return (
     <ApiKeysProvider>
-      <SectionPageLayout fixedContent>
+      <SectionPageLayout>
         <SectionPageLayout.Content>
-          <ConsolePage className='h-full'>
+          <ConsolePage>
             <ConsoleHead
               no='02'
               kicker={t('Credentials')}
@@ -47,9 +47,7 @@ export function ApiKeys() {
               )}
               actions={<ApiKeysPrimaryButtons />}
             />
-            <div className='min-h-0 flex-1'>
-              <ApiKeysTable />
-            </div>
+            <ApiKeysTable showVaultHero />
           </ConsolePage>
         </SectionPageLayout.Content>
       </SectionPageLayout>

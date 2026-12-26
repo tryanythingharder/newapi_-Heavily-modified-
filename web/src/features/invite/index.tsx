@@ -1,4 +1,4 @@
-import { Clock, TrendingUp, Users, Wallet } from 'lucide-react'
+import { Wallet } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -6,8 +6,6 @@ import {
   ConsoleHead,
   ConsolePage,
   MagnetPin,
-  StatSticker,
-  Ticket,
 } from '@/components/console-fridge'
 import { CopyButton } from '@/components/copy-button'
 import { SectionPageLayout } from '@/components/layout'
@@ -91,29 +89,6 @@ export function InvitePage() {
     }
   }
 
-  const stats = [
-    {
-      label: t('Invited Users'),
-      value: String(user?.aff_count ?? 0),
-      icon: Users,
-    },
-    {
-      label: t('Total Rebates'),
-      value: formatQuota(user?.aff_history_quota ?? 0),
-      icon: TrendingUp,
-    },
-    {
-      label: t('Available'),
-      value: formatQuota(available),
-      icon: Wallet,
-    },
-    {
-      label: t('Settling'),
-      value: formatQuota(pendingQuota),
-      icon: Clock,
-    },
-  ]
-
   const steps = [
     t('Share your invite link; new users register through it.'),
     t(
@@ -124,14 +99,7 @@ export function InvitePage() {
     ),
     t('Transfer invitation quota to your balance and use it for API calls.'),
   ]
-  const stepPins = ['#ff4f1f', '#2f6bd9', '#9be7c4', '#ffd23f']
-
-  const transferButton = (
-    <Button onClick={() => setTransferOpen(true)} disabled={available <= 0}>
-      <Wallet data-icon='inline-start' />
-      {t('Transfer to Balance')}
-    </Button>
-  )
+  const stepPins = ['#ff4f1f', '#2558d9', '#178a4e', '#ffd23f']
 
   return (
     <SectionPageLayout>
@@ -149,52 +117,92 @@ export function InvitePage() {
             sub={t(
               'Invite friends to sign up. When they top up with a redemption code for the first time, you earn a rebate.'
             )}
-            actions={transferButton}
           />
 
           {loading ? (
-            <div className='grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)]'>
-              <Skeleton className='h-44 rounded-2xl' />
-              <Skeleton className='h-44 rounded-2xl' />
+            <div className='grid gap-4 lg:grid-cols-[1.22fr_1fr]'>
+              <Skeleton className='h-48 rounded-2xl' />
+              <Skeleton className='h-48 rounded-2xl' />
             </div>
           ) : (
             <>
-              <div className='grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)] lg:items-stretch'>
-                <Ticket
-                  className='justify-between gap-4 px-7 py-5'
-                  notchY='56%'
-                >
-                  <span className='fxc-ticket-k'>{t('Your invite link')}</span>
-                  <div className='font-mono text-lg leading-snug font-bold break-all'>
-                    {affiliateLink}
+              <div className='grid gap-4 lg:grid-cols-[1.22fr_1fr] lg:items-stretch'>
+                {/* Left: E-KOOL Signal-Orange Referral Pass */}
+                <div className='cd-orange-block' data-wm='5%'>
+                  <div className='flex items-center justify-between gap-2 font-mono text-[10.5px] tracking-wider uppercase opacity-90'>
+                    <span>{t('Your invite link')}</span>
+                    <span className='rounded-full bg-black/22 px-2.5 py-0.5 text-[10px]'>
+                      {t('Invited Users')} · {user?.aff_count ?? 0}
+                    </span>
                   </div>
-                  <hr className='fxc-ticket-rule' />
-                  <div className='flex items-center justify-between gap-3'>
-                    <span className='text-sm'>
+
+                  <div className='mt-4'>
+                    <div className='flex items-center justify-between gap-2 rounded-xl bg-black/22 px-3.5 py-2.5 font-mono text-xs'>
+                      <span className='truncate'>{affiliateLink}</span>
+                      <CopyButton
+                        value={affiliateLink}
+                        variant='default'
+                        size='sm'
+                        tooltip={t('Copy referral link')}
+                        aria-label={t('Copy referral link')}
+                        className='h-7 bg-white px-2.5 text-[#0a0a0a] hover:bg-[#141413] hover:text-white'
+                      />
+                    </div>
+                  </div>
+
+                  <div className='mt-4 flex items-center justify-between border-t border-white/25 pt-3'>
+                    <span className='font-mono text-xs'>
                       {t('Invitation code')}:{' '}
-                      <span className='font-mono font-bold tracking-wider'>
-                        {user?.aff_code || '—'}
+                      <b className='tracking-wider'>{user?.aff_code || '—'}</b>
+                    </span>
+                    <span
+                      className='font-mono text-2xl leading-none'
+                      aria-hidden='true'
+                    >
+                      ↗
+                    </span>
+                  </div>
+                </div>
+
+                {/* Right: Plume Matte Obsidian Affiliate Summary */}
+                <div className='cd-obsidian flex flex-col justify-between p-5'>
+                  <div className='flex items-center justify-between font-mono text-[10px] tracking-wider text-[#f4f1ea]/55 uppercase'>
+                    <span>AFFILIATE SUMMARY</span>
+                    <span className='inline-flex items-center gap-1.5 text-[#5ee39a]'>
+                      <span>{t('Settling')}</span>
+                      <span className='tabular-nums'>
+                        {formatQuota(pendingQuota)}
                       </span>
                     </span>
-                    <CopyButton
-                      value={affiliateLink}
-                      variant='outline'
-                      tooltip={t('Copy referral link')}
-                      aria-label={t('Copy referral link')}
-                    />
                   </div>
-                </Ticket>
 
-                <div className='fxc-stats is-2'>
-                  {stats.map((item, index) => (
-                    <StatSticker
-                      key={item.label}
-                      label={item.label}
-                      value={item.value}
-                      tone={index === 2 ? 'mint' : 'paper'}
-                      icon={<item.icon aria-hidden='true' />}
-                    />
-                  ))}
+                  <div className='mt-3 grid grid-cols-2 gap-4'>
+                    <div>
+                      <span className='font-mono text-[10px] text-[#f4f1ea]/55'>
+                        {t('Available')}
+                      </span>
+                      <div className='mt-1 font-mono text-[38px] leading-none font-bold text-[#5ee39a] tabular-nums'>
+                        {formatQuota(available)}
+                      </div>
+                    </div>
+                    <div>
+                      <span className='font-mono text-[10px] text-[#f4f1ea]/55'>
+                        {t('Total Rebates')} · {user?.aff_count ?? 0}
+                      </span>
+                      <div className='mt-1 font-mono text-[38px] leading-none font-bold text-[#f4f1ea] tabular-nums'>
+                        {formatQuota(user?.aff_history_quota ?? 0)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <Button
+                    className='mt-4 h-10 w-full'
+                    onClick={() => setTransferOpen(true)}
+                    disabled={available <= 0}
+                  >
+                    <Wallet data-icon='inline-start' />
+                    {t('Transfer to Balance')}
+                  </Button>
                 </div>
               </div>
 

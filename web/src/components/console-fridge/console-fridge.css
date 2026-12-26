@@ -782,56 +782,60 @@ html.dark .fxc-shell [data-sidebar='menu-sub-button'][data-active='true'] svg {
   width: 100%;
 }
 
-/* Editorial Braun subbar page head */
+/* Editorial Braun subbar page head (compact single-row parity with prototype) */
 .fxc-head {
   position: relative;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px 20px;
-  padding: 6px 2px 14px;
-  border-bottom: 1px solid var(--fx-hair2);
+  gap: 8px 18px;
+  padding: 2px 2px 10px;
+  border-bottom: 1px solid var(--fx-rule);
 }
 .fxc-head-main {
   min-width: 0;
   flex: 1 1 380px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
 }
 .fxc-kicker {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   font-family: var(--fx-mono), var(--fx-cjk);
   font-weight: 600;
-  font-size: 11px;
-  letter-spacing: 0.1em;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--fx-mute);
 }
 .fxc-kicker-no {
   display: inline-grid;
   place-items: center;
-  min-width: 28px;
-  height: 21px;
+  min-width: 26px;
+  height: 22px;
   padding: 0 6px;
   border-radius: 6px;
   background: #141413;
   color: #f4f1ea;
   font-family: var(--fx-narrow), var(--fx-mono);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
 }
 html.dark .fxc-kicker-no {
   background: var(--fx-orange);
   color: #fff;
 }
 .fxc-title {
-  margin-top: 6px;
+  margin-top: 0;
   font-family: var(--fx-cjk);
   font-weight: 900;
-  font-size: clamp(22px, 2.2vw, 30px);
-  line-height: 1.12;
+  font-size: clamp(20px, 1.8vw, 24px);
+  line-height: 1.1;
   letter-spacing: -0.02em;
   color: var(--fx-ink);
   word-break: keep-all;
@@ -841,18 +845,17 @@ html.dark .fxc-kicker-no {
   color: var(--fx-orange);
 }
 .fxc-sub {
-  margin-top: 5px;
-  max-width: 740px;
-  font-size: 13px;
-  line-height: 1.55;
+  margin-top: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
   color: var(--fx-mute);
 }
 .fxc-sub b {
   color: var(--fx-ink);
   font-family: var(--fx-mono);
   font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 6px;
+  padding: 1px 5px;
+  border-radius: 5px;
   background: var(--fx-stone);
 }
 .fxc-actions {
@@ -2425,4 +2428,237 @@ html.dark .cd-port-key.is-on {
   font-family: var(--fx-mono);
   font-size: 11.5px;
   border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* ============================================================
+   8. PROTOTYPE 1-TO-1 HERO STAGES (Keycard, Voucher, Matrix, Scope, Blocks)
+   ============================================================ */
+.cd-orange-block {
+  border-radius: 20px;
+  background: linear-gradient(155deg, #ff5b2b 0%, #f04012 100%);
+  color: #ffffff;
+  padding: 18px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    0 12px 26px rgba(255, 79, 31, 0.26),
+    0 1px 0 rgba(255, 255, 255, 0.34) inset;
+}
+.cd-orange-block::after {
+  content: attr(data-wm);
+  position: absolute;
+  right: -2px;
+  top: 8px;
+  font-family: var(--fx-narrow);
+  font-weight: 700;
+  font-size: 70px;
+  line-height: 1;
+  opacity: 0.11;
+  pointer-events: none;
+}
+
+/* 3D-Tilt Hardware Keycard (API Keys Vault) */
+.cd-hw-keycard {
+  width: 100%;
+  max-width: 448px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #1b1a18 0%, #10100f 55%, #1d1a16 100%);
+  color: #f4f1ea;
+  padding: 18px 20px 16px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 18px 36px rgba(10, 10, 10, 0.28),
+    0 1px 0 rgba(255, 255, 255, 0.14) inset;
+  transition:
+    transform 0.2s ease-out,
+    filter 0.22s,
+    opacity 0.22s;
+  transform-style: preserve-3d;
+}
+.cd-hw-keycard.is-off {
+  filter: grayscale(0.85);
+  opacity: 0.65;
+}
+.cd-hw-keycard::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    260px circle at var(--kx, 75%) var(--ky, 20%),
+    rgba(255, 79, 31, 0.28),
+    transparent 62%
+  );
+  pointer-events: none;
+}
+.cd-hw-chip {
+  width: 34px;
+  height: 24px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #e5d8b8 0%, #c8b68c 55%, #9e8d67 100%);
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  position: relative;
+}
+.cd-hw-chip::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: 2px;
+}
+
+/* 3D-Tilt Perforated Gold & Obsidian Voucher Press (Redemption Codes) */
+.cd-hw-voucher {
+  width: 100%;
+  max-width: 468px;
+  border-radius: 16px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1b1a17 0%, #121210 62%, #241d15 100%);
+  color: #f4f1ea;
+  border: 1px solid rgba(255, 210, 63, 0.36);
+  box-shadow: 0 18px 36px rgba(10, 10, 10, 0.26);
+  transition: transform 0.2s ease-out;
+  transform-style: preserve-3d;
+}
+.cd-hw-voucher::before,
+.cd-hw-voucher::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--fx-cream);
+  transform: translateY(-50%);
+  z-index: 4;
+}
+.cd-hw-voucher::before {
+  left: -10px;
+}
+.cd-hw-voucher::after {
+  right: -10px;
+}
+.cd-vch-stripe {
+  background: linear-gradient(90deg, var(--fx-yellow) 0%, #ffb72b 100%);
+  color: #0a0a0a;
+  padding: 7px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--fx-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+/* Channel Health Matrix LED tiles (Admin Channels) */
+.cd-ch-matrix {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 7px;
+}
+.cd-ch-tile {
+  border-radius: 9px;
+  padding: 7px 5px 6px;
+  background: rgba(244, 241, 234, 0.06);
+  border: 1px solid rgba(244, 241, 234, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: var(--fx-mono);
+  font-size: 9.5px;
+  color: rgba(244, 241, 234, 0.75);
+}
+.cd-ch-tile:hover,
+.cd-ch-tile.is-hi {
+  background: rgba(255, 79, 31, 0.18);
+  border-color: var(--fx-orange);
+  color: #ffffff;
+  transform: translateY(-1.5px);
+}
+.cd-ch-tile i {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #4fe08c;
+  box-shadow: 0 0 8px rgba(79, 224, 140, 0.65);
+}
+.cd-ch-tile.is-slow i {
+  background: #ffd23f;
+  box-shadow: 0 0 8px rgba(255, 210, 63, 0.55);
+}
+.cd-ch-tile.is-off {
+  opacity: 0.58;
+  background: rgba(255, 79, 31, 0.08);
+  border-color: rgba(255, 79, 31, 0.35);
+}
+.cd-ch-tile.is-off i {
+  background: var(--fx-orange);
+  box-shadow: 0 0 6px var(--fx-orange);
+}
+
+/* Dot-Matrix Activity Oscilloscope (Usage Logs) */
+.cd-dm-scope {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  gap: 4px;
+  height: 72px;
+  align-items: end;
+}
+.cd-dm-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+  padding: 2px 0;
+  border-radius: 4px;
+  transition: background 0.12s;
+}
+.cd-dm-col:hover {
+  background: rgba(255, 79, 31, 0.18);
+}
+.cd-dm-col i {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(244, 241, 234, 0.32);
+}
+.cd-dm-col i.hi {
+  background: #f4f1ea;
+}
+.cd-dm-col i.ok {
+  background: #5ee39a;
+}
+.cd-dm-col i.or {
+  background: var(--fx-orange);
+  box-shadow: 0 0 6px var(--fx-orange);
+}
+
+/* Dark ruler override inside obsidian panels */
+.cd-obsidian .cd-ruler {
+  border-bottom-color: rgba(244, 241, 234, 0.2);
+}
+.cd-obsidian .cd-ruler span {
+  background: rgba(244, 241, 234, 0.24);
+}
+.cd-obsidian .cd-ruler span.maj {
+  background: rgba(244, 241, 234, 0.78);
+}
+
+/* System Settings form card wrapper */
+.cd-settings-card {
+  background: var(--fx-paper);
+  color: var(--fx-ink);
+  border: 1px solid var(--fx-hair2);
+  border-radius: 20px;
+  box-shadow: var(--fx-bevel-out);
+  padding: 20px 24px;
 }

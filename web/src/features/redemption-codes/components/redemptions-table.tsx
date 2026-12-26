@@ -21,7 +21,6 @@ import { getRouteApi } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { StatSticker } from '@/components/console-fridge'
 import {
   DISABLED_ROW_DESKTOP,
   DISABLED_ROW_MOBILE,
@@ -30,7 +29,6 @@ import {
 } from '@/components/data-table'
 import { useMediaQuery } from '@/hooks'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
-import { formatNumber, formatQuota } from '@/lib/format'
 import { createServerError } from '@/lib/server-error-message'
 
 import { getRedemptions, searchRedemptions } from '../api'
@@ -45,6 +43,7 @@ import { DataTableBulkActions } from './data-table-bulk-actions'
 import { useRedemptionsColumns } from './redemptions-columns'
 import { RedemptionsMobileList } from './redemptions-mobile-list'
 import { useRedemptions } from './redemptions-provider'
+import { RedemptionsVoucherHero } from './redemptions-voucher-hero'
 
 const route = getRouteApi('/_authenticated/redemption-codes/')
 
@@ -55,7 +54,7 @@ function isDisabledRedemptionRow(redemption: Redemption) {
   )
 }
 
-export function RedemptionsTable() {
+export function RedemptionsTable(props?: { showVoucherHero?: boolean }) {
   const { t } = useTranslation()
   const columns = useRedemptionsColumns()
   const { refreshTrigger } = useRedemptions()
@@ -159,53 +158,14 @@ export function RedemptionsTable() {
     [t]
   )
 
-  const redemptionStats = useMemo(() => {
-    const list = data?.items ?? []
-    let unused = 0
-    let used = 0
-    let unusedValue = 0
-    for (const item of list) {
-      if (
-        item.status === REDEMPTION_STATUS.ENABLED &&
-        !isRedemptionExpired(item.expired_time, item.status)
-      ) {
-        unused += 1
-        unusedValue += Number(item.quota) || 0
-      } else if (item.status === REDEMPTION_STATUS.USED) {
-        used += 1
-      }
-    }
-    return { unused, used, unusedValue }
-  }, [data?.items])
-
   return (
-    <div className='flex h-full min-h-0 flex-col'>
-      <div className='cd-admin-strip hidden md:grid'>
-        <StatSticker
-          tone='ink'
-          label={t('Total Codes')}
-          value={formatNumber(data?.total ?? redemptions.length)}
-          loading={isLoading}
+    <div className='flex min-h-0 flex-col'>
+      {props?.showVoucherHero && (
+        <RedemptionsVoucherHero
+          redemptions={redemptions}
+          total={data?.total ?? redemptions.length}
         />
-        <StatSticker
-          tone='orange'
-          label={t('Unused')}
-          value={formatNumber(redemptionStats.unused)}
-          loading={isLoading}
-        />
-        <StatSticker
-          tone='mint'
-          label={t('Used')}
-          value={formatNumber(redemptionStats.used)}
-          loading={isLoading}
-        />
-        <StatSticker
-          tone='paper'
-          label={t('Available Value')}
-          value={formatQuota(redemptionStats.unusedValue)}
-          loading={isLoading}
-        />
-      </div>
+      )}
       <div className='min-h-0 flex-1'>
         <DataTablePage
           table={table}

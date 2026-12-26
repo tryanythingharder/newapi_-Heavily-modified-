@@ -7829,6 +7829,24 @@
     "Page Balance Pool": "表示中残高合計",
     "User Groups": "ユーザーグループ",
     "Total Codes": "コード総数",
-    "Available Value": "未使用額面合計"
+    "Available Value": "未使用額面合計",
+    "Hardware Keycard Vault": "ハードウェアキーカード庫",
+    "Instant": "即時反映",
+    "Key Consumption Breakdown": "キー別クォータ消費内訳",
+    "Keys": "キー",
+    "Call Activity & Token Distribution": "呼び出し波形とトークン分布",
+    "Model Cost Breakdown": "モデル別コスト内訳",
+    "Current page distribution by model": "現在ページのモデル別内訳",
+    "Channel Health Matrix": "チャネル健全性マトリクス",
+    "Hover any node LED to inspect real channel telemetry": "LEDにカーソルを合わせてチャネル詳細を確認",
+    "Protocol Latency Comparison": "プロトコル別平均応答遅延",
+    "Average response latency by channel protocol": "チャネルプロトコル別の平均応答時間",
+    "Tenant Quota & Usage Distribution": "テナント残高・消費分布",
+    "Voucher Minting Press": "バウチャー発行台",
+    "Expiring": "期限付き",
+    "Permanent": "無期限",
+    "Redeemed on page": "このページの使用済み合計",
+    "Redemption Rate": "引換率",
+    "Activated share of current redemption codes": "表示中コードの使用済み割合"
   }
 }

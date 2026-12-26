@@ -7829,6 +7829,24 @@
     "Page Balance Pool": "Баланс (страница)",
     "User Groups": "Группы пользователей",
     "Total Codes": "Всего кодов",
-    "Available Value": "Доступная сумма"
+    "Available Value": "Доступная сумма",
+    "Hardware Keycard Vault": "Хранилище ключ-карт",
+    "Instant": "Мгновенно",
+    "Key Consumption Breakdown": "Расход квоты по ключам",
+    "Keys": "ключ.",
+    "Call Activity & Token Distribution": "Активность вызовов и распределение токенов",
+    "Model Cost Breakdown": "Расход по моделям",
+    "Current page distribution by model": "Распределение текущей страницы по моделям",
+    "Channel Health Matrix": "Матрица состояния каналов",
+    "Hover any node LED to inspect real channel telemetry": "Наведите на индикатор узла для просмотра телеметрии",
+    "Protocol Latency Comparison": "Сравнение задержек по протоколам",
+    "Average response latency by channel protocol": "Среднее время отклика по протоколам",
+    "Tenant Quota & Usage Distribution": "Распределение квот и расхода пользователей",
+    "Voucher Minting Press": "Выпуск кодов пополнения",
+    "Expiring": "Срок ограничен",
+    "Permanent": "Бессрочный",
+    "Redeemed on page": "Активировано на странице",
+    "Redemption Rate": "Доля активации",
+    "Activated share of current redemption codes": "Доля активированных кодов в списке"
   }
 }

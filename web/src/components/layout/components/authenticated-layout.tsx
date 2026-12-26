@@ -46,6 +46,7 @@ function AuthenticatedShell(props: AuthenticatedLayoutProps) {
         <SidebarProvider
           defaultOpen={defaultOpen}
           className='fxc-shell flex-col'
+          style={{ '--sidebar-width': '13.25rem' } as React.CSSProperties}
         >
           <SkipToMain />
           <AppHeader />

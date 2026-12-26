@@ -30,7 +30,6 @@ import { useState, useMemo, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
-import { StatSticker } from '@/components/console-fridge'
 import {
   DISABLED_ROW_DESKTOP,
   DISABLED_ROW_MOBILE,
@@ -49,7 +48,6 @@ import {
 import { useMediaQuery } from '@/hooks'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { hasPermission } from '@/lib/admin-permissions'
-import { formatNumber } from '@/lib/format'
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
@@ -80,6 +78,7 @@ import {
 import { ChannelPriorityDropHint } from './channel-priority-drop-hint'
 import { ChannelTypeLogo } from './channel-type-badge'
 import { useChannelsColumns } from './channels-columns'
+import { ChannelsMatrixHero } from './channels-matrix-hero'
 import { useChannels } from './channels-provider'
 import { DataTableBulkActions } from './data-table-bulk-actions'
 
@@ -104,7 +103,7 @@ function isDisabledChannelRow(channel: Channel) {
   )
 }
 
-export function ChannelsTable() {
+export function ChannelsTable(props?: { showMatrixHero?: boolean }) {
   const { t } = useTranslation()
   const {
     enableTagMode,
@@ -502,23 +501,6 @@ export function ChannelsTable() {
     })),
   ]
 
-  const channelStats = useMemo(() => {
-    let enabled = 0
-    let disabled = 0
-    let latSum = 0
-    let latCount = 0
-    for (const ch of channels) {
-      if (ch.status === CHANNEL_STATUS.ENABLED) enabled += 1
-      else disabled += 1
-      if (typeof ch.response_time === 'number' && ch.response_time > 0) {
-        latSum += ch.response_time
-        latCount += 1
-      }
-    }
-    const avgLatency = latCount > 0 ? `${Math.round(latSum / latCount)}ms` : '—'
-    return { enabled, disabled, avgLatency }
-  }, [channels])
-
   return (
     <ChannelPriorityContext.Provider value={dragControls}>
       {priorityActionContainer &&
@@ -541,34 +523,16 @@ export function ChannelsTable() {
         role='region'
         aria-label={t('Channels')}
         {...drag.rootEvents}
-        className='relative flex h-full min-h-0 flex-col data-[priority-dragging=true]:select-none data-[priority-dragging=true]:[&_[data-sortable-id]]:pointer-events-none'
+        className='relative flex min-h-0 flex-col data-[priority-dragging=true]:select-none data-[priority-dragging=true]:[&_[data-sortable-id]]:pointer-events-none'
       >
-        <div className='cd-admin-strip hidden md:grid'>
-          <StatSticker
-            tone='ink'
-            label={t('Total Channels')}
-            value={formatNumber(totalCount)}
-            loading={isLoading}
+        {props?.showMatrixHero && (
+          <ChannelsMatrixHero
+            channels={channels}
+            totalCount={totalCount}
+            isFetching={isFetching}
+            onRefresh={() => void refetch()}
           />
-          <StatSticker
-            tone='mint'
-            label={t('Enabled')}
-            value={formatNumber(channelStats.enabled)}
-            loading={isLoading}
-          />
-          <StatSticker
-            tone={channelStats.disabled > 0 ? 'orange' : 'paper'}
-            label={t('Disabled')}
-            value={formatNumber(channelStats.disabled)}
-            loading={isLoading}
-          />
-          <StatSticker
-            tone='paper'
-            label={t('Avg Response Time')}
-            value={channelStats.avgLatency}
-            loading={isLoading}
-          />
-        </div>
+        )}
         <div className='min-h-0 flex-1'>
           <DataTablePage
             table={table}

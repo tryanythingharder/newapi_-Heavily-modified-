@@ -7874,6 +7874,24 @@
     "Page Balance Pool": "当前页余额池",
     "User Groups": "计费分组数",
     "Total Codes": "兑换码总数",
-    "Available Value": "待核销面值"
+    "Available Value": "待核销面值",
+    "Hardware Keycard Vault": "硬件密钥卡库 · Keycard Vault",
+    "Instant": "即时生效",
+    "Key Consumption Breakdown": "各密钥额度消耗分布",
+    "Keys": "把密钥",
+    "Call Activity & Token Distribution": "调用波形与 Token 分布",
+    "Model Cost Breakdown": "模型消耗占比",
+    "Current page distribution by model": "当前页各模型消耗对比",
+    "Channel Health Matrix": "上游渠道健康矩阵 · Channel Health Matrix",
+    "Hover any node LED to inspect real channel telemetry": "悬停任意节点指示灯查看实时渠道遥测",
+    "Protocol Latency Comparison": "各协议平均首字延迟",
+    "Average response latency by channel protocol": "按上游协议汇总当前渠道平均响应耗时",
+    "Tenant Quota & Usage Distribution": "租户余额池与消耗分布",
+    "Voucher Minting Press": "兑换码制票台 · Voucher Press",
+    "Expiring": "限时有效",
+    "Permanent": "永不过期",
+    "Redeemed on page": "当前页已核销总额",
+    "Redemption Rate": "核销转化率 · Redemption Rate",
+    "Activated share of current redemption codes": "当前台账已核销兑换码占比"
   }
 }

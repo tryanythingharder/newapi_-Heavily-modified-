@@ -125,9 +125,9 @@ function UsageLogsContent() {
 
   return (
     <>
-      <SectionPageLayout fixedContent>
+      <SectionPageLayout>
         <SectionPageLayout.Content>
-          <ConsolePage className='h-full min-h-0'>
+          <ConsolePage>
             <ConsoleHead
               no='03'
               kicker={t('Every call, itemized')}
@@ -164,9 +164,10 @@ function UsageLogsContent() {
                 </TabsList>
               </Tabs>
             )}
-            <div className='min-h-0 flex-1'>
-              <UsageLogsTable logCategory={activeCategory} />
-            </div>
+            <UsageLogsTable
+              logCategory={activeCategory}
+              showScopeHero={activeCategory === 'common'}
+            />
           </ConsolePage>
         </SectionPageLayout.Content>
       </SectionPageLayout>

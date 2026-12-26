@@ -7869,6 +7869,24 @@
     "Page Balance Pool": "Page Balance Pool",
     "User Groups": "User Groups",
     "Total Codes": "Total Codes",
-    "Available Value": "Available Value"
+    "Available Value": "Available Value",
+    "Hardware Keycard Vault": "Hardware Keycard Vault",
+    "Instant": "Instant",
+    "Key Consumption Breakdown": "Key Consumption Breakdown",
+    "Keys": "Keys",
+    "Call Activity & Token Distribution": "Call Activity & Token Distribution",
+    "Model Cost Breakdown": "Model Cost Breakdown",
+    "Current page distribution by model": "Current page distribution by model",
+    "Channel Health Matrix": "Channel Health Matrix",
+    "Hover any node LED to inspect real channel telemetry": "Hover any node LED to inspect real channel telemetry",
+    "Protocol Latency Comparison": "Protocol Latency Comparison",
+    "Average response latency by channel protocol": "Average response latency by channel protocol",
+    "Tenant Quota & Usage Distribution": "Tenant Quota & Usage Distribution",
+    "Voucher Minting Press": "Voucher Minting Press",
+    "Expiring": "Expiring",
+    "Permanent": "Permanent",
+    "Redeemed on page": "Redeemed on page",
+    "Redemption Rate": "Redemption Rate",
+    "Activated share of current redemption codes": "Activated share of current redemption codes"
   }
 }

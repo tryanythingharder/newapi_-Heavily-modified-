@@ -7829,6 +7829,24 @@
     "Page Balance Pool": "Solde cumulé (page)",
     "User Groups": "Groupes utilisateurs",
     "Total Codes": "Total des codes",
-    "Available Value": "Valeur disponible"
+    "Available Value": "Valeur disponible",
+    "Hardware Keycard Vault": "Coffre de cartes clés matérielles",
+    "Instant": "Instantané",
+    "Key Consumption Breakdown": "Répartition de la consommation par clé",
+    "Keys": "clés",
+    "Call Activity & Token Distribution": "Activité des appels et répartition des jetons",
+    "Model Cost Breakdown": "Répartition des coûts par modèle",
+    "Current page distribution by model": "Répartition de la page actuelle par modèle",
+    "Channel Health Matrix": "Matrice de santé des canaux",
+    "Hover any node LED to inspect real channel telemetry": "Survolez une LED pour inspecter la télémétrie du canal",
+    "Protocol Latency Comparison": "Comparaison de latence par protocole",
+    "Average response latency by channel protocol": "Latence moyenne de réponse par protocole",
+    "Tenant Quota & Usage Distribution": "Répartition des quotas et usages des locataires",
+    "Voucher Minting Press": "Presse à bons de recharge",
+    "Expiring": "Temporaire",
+    "Permanent": "Permanent",
+    "Redeemed on page": "Utilisés sur cette page",
+    "Redemption Rate": "Taux d’utilisation",
+    "Activated share of current redemption codes": "Part activée des codes affichés"
   }
 }
