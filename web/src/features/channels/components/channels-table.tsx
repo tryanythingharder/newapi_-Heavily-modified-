@@ -30,6 +30,7 @@ import { useState, useMemo, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { StatSticker } from '@/components/console-fridge'
 import {
   DISABLED_ROW_DESKTOP,
   DISABLED_ROW_MOBILE,
@@ -48,6 +49,7 @@ import {
 import { useMediaQuery } from '@/hooks'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { hasPermission } from '@/lib/admin-permissions'
+import { formatNumber } from '@/lib/format'
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
@@ -500,6 +502,23 @@ export function ChannelsTable() {
     })),
   ]
 
+  const channelStats = useMemo(() => {
+    let enabled = 0
+    let disabled = 0
+    let latSum = 0
+    let latCount = 0
+    for (const ch of channels) {
+      if (ch.status === CHANNEL_STATUS.ENABLED) enabled += 1
+      else disabled += 1
+      if (typeof ch.response_time === 'number' && ch.response_time > 0) {
+        latSum += ch.response_time
+        latCount += 1
+      }
+    }
+    const avgLatency = latCount > 0 ? `${Math.round(latSum / latCount)}ms` : '—'
+    return { enabled, disabled, avgLatency }
+  }, [channels])
+
   return (
     <ChannelPriorityContext.Provider value={dragControls}>
       {priorityActionContainer &&
@@ -522,128 +541,156 @@ export function ChannelsTable() {
         role='region'
         aria-label={t('Channels')}
         {...drag.rootEvents}
-        className='relative h-full min-h-0 data-[priority-dragging=true]:select-none data-[priority-dragging=true]:[&_[data-sortable-id]]:pointer-events-none'
+        className='relative flex h-full min-h-0 flex-col data-[priority-dragging=true]:select-none data-[priority-dragging=true]:[&_[data-sortable-id]]:pointer-events-none'
       >
-        <DataTablePage
-          table={table}
-          columns={columns}
-          isLoading={isLoading}
-          isFetching={isFetching}
-          emptyTitle={t('No Channels Found')}
-          emptyDescription={t(
-            'No channels available. Create your first channel to get started.'
-          )}
-          skeletonKeyPrefix='channel-skeleton'
-          enableCardView
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          renderCard={(row, { isSelected }) => (
-            <ChannelCard
-              row={row}
-              isSelected={isSelected}
-              reorderEnabled={reorderActive}
-            />
-          )}
-          cardGridClassName='grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3'
-          applyHeaderSize
-          afterTable={<ChannelPriorityStatus order={priorityOrder} />}
-          toolbarProps={{
-            collapsibleOnMobile: true,
-            searchPlaceholder: t('Filter by name, ID, or key...'),
-            searchDebounceMs: 500,
-            onReset: () => {
-              resetModelFilterInput()
-            },
-            additionalSearch: (
-              <Input
-                placeholder={t('Filter by model...')}
-                value={modelFilterInput}
-                onChange={onModelFilterInputChange}
-                onCompositionStart={onModelFilterCompositionStart}
-                onCompositionEnd={onModelFilterCompositionEnd}
-                className='w-full sm:w-[150px] lg:w-[180px]'
+        <div className='cd-admin-strip hidden md:grid'>
+          <StatSticker
+            tone='ink'
+            label={t('Total Channels')}
+            value={formatNumber(totalCount)}
+            loading={isLoading}
+          />
+          <StatSticker
+            tone='mint'
+            label={t('Enabled')}
+            value={formatNumber(channelStats.enabled)}
+            loading={isLoading}
+          />
+          <StatSticker
+            tone={channelStats.disabled > 0 ? 'orange' : 'paper'}
+            label={t('Disabled')}
+            value={formatNumber(channelStats.disabled)}
+            loading={isLoading}
+          />
+          <StatSticker
+            tone='paper'
+            label={t('Avg Response Time')}
+            value={channelStats.avgLatency}
+            loading={isLoading}
+          />
+        </div>
+        <div className='min-h-0 flex-1'>
+          <DataTablePage
+            table={table}
+            columns={columns}
+            isLoading={isLoading}
+            isFetching={isFetching}
+            emptyTitle={t('No Channels Found')}
+            emptyDescription={t(
+              'No channels available. Create your first channel to get started.'
+            )}
+            skeletonKeyPrefix='channel-skeleton'
+            enableCardView
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+            renderCard={(row, { isSelected }) => (
+              <ChannelCard
+                row={row}
+                isSelected={isSelected}
+                reorderEnabled={reorderActive}
               />
-            ),
-            filters: [
-              {
-                columnId: 'status',
-                title: t('Status'),
-                options: [...CHANNEL_STATUS_OPTIONS],
-                singleSelect: true,
+            )}
+            cardGridClassName='grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3'
+            applyHeaderSize
+            afterTable={<ChannelPriorityStatus order={priorityOrder} />}
+            toolbarProps={{
+              collapsibleOnMobile: true,
+              searchPlaceholder: t('Filter by name, ID, or key...'),
+              searchDebounceMs: 500,
+              onReset: () => {
+                resetModelFilterInput()
               },
-              {
-                columnId: 'type',
-                title: t('Type'),
-                options: typeFilterOptions,
-                singleSelect: true,
-              },
-              {
-                columnId: 'group',
-                title: t('Group'),
-                options: groupFilterOptions,
-                singleSelect: true,
-              },
-            ],
-            preActions: (
-              <>
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Button
-                        variant='ghost'
-                        size='icon'
-                        onClick={() => setSensitiveVisible(!sensitiveVisible)}
-                        aria-label={sensitiveVisible ? t('Hide') : t('Show')}
-                        className='text-muted-foreground hover:text-foreground size-8'
+              additionalSearch: (
+                <Input
+                  placeholder={t('Filter by model...')}
+                  value={modelFilterInput}
+                  onChange={onModelFilterInputChange}
+                  onCompositionStart={onModelFilterCompositionStart}
+                  onCompositionEnd={onModelFilterCompositionEnd}
+                  className='w-full sm:w-[150px] lg:w-[180px]'
+                />
+              ),
+              filters: [
+                {
+                  columnId: 'status',
+                  title: t('Status'),
+                  options: [...CHANNEL_STATUS_OPTIONS],
+                  singleSelect: true,
+                },
+                {
+                  columnId: 'type',
+                  title: t('Type'),
+                  options: typeFilterOptions,
+                  singleSelect: true,
+                },
+                {
+                  columnId: 'group',
+                  title: t('Group'),
+                  options: groupFilterOptions,
+                  singleSelect: true,
+                },
+              ],
+              preActions: (
+                <>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          onClick={() => setSensitiveVisible(!sensitiveVisible)}
+                          aria-label={sensitiveVisible ? t('Hide') : t('Show')}
+                          className='text-muted-foreground hover:text-foreground size-8'
+                        />
+                      }
+                    >
+                      {sensitiveVisible ? (
+                        <Eye aria-hidden />
+                      ) : (
+                        <EyeOff aria-hidden />
+                      )}
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {sensitiveVisible ? t('Hide') : t('Show')}
+                    </TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          onClick={() => void refetch()}
+                          aria-label={t('Refresh')}
+                          aria-busy={isFetching}
+                          className='text-muted-foreground hover:text-foreground size-8'
+                        />
+                      }
+                    >
+                      <RefreshCw
+                        aria-hidden
+                        className={cn(isFetching && 'animate-spin')}
                       />
-                    }
-                  >
-                    {sensitiveVisible ? (
-                      <Eye aria-hidden />
-                    ) : (
-                      <EyeOff aria-hidden />
-                    )}
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    {sensitiveVisible ? t('Hide') : t('Show')}
-                  </TooltipContent>
-                </Tooltip>
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Button
-                        variant='ghost'
-                        size='icon'
-                        onClick={() => void refetch()}
-                        aria-label={t('Refresh')}
-                        aria-busy={isFetching}
-                        className='text-muted-foreground hover:text-foreground size-8'
-                      />
-                    }
-                  >
-                    <RefreshCw
-                      aria-hidden
-                      className={cn(isFetching && 'animate-spin')}
-                    />
-                  </TooltipTrigger>
-                  <TooltipContent>{t('Refresh')}</TooltipContent>
-                </Tooltip>
-              </>
-            ),
-          }}
-          getRowClassName={(row, { isMobile }) => {
-            if (!isDisabledChannelRow(row.original)) {
-              return undefined
+                    </TooltipTrigger>
+                    <TooltipContent>{t('Refresh')}</TooltipContent>
+                  </Tooltip>
+                </>
+              ),
+            }}
+            getRowClassName={(row, { isMobile }) => {
+              if (!isDisabledChannelRow(row.original)) {
+                return undefined
+              }
+              if (isMobile) {
+                return DISABLED_ROW_MOBILE
+              }
+              return DISABLED_ROW_DESKTOP
+            }}
+            bulkActions={
+              batchMode ? <DataTableBulkActions table={table} /> : null
             }
-            if (isMobile) {
-              return DISABLED_ROW_MOBILE
-            }
-            return DISABLED_ROW_DESKTOP
-          }}
-          bulkActions={
-            batchMode ? <DataTableBulkActions table={table} /> : null
-          }
-        />
+          />
+        </div>
       </div>
     </ChannelPriorityContext.Provider>
   )

@@ -7849,6 +7849,26 @@
     "{{count}} models · Prices update with group & unit · Highlight = best in row": "{{count}} models · Prices update with group & unit · Highlight = best in row",
     "{{rate}} = $1 · Pay official USD prices directly": "{{rate}} = $1 · Pay official USD prices directly",
     "Integration": "Connect",
-    "View as": "View"
+    "View as": "View",
+    "429 failover complete: switched to {{vendor}} (retry cost $0)": "429 failover complete: switched to {{vendor}} (retry cost $0)",
+    "HTTP 429 · Switching blade...": "HTTP 429 · Switching blade...",
+    "1 KEY → 4 BLADES · {{count}} reqs": "1 KEY → 4 BLADES · {{count}} reqs",
+    "Simulate 429 failover": "Simulate 429 failover",
+    "Active Blade": "Active Blade",
+    "Optical Stream · Demo": "Optical Stream · Demo",
+    "Relay Blade Matrix": "Relay Blade Matrix",
+    "Drag 3D router · Click slot to hot-swap": "Drag 3D router · Click slot to hot-swap",
+    "AUTO FAILOVER $0": "AUTO FAILOVER $0",
+    "Window {{slot}} reading": "Window {{slot}} reading",
+    "Last 24h request volume": "Last 24h request volume",
+    "Analytics": "Analytics",
+    "Quick Connect · Endpoint": "Quick Connect · Endpoint",
+    "Total Channels": "Total Channels",
+    "Avg Response Time": "Avg Response Time",
+    "Total Users": "Total Users",
+    "Page Balance Pool": "Page Balance Pool",
+    "User Groups": "User Groups",
+    "Total Codes": "Total Codes",
+    "Available Value": "Available Value"
   }
 }

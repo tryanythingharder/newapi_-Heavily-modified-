@@ -7809,6 +7809,26 @@
     "{{count}} models · Prices update with group & unit · Highlight = best in row": "{{count}} моделей · Цены обновляются по группе и единице · Подсветка = лучшее в строке",
     "{{rate}} = $1 · Pay official USD prices directly": "{{rate}} = $1 · Официальные цены USD по прямому курсу",
     "Integration": "Подключение",
-    "View as": "Вид"
+    "View as": "Вид",
+    "429 failover complete: switched to {{vendor}} (retry cost $0)": "Переключение при 429 завершено: выбран {{vendor}} (повтор $0)",
+    "HTTP 429 · Switching blade...": "HTTP 429 · Переключение слота...",
+    "1 KEY → 4 BLADES · {{count}} reqs": "1 КЛЮЧ → 4 СЛОТА · {{count}} запр.",
+    "Simulate 429 failover": "Тест 429 переключения",
+    "Active Blade": "Активный слот",
+    "Optical Stream · Demo": "Оптический поток · Демо",
+    "Relay Blade Matrix": "Матрица слотов реле",
+    "Drag 3D router · Click slot to hot-swap": "Вращайте 3D-роутер · Клик для переключения",
+    "AUTO FAILOVER $0": "АВТО-ПОВТОР $0",
+    "Window {{slot}} reading": "Показатель за окно {{slot}}",
+    "Last 24h request volume": "Объём запросов за 24 ч",
+    "Analytics": "Аналитика",
+    "Quick Connect · Endpoint": "Быстрое подключение · Endpoint",
+    "Total Channels": "Всего каналов",
+    "Avg Response Time": "Средний отклик",
+    "Total Users": "Всего пользователей",
+    "Page Balance Pool": "Баланс (страница)",
+    "User Groups": "Группы пользователей",
+    "Total Codes": "Всего кодов",
+    "Available Value": "Доступная сумма"
   }
 }

@@ -7809,6 +7809,26 @@
     "{{count}} models · Prices update with group & unit · Highlight = best in row": "{{count}} モデル · グループ倍率と単位に連動 · ハイライト = 行内最良",
     "{{rate}} = $1 · Pay official USD prices directly": "{{rate}} = $1 · 公式 USD 価格をそのまま換算",
     "Integration": "連携",
-    "View as": "表示"
+    "View as": "表示",
+    "429 failover complete: switched to {{vendor}} (retry cost $0)": "429 フェイルオーバー完了：{{vendor}} に切り替えました（再試行コスト $0）",
+    "HTTP 429 · Switching blade...": "HTTP 429 · 予備スロットへ切替中…",
+    "1 KEY → 4 BLADES · {{count}} reqs": "1 KEY → 4 スロット · {{count}} 件",
+    "Simulate 429 failover": "429 自動切替を模擬",
+    "Active Blade": "稼働スロット",
+    "Optical Stream · Demo": "光リンク計測 · デモ",
+    "Relay Blade Matrix": "AI 光スイッチマトリクス",
+    "Drag 3D router · Click slot to hot-swap": "3Dドラッグ回転 · スロット選択で切替",
+    "AUTO FAILOVER $0": "自動切替 $0",
+    "Window {{slot}} reading": "時間帯 {{slot}} の計測値",
+    "Last 24h request volume": "過去24時間のリクエスト数",
+    "Analytics": "分析",
+    "Quick Connect · Endpoint": "クイック接続 · Endpoint",
+    "Total Channels": "総チャネル数",
+    "Avg Response Time": "平均応答時間",
+    "Total Users": "総ユーザー数",
+    "Page Balance Pool": "表示中残高合計",
+    "User Groups": "ユーザーグループ",
+    "Total Codes": "コード総数",
+    "Available Value": "未使用額面合計"
   }
 }

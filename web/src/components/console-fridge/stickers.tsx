@@ -56,7 +56,7 @@ export function StatSticker(props: StatStickerProps) {
 
 type TicketProps = {
   children: ReactNode
-  tone?: 'yellow' | 'paper' | 'ink'
+  tone?: 'yellow' | 'paper' | 'ink' | 'orange'
   className?: string
   /** Vertical position of the punched notches, e.g. "62%". */
   notchY?: string

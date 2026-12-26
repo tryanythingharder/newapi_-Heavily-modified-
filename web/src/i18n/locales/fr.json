@@ -7809,6 +7809,26 @@
     "{{count}} models · Prices update with group & unit · Highlight = best in row": "{{count}} modèles · Les prix suivent le groupe et l’unité · Surligné = meilleur de la ligne",
     "{{rate}} = $1 · Pay official USD prices directly": "{{rate}} = $1 · Payez directement les tarifs officiels USD",
     "Integration": "Accès",
-    "View as": "Vue"
+    "View as": "Vue",
+    "429 failover complete: switched to {{vendor}} (retry cost $0)": "Basculement 429 terminé : passé sur {{vendor}} (coût de réessai 0 $)",
+    "HTTP 429 · Switching blade...": "HTTP 429 · Changement de lame...",
+    "1 KEY → 4 BLADES · {{count}} reqs": "1 CLÉ → 4 LAMES · {{count}} req.",
+    "Simulate 429 failover": "Simuler basculement 429",
+    "Active Blade": "Lame active",
+    "Optical Stream · Demo": "Flux optique · Démo",
+    "Relay Blade Matrix": "Matrice de lames relais",
+    "Drag 3D router · Click slot to hot-swap": "Glissez le routeur 3D · Cliquez pour permuter",
+    "AUTO FAILOVER $0": "BASCULE AUTO 0 $",
+    "Window {{slot}} reading": "Mesure de la fenêtre {{slot}}",
+    "Last 24h request volume": "Volume de requêtes sur 24 h",
+    "Analytics": "Analytique",
+    "Quick Connect · Endpoint": "Connexion rapide · Endpoint",
+    "Total Channels": "Total des canaux",
+    "Avg Response Time": "Temps de réponse moy.",
+    "Total Users": "Total utilisateurs",
+    "Page Balance Pool": "Solde cumulé (page)",
+    "User Groups": "Groupes utilisateurs",
+    "Total Codes": "Total des codes",
+    "Available Value": "Valeur disponible"
   }
 }

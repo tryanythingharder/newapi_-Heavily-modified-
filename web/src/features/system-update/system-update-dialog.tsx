@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { lazy, Suspense, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { CopyButton } from '@/components/copy-button'
 import { Dialog } from '@/components/dialog'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -123,38 +124,63 @@ export function SystemUpdateDialog(props: SystemUpdateDialogProps) {
         </>
       }
     >
-      <dl className='grid min-w-0 gap-3 text-sm sm:grid-cols-2'>
-        <div className='min-w-0'>
-          <dt className='text-muted-foreground'>{t('Current version')}</dt>
-          <dd className='font-medium break-all'>
-            {update.currentVersion || t('Unknown version')}
-          </dd>
-        </div>
-        <div className='min-w-0'>
-          <dt className='text-muted-foreground'>{t('Latest version')}</dt>
-          <dd className='flex flex-wrap items-center gap-2 font-medium break-all'>
-            {release?.tag_name || t('Unknown')}
-            {isPrerelease && (
-              <Badge variant='warning'>{t('Pre-release')}</Badge>
-            )}
-          </dd>
-        </div>
-        {release?.published_at && (
-          <div>
-            <dt className='text-muted-foreground'>{t('Published at')}</dt>
-            <dd>
-              {formatTimestampToDate(
-                Date.parse(release.published_at),
-                'milliseconds'
+      <div className='cd-update-banner space-y-3'>
+        <dl className='grid min-w-0 gap-3 text-sm sm:grid-cols-2'>
+          <div className='min-w-0'>
+            <dt className='font-mono text-[10.5px] tracking-wider text-[#f4f1ea]/55 uppercase'>
+              {t('Current version')}
+            </dt>
+            <dd className='mt-1 font-mono text-lg font-bold break-all text-[#f4f1ea]'>
+              {update.currentVersion || t('Unknown version')}
+            </dd>
+          </div>
+          <div className='min-w-0'>
+            <dt className='font-mono text-[10.5px] tracking-wider text-[#f4f1ea]/55 uppercase'>
+              {t('Latest version')}
+            </dt>
+            <dd className='mt-1 flex flex-wrap items-center gap-2 font-mono text-lg font-bold break-all text-[#ff4f1f]'>
+              {release?.tag_name || t('Unknown')}
+              {isPrerelease && (
+                <Badge variant='warning'>{t('Pre-release')}</Badge>
               )}
             </dd>
           </div>
+          {release?.published_at && (
+            <div className='sm:col-span-2'>
+              <dt className='font-mono text-[10.5px] tracking-wider text-[#f4f1ea]/55 uppercase'>
+                {t('Published at')}
+              </dt>
+              <dd className='mt-0.5 font-mono text-xs text-[#f4f1ea]/75'>
+                {formatTimestampToDate(
+                  Date.parse(release.published_at),
+                  'milliseconds'
+                )}
+              </dd>
+            </div>
+          )}
+        </dl>
+        {statusText && (
+          <p
+            role='status'
+            aria-live='polite'
+            className='border-t border-white/10 pt-2.5 font-mono text-xs text-[#f4f1ea]/85'
+          >
+            {statusText}
+          </p>
         )}
-      </dl>
-      {statusText && (
-        <p role='status' aria-live='polite' className='text-sm'>
-          {statusText}
-        </p>
+      </div>
+      {update.hasUpdate && (
+        <div className='cd-update-cmd'>
+          <code className='truncate text-[#ff9c7d]'>
+            docker compose pull &amp;&amp; docker compose up -d
+          </code>
+          <CopyButton
+            value='docker compose pull && docker compose up -d'
+            variant='default'
+            size='sm'
+            className='h-6 px-2 text-[10.5px]'
+          />
+        </div>
       )}
       {!update.online && (
         <Alert>

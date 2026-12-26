@@ -21,6 +21,7 @@ import { getRouteApi } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { StatSticker } from '@/components/console-fridge'
 import {
   DISABLED_ROW_DESKTOP,
   DISABLED_ROW_MOBILE,
@@ -29,6 +30,7 @@ import {
 } from '@/components/data-table'
 import { useMediaQuery } from '@/hooks'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
+import { formatNumber, formatQuota } from '@/lib/format'
 import { createServerError } from '@/lib/server-error-message'
 
 import { getRedemptions, searchRedemptions } from '../api'
@@ -157,36 +159,85 @@ export function RedemptionsTable() {
     [t]
   )
 
+  const redemptionStats = useMemo(() => {
+    const list = data?.items ?? []
+    let unused = 0
+    let used = 0
+    let unusedValue = 0
+    for (const item of list) {
+      if (
+        item.status === REDEMPTION_STATUS.ENABLED &&
+        !isRedemptionExpired(item.expired_time, item.status)
+      ) {
+        unused += 1
+        unusedValue += Number(item.quota) || 0
+      } else if (item.status === REDEMPTION_STATUS.USED) {
+        used += 1
+      }
+    }
+    return { unused, used, unusedValue }
+  }, [data?.items])
+
   return (
-    <DataTablePage
-      table={table}
-      columns={columns}
-      isLoading={isLoading}
-      isFetching={isFetching}
-      emptyTitle={t('No Redemption Codes Found')}
-      emptyDescription={t(
-        'No redemption codes available. Create your first redemption code to get started.'
-      )}
-      skeletonKeyPrefix='redemptions-skeleton'
-      applyHeaderSize
-      toolbarProps={{
-        searchPlaceholder: t('Filter by name or ID...'),
-        searchDebounceMs: 500,
-        filters: [
-          {
-            columnId: 'status',
-            title: t('Status'),
-            options: redemptionStatusOptions,
-            singleSelect: true,
-          },
-        ],
-      }}
-      mobile={<RedemptionsMobileList table={table} isLoading={isLoading} />}
-      getRowClassName={(row, { isMobile }) => {
-        if (!isDisabledRedemptionRow(row.original)) return undefined
-        return isMobile ? DISABLED_ROW_MOBILE : DISABLED_ROW_DESKTOP
-      }}
-      bulkActions={<DataTableBulkActions table={table} />}
-    />
+    <div className='flex h-full min-h-0 flex-col'>
+      <div className='cd-admin-strip hidden md:grid'>
+        <StatSticker
+          tone='ink'
+          label={t('Total Codes')}
+          value={formatNumber(data?.total ?? redemptions.length)}
+          loading={isLoading}
+        />
+        <StatSticker
+          tone='orange'
+          label={t('Unused')}
+          value={formatNumber(redemptionStats.unused)}
+          loading={isLoading}
+        />
+        <StatSticker
+          tone='mint'
+          label={t('Used')}
+          value={formatNumber(redemptionStats.used)}
+          loading={isLoading}
+        />
+        <StatSticker
+          tone='paper'
+          label={t('Available Value')}
+          value={formatQuota(redemptionStats.unusedValue)}
+          loading={isLoading}
+        />
+      </div>
+      <div className='min-h-0 flex-1'>
+        <DataTablePage
+          table={table}
+          columns={columns}
+          isLoading={isLoading}
+          isFetching={isFetching}
+          emptyTitle={t('No Redemption Codes Found')}
+          emptyDescription={t(
+            'No redemption codes available. Create your first redemption code to get started.'
+          )}
+          skeletonKeyPrefix='redemptions-skeleton'
+          applyHeaderSize
+          toolbarProps={{
+            searchPlaceholder: t('Filter by name or ID...'),
+            searchDebounceMs: 500,
+            filters: [
+              {
+                columnId: 'status',
+                title: t('Status'),
+                options: redemptionStatusOptions,
+                singleSelect: true,
+              },
+            ],
+          }}
+          mobile={<RedemptionsMobileList table={table} isLoading={isLoading} />}
+          getRowClassName={(row, { isMobile }) => {
+            if (!isDisabledRedemptionRow(row.original)) return undefined
+            return isMobile ? DISABLED_ROW_MOBILE : DISABLED_ROW_DESKTOP
+          }}
+          bulkActions={<DataTableBulkActions table={table} />}
+        />
+      </div>
+    </div>
   )
 }

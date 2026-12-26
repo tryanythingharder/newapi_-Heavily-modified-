@@ -16,6 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useMemo } from 'react'
+
 import { ConfigDrawer } from '@/components/config-drawer'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { NotificationPopover } from '@/components/notification-popover'
@@ -106,7 +108,18 @@ export function AppHeader({
 }: AppHeaderProps) {
   // Prioritize dynamically generated links from backend
   const dynamicLinks = useTopNavLinks()
-  const links = dynamicLinks.length > 0 ? dynamicLinks : navLinks
+  const rawLinks = dynamicLinks.length > 0 ? dynamicLinks : navLinks
+  const links: TopNavLink[] = useMemo(
+    () =>
+      rawLinks.map((link) => ({
+        ...link,
+        isActive:
+          'isActive' in link && typeof link.isActive === 'boolean'
+            ? link.isActive
+            : link.href === '/dashboard',
+      })),
+    [rawLinks]
+  )
 
   // Notifications hook
   const notifications = useNotifications()
@@ -130,7 +143,7 @@ export function AppHeader({
             </div>
           )}
           {showSearch && (
-            <Search className='w-8 flex-none [&>span]:hidden sm:[&>span]:inline' />
+            <Search className='fxc-search w-8 flex-none [&>span]:hidden sm:[&>span]:inline' />
           )}
           {showNotifications && (
             <NotificationPopover

@@ -7809,6 +7809,26 @@
     "{{count}} models · Prices update with group & unit · Highlight = best in row": "{{count}} mô hình · Giá cập nhật theo nhóm & đơn vị · Tô nổi = tốt nhất hàng",
     "{{rate}} = $1 · Pay official USD prices directly": "{{rate}} = $1 · Thanh toán trực tiếp theo giá USD chính thức",
     "Integration": "Kết nối",
-    "View as": "Xem"
+    "View as": "Xem",
+    "429 failover complete: switched to {{vendor}} (retry cost $0)": "Chuyển tuyến 429 hoàn tất: đã chuyển sang {{vendor}} (phí thử lại $0)",
+    "HTTP 429 · Switching blade...": "HTTP 429 · Đang chuyển khe dự phòng...",
+    "1 KEY → 4 BLADES · {{count}} reqs": "1 KHÓA → 4 KHE · {{count}} lượt",
+    "Simulate 429 failover": "Mô phỏng chuyển tuyến 429",
+    "Active Blade": "Khe đang hoạt động",
+    "Optical Stream · Demo": "Luồng quang · Minh họa",
+    "Relay Blade Matrix": "Ma trận khe định tuyến",
+    "Drag 3D router · Click slot to hot-swap": "Kéo để xoay 3D · Chọn khe để chuyển nóng",
+    "AUTO FAILOVER $0": "CHUYỂN TUYẾN TỰ ĐỘNG $0",
+    "Window {{slot}} reading": "Chỉ số khung giờ {{slot}}",
+    "Last 24h request volume": "Lưu lượng yêu cầu 24 giờ qua",
+    "Analytics": "Phân tích",
+    "Quick Connect · Endpoint": "Kết nối nhanh · Endpoint",
+    "Total Channels": "Tổng số kênh",
+    "Avg Response Time": "Độ trễ trung bình",
+    "Total Users": "Tổng người dùng",
+    "Page Balance Pool": "Tổng số dư trang",
+    "User Groups": "Nhóm người dùng",
+    "Total Codes": "Tổng số mã",
+    "Available Value": "Giá trị khả dụng"
   }
 }

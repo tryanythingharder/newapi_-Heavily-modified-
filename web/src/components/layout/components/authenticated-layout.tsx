@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { CommandMenu } from '@/components/command-menu'
 
 import '@/components/console-fridge/console-fridge.css'
+import { useConsoleSkin } from '@/components/console-fridge/use-console-skin'
 import { AnimatedOutlet } from '@/components/page-transition'
 import { SkipToMain } from '@/components/skip-to-main'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
@@ -35,11 +36,9 @@ type AuthenticatedLayoutProps = {
   children?: React.ReactNode
 }
 
-export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
+function AuthenticatedShell(props: AuthenticatedLayoutProps) {
+  useConsoleSkin()
   const defaultOpen = getCookie('sidebar_state') !== 'false'
-  const signedIn = useAuthStore((s) => !!s.auth.user)
-  // Unmount pages on sign-out, otherwise their queries refetch and toast "Session expired!" / "invalid access token"
-  if (!signedIn) return null
 
   return (
     <LayoutProvider>
@@ -68,4 +67,12 @@ export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
       </SearchProvider>
     </LayoutProvider>
   )
+}
+
+export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
+  const signedIn = useAuthStore((s) => !!s.auth.user)
+  // Unmount pages on sign-out, otherwise their queries refetch and toast "Session expired!" / "invalid access token"
+  if (!signedIn) return null
+
+  return <AuthenticatedShell>{props.children}</AuthenticatedShell>
 }

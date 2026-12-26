@@ -32,11 +32,11 @@ export function SidebarBalanceTicket() {
 
   return (
     <Link to='/wallet' className='fxc-side-ticket' aria-label={t('Wallet')}>
-      <span className='fxc-side-ticket-k'>
-        <span>{t('Balance')}</span>
-        <span aria-hidden='true'>→</span>
-      </span>
       <span className='fxc-side-ticket-v'>{formatQuota(Number(quota))}</span>
+      <span className='fxc-side-ticket-k'>
+        <span>{t('Top-up')}</span>
+        <span aria-hidden='true'>↗</span>
+      </span>
     </Link>
   )
 }

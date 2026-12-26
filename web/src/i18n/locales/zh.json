@@ -7854,6 +7854,26 @@
     "{{count}} models · Prices update with group & unit · Highlight = best in row": "{{count}} 个模型 · 价格随顶部分组倍率与单位实时换算 · 橙底 = 该行最优",
     "{{rate}} = $1 · Pay official USD prices directly": "{{rate}} = $1 · 官方美元价直接按人民币付",
     "Integration": "接入",
-    "View as": "视图"
+    "View as": "视图",
+    "429 failover complete: switched to {{vendor}} (retry cost $0)": "429 自动故障转移完成：已切换至 {{vendor}}（失败重试 ¥0）",
+    "HTTP 429 · Switching blade...": "HTTP 429 · 自动切换备用槽位…",
+    "1 KEY → 4 BLADES · {{count}} reqs": "1 KEY → 4 路由槽位 · 累计 {{count}} 次",
+    "Simulate 429 failover": "模拟 429 自动切线",
+    "Active Blade": "当前路由槽位",
+    "Optical Stream · Demo": "光链路遥测 · 示意",
+    "Relay Blade Matrix": "AI 光交换插槽矩阵",
+    "Drag 3D router · Click slot to hot-swap": "拖拽 3D 主机旋转 · 点选槽位热插拔",
+    "AUTO FAILOVER $0": "失败自动切线 ¥0",
+    "Window {{slot}} reading": "时段 {{slot}} 实时读数",
+    "Last 24h request volume": "近 24 小时请求总量",
+    "Analytics": "数据明细",
+    "Quick Connect · Endpoint": "快速接入模式 · Endpoint",
+    "Total Channels": "渠道总数",
+    "Avg Response Time": "平均响应耗时",
+    "Total Users": "租户总数",
+    "Page Balance Pool": "当前页余额池",
+    "User Groups": "计费分组数",
+    "Total Codes": "兑换码总数",
+    "Available Value": "待核销面值"
   }
 }
