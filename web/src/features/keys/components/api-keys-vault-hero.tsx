@@ -16,12 +16,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Plus } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { Check, Copy, Loader2, Plus } from 'lucide-react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { CopyButton } from '@/components/copy-button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import { formatNumber, formatQuota } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -54,7 +54,15 @@ export interface ApiKeysVaultHeroProps {
 
 export function ApiKeysVaultHero(props: ApiKeysVaultHeroProps) {
   const { t } = useTranslation()
-  const { setOpen } = useApiKeys()
+  const {
+    setOpen,
+    setCurrentRow,
+    resolveRealKey,
+    resolvedKeys,
+    loadingKeys,
+    copiedKeyId,
+    markKeyCopied,
+  } = useApiKeys()
   const [selectedIdx, setSelectedIdx] = useState(0)
   const cardRef = useRef<HTMLDivElement | null>(null)
 
@@ -63,6 +71,17 @@ export function ApiKeysVaultHero(props: ApiKeysVaultHeroProps) {
       ? Math.min(selectedIdx, props.apiKeys.length - 1)
       : 0
   const activeKey = props.apiKeys[safeIdx] ?? null
+  const isResolvingKey = activeKey ? !!loadingKeys[activeKey.id] : false
+  const isCopiedKey = activeKey ? copiedKeyId === activeKey.id : false
+
+  const handleCopyActiveKey = useCallback(async () => {
+    if (!activeKey) return
+    const realKey =
+      resolvedKeys[activeKey.id] || (await resolveRealKey(activeKey.id))
+    if (!realKey) return
+    const ok = await copyToClipboard(realKey)
+    if (ok) markKeyCopied(activeKey.id)
+  }, [activeKey, resolvedKeys, resolveRealKey, markKeyCopied])
 
   const stats = useMemo(() => {
     let enabled = 0
@@ -149,16 +168,24 @@ export function ApiKeysVaultHero(props: ApiKeysVaultHeroProps) {
 
         <div className='relative z-2 mt-1.5 flex items-center justify-between gap-2 font-mono text-xs tracking-wider text-[#f4f1ea]/80'>
           <span className='truncate'>{maskKeyDisplay(activeKey.key)}</span>
-          <CopyButton
-            value={
-              activeKey.key.startsWith('sk-')
-                ? activeKey.key
-                : `sk-${activeKey.key}`
-            }
-            variant='default'
-            size='sm'
-            className='h-6 px-2 text-[10px]'
-          />
+          <button
+            type='button'
+            onClick={() => void handleCopyActiveKey()}
+            disabled={isResolvingKey}
+            aria-label={t('Copy API key')}
+            title={isCopiedKey ? t('Copied!') : t('Copy API key')}
+            className='inline-flex h-6 shrink-0 cursor-pointer items-center justify-center rounded-md bg-[#ff4f1f] px-2 text-white shadow-xs transition-colors hover:bg-[#e54014] disabled:opacity-60'
+          >
+            {isResolvingKey && (
+              <Loader2 className='size-3 animate-spin' aria-hidden='true' />
+            )}
+            {!isResolvingKey && isCopiedKey && (
+              <Check className='size-3' aria-hidden='true' />
+            )}
+            {!isResolvingKey && !isCopiedKey && (
+              <Copy className='size-3' aria-hidden='true' />
+            )}
+          </button>
         </div>
 
         <div className='relative z-2 mt-4 grid grid-cols-3 gap-2 border-t border-dashed border-[#f4f1ea]/20 pt-3'>
@@ -281,7 +308,10 @@ export function ApiKeysVaultHero(props: ApiKeysVaultHeroProps) {
             <div className='mt-3 flex items-center justify-between border-t border-white/25 pt-2.5'>
               <button
                 type='button'
-                onClick={() => setOpen('create')}
+                onClick={() => {
+                  setCurrentRow(null)
+                  setOpen('create')
+                }}
                 className='inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-bold text-[#0a0a0a] shadow-sm transition-colors hover:bg-[#141413] hover:text-white'
               >
                 <Plus className='size-3.5' aria-hidden='true' />

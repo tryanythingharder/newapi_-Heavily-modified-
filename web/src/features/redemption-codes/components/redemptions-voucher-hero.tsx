@@ -37,6 +37,11 @@ function getRateTickClass(tick: number, rateTick: number): string | undefined {
   return undefined
 }
 
+function maskVoucherCode(code: string): string {
+  if (code.length <= 14) return code
+  return `${code.slice(0, 8)}••••${code.slice(-4)}`
+}
+
 export interface RedemptionsVoucherHeroProps {
   redemptions: Redemption[]
   total: number
@@ -44,7 +49,7 @@ export interface RedemptionsVoucherHeroProps {
 
 export function RedemptionsVoucherHero(props: RedemptionsVoucherHeroProps) {
   const { t } = useTranslation()
-  const { setOpen } = useRedemptions()
+  const { setOpen, setCurrentRow } = useRedemptions()
   const [selectedIdx, setSelectedIdx] = useState(0)
   const voucherRef = useRef<HTMLDivElement | null>(null)
 
@@ -157,7 +162,9 @@ export function RedemptionsVoucherHero(props: RedemptionsVoucherHeroProps) {
             <div className='px-5 pb-4'>
               <div className='flex items-center justify-between gap-2 rounded-lg border border-dashed border-[#ffd23f]/45 bg-white/8 px-3 py-2 font-mono text-xs tracking-wider'>
                 <span className='truncate'>
-                  {activeVoucher?.key || 'RELAY-2026-XXXX-XXXX'}
+                  {activeVoucher?.key
+                    ? maskVoucherCode(activeVoucher.key)
+                    : 'RELAY-2026-••••-XXXX'}
                 </span>
                 {activeVoucher?.key && (
                   <CopyButton
@@ -179,7 +186,10 @@ export function RedemptionsVoucherHero(props: RedemptionsVoucherHeroProps) {
           </span>
           <button
             type='button'
-            onClick={() => setOpen('create')}
+            onClick={() => {
+              setCurrentRow(null)
+              setOpen('create')
+            }}
             className='inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[#ff4f1f] px-3.5 font-mono text-xs font-bold text-white shadow-md transition-colors hover:bg-[#141413]'
           >
             <Plus className='size-3.5' aria-hidden='true' />

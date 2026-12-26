@@ -45,7 +45,7 @@ export interface UsersTelemetryHeroProps {
 
 export function UsersTelemetryHero(props: UsersTelemetryHeroProps) {
   const { t } = useTranslation()
-  const { setOpen } = useUsers()
+  const { setOpen, setCurrentRow } = useUsers()
   const [metric, setMetric] = useState<TenantMetric>('quota')
   const [hoverIdx, setHoverIdx] = useState<number | null>(null)
 
@@ -229,7 +229,10 @@ export function UsersTelemetryHero(props: UsersTelemetryHeroProps) {
           <div className='mt-3 flex items-center justify-between border-t border-white/25 pt-2.5'>
             <button
               type='button'
-              onClick={() => setOpen('create')}
+              onClick={() => {
+                setCurrentRow(null)
+                setOpen('create')
+              }}
               className='inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-bold text-[#0a0a0a] shadow-sm transition-colors hover:bg-[#141413] hover:text-white'
             >
               <Plus className='size-3.5' aria-hidden='true' />

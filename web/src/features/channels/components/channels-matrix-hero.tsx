@@ -20,8 +20,14 @@ import { Plus, RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import {
+  ADMIN_PERMISSION_ACTIONS,
+  ADMIN_PERMISSION_RESOURCES,
+  hasPermission,
+} from '@/lib/admin-permissions'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth-store'
 
 import { CHANNEL_STATUS } from '../constants'
 import { getChannelTypeLabel } from '../lib'
@@ -48,7 +54,13 @@ export interface ChannelsMatrixHeroProps {
 
 export function ChannelsMatrixHero(props: ChannelsMatrixHeroProps) {
   const { t } = useTranslation()
-  const { setOpen } = useChannels()
+  const { setOpen, setCurrentRow } = useChannels()
+  const currentUser = useAuthStore((s) => s.auth.user)
+  const canEditSensitive = hasPermission(
+    currentUser,
+    ADMIN_PERMISSION_RESOURCES.CHANNEL,
+    ADMIN_PERMISSION_ACTIONS.SENSITIVE_WRITE
+  )
   const [hoveredIdx, setHoveredIdx] = useState(0)
   const [hoveredProto, setHoveredProto] = useState<string | null>(null)
 
@@ -279,8 +291,18 @@ export function ChannelsMatrixHero(props: ChannelsMatrixHeroProps) {
           <div className='mt-3 flex items-center justify-between border-t border-white/25 pt-2.5'>
             <button
               type='button'
-              onClick={() => setOpen('create-channel')}
-              className='inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-bold text-[#0a0a0a] shadow-sm transition-colors hover:bg-[#141413] hover:text-white'
+              disabled={!canEditSensitive}
+              title={
+                canEditSensitive
+                  ? undefined
+                  : t('No permission to perform this action')
+              }
+              onClick={() => {
+                if (!canEditSensitive) return
+                setCurrentRow(null)
+                setOpen('create-channel')
+              }}
+              className='inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-bold text-[#0a0a0a] shadow-sm transition-colors hover:bg-[#141413] hover:text-white disabled:cursor-not-allowed disabled:opacity-55'
             >
               <Plus className='size-3.5' aria-hidden='true' />
               <span>{t('Create Channel')}</span>
