@@ -112,8 +112,23 @@ describe('SpecialGroupTierCard', () => {
               group_claim: {
                 enabled: true,
                 claimed,
-                target_group: 'vip_claude',
-                target_ratio: 0.55,
+                target_group: 'vip',
+                target_ratio: 1,
+                target_group_rates: [
+                  {
+                    group: 'claude_official',
+                    desc: 'Claude 官 key',
+                    base_ratio: 1,
+                    special_ratio: 0.75,
+                  },
+                  {
+                    group: 'claude_vip',
+                    desc: 'Claude VIP 专线',
+                    base_ratio: 0.45,
+                    special_ratio: 0.45,
+                    exclusive: true,
+                  },
+                ],
                 total_topup_cny: 120,
                 min_topup_cny: 100,
                 topup_ok: true,
@@ -168,7 +183,9 @@ describe('SpecialGroupTierCard', () => {
     expect(
       await screen.findByText('Unlock Exclusive Group Pricing')
     ).toBeVisible()
-    expect(screen.getByText('vip_claude')).toBeVisible()
+    expect(screen.getByText('vip')).toBeVisible()
+    expect(screen.getByText('Claude 官 key')).toBeVisible()
+    expect(screen.getByText('Claude VIP 专线')).toBeVisible()
     expect(screen.getByText('¥120.00 / ¥100.00')).toBeVisible()
     expect(screen.getByText('¥68.00 / ¥50.00')).toBeVisible()
 

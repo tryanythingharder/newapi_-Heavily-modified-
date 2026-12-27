@@ -8415,6 +8415,25 @@
     "Top up now": "Top up now",
     "Special group consumption threshold": "Special group consumption threshold",
     "Cumulative consumption in CNY required to claim the group (0 = no limit).": "Cumulative consumption in CNY required to claim the group (0 = no limit).",
-    "Special group claim requires cumulative consumption of at least {{amount}}": "Special group claim requires cumulative consumption of at least {{amount}}"
+    "Special group claim requires cumulative consumption of at least {{amount}}": "Special group claim requires cumulative consumption of at least {{amount}}",
+    "Includes {{count}} special group ratios": "Includes {{count}} special group ratios",
+    "{{count}} group rates": "{{count}} group rates",
+    "Included Special Group Ratios": "Included Special Group Ratios",
+    "Applies across channels": "Applies across channels",
+    "Exclusive": "Exclusive",
+    "Model Category": "Model Category",
+    "LLM Models": "LLM Models",
+    "Chat, Reasoning & Coding · Token billing": "Chat, Reasoning & Coding · Token billing",
+    "Image, Video, Audio & Task Models": "Image, Video, Audio & Task Models",
+    "Visual, Video, Speech & Task plugin billing": "Visual, Video, Speech & Task plugin billing",
+    "Media model type": "Media model type",
+    "All Media & Tasks": "All Media & Tasks",
+    "Video Generation": "Video Generation",
+    "Audio & Speech": "Audio & Speech",
+    "Task Plugins": "Task Plugins",
+    "Embedding & Rerank": "Embedding & Rerank",
+    "Some media & video models require task plugins or per-call/tiered pricing — open a card for specs.": "Some media & video models require task plugins or per-call/tiered pricing — open a card for specs.",
+    "Found {{count}} matching models in \"{{category}}\" — switch tab to view them.": "Found {{count}} matching models in \"{{category}}\" — switch tab to view them.",
+    "Switch category": "Switch category"
   }
 }

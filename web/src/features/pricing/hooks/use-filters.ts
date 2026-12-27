@@ -31,9 +31,17 @@ import {
   type ViewMode,
 } from '../constants'
 import { filterAndSortModels, extractAllTags } from '../lib/filters'
+import {
+  classifyModelCategory,
+  filterByModelCategory,
+  type MediaSubkind,
+  type ModelCategory,
+} from '../lib/model-category'
 import type { ModelOrder, PricingModel, TokenUnit } from '../types'
 
 type FilterState = {
+  category?: ModelCategory
+  mediaType?: MediaSubkind
   search?: string
   sort?: string
   vendor?: string
@@ -56,6 +64,8 @@ function normalizeViewMode(value: unknown): ViewMode {
 export function useFilters(models: PricingModel[], modelOrder?: ModelOrder) {
   const search = useSearch({ from: '/pricing/' })
   const [filterState, setFilterState] = useState<FilterState>(() => ({
+    category: search.category,
+    mediaType: search.mediaType,
     search: search.search,
     sort: search.sort,
     vendor: search.vendor,
@@ -67,6 +77,27 @@ export function useFilters(models: PricingModel[], modelOrder?: ModelOrder) {
     view: search.view,
     rechargePrice: search.rechargePrice,
   }))
+
+  const hasBothCategories = useMemo(() => {
+    let hasLlm = false
+    let hasMedia = false
+    for (const m of models) {
+      if (classifyModelCategory(m) === 'llm') hasLlm = true
+      else hasMedia = true
+      if (hasLlm && hasMedia) return true
+    }
+    return false
+  }, [models])
+
+  const defaultCategory: ModelCategory = hasBothCategories ? 'llm' : 'all'
+  const categoryFilter: ModelCategory = filterState.category ?? defaultCategory
+  const mediaSubkindFilter: MediaSubkind =
+    categoryFilter === 'media' ? (filterState.mediaType ?? 'all') : 'all'
+
+  const categoryScopedModels = useMemo(
+    () => filterByModelCategory(models, categoryFilter, mediaSubkindFilter),
+    [models, categoryFilter, mediaSubkindFilter]
+  )
 
   const searchInput = filterState.search || ''
   const debouncedSearchInput = useDebounce(searchInput, 200)
@@ -92,6 +123,23 @@ export function useFilters(models: PricingModel[], modelOrder?: ModelOrder) {
       return next as FilterState
     })
   }, [])
+
+  const setCategoryFilter = useCallback(
+    (v: ModelCategory) =>
+      updateFilters({
+        category: v,
+        mediaType: v === 'media' ? undefined : undefined,
+      }),
+    [updateFilters]
+  )
+  const setMediaSubkindFilter = useCallback(
+    (v: MediaSubkind) =>
+      updateFilters({
+        category: 'media',
+        mediaType: v === 'all' ? undefined : v,
+      }),
+    [updateFilters]
+  )
 
   const setSearchInput = useCallback(
     (v: string) => updateFilters({ search: v || undefined }),
@@ -142,14 +190,14 @@ export function useFilters(models: PricingModel[], modelOrder?: ModelOrder) {
   )
 
   const availableTags = useMemo(() => {
-    if (!models || models.length === 0) return []
-    return extractAllTags(models)
-  }, [models])
+    if (!categoryScopedModels || categoryScopedModels.length === 0) return []
+    return extractAllTags(categoryScopedModels)
+  }, [categoryScopedModels])
 
   const filteredModels = useMemo(() => {
-    if (!models || models.length === 0) return []
+    if (!categoryScopedModels || categoryScopedModels.length === 0) return []
 
-    return filterAndSortModels(models, {
+    return filterAndSortModels(categoryScopedModels, {
       search: debouncedSearchInput,
       vendor: vendorFilter,
       group: groupFilter,
@@ -160,7 +208,7 @@ export function useFilters(models: PricingModel[], modelOrder?: ModelOrder) {
       modelOrder,
     })
   }, [
-    models,
+    categoryScopedModels,
     modelOrder,
     debouncedSearchInput,
     vendorFilter,
@@ -206,6 +254,11 @@ export function useFilters(models: PricingModel[], modelOrder?: ModelOrder) {
   }, [updateFilters])
 
   return {
+    categoryFilter,
+    mediaSubkindFilter,
+    categoryScopedModels,
+    setCategoryFilter,
+    setMediaSubkindFilter,
     searchInput,
     sortBy,
     vendorFilter,

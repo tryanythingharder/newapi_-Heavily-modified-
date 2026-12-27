@@ -3,10 +3,13 @@ package model
 import (
 	"errors"
 	"math"
+	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"gorm.io/gorm"
@@ -54,20 +57,30 @@ type BenefitCheckinStatus struct {
 	Eligible            bool    `json:"eligible"`
 }
 
+// BenefitGroupRateItem 目标用户分组下某个具体渠道分组的专属倍率明细
+type BenefitGroupRateItem struct {
+	Group        string  `json:"group"`
+	Desc         string  `json:"desc,omitempty"`
+	BaseRatio    float64 `json:"base_ratio"`
+	SpecialRatio float64 `json:"special_ratio"`
+	Exclusive    bool    `json:"exclusive,omitempty"`
+}
+
 // BenefitGroupClaimStatus 特殊分组权益状态
 type BenefitGroupClaimStatus struct {
-	Enabled               bool    `json:"enabled"`
-	Claimed               bool    `json:"claimed"`
-	TargetGroup           string  `json:"target_group"`
-	TargetRatio           float64 `json:"target_ratio"`
-	TotalTopupCNY         float64 `json:"total_topup_cny"`
-	MinTopupCNY           float64 `json:"min_topup_cny"`
-	TopupOK               bool    `json:"topup_ok"`
-	TotalConsumedCNY      float64 `json:"total_consumed_cny"`
-	MinConsumeCNY         float64 `json:"min_consume_cny"`
-	ConsumeOK             bool    `json:"consume_ok"`
-	Eligible              bool    `json:"eligible"`
-	BlockedBySubscription bool    `json:"blocked_by_subscription"`
+	Enabled               bool                   `json:"enabled"`
+	Claimed               bool                   `json:"claimed"`
+	TargetGroup           string                 `json:"target_group"`
+	TargetRatio           float64                `json:"target_ratio"`
+	TargetGroupRates      []BenefitGroupRateItem `json:"target_group_rates,omitempty"`
+	TotalTopupCNY         float64                `json:"total_topup_cny"`
+	MinTopupCNY           float64                `json:"min_topup_cny"`
+	TopupOK               bool                   `json:"topup_ok"`
+	TotalConsumedCNY      float64                `json:"total_consumed_cny"`
+	MinConsumeCNY         float64                `json:"min_consume_cny"`
+	ConsumeOK             bool                   `json:"consume_ok"`
+	Eligible              bool                   `json:"eligible"`
+	BlockedBySubscription bool                   `json:"blocked_by_subscription"`
 }
 
 // BenefitStatus 权益领取总状态
@@ -257,6 +270,109 @@ func IsGroupClaimed(userId int) (bool, error) {
 	return count > 0, nil
 }
 
+// buildTargetGroupRates 汇总目标用户分组在 GroupGroupRatio 与 GroupSpecialUsableGroup
+// 中包含的所有子分组专属倍率与独占通道，供前端向用户清晰展示该用户分组的实际权益。
+func buildTargetGroupRates(targetGroup string) []BenefitGroupRateItem {
+	if targetGroup == "" {
+		return nil
+	}
+	baseUsable := setting.GetUserUsableGroupsCopy()
+	groupRatios := ratio_setting.GetGroupGroupRatiosForUserGroup(targetGroup)
+	specialUsable := ratio_setting.GetGroupSpecialUsableGroupsForUserGroup(targetGroup)
+
+	removed := make(map[string]bool)
+	addedDesc := make(map[string]string)
+	for rawKey, desc := range specialUsable {
+		if after, ok := strings.CutPrefix(rawKey, "-:"); ok {
+			removed[after] = true
+		} else if after, ok := strings.CutPrefix(rawKey, "+:"); ok {
+			addedDesc[after] = desc
+		} else {
+			addedDesc[rawKey] = desc
+		}
+	}
+
+	groupSet := make(map[string]struct{})
+	for g := range groupRatios {
+		if g == "" || g == "auto" || removed[g] {
+			continue
+		}
+		// 跳过默认占位示例项 "edit_this"（未在全局分组倍率中配置）
+		if g == "edit_this" && !ratio_setting.ContainsGroupRatio(g) {
+			continue
+		}
+		groupSet[g] = struct{}{}
+	}
+	for g := range addedDesc {
+		if g == "" || g == "auto" || removed[g] {
+			continue
+		}
+		if _, hasOverride := groupRatios[g]; hasOverride || ratio_setting.ContainsGroupRatio(g) {
+			groupSet[g] = struct{}{}
+		}
+	}
+
+	if len(groupSet) == 0 {
+		return nil
+	}
+
+	items := make([]BenefitGroupRateItem, 0, len(groupSet))
+	for g := range groupSet {
+		hasBase := ratio_setting.ContainsGroupRatio(g)
+		baseRatio := 0.0
+		if hasBase {
+			baseRatio = ratio_setting.GetGroupRatio(g)
+		}
+		specialRatio, hasOverride := groupRatios[g]
+		if !hasOverride {
+			specialRatio = baseRatio
+		}
+		if !hasBase {
+			baseRatio = specialRatio
+		}
+
+		desc := strings.TrimSpace(addedDesc[g])
+		if desc == "" {
+			if d, ok := baseUsable[g]; ok {
+				desc = strings.TrimSpace(d)
+			}
+		}
+		if desc == g {
+			desc = ""
+		}
+
+		_, inBase := baseUsable[g]
+		_, inAdded := addedDesc[g]
+		items = append(items, BenefitGroupRateItem{
+			Group:        g,
+			Desc:         desc,
+			BaseRatio:    baseRatio,
+			SpecialRatio: specialRatio,
+			Exclusive:    inAdded && !inBase,
+		})
+	}
+
+	sort.Slice(items, func(i, j int) bool {
+		if items[i].Exclusive != items[j].Exclusive {
+			return items[i].Exclusive
+		}
+		ratioI := 1.0
+		if items[i].BaseRatio > 0 {
+			ratioI = items[i].SpecialRatio / items[i].BaseRatio
+		}
+		ratioJ := 1.0
+		if items[j].BaseRatio > 0 {
+			ratioJ = items[j].SpecialRatio / items[j].BaseRatio
+		}
+		if math.Abs(ratioI-ratioJ) > 1e-6 {
+			return ratioI < ratioJ
+		}
+		return items[i].Group < items[j].Group
+	})
+
+	return items
+}
+
 // GetUserBenefitStatus 汇总权益领取状态
 func GetUserBenefitStatus(userId int) (*BenefitStatus, error) {
 	setting := operation_setting.GetCheckinSetting()
@@ -315,6 +431,7 @@ func GetUserBenefitStatus(userId int) (*BenefitStatus, error) {
 	}
 	if groupClaim.TargetGroup != "" {
 		groupClaim.TargetRatio = ratio_setting.GetGroupRatio(groupClaim.TargetGroup)
+		groupClaim.TargetGroupRates = buildTargetGroupRates(groupClaim.TargetGroup)
 	}
 	groupClaim.TotalTopupCNY = roundCNY(totalTopup)
 

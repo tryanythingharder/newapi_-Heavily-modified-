@@ -8375,6 +8375,25 @@
     "Top up now": "Пополнить сейчас",
     "Special group consumption threshold": "Порог расходов для особой группы",
     "Cumulative consumption in CNY required to claim the group (0 = no limit).": "Суммарные расходы в CNY для получения группы (0 = без ограничений).",
-    "Special group claim requires cumulative consumption of at least {{amount}}": "Для получения особой группы требуются суммарные расходы не менее {{amount}}"
+    "Special group claim requires cumulative consumption of at least {{amount}}": "Для получения особой группы требуются суммарные расходы не менее {{amount}}",
+    "Includes {{count}} special group ratios": "Включает {{count}} спец. множителей групп",
+    "{{count}} group rates": "{{count}} тарифов групп",
+    "Included Special Group Ratios": "Включённые спец. множители групп",
+    "Applies across channels": "Действует во всех каналах",
+    "Exclusive": "Эксклюзив",
+    "Model Category": "Категория моделей",
+    "LLM Models": "LLM-модели",
+    "Chat, Reasoning & Coding · Token billing": "Чат, рассуждения и код · Оплата за токены",
+    "Image, Video, Audio & Task Models": "Изображения, видео, аудио и задачи",
+    "Visual, Video, Speech & Task plugin billing": "Генерация медиа и плагины задач",
+    "Media model type": "Тип медиа-модели",
+    "All Media & Tasks": "Все медиа и задачи",
+    "Video Generation": "Генерация видео",
+    "Audio & Speech": "Аудио и речь",
+    "Task Plugins": "Плагины задач",
+    "Embedding & Rerank": "Эмбеддинги и реранк",
+    "Some media & video models require task plugins or per-call/tiered pricing — open a card for specs.": "Некоторые медиа- и видеомодели используют плагины задач или поштучную тарификацию — откройте карточку для деталей.",
+    "Found {{count}} matching models in \"{{category}}\" — switch tab to view them.": "Найдено {{count}} совпадений в категории «{{category}}» — переключите вкладку для просмотра.",
+    "Switch category": "Переключить категорию"
   }
 }

@@ -8375,6 +8375,25 @@
     "Top up now": "Nạp ngay",
     "Special group consumption threshold": "Ngưỡng tiêu dùng cho nhóm đặc biệt",
     "Cumulative consumption in CNY required to claim the group (0 = no limit).": "Mức tiêu dùng tích lũy (CNY) cần thiết để nhận nhóm (0 = không giới hạn).",
-    "Special group claim requires cumulative consumption of at least {{amount}}": "Nhận nhóm đặc biệt yêu cầu tiêu dùng tích lũy tối thiểu {{amount}}"
+    "Special group claim requires cumulative consumption of at least {{amount}}": "Nhận nhóm đặc biệt yêu cầu tiêu dùng tích lũy tối thiểu {{amount}}",
+    "Includes {{count}} special group ratios": "Bao gồm {{count}} hệ số nhóm ưu đãi",
+    "{{count}} group rates": "{{count}} mức giá nhóm",
+    "Included Special Group Ratios": "Hệ số ưu đãi theo từng nhóm đi kèm",
+    "Applies across channels": "Áp dụng trên các kênh tương ứng",
+    "Exclusive": "Độc quyền",
+    "Model Category": "Danh mục mô hình",
+    "LLM Models": "Mô hình LLM",
+    "Chat, Reasoning & Coding · Token billing": "Trò chuyện, suy luận & lập trình · Tính theo token",
+    "Image, Video, Audio & Task Models": "Hình ảnh, Video, Âm thanh & Tác vụ",
+    "Visual, Video, Speech & Task plugin billing": "Tạo ảnh, video, giọng nói & plugin tác vụ",
+    "Media model type": "Loại mô hình đa phương tiện",
+    "All Media & Tasks": "Tất cả media & tác vụ",
+    "Video Generation": "Tạo video",
+    "Audio & Speech": "Âm thanh & Giọng nói",
+    "Task Plugins": "Plugin tác vụ",
+    "Embedding & Rerank": "Embedding & Xếp hạng lại",
+    "Some media & video models require task plugins or per-call/tiered pricing — open a card for specs.": "Một số mô hình ảnh/video dùng plugin tác vụ hoặc tính giá theo lượt/bậc — mở thẻ để xem chi tiết.",
+    "Found {{count}} matching models in \"{{category}}\" — switch tab to view them.": "Tìm thấy {{count}} mô hình khớp trong \"{{category}}\" — chuyển tab để xem.",
+    "Switch category": "Chuyển danh mục"
   }
 }

@@ -97,6 +97,34 @@ func GetGroupGroupRatio(userGroup, usingGroup string) (float64, bool) {
 	return ratio, true
 }
 
+// GetGroupGroupRatiosForUserGroup returns a safe copy of all per-channel-group
+// ratio overrides configured for the given user group.
+func GetGroupGroupRatiosForUserGroup(userGroup string) map[string]float64 {
+	gp, ok := groupGroupRatioMap.Get(userGroup)
+	if !ok || len(gp) == 0 {
+		return nil
+	}
+	res := make(map[string]float64, len(gp))
+	for k, v := range gp {
+		res[k] = v
+	}
+	return res
+}
+
+// GetGroupSpecialUsableGroupsForUserGroup returns a safe copy of special usable
+// groups configured for the given user group.
+func GetGroupSpecialUsableGroupsForUserGroup(userGroup string) map[string]string {
+	sg, ok := GetGroupRatioSetting().GroupSpecialUsableGroup.Get(userGroup)
+	if !ok || len(sg) == 0 {
+		return nil
+	}
+	res := make(map[string]string, len(sg))
+	for k, v := range sg {
+		res[k] = v
+	}
+	return res
+}
+
 func GroupGroupRatio2JSONString() string {
 	return groupGroupRatioMap.MarshalJSONString()
 }

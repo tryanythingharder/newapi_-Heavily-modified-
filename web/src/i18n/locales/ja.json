@@ -8375,6 +8375,25 @@
     "Top up now": "今すぐチャージ",
     "Special group consumption threshold": "特別グループの累計消費条件",
     "Cumulative consumption in CNY required to claim the group (0 = no limit).": "特別グループの受取に必要な累計消費額（元、0 で無制限）。",
-    "Special group claim requires cumulative consumption of at least {{amount}}": "特別グループの受取には累計 {{amount}} 以上の消費が必要です"
+    "Special group claim requires cumulative consumption of at least {{amount}}": "特別グループの受取には累計 {{amount}} 以上の消費が必要です",
+    "Includes {{count}} special group ratios": "{{count}}件の特別グループ倍率を含む",
+    "{{count}} group rates": "{{count}}グループ割引",
+    "Included Special Group Ratios": "含まれる特別グループ倍率一覧",
+    "Applies across channels": "各チャネルグループに自動適用",
+    "Exclusive": "専用チャネル",
+    "Model Category": "モデルカテゴリ",
+    "LLM Models": "LLM 大規模言語モデル",
+    "Chat, Reasoning & Coding · Token billing": "チャット・推論・コード・トークン従量課金",
+    "Image, Video, Audio & Task Models": "画像・動画・音声・タスクモデル",
+    "Visual, Video, Speech & Task plugin billing": "画像生成・動画・音声・タスクプラグイン課金",
+    "Media model type": "メディア・タスクモデル種別",
+    "All Media & Tasks": "すべてのメディア・タスク",
+    "Video Generation": "動画生成",
+    "Audio & Speech": "音声・音楽",
+    "Task Plugins": "タスクプラグイン",
+    "Embedding & Rerank": "埋め込み・リランク",
+    "Some media & video models require task plugins or per-call/tiered pricing — open a card for specs.": "一部の画像・動画モデルはタスクプラグインや回数・段階課金が必要です。詳細はカードを開いて確認してください。",
+    "Found {{count}} matching models in \"{{category}}\" — switch tab to view them.": "「{{category}}」に {{count}} 件の一致モデルが見つかりました。タブを切り替えて確認できます。",
+    "Switch category": "カテゴリを切替"
   }
 }

@@ -46,7 +46,9 @@ import {
 import { useFilters } from './hooks/use-filters'
 import { usePricingData } from './hooks/use-pricing-data'
 import { filterAndSortModels } from './lib/filters'
+import { filterByModelCategory, type ModelCategory } from './lib/model-category'
 import { ActiveFilters, type ActiveFilter } from './plaza/active-filters'
+import { CategoryTabs } from './plaza/category-tabs'
 import {
   ComparePanel,
   CompareTray,
@@ -86,6 +88,11 @@ export function Pricing() {
   } = usePricingData()
 
   const {
+    categoryFilter,
+    mediaSubkindFilter,
+    categoryScopedModels,
+    setCategoryFilter,
+    setMediaSubkindFilter,
     searchInput,
     sortBy,
     vendorFilter,
@@ -115,10 +122,10 @@ export function Pricing() {
   } = useFilters(models || [], modelOrder)
 
   // Models matching everything except groupFilter, so group counts reflect
-  // the current search & sidebar filters accurately.
+  // the current category, search & sidebar filters accurately.
   const modelsWithoutGroupFilter = useMemo(
     () =>
-      filterAndSortModels(models || [], {
+      filterAndSortModels(categoryScopedModels, {
         search: searchInput,
         vendor: vendorFilter,
         group: FILTER_ALL,
@@ -128,7 +135,7 @@ export function Pricing() {
         sortBy,
       }),
     [
-      models,
+      categoryScopedModels,
       searchInput,
       vendorFilter,
       quotaTypeFilter,
@@ -137,6 +144,25 @@ export function Pricing() {
       sortBy,
     ]
   )
+
+  // When searching inside LLM or Media and getting 0 results, check whether the
+  // sibling category has matches so users can switch with 1 click.
+  const crossCategoryMatches = useMemo(() => {
+    if (!searchInput.trim() || categoryFilter === 'all') return null
+    const otherCategory: ModelCategory =
+      categoryFilter === 'llm' ? 'media' : 'llm'
+    const otherScoped = filterByModelCategory(models || [], otherCategory)
+    const count = filterAndSortModels(otherScoped, {
+      search: searchInput,
+      vendor: FILTER_ALL,
+      group: FILTER_ALL,
+      quotaType: QUOTA_TYPES.ALL,
+      endpointType: ENDPOINT_TYPES.ALL,
+      tag: FILTER_ALL,
+      sortBy,
+    }).length
+    return count > 0 ? { category: otherCategory, count } : null
+  }, [categoryFilter, models, searchInput, sortBy])
 
   const handleModelClick = useCallback((modelName: string) => {
     setSelectedModelName(modelName)
@@ -216,6 +242,8 @@ export function Pricing() {
   }, [isLoading])
 
   const resultsKey = [
+    categoryFilter,
+    mediaSubkindFilter,
     viewMode,
     filteredModels.length,
     filteredModels[0]?.model_name,
@@ -287,11 +315,36 @@ export function Pricing() {
   const renderPricingContent = () => {
     if (filteredModels.length === 0) {
       return (
-        <EmptyState
-          searchQuery={searchInput}
-          hasActiveFilters={hasActiveFilters}
-          onClearFilters={handleClearAll}
-        />
+        <div className='space-y-3'>
+          {crossCategoryMatches && (
+            <div className='pz-cross-hint'>
+              <span>
+                {t(
+                  'Found {{count}} matching models in "{{category}}" — switch tab to view them.',
+                  {
+                    count: crossCategoryMatches.count,
+                    category:
+                      crossCategoryMatches.category === 'media'
+                        ? t('Image, Video, Audio & Task Models')
+                        : t('LLM Models'),
+                  }
+                )}
+              </span>
+              <button
+                type='button'
+                className='pz-cross-btn'
+                onClick={() => setCategoryFilter(crossCategoryMatches.category)}
+              >
+                {t('Switch category')}
+              </button>
+            </div>
+          )}
+          <EmptyState
+            searchQuery={searchInput}
+            hasActiveFilters={hasActiveFilters}
+            onClearFilters={handleClearAll}
+          />
+        </div>
       )
     }
 
@@ -351,7 +404,7 @@ export function Pricing() {
     groups: availableGroups,
     groupRatios: groupRatio,
     tags: availableTags,
-    models: models || [],
+    models: categoryScopedModels,
     hasActiveFilters,
     onClearFilters: clearFilters,
   }
@@ -359,7 +412,9 @@ export function Pricing() {
   const formulaSample =
     selectedModel && pickFormulaSample([selectedModel])
       ? selectedModel
-      : (pickFormulaSample(filteredModels) ?? pickFormulaSample(models || []))
+      : (pickFormulaSample(filteredModels) ??
+        pickFormulaSample(categoryScopedModels) ??
+        pickFormulaSample(models || []))
 
   return (
     <PlazaShell unit={tokenUnit}>
@@ -385,12 +440,24 @@ export function Pricing() {
           }}
         />
 
+        <div className='pz-cat-band'>
+          <div className='pz-wrap'>
+            <CategoryTabs
+              models={models || []}
+              category={categoryFilter}
+              mediaSubkind={mediaSubkindFilter}
+              onCategoryChange={setCategoryFilter}
+              onMediaSubkindChange={setMediaSubkindFilter}
+            />
+          </div>
+        </div>
+
         <div ref={ctlRef} className='pz-ctl'>
           <div className='pz-wrap'>
             <PricingToolbar
               {...sharedFilterProps}
               filteredCount={filteredModels.length}
-              totalCount={models?.length}
+              totalCount={categoryScopedModels.length}
               sortBy={sortBy}
               onSortChange={setSortBy}
               tokenUnit={tokenUnit}
@@ -416,7 +483,7 @@ export function Pricing() {
               groups={availableGroups}
               groupRatio={groupRatio || {}}
               usableGroup={usableGroup || {}}
-              models={models || []}
+              models={categoryScopedModels}
               scopedModels={modelsWithoutGroupFilter}
               value={groupFilter}
               onChange={setGroupFilter}

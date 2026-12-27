@@ -25,6 +25,7 @@ import {
   CheckCircle2,
   Coins,
   Flame,
+  Layers,
   Lock,
   Sparkles,
 } from 'lucide-react'
@@ -39,6 +40,7 @@ import { cn } from '@/lib/utils'
 import { useAuthStore, type AuthUser } from '@/stores/auth-store'
 
 import { claimBenefitGroup, getBenefitStatus } from '../api'
+import type { BenefitGroupRateItem } from '../types'
 
 export interface SpecialGroupTierCardProps {
   /** 'showcase' for Wallet / dedicated benefits showcase; 'compact' for Console Overview */
@@ -52,6 +54,15 @@ export interface SpecialGroupTierCardProps {
 function formatCNY(value: number): string {
   const rounded = Math.round((value || 0) * 100) / 100
   return `¥${rounded.toFixed(2)}`
+}
+
+function formatRatio(value: number): string {
+  return `×${Number((value || 0).toFixed(4))}`
+}
+
+function calcDiscountPct(baseRatio: number, specialRatio: number): number {
+  if (baseRatio <= 0 || specialRatio >= baseRatio) return 0
+  return Math.round(((baseRatio - specialRatio) / baseRatio) * 100)
 }
 
 function calcPercent(current: number, target: number): number {
@@ -125,6 +136,56 @@ function ThresholdMeter({
   )
 }
 
+function GroupRateRow({
+  item,
+  exclusiveLabel,
+}: {
+  item: BenefitGroupRateItem
+  exclusiveLabel: string
+}) {
+  const discountPct = calcDiscountPct(item.base_ratio, item.special_ratio)
+  const hasBaseDiff =
+    item.base_ratio > 0 && Math.abs(item.special_ratio - item.base_ratio) > 1e-6
+
+  return (
+    <div className='flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.045] px-2.5 py-2'>
+      <div className='min-w-0'>
+        <div className='flex items-center gap-1.5'>
+          <span className='truncate text-xs font-semibold text-white'>
+            {item.desc || item.group}
+          </span>
+          {item.exclusive && (
+            <span className='shrink-0 rounded-full bg-[#ff4f1f]/25 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-[#ff8e6b]'>
+              {exclusiveLabel}
+            </span>
+          )}
+        </div>
+        {item.desc && item.desc !== item.group ? (
+          <div className='truncate font-mono text-[10px] text-[#f4f1ea]/50'>
+            {item.group}
+          </div>
+        ) : null}
+      </div>
+
+      <div className='flex shrink-0 items-center gap-1.5 font-mono text-xs'>
+        {hasBaseDiff ? (
+          <s className='text-[10.5px] text-[#f4f1ea]/45'>
+            {formatRatio(item.base_ratio)}
+          </s>
+        ) : null}
+        <span className='rounded-md bg-emerald-500/20 px-1.5 py-0.5 font-bold text-emerald-300'>
+          {formatRatio(item.special_ratio)}
+        </span>
+        {discountPct > 0 ? (
+          <span className='text-[10px] font-bold text-[#ff8e6b]'>
+            -{discountPct}%
+          </span>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
 export function SpecialGroupTierCard({
   variant = 'showcase',
   onClaimed,
@@ -186,8 +247,12 @@ export function SpecialGroupTierCard({
   const currentGroup = String(authUser?.group || 'default')
   const targetGroup = groupClaim.target_group
   const targetRatio = groupClaim.target_ratio
-  const savingsPct =
-    targetRatio > 0 && targetRatio < 1 ? Math.round((1 - targetRatio) * 100) : 0
+  const groupRates = groupClaim.target_group_rates ?? []
+  const hasMultiGroupRates = groupRates.length > 0
+  const fallbackSavingsPct =
+    !hasMultiGroupRates && targetRatio > 0 && targetRatio < 1
+      ? Math.round((1 - targetRatio) * 100)
+      : 0
 
   const hasTopupGoal = groupClaim.min_topup_cny > 0
   const minConsume = groupClaim.min_consume_cny ?? 0
@@ -221,6 +286,9 @@ export function SpecialGroupTierCard({
   }
 
   if (variant === 'compact') {
+    const previewRates = groupRates.slice(0, 3)
+    const extraRateCount = Math.max(0, groupRates.length - previewRates.length)
+
     return (
       <div
         role='region'
@@ -244,16 +312,47 @@ export function SpecialGroupTierCard({
                 </span>
                 <span className='rounded-md border border-white/15 bg-white/8 px-1.5 py-0.5 font-mono text-[11px] font-bold text-white'>
                   {targetGroup}
-                  {targetRatio > 0 ? ` ×${targetRatio}` : ''}
+                  {!hasMultiGroupRates && targetRatio > 0
+                    ? ` ${formatRatio(targetRatio)}`
+                    : ''}
                 </span>
-                {savingsPct > 0 && (
+                {hasMultiGroupRates && (
+                  <span className='rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300'>
+                    {t('Includes {{count}} special group ratios', {
+                      count: groupRates.length,
+                    })}
+                  </span>
+                )}
+                {fallbackSavingsPct > 0 && (
                   <span className='rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300'>
-                    {t('Save {{pct}}%', { pct: savingsPct })}
+                    {t('Save {{pct}}%', { pct: fallbackSavingsPct })}
                   </span>
                 )}
                 {statusPill}
               </div>
-              <div className='mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-[#f4f1ea]/75'>
+
+              {previewRates.length > 0 && (
+                <div className='mt-1.5 flex flex-wrap items-center gap-1.5 font-mono text-[10.5px]'>
+                  {previewRates.map((item) => (
+                    <span
+                      key={item.group}
+                      className='inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.06] px-2 py-0.5 text-[#f4f1ea]/90'
+                    >
+                      <span>{item.desc || item.group}</span>
+                      <strong className='text-emerald-300'>
+                        {formatRatio(item.special_ratio)}
+                      </strong>
+                    </span>
+                  ))}
+                  {extraRateCount > 0 && (
+                    <span className='rounded-md bg-white/8 px-1.5 py-0.5 text-[#f4f1ea]/65'>
+                      +{extraRateCount}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <div className='mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-[#f4f1ea]/75'>
                 {hasTopupGoal && (
                   <span>
                     {t('Cumulative top-up')}:{' '}
@@ -316,6 +415,21 @@ export function SpecialGroupTierCard({
     )
   }
 
+  let targetSummaryBadge: React.ReactNode = null
+  if (hasMultiGroupRates) {
+    targetSummaryBadge = (
+      <span className='rounded-md bg-[#ff4f1f] px-2 py-0.5 font-mono text-[11px] font-bold text-white'>
+        {t('{{count}} group rates', { count: groupRates.length })}
+      </span>
+    )
+  } else if (targetRatio > 0) {
+    targetSummaryBadge = (
+      <span className='rounded-md bg-[#ff4f1f] px-2 py-0.5 font-mono text-xs font-bold text-white'>
+        {formatRatio(targetRatio)}
+      </span>
+    )
+  }
+
   let claimButtonClass =
     'cursor-not-allowed border border-black/10 bg-black/8 text-neutral-500 dark:border-white/10 dark:bg-white/8 dark:text-neutral-400'
   if (groupClaim.claimed) {
@@ -332,8 +446,8 @@ export function SpecialGroupTierCard({
       aria-label={t('Special Group Tier')}
       className='fxc-card scroll-mt-6 overflow-hidden rounded-[22px] border border-black/12 bg-[#f4f1ea] shadow-sm dark:border-white/12 dark:bg-[#1c1c1a]'
     >
-      <div className='grid lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]'>
-        {/* Left Plume Obsidian Badge Card */}
+      <div className='grid lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]'>
+        {/* Left Plume Obsidian Badge & Multi-Group Ratios Card */}
         <div className='relative flex flex-col justify-between gap-4 overflow-hidden bg-[#141413] p-5 text-[#f4f1ea] sm:p-6'>
           <div
             className='pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-[#ff4f1f]/20 blur-3xl'
@@ -358,7 +472,7 @@ export function SpecialGroupTierCard({
             </p>
           </div>
 
-          {/* Current -> Target Group Visual Pill */}
+          {/* Current -> Target User Group Summary */}
           <div className='relative flex flex-wrap items-center gap-2.5 rounded-2xl border border-white/12 bg-white/[0.05] p-3.5'>
             <div className='min-w-0'>
               <div className='font-mono text-[10px] tracking-wider text-[#f4f1ea]/55 uppercase'>
@@ -382,19 +496,40 @@ export function SpecialGroupTierCard({
                 <span className='font-mono text-base font-bold text-white'>
                   {targetGroup}
                 </span>
-                {targetRatio > 0 && (
-                  <span className='rounded-md bg-[#ff4f1f] px-2 py-0.5 font-mono text-xs font-bold text-white'>
-                    ×{targetRatio}
-                  </span>
-                )}
-                {savingsPct > 0 && (
+                {targetSummaryBadge}
+                {fallbackSavingsPct > 0 && (
                   <span className='rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-[10.5px] font-bold text-emerald-300'>
-                    {t('Save {{pct}}%', { pct: savingsPct })}
+                    {t('Save {{pct}}%', { pct: fallbackSavingsPct })}
                   </span>
                 )}
               </div>
             </div>
           </div>
+
+          {/* Multi-Channel-Group Special Ratio Matrix */}
+          {hasMultiGroupRates && (
+            <div className='space-y-2'>
+              <div className='flex items-center justify-between gap-2 font-mono text-[10.5px] tracking-wider text-[#f4f1ea]/65 uppercase'>
+                <span className='inline-flex items-center gap-1.5'>
+                  <Layers
+                    className='size-3 text-[#ff7d57]'
+                    aria-hidden='true'
+                  />
+                  <span>{t('Included Special Group Ratios')}</span>
+                </span>
+                <span>{t('Applies across channels')}</span>
+              </div>
+              <div className='grid max-h-44 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-2'>
+                {groupRates.map((item) => (
+                  <GroupRateRow
+                    key={item.group}
+                    item={item}
+                    exclusiveLabel={t('Exclusive')}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Right Warm Paper Progress & Action Panel */}

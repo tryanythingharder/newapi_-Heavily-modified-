@@ -266,12 +266,22 @@ export interface BenefitCheckinStatus {
   eligible: boolean
 }
 
+/** Per-channel-group special multiplier included under a target user group */
+export interface BenefitGroupRateItem {
+  group: string
+  desc?: string
+  base_ratio: number
+  special_ratio: number
+  exclusive?: boolean
+}
+
 /** Special group claim eligibility */
 export interface BenefitGroupStatus {
   enabled: boolean
   claimed: boolean
   target_group: string
   target_ratio: number
+  target_group_rates?: BenefitGroupRateItem[]
   total_topup_cny: number
   min_topup_cny: number
   topup_ok: boolean

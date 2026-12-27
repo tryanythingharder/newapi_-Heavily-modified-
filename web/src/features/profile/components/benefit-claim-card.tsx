@@ -318,10 +318,28 @@ export function BenefitClaimCard({
 
               <p className='text-muted-foreground text-xs'>
                 {groupClaim.target_group}
-                {groupClaim.target_ratio > 0 && (
-                  <span className='ml-1'>×{groupClaim.target_ratio}</span>
-                )}
+                {!groupClaim.target_group_rates?.length &&
+                  groupClaim.target_ratio > 0 && (
+                    <span className='ml-1'>×{groupClaim.target_ratio}</span>
+                  )}
               </p>
+
+              {groupClaim.target_group_rates &&
+                groupClaim.target_group_rates.length > 0 && (
+                  <div className='flex flex-wrap gap-1.5'>
+                    {groupClaim.target_group_rates.map((rate) => (
+                      <span
+                        key={rate.group}
+                        className='bg-muted/70 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px]'
+                      >
+                        <span>{rate.desc || rate.group}</span>
+                        <strong className='text-emerald-600 dark:text-emerald-400'>
+                          ×{Number(rate.special_ratio.toFixed(4))}
+                        </strong>
+                      </span>
+                    ))}
+                  </div>
+                )}
 
               {groupClaim.min_topup_cny > 0 && (
                 <ProgressRow
