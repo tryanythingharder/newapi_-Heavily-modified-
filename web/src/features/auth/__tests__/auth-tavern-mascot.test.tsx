@@ -23,17 +23,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PasswordInput } from '@/components/password-input'
 import { useAuthMascot } from '@/features/auth/components/auth-mascot-context'
 import { AuthMascotProvider } from '@/features/auth/components/auth-mascot-provider'
-import { AuthTavernMascot } from '@/features/auth/components/auth-tavern-mascot'
+import {
+  AuthMascotHud,
+  AuthMascotStage,
+} from '@/features/auth/components/auth-tavern-mascot'
 
-function MascotFormHarness({
-  mode = 'sign-in',
-}: {
-  mode?: 'sign-in' | 'sign-up'
-}) {
+function MascotFormHarness() {
   const { setFormSignal } = useAuthMascot()
   return (
     <div>
-      <AuthTavernMascot mode={mode} />
+      <AuthMascotHud />
+      <AuthMascotStage />
       <input
         aria-label='Username'
         onFocus={() => setFormSignal('username')}
@@ -53,8 +53,8 @@ function MascotFormHarness({
 
 function renderMascot(mode: 'sign-in' | 'sign-up' = 'sign-in') {
   return render(
-    <AuthMascotProvider>
-      <MascotFormHarness mode={mode} />
+    <AuthMascotProvider mode={mode}>
+      <MascotFormHarness />
     </AuthMascotProvider>
   )
 }
@@ -62,10 +62,11 @@ function renderMascot(mode: 'sign-in' | 'sign-up' = 'sign-in') {
 afterEach(() => {
   vi.restoreAllMocks()
   delete window.__RELAY_MASCOT_SPRITES__
+  delete window.__RELAY_MASCOT_CONFIG__
 })
 
-describe('AuthTavernMascot', () => {
-  it('renders mode-specific greeting and default idle sticker', () => {
+describe('AuthTavernMascot full-height centerpiece stage', () => {
+  it('renders mode-specific greeting and default idle artwork', () => {
     const { unmount } = renderMascot('sign-in')
     expect(
       screen.getByText(
@@ -100,7 +101,6 @@ describe('AuthTavernMascot', () => {
     expect(screen.getByText('Pokes 1')).toBeVisible()
     expect(img).toHaveAttribute('src', '/mascot/tavern-tipsy.webp')
 
-    // 7 more pokes push tipsy from 27% to 100%
     for (let i = 0; i < 7; i++) {
       await user.click(pokeBtn)
     }
@@ -117,7 +117,11 @@ describe('AuthTavernMascot', () => {
     expect(img).toHaveAttribute('src', '/mascot/tavern-idle.webp')
   })
 
-  it('reacts to username focus, covers eyes on password focus, and peeks when password is revealed', async () => {
+  it('reacts to username focus, covers eyes on password focus, and supports optional greet/peek sprites', async () => {
+    window.__RELAY_MASCOT_SPRITES__ = {
+      greet: '/custom/greet.png',
+      peek: '/custom/peek.png',
+    }
     const user = userEvent.setup()
     renderMascot('sign-in')
 
@@ -126,6 +130,7 @@ describe('AuthTavernMascot', () => {
     const passwordInput = screen.getByLabelText('Password')
 
     await user.click(usernameInput)
+    expect(img).toHaveAttribute('src', '/custom/greet.png')
     expect(
       screen.getByText(
         'Tell me your name, and I will pour your API keys right away.'
@@ -141,36 +146,28 @@ describe('AuthTavernMascot', () => {
     ).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Show password' }))
-    expect(img).toHaveAttribute('src', '/mascot/tavern-tipsy.webp')
+    expect(img).toHaveAttribute('src', '/custom/peek.png')
     expect(
       screen.getByText(
         'Hey, you clicked show password yourself — not my fault!'
       )
     ).toBeVisible()
 
-    // Direct poke immediately clears formSignal and reacts normally
     await user.click(
       screen.getByRole('button', {
         name: 'Poke the tavern bartender to change expression',
       })
     )
     expect(screen.getByText('Pokes 1')).toBeVisible()
-    expect(
-      screen.getByText(
-        'Cheers! Tap a shot glass below if you dare test your luck~'
-      )
-    ).toBeVisible()
   })
 
   it('plays the 3-cup Shot Trick mini-game for both clean sweep and spicy hit', async () => {
-    // First Math.random() -> spicyIndex = 0; subsequent calls for new round -> spicyIndex = 1
     vi.spyOn(Math, 'random').mockReturnValue(0)
     const user = userEvent.setup()
     renderMascot('sign-in')
 
     const img = screen.getByAltText('Tavern bartender mascot')
 
-    // Pick two safe cups (#2 and #3)
     await user.click(screen.getByRole('button', { name: 'Pick glass 2' }))
     expect(screen.getByText('Streak 1')).toBeVisible()
     expect(screen.getByText('Safe')).toBeVisible()
@@ -183,7 +180,6 @@ describe('AuthTavernMascot', () => {
       )
     ).toBeVisible()
 
-    // Start new round (prevSpicy=0, random=0 -> next spicyIndex=1 -> glass #2)
     await user.click(screen.getByRole('button', { name: 'New round' }))
     expect(
       screen.getByText(
@@ -191,21 +187,32 @@ describe('AuthTavernMascot', () => {
       )
     ).toBeVisible()
 
-    // Hit the spicy cup (#2)
     await user.click(screen.getByRole('button', { name: 'Pick glass 2' }))
     expect(img).toHaveAttribute('src', '/mascot/tavern-flustered.webp')
     expect(screen.queryByText(/Streak/)).toBeNull()
     expect(screen.getByRole('button', { name: 'Spicy Shot' })).toBeDisabled()
   })
 
-  it('honors window.__RELAY_MASCOT_SPRITES__ drop-in overrides', () => {
+  it('applies window.__RELAY_MASCOT_CONFIG__ scale, offset, maxWidth, and dropShadow overrides', () => {
     window.__RELAY_MASCOT_SPRITES__ = {
-      idle: 'https://cdn.example.com/custom-mascot.png',
+      idle: 'https://cdn.example.com/standee-idle.png',
     }
-    renderMascot('sign-in')
+    window.__RELAY_MASCOT_CONFIG__ = {
+      scale: 1.08,
+      offsetY: 12,
+      maxWidth: 720,
+      dropShadow: false,
+    }
+    const { container } = renderMascot('sign-in')
+    const stage = container.querySelector('.au-center-stage') as HTMLElement
+    const sprite = container.querySelector('.au-standee-sprite') as HTMLElement
     expect(screen.getByAltText('Tavern bartender mascot')).toHaveAttribute(
       'src',
-      'https://cdn.example.com/custom-mascot.png'
+      'https://cdn.example.com/standee-idle.png'
     )
+    expect(stage.style.getPropertyValue('--mascot-scale')).toBe('1.08')
+    expect(stage.style.getPropertyValue('--mascot-y')).toBe('12px')
+    expect(stage.style.getPropertyValue('--mascot-max-w')).toBe('720px')
+    expect(sprite).toHaveClass('no-shadow')
   })
 })

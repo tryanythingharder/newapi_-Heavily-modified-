@@ -35,7 +35,7 @@ import { toIntlLocale } from '@/i18n/languages'
 import { formatNumber } from '@/lib/format'
 
 import { AuthMascotProvider } from './components/auth-mascot-provider'
-import { AuthTavernMascot } from './components/auth-tavern-mascot'
+import { AuthMascotHud, AuthMascotStage } from './components/auth-tavern-mascot'
 
 type AuthLayoutProps = {
   /** The pinned note's content (form, status, result). */
@@ -144,8 +144,9 @@ export function AuthLayout(props: AuthLayoutProps) {
           </h1>
           {props.text && <p className='fz-sub au-sub'>{props.text}</p>}
           {props.figures && <ServiceFigures />}
-          {props.mascot && <AuthTavernMascot mode={props.mascot} />}
+          {props.mascot && <AuthMascotHud />}
         </div>
+        {props.mascot && <AuthMascotStage />}
         <div className='au-note-wrap'>
           <PaperCard
             className='au-note'
@@ -176,5 +177,9 @@ export function AuthLayout(props: AuthLayoutProps) {
     </PageShell>
   )
 
-  return props.mascot ? <AuthMascotProvider>{inner}</AuthMascotProvider> : inner
+  return props.mascot ? (
+    <AuthMascotProvider mode={props.mascot}>{inner}</AuthMascotProvider>
+  ) : (
+    inner
+  )
 }
