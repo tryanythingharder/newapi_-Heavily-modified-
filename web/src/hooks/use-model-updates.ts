@@ -111,20 +111,28 @@ export function useModelUpdates(enabled = true) {
   }, [status])
 
   const { entries, fingerprint } = useMemo(() => {
-    const snapshotDiffs = diffModelSnapshots(lastSnapshot, models)
-    const groupRatioDiffs = diffGroupRatioSnapshots(
-      lastGroupRatioSnapshot,
-      rawPricing?.group_ratio,
-      rawPricing?.usable_group
-    )
+    if (!enabled) {
+      return { entries: [], fingerprint: '' }
+    }
+    const ready = !isLoading && models.length > 0
+    const snapshotDiffs = ready ? diffModelSnapshots(lastSnapshot, models) : []
+    const groupRatioDiffs = ready
+      ? diffGroupRatioSnapshots(
+          lastGroupRatioSnapshot,
+          rawPricing?.group_ratio,
+          rawPricing?.usable_group
+        )
+      : []
     return mergeModelChangelog({
       officialEntries,
       snapshotDiffs,
       groupRatioDiffs,
-      currentModels: models,
+      currentModels: ready ? models : [],
       usableGroup: rawPricing?.usable_group,
     })
   }, [
+    enabled,
+    isLoading,
     lastSnapshot,
     lastGroupRatioSnapshot,
     models,

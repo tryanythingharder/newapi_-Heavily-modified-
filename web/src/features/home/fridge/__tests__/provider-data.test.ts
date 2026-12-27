@@ -20,7 +20,14 @@ import { describe, expect, test } from 'vitest'
 
 import type { PricingModel } from '@/features/pricing/types'
 
-import { formatRatio, summarizeProviders } from '../provider-data'
+import {
+  formatRatio,
+  formatRechargeEquivalenceRate,
+  hasUsablePrice,
+  officialPerMillion,
+  sampleCallUsd,
+  summarizeProviders,
+} from '../provider-data'
 import { MAGNET_PROVIDERS } from '../providers'
 
 function model(name: string, extra: Partial<PricingModel> = {}): PricingModel {
@@ -42,13 +49,23 @@ describe('fridge provider summaries from /api/pricing', () => {
       { id: 2, name: '字节跳动', icon: 'Doubao.Color' },
     ],
     groupRatio: { default: 1, vip: 0.55 },
-    usableGroup: { default: { desc: 'Default', ratio: 1 }, vip: { desc: 'VIP', ratio: 0.55 } },
+    usableGroup: {
+      default: { desc: 'Default', ratio: 1 },
+      vip: { desc: 'VIP', ratio: 0.55 },
+    },
     models: [
       model('claude-haiku-4-5', { vendor_id: 1 }),
-      model('claude-sonnet-4-5', { vendor_id: 1, enable_groups: ['default', 'vip'] }),
+      model('claude-sonnet-4-5', {
+        vendor_id: 1,
+        enable_groups: ['default', 'vip'],
+      }),
       model('doubao-seed-1.6', { vendor_id: 2 }),
       model('gpt-5.1'),
-      model('gpt-image-1', { quota_type: 1, model_price: 0.04, model_ratio: 0 }),
+      model('gpt-image-1', {
+        quota_type: 1,
+        model_price: 0.04,
+        model_ratio: 0,
+      }),
       model('dynamic-only', { vendor_id: 1, model_ratio: 0 }),
     ],
   }
@@ -79,5 +96,49 @@ describe('fridge provider summaries from /api/pricing', () => {
   test('ratios print like the approved design', () => {
     expect(formatRatio(1)).toBe('×1.0')
     expect(formatRatio(0.55)).toBe('×0.55')
+  })
+
+  test('resolves real tiered_expr token prices instead of legacy 37.5 ($75/M) sentinel', () => {
+    const claudeOpus5 = model('claude-opus-5', {
+      vendor_id: 1,
+      model_ratio: 37.5,
+      completion_ratio: 1,
+      billing_mode: 'tiered_expr',
+      billing_expr:
+        'tier("standard", p * 5 + cr * 0.5 + cc * 6.25 + cc1h * 6.25 + c * 25)',
+    })
+    const gpt61 = model('gpt-6.1-sol', {
+      model_ratio: 37.5,
+      completion_ratio: 2,
+      billing_mode: 'tiered_expr',
+      billing_expr:
+        'len <= 272000 ? tier("0_272k", p * 2 + cr * 0.2 + cc * 2.5 + c * 10) : tier("272k_plus", p * 4 + cr * 0.2 + cc * 5 + c * 15)',
+    })
+    const videoTask = model('doubao-seedance-2-video-4k', {
+      vendor_id: 2,
+      model_ratio: 37.5,
+      completion_ratio: 1,
+      billing_mode: 'tiered_expr',
+      billing_expr: 'tier("base", u("seconds") * 5.6)',
+    })
+
+    expect(hasUsablePrice(claudeOpus5)).toBe(true)
+    expect(officialPerMillion(claudeOpus5)).toEqual({ input: 5, output: 25 })
+    expect(sampleCallUsd(claudeOpus5)).toBeCloseTo(0.035, 6)
+
+    expect(hasUsablePrice(gpt61)).toBe(true)
+    expect(officialPerMillion(gpt61)).toEqual({ input: 2, output: 10 })
+
+    // Task-usage expressions must NOT fall back to 37.5 * 2 = $75/M token pricing
+    expect(hasUsablePrice(videoTask)).toBe(false)
+  })
+
+  test('formats ¥1 = $1 instead of $1 = $1 when display currency is USD with price=1', () => {
+    expect(
+      formatRechargeEquivalenceRate({ priceRate: 1, usdExchangeRate: 1 })
+    ).toBe('¥1')
+    expect(
+      formatRechargeEquivalenceRate({ priceRate: 0.5, usdExchangeRate: 1 })
+    ).toBe('$0.5')
   })
 })

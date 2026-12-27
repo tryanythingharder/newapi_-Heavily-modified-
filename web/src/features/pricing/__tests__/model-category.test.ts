@@ -134,4 +134,139 @@ describe('model-category classification', () => {
     ])
     expect(filterByModelCategory(all, 'all')).toHaveLength(5)
   })
+
+  it('classifies real Chinese, custom image/video/audio, and task-expression models accurately', () => {
+    const mediaCases: Array<
+      [Partial<PricingModel>, 'image' | 'video' | 'audio']
+    > = [
+      [
+        {
+          model_name: '测试生图',
+          description: '部署生图，免费测试',
+          quota_type: 1,
+          model_price: 0,
+          enable_groups: ['站长自建生图-价格保持0.015（量大可谈）'],
+          supported_endpoint_types: ['openai', 'anthropic'],
+        },
+        'image',
+      ],
+      [
+        {
+          model_name: 'grok-imagine-image-2.0',
+          quota_type: 1,
+          model_price: 0.08,
+          enable_groups: ['站长自建生图-价格保持0.015（量大可谈）'],
+          supported_endpoint_types: ['openai'],
+        },
+        'image',
+      ],
+      [
+        {
+          model_name: 'krea-3',
+          quota_type: 1,
+          model_price: 0.1,
+          enable_groups: ['站长自建生图-价格保持0.015（量大可谈）'],
+          supported_endpoint_types: ['openai'],
+        },
+        'image',
+      ],
+      [
+        {
+          model_name: 'minimax-h3-image',
+          quota_type: 1,
+          model_price: 0.045,
+          enable_groups: ['站长自建生图-价格保持0.015（量大可谈）'],
+          supported_endpoint_types: ['openai'],
+        },
+        'image',
+      ],
+      [
+        {
+          model_name: 'MiniMax-H3-720p',
+          quota_type: 0,
+          model_ratio: 37.5,
+          billing_mode: 'tiered_expr',
+          billing_expr: 'tier("base", u("seconds") * 0.11)',
+          enable_groups: ['视频模型'],
+          supported_endpoint_types: ['openai'],
+        },
+        'video',
+      ],
+      [
+        {
+          model_name: 'minimax-h3',
+          quota_type: 0,
+          model_ratio: 37.5,
+          enable_groups: ['视频模型'],
+          supported_endpoint_types: ['openai'],
+        },
+        'video',
+      ],
+      [
+        {
+          model_name: 'happywan',
+          quota_type: 0,
+          model_ratio: 37.5,
+          enable_groups: ['限时优惠-视频模型'],
+          supported_endpoint_types: ['openai'],
+        },
+        'video',
+      ],
+      [
+        {
+          model_name: 'magi-2',
+          quota_type: 0,
+          model_ratio: 37.5,
+          enable_groups: ['视频模型'],
+          supported_endpoint_types: ['openai'],
+        },
+        'video',
+      ],
+      [
+        {
+          model_name: 'seed-tts-3.0',
+          quota_type: 1,
+          model_price: 0.15,
+          enable_groups: ['音频模型'],
+          supported_endpoint_types: ['openai'],
+        },
+        'audio',
+      ],
+      [
+        {
+          model_name: 'gemini-3.8-flash-tts',
+          quota_type: 1,
+          model_price: 0.06,
+          enable_groups: ['音频模型'],
+          supported_endpoint_types: ['openai'],
+        },
+        'audio',
+      ],
+    ]
+
+    for (const [overrides, expectedSubkind] of mediaCases) {
+      const m = makeModel(overrides)
+      expect(classifyModelCategory(m), m.model_name).toBe('media')
+      expect(getMediaModelSubkind(m), m.model_name).toBe(expectedSubkind)
+    }
+
+    const llmCases = [
+      'claude-opus-5',
+      'gpt-6.1-sol',
+      'deepseek-v4-pro',
+      'minimax-m4',
+      'Doubao-Seed-2.1-Turbo',
+      'qwen3.8-max',
+      'mimo-v2.6-pro',
+      'gemini-4-neon',
+    ]
+    for (const name of llmCases) {
+      expect(
+        classifyModelCategory(
+          makeModel({ model_name: name, enable_groups: ['国模集合-2号池'] })
+        ),
+        name
+      ).toBe('llm')
+    }
+  })
 })

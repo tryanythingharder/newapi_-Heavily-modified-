@@ -28,6 +28,9 @@ import { SignUpForm } from './components/sign-up-form'
 export function SignUp() {
   const { t } = useTranslation()
   const { status } = useStatus()
+  const hasLegalConsentCheckbox = Boolean(
+    status?.user_agreement_enabled || status?.privacy_policy_enabled
+  )
 
   return (
     <AuthLayout
@@ -50,7 +53,9 @@ export function SignUp() {
       }
     >
       <SignUpForm />
-      <TermsFooter variant='sign-up' status={status} className='au-terms' />
+      {!hasLegalConsentCheckbox && (
+        <TermsFooter variant='sign-up' status={status} className='au-terms' />
+      )}
     </AuthLayout>
   )
 }

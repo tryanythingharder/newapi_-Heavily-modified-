@@ -263,6 +263,30 @@ function getAnnouncementToneClass(type?: string): string {
   }
 }
 
+function normalizeNoticeFingerprint(text?: string): string {
+  if (!text) return ''
+  return text
+    .replaceAll(/[#*_`>\-\s]+/g, ' ')
+    .trim()
+    .toLowerCase()
+}
+
+function isDuplicateOfSystemNotice(
+  announcementContent: string | undefined,
+  systemNotice: string
+): boolean {
+  const normNotice = normalizeNoticeFingerprint(systemNotice)
+  const normAnn = normalizeNoticeFingerprint(announcementContent)
+  if (!normNotice || !normAnn) return false
+  if (normNotice === normAnn) return true
+  const shorter = normNotice.length <= normAnn.length ? normNotice : normAnn
+  const longer = normNotice.length <= normAnn.length ? normAnn : normNotice
+  if (shorter.length >= 40 && longer.includes(shorter.slice(0, 60))) {
+    return true
+  }
+  return false
+}
+
 export function SiteBroadcastModal() {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -398,7 +422,12 @@ export function SiteBroadcastModal() {
     })
   }
 
-  const announcements = notifications.announcements as AnnouncementItem[]
+  const rawAnnouncements = notifications.announcements as AnnouncementItem[]
+  const announcements = notifications.notice
+    ? rawAnnouncements.filter(
+        (item) => !isDuplicateOfSystemNotice(item.content, notifications.notice)
+      )
+    : rawAnnouncements
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={handleOpenChange}>

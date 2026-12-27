@@ -228,4 +228,36 @@ describe('model-changelog', () => {
       'price_adjust',
     ])
   })
+
+  it('uses parsed tiered_expr token prices instead of 37.5 ($75/M) sentinel in changelog entries', () => {
+    const nowMs = Date.parse('2026-12-27T12:00:00Z')
+    const recentSec = Math.floor((nowMs - 86400 * 1000) / 1000)
+    const { entries } = mergeModelChangelog({
+      officialEntries: [],
+      snapshotDiffs: [],
+      currentModels: [
+        makeModel({
+          model_name: 'claude-opus-5',
+          model_ratio: 37.5,
+          completion_ratio: 1,
+          billing_mode: 'tiered_expr',
+          billing_expr: 'tier("standard", p * 5 + cr * 0.5 + c * 25)',
+          created_time: recentSec,
+        }),
+        makeModel({
+          model_name: 'doubao-seedance-2-video-4k',
+          model_ratio: 37.5,
+          completion_ratio: 1,
+          billing_mode: 'tiered_expr',
+          billing_expr: 'tier("base", u("seconds") * 5.6)',
+          created_time: recentSec,
+        }),
+      ],
+      nowMs,
+    })
+
+    const byName = new Map(entries.map((e) => [e.modelName, e]))
+    expect(byName.get('claude-opus-5')?.newPriceText).toBe('$5 / $25')
+    expect(byName.get('doubao-seedance-2-video-4k')?.newPriceText).toBe('')
+  })
 })

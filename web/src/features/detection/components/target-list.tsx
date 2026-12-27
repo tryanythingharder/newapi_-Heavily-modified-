@@ -38,15 +38,15 @@ export function TargetList({ targets, selectedId, onSelect }: TargetListProps) {
     <nav
       aria-label={t('Check targets')}
       className={cn(
-        'flex min-h-0 flex-col rounded-lg border bg-card/40 p-2',
+        'flex min-h-0 flex-col rounded-2xl border-2 border-[#0a0a0a] bg-[#faf7f0] p-2.5 shadow-[4px_4px_0_#0a0a0a] dark:border-white/15 dark:bg-[#1c1c1a] dark:shadow-none',
         // 移动端限高，桌面端占满父级高度并内部滚动
         'max-h-[45vh] overflow-y-auto lg:max-h-none'
       )}
     >
-      <div className='text-muted-foreground shrink-0 px-2 py-1.5 text-xs font-medium'>
+      <div className='shrink-0 border-b border-black/10 px-2 py-1.5 font-mono text-[11px] font-bold tracking-wider text-neutral-500 uppercase dark:border-white/10 dark:text-neutral-400'>
         {t('Check targets')}
       </div>
-      <div className='flex min-h-0 flex-col gap-1'>
+      <div className='mt-2 flex min-h-0 flex-col gap-1.5'>
         {targets.map((target) => {
           const meta = getDetectionStatusMeta(target.latest_record?.status, t)
           const active = target.id === selectedId
@@ -56,10 +56,10 @@ export function TargetList({ targets, selectedId, onSelect }: TargetListProps) {
               type='button'
               onClick={() => onSelect(target)}
               className={cn(
-                'rounded-md border px-2.5 py-1.5 text-left transition-colors',
+                'cursor-pointer rounded-xl border-2 px-3 py-2 text-left transition-all',
                 active
-                  ? 'border-primary/50 bg-primary/5'
-                  : 'border-transparent hover:bg-muted/50',
+                  ? 'border-[#0a0a0a] bg-[#fff4ee] shadow-[3px_3px_0_#ff4f1f] dark:border-[#ff4f1f] dark:bg-[#ff4f1f]/12 dark:shadow-none'
+                  : 'border-black/10 bg-white/80 hover:border-[#0a0a0a]/45 hover:bg-white dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-white/25',
                 !target.enabled && 'opacity-60'
               )}
             >
@@ -77,7 +77,8 @@ export function TargetList({ targets, selectedId, onSelect }: TargetListProps) {
               <div className='mt-1 flex items-center gap-1.5'>
                 <GroupBadge group={target.group} size='sm' copyable={false} />
                 <span className='text-muted-foreground truncate text-xs'>
-                  {target.claim || formatDetectionTime(target.latest_record?.checked_at)}
+                  {target.claim ||
+                    formatDetectionTime(target.latest_record?.checked_at)}
                 </span>
               </div>
             </button>

@@ -42,7 +42,14 @@ export interface ModelCardGridProps {
 export const ModelCardGrid = memo(function ModelCardGrid(
   props: ModelCardGridProps
 ) {
-  const [page, setPage] = useState(1)
+  const listKey = useMemo(
+    () =>
+      `${props.models.length}:${props.models[0]?.model_name ?? ''}:${props.models.at(-1)?.model_name ?? ''}:${props.selectedGroup ?? ''}`,
+    [props.models, props.selectedGroup]
+  )
+  const [pageState, setPageState] = useState({ key: listKey, page: 1 })
+  const page = pageState.key === listKey ? pageState.page : 1
+  const setPage = (next: number) => setPageState({ key: listKey, page: next })
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const pageSize = DEFAULT_PRICING_PAGE_SIZE
   const tokenUnit = props.tokenUnit ?? DEFAULT_TOKEN_UNIT

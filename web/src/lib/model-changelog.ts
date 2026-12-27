@@ -16,6 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import {
+  getCurrentTimePricingTiers,
+  parseTiersFromExpr,
+} from '@/features/pricing/lib/billing-expr'
 import type { PricingModel } from '@/features/pricing/types'
 
 export type ModelChangeType =
@@ -212,9 +216,52 @@ function formatRatioMultiplier(ratio: number): string {
   return `×${rounded}`
 }
 
+function resolveSnapshotTierPrices(entry: ModelSnapshotEntry): {
+  input: number
+  output: number
+  fixedRequest?: number
+} | null {
+  if (!entry.be) return null
+  const tiers =
+    getCurrentTimePricingTiers(entry.be, new Date()) ??
+    parseTiersFromExpr(entry.be)
+  if (!tiers.length) return null
+  const tokenTier = tiers.find(
+    (tier) =>
+      tier.billingUnit !== 'request' &&
+      (typeof tier.inputPrice === 'number' ||
+        typeof tier.outputPrice === 'number')
+  )
+  if (tokenTier) {
+    const input = Number(tokenTier.inputPrice ?? 0)
+    const output = Number(tokenTier.outputPrice ?? tokenTier.inputPrice ?? 0)
+    return { input, output }
+  }
+  const reqTier = tiers.find(
+    (tier) =>
+      tier.billingUnit === 'request' && typeof tier.fixedPrice === 'number'
+  )
+  if (reqTier && typeof reqTier.fixedPrice === 'number') {
+    return { input: 0, output: 0, fixedRequest: reqTier.fixedPrice }
+  }
+  return null
+}
+
 function formatSimpleUsdPrice(entry: ModelSnapshotEntry): string {
+  const tiered = resolveSnapshotTierPrices(entry)
+  if (tiered) {
+    if (tiered.fixedRequest != null) {
+      return `$${Number(tiered.fixedRequest.toFixed(4))}/req`
+    }
+    return `$${Number(tiered.input.toFixed(3))} / $${Number(tiered.output.toFixed(3))}`
+  }
   if (entry.q === 1 || entry.mp > 0) {
     return `$${Number(entry.mp.toFixed(4))}/req`
+  }
+  // Task-usage dynamic expressions (e.g. u("seconds") * 5.6) should not display
+  // the legacy fallback model_ratio sentinel (such as 37.5 -> $75/M).
+  if (entry.be && /\bu\s*\(/.test(entry.be)) {
+    return ''
   }
   // Standard new-api base: model_ratio * 2 = USD per 1M input tokens
   const inputPer1M = entry.mr * 2
@@ -223,6 +270,11 @@ function formatSimpleUsdPrice(entry: ModelSnapshotEntry): string {
 }
 
 function primaryCostScore(entry: ModelSnapshotEntry): number {
+  const tiered = resolveSnapshotTierPrices(entry)
+  if (tiered) {
+    if (tiered.fixedRequest != null) return tiered.fixedRequest
+    return tiered.input
+  }
   if (entry.q === 1 || entry.mp > 0) return entry.mp
   return entry.mr * 2
 }

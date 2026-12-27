@@ -80,6 +80,8 @@ import {
   formatFixedPrice,
   formatGroupPrice,
   formatOfficialPrice,
+  resolveEffectiveOfficialRequestPrice,
+  resolveEffectiveOfficialTokenPrices,
 } from '../lib/price'
 import {
   evaluateTaskUsageExamples,
@@ -1616,11 +1618,19 @@ function ModelQuickEstimator(props: {
   const [outputK, setOutputK] = useState(1)
   const [callsPerDay, setCallsPerDay] = useState(50)
 
-  const isToken = isTokenBasedModel(props.model)
+  const effectiveTokens = resolveEffectiveOfficialTokenPrices(props.model)
+  const effectiveRequest = resolveEffectiveOfficialRequestPrice(props.model)
+  const isToken = effectiveTokens !== null || isTokenBasedModel(props.model)
   const ratio = props.groupRatio || 1
 
   let perCallUsd = 0
-  if (isToken) {
+  if (effectiveTokens) {
+    const inPer1M = effectiveTokens.input * ratio
+    const outPer1M = effectiveTokens.output * ratio
+    perCallUsd = (inputK / 1000) * inPer1M + (outputK / 1000) * outPer1M
+  } else if (effectiveRequest !== null) {
+    perCallUsd = effectiveRequest * ratio
+  } else if (isToken) {
     const inPer1M = calculateTokenPrice(props.model, 'input', 1) * ratio
     const outPer1M = calculateTokenPrice(props.model, 'output', 1) * ratio
     perCallUsd = (inputK / 1000) * inPer1M + (outputK / 1000) * outPer1M

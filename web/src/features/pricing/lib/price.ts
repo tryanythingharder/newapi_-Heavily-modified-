@@ -17,10 +17,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { formatBillingCurrencyFromUSD } from '@/lib/currency'
+import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { QUOTA_TYPE_VALUES, TOKEN_UNIT_DIVISORS } from '../constants'
 import type { PricingModel, TokenUnit, PriceType } from '../types'
+import { getCurrentTimePricingTiers, parseTiersFromExpr } from './billing-expr'
 import { getConfiguredGroupRatio, getDisplayGroupRatio } from './model-helpers'
+import { withBasePricing } from './plugin-pricing'
 
 // ----------------------------------------------------------------------------
 // Price Calculation Utilities
@@ -297,4 +300,117 @@ export function formatOfficialPrice(
     digitsSmall: 6,
     abbreviate: false,
   })
+}
+
+export interface EffectiveOfficialTokenPrices {
+  input: number
+  output: number
+  cacheRead?: number
+  fromTieredExpr: boolean
+}
+
+/**
+ * Resolve official (group-ratio = 1) per-1M-token USD prices for a model.
+ * For `tiered_expr` models, reads the base token tier from `billing_expr`
+ * instead of falling back to the legacy `model_ratio * 2` sentinel (which is
+ * often a high fallback such as 37.5 -> $75/M). Returns null for request-only
+ * or task-usage models whose expression does not define token unit prices.
+ */
+export function resolveEffectiveOfficialTokenPrices(
+  listedModel: PricingModel,
+  now?: Date
+): EffectiveOfficialTokenPrices | null {
+  const model = withBasePricing(listedModel)
+  if (model.billing_mode === 'tiered_expr' && model.billing_expr?.trim()) {
+    const expr = model.billing_expr.trim()
+    const tiers =
+      (now ? getCurrentTimePricingTiers(expr, now) : null) ??
+      parseTiersFromExpr(expr)
+    const tokenTier = tiers.find(
+      (tier) =>
+        tier.billingUnit !== 'request' &&
+        (typeof tier.inputPrice === 'number' ||
+          typeof tier.outputPrice === 'number')
+    )
+    if (!tokenTier) return null
+    const input = Number(tokenTier.inputPrice ?? 0)
+    const output = Number(tokenTier.outputPrice ?? tokenTier.inputPrice ?? 0)
+    const cacheRead =
+      typeof tokenTier.cacheReadPrice === 'number'
+        ? Number(tokenTier.cacheReadPrice)
+        : undefined
+    return { input, output, cacheRead, fromTieredExpr: true }
+  }
+
+  if (model.quota_type === QUOTA_TYPE_VALUES.REQUEST) {
+    return null
+  }
+  if (!(model.model_ratio > 0)) {
+    return null
+  }
+  const input = model.model_ratio * 2
+  const output = input * (model.completion_ratio || 1)
+  const cacheRead = hasRatio(model.cache_ratio)
+    ? input * Number(model.cache_ratio)
+    : undefined
+  return { input, output, cacheRead, fromTieredExpr: false }
+}
+
+/**
+ * Resolve official (group-ratio = 1) per-request USD price for fixed-price
+ * request models or tiered expressions with a fixed request-price tier.
+ */
+export function resolveEffectiveOfficialRequestPrice(
+  listedModel: PricingModel,
+  now?: Date
+): number | null {
+  const model = withBasePricing(listedModel)
+  if (model.billing_mode === 'tiered_expr' && model.billing_expr?.trim()) {
+    const expr = model.billing_expr.trim()
+    const tiers =
+      (now ? getCurrentTimePricingTiers(expr, now) : null) ??
+      parseTiersFromExpr(expr)
+    const reqTier = tiers.find(
+      (tier) =>
+        tier.billingUnit === 'request' &&
+        typeof tier.fixedPrice === 'number' &&
+        Number.isFinite(tier.fixedPrice) &&
+        tier.fixedPrice > 0
+    )
+    if (reqTier && typeof reqTier.fixedPrice === 'number') {
+      return reqTier.fixedPrice
+    }
+    return null
+  }
+  if (
+    model.quota_type === QUOTA_TYPE_VALUES.REQUEST &&
+    Number(model.model_price) > 0
+  ) {
+    return Number(model.model_price)
+  }
+  return null
+}
+
+/**
+ * Format the top-up equivalence label for the left side of "<rate> = $1".
+ * Prevents nonsensical "$1 = $1" on sites whose display currency is USD while
+ * top-ups are priced in RMB (Price = 1 means ¥1 = $1).
+ */
+export function formatRechargeEquivalenceRate(rates: {
+  priceRate: number
+  usdExchangeRate: number
+}): string {
+  const currency = useSystemConfigStore.getState().config.currency
+  const amount = stripTrailingZeros(Math.max(rates.priceRate, 0).toFixed(4))
+  if (currency.quotaDisplayType === 'CNY') {
+    return `¥${amount}`
+  }
+  if (currency.quotaDisplayType === 'CUSTOM') {
+    const sym = currency.customCurrencySymbol?.trim() || '¤'
+    return `${sym}${amount}`
+  }
+  if (rates.priceRate >= 1) {
+    return `¥${amount}`
+  }
+  return `$${amount}`
 }

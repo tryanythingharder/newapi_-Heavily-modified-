@@ -17,7 +17,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import { useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react'
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type CSSProperties,
+  type RefObject,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { QUOTA_TYPE_VALUES } from '@/features/pricing/constants'
@@ -28,6 +34,7 @@ import {
   formatContext,
   formatRatio,
   formatUsd,
+  officialPerCall,
   officialPerMillion,
   payPrice,
   sampleCallUsd,
@@ -37,7 +44,9 @@ import {
 } from '../provider-data'
 import type { MagnetProvider } from '../providers'
 
-export type BestMap = Partial<Record<'ratio' | 'latency' | 'success' | 'pay', string>>
+export type BestMap = Partial<
+  Record<'ratio' | 'latency' | 'success' | 'pay', string>
+>
 
 type ProviderNoteProps = {
   provider: MagnetProvider
@@ -54,7 +63,10 @@ type ProviderNoteProps = {
 }
 
 function isPerCall(model: PricingModel) {
-  return model.quota_type === QUOTA_TYPE_VALUES.REQUEST
+  return (
+    model.quota_type === QUOTA_TYPE_VALUES.REQUEST ||
+    officialPerCall(model) !== null
+  )
 }
 
 /** Shrink the big vendor name until it fits; drop rows the note can't hold. */
@@ -111,17 +123,32 @@ export function ProviderNote(props: ProviderNoteProps) {
   const ratio = props.group?.ratio ?? 1
   const health = ILLUSTRATIVE_ROUTE_HEALTH[p.id]
   const no = String(props.index + 1).padStart(2, '0')
-  const context = s?.maxContext ? formatContext(s.maxContext) : ILLUSTRATIVE_CONTEXT[p.id]
-  const tokenModels = s?.priced.filter((m) => !isPerCall(m)) ?? []
-  const flagship = tokenModels[0]
+  const context = s?.maxContext
+    ? formatContext(s.maxContext)
+    : ILLUSTRATIVE_CONTEXT[p.id]
+  const groupName = props.group?.name
+  const groupPriced = useMemo(() => {
+    const all = s?.priced ?? []
+    if (!groupName) return all
+    const matching = all.filter((m) => m.enable_groups?.includes(groupName))
+    return matching.length > 0 ? matching : all
+  }, [s?.priced, groupName])
+  const flagship = groupPriced.find((m) => !isPerCall(m))
   const listed = !s || s.modelCount > 0
-  useNoteFit(ref, `${p.id}|${props.compare}|${props.group?.name}|${s?.priced.length}`)
+  useNoteFit(
+    ref,
+    `${p.id}|${props.compare}|${props.group?.name}|${s?.priced.length}`
+  )
 
   const style = {
     '--nc': p.bg === '#F2EFE6' ? '#FF4F1F' : p.bg,
     '--rot': `${(props.index % 2 ? 1 : -1) * 0.6}deg`,
   } as CSSProperties
-  const className = ['note', props.compare ? 'cmp' : '', props.delayed ? 'enter delayed' : 'enter'].join(' ')
+  const className = [
+    'note',
+    props.compare ? 'cmp' : '',
+    props.delayed ? 'enter delayed' : 'enter',
+  ].join(' ')
   const goLink = (
     <Link
       className='go'
@@ -161,15 +188,22 @@ export function ProviderNote(props: ProviderNoteProps) {
       <div ref={ref} className={className} style={style}>
         {head}
         <div className='pc'>{t(p.familyKey)}</div>
-        <div className='xtra'>{t('This site does not list models from this vendor yet.')}</div>
-        <div className='unit'>{t('Browse the model square for everything you can call with one key.')}</div>
+        <div className='xtra'>
+          {t('This site does not list models from this vendor yet.')}
+        </div>
+        <div className='unit'>
+          {t(
+            'Browse the model square for everything you can call with one key.'
+          )}
+        </div>
         {footer}
       </div>
     )
   }
 
   const pay = (usd: number) => payPrice(usd, ratio, props.rates)
-  const best = (k: keyof BestMap) => (props.best[k] === p.id ? 'best' : undefined)
+  const best = (k: keyof BestMap) =>
+    props.best[k] === p.id ? 'best' : undefined
 
   if (props.compare) {
     const f = flagship ? officialPerMillion(flagship) : null
@@ -177,7 +211,8 @@ export function ProviderNote(props: ProviderNoteProps) {
       <div ref={ref} className={className} style={style}>
         {head}
         <div className='pc'>
-          {props.group?.label ?? t(p.familyKey)} · {t('{{count}} models', { count: s?.modelCount ?? 0 })}
+          {props.group?.label ?? t(p.familyKey)} ·{' '}
+          {t('{{count}} models', { count: s?.modelCount ?? 0 })}
         </div>
         <div className='kv'>
           <div>
@@ -194,11 +229,15 @@ export function ProviderNote(props: ProviderNoteProps) {
           </div>
           <div>
             <span>{t('Official $')}</span>
-            <b className='of2'>{f ? `${formatUsd(f.input)}/${formatUsd(f.output)}` : '—'}</b>
+            <b className='of2'>
+              {f ? `${formatUsd(f.input)}/${formatUsd(f.output)}` : '—'}
+            </b>
           </div>
           <div>
             <span>{t('You pay')}</span>
-            <b className={best('pay')}>{f ? `${pay(f.input)}/${pay(f.output)}` : '—'}</b>
+            <b className={best('pay')}>
+              {f ? `${pay(f.input)}/${pay(f.output)}` : '—'}
+            </b>
           </div>
           <div>
             <span>{t('P50 first token')}</span>
@@ -223,7 +262,9 @@ export function ProviderNote(props: ProviderNoteProps) {
     <div ref={ref} className={className} style={style}>
       {head}
       <div className='pc'>
-        {t(p.familyKey)} · {t('{{count}} models', { count: s?.modelCount ?? 0 })} · {t('Context {{size}}', { size: context })}
+        {t(p.familyKey)} ·{' '}
+        {t('{{count}} models', { count: s?.modelCount ?? 0 })} ·{' '}
+        {t('Context {{size}}', { size: context })}
       </div>
       {s && s.groups.length > 0 && (
         <div className='chips' role='group' aria-label={t('Groups')}>
@@ -248,13 +289,15 @@ export function ProviderNote(props: ProviderNoteProps) {
       {!s && (
         <div className='tr'>
           <span className='mn'>
-            {props.loading ? t('Loading...') : t('Prices are not available right now')}
+            {props.loading
+              ? t('Loading...')
+              : t('Prices are not available right now')}
           </span>
         </div>
       )}
-      {s?.priced.slice(0, 4).map((m) => {
+      {groupPriced.slice(0, 4).map((m) => {
         if (isPerCall(m)) {
-          const price = m.model_price ?? 0
+          const price = officialPerCall(m) ?? m.model_price ?? 0
           return (
             <div className='tr' key={m.model_name}>
               <span className='mn'>{m.model_name}</span>
@@ -284,7 +327,11 @@ export function ProviderNote(props: ProviderNoteProps) {
       })}
       <div className='ms3'>
         <div className='m'>
-          <small>{t('{{group}} ratio', { group: props.group?.label ?? t('Default') })}</small>
+          <small>
+            {t('{{group}} ratio', {
+              group: props.group?.label ?? t('Default'),
+            })}
+          </small>
           <b>{formatRatio(ratio)}</b>
         </div>
         <div className='m'>
@@ -298,13 +345,19 @@ export function ProviderNote(props: ProviderNoteProps) {
       </div>
       {flagship && (
         <div className='ex'>
-          <span>{t('Try one: {{model}} · 2K in + 1K out', { model: flagship.model_name })}</span>
+          <span>
+            {t('Try one: {{model}} · 2K in + 1K out', {
+              model: flagship.model_name,
+            })}
+          </span>
           <b>{pay(sample)}</b>
           <s>{t('Official {{price}}', { price: formatUsd(sample) })}</s>
         </div>
       )}
       <div className='unit'>
-        {t('You pay = official USD price × group ratio. Latency and success rate are illustrative.')}
+        {t(
+          'You pay = official USD price × group ratio. Latency and success rate are illustrative.'
+        )}
       </div>
       {footer}
     </div>

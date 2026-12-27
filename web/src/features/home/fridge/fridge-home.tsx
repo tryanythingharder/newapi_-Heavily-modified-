@@ -52,6 +52,7 @@ import { RerouteSection } from './components/reroute-section'
 import { ILLUSTRATIVE_ROUTE_HEALTH } from './constants'
 import {
   formatRatio,
+  formatRechargeEquivalenceRate,
   payPrice,
   sampleCallUsd,
   summarizeProviders,
@@ -145,7 +146,7 @@ export function FridgeHome() {
     (g) => pricing.groupRatio[g] ?? 1
   )
   const minRatio = usableRatios.length ? Math.min(...usableRatios) : 1
-  const rate = payPrice(1, 1, rates)
+  const rate = formatRechargeEquivalenceRate(rates)
   const zero = payPrice(0, 1, rates)
 
   const providerOf = (id: string | null) =>
@@ -334,8 +335,9 @@ export function FridgeHome() {
     if (
       !['Escape', 'Delete', 'Backspace'].includes(e.key) ||
       !board.slots.includes(p.id)
-    )
+    ) {
       return
+    }
     e.preventDefault()
     dispatch({ type: 'unstick', id: p.id })
     setLive(t('{{name}} taken off', { name: p.name }))
@@ -390,6 +392,7 @@ export function FridgeHome() {
       className={[
         'fridge fridge-ui',
         flat ? 'is-flat' : 'is-3d',
+        !flat && engine ? 'is-3d-ready' : '',
         reducedMotion ? 'is-rm' : '',
       ].join(' ')}
     >
@@ -437,6 +440,29 @@ export function FridgeHome() {
                   aria-label={t('Model vendor magnets')}
                 >
                   {magnets}
+                </div>
+              )}
+              {!flat && !engine && (
+                <div className='mag-grid mag-grid-fallback' aria-hidden='true'>
+                  {MAGNET_PROVIDERS.map((p) => {
+                    const stuck = board.slots.includes(p.id)
+                    return (
+                      <div
+                        key={p.id}
+                        className={stuck ? 'mag-cell is-stuck' : 'mag-cell'}
+                      >
+                        <button
+                          type='button'
+                          tabIndex={-1}
+                          className='mag mag-fb'
+                          onClick={() => toggle(p)}
+                        >
+                          <MagnetSticker icon={p.icon} size={80} />
+                        </button>
+                        <span className='mlab'>{p.name}</span>
+                      </div>
+                    )
+                  })}
                 </div>
               )}
             </div>
@@ -549,7 +575,7 @@ export function FridgeHome() {
                         />
                       )}
                       <span className='pin' data-fx='slot-pin'>
-                        {flat && p && (
+                        {(flat || !engine) && p && (
                           <MagnetSticker
                             icon={p.icon}
                             size={board.compare ? 72 : 96}

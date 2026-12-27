@@ -7273,7 +7273,7 @@
     "Wire encoding for the embedding vectors": "向量傳輸的編碼格式",
     "with conflicts": "有衝突",
     "With linked models": "有關聯模型",
-    "with the API key from your token settings.": "替換為令牌設定中的 API Key。",
+    "with the API key from your token settings.": "為令牌設定中的 API Key。",
     "With these settings, automatic disabling is off for all channels.": "依目前設定，所有渠道的自動停用均不生效。",
     "Without additional conditions, only the type above is used for pruning.": "未新增附加條件時，僅使用上方 type 進行清理。",
     "Without linked models": "無關聯模型",

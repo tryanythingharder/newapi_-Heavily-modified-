@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { payPrice, type PriceRates } from '@/features/home/fridge/provider-data'
+import type { PriceRates } from '@/features/home/fridge/provider-data'
 import { toIntlLocale } from '@/i18n/languages'
 import { formatBillingCurrencyFromUSD } from '@/lib/currency'
 import { formatNumber } from '@/lib/format'
@@ -29,6 +29,8 @@ import {
   calculateTokenPrice,
   formatOfficialPrice,
   formatPrice,
+  formatRechargeEquivalenceRate,
+  resolveEffectiveOfficialTokenPrices,
   stripTrailingZeros,
 } from '../lib/price'
 import type { PricingModel, TokenUnit } from '../types'
@@ -83,21 +85,31 @@ export function PlazaHero(props: PlazaHeroProps) {
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const sample = props.sample
   const unit = props.tokenUnit === 'K' ? '1K' : '1M'
-  const rate = payPrice(1, 1, props.rates)
+  const rate = formatRechargeEquivalenceRate(props.rates)
   const isEnglishUi = (i18n.resolvedLanguage || i18n.language).startsWith('en')
 
-  const [countdown, setCountdown] = useState(SYNC_INTERVAL_SEC)
-
-  useEffect(() => {
-    setCountdown(SYNC_INTERVAL_SEC)
-  }, [props.dataUpdatedAt])
+  const [timerState, setTimerState] = useState({
+    anchor: props.dataUpdatedAt,
+    seconds: SYNC_INTERVAL_SEC,
+  })
+  const countdown =
+    timerState.anchor === props.dataUpdatedAt
+      ? timerState.seconds
+      : SYNC_INTERVAL_SEC
 
   useEffect(() => {
     const id = window.setInterval(() => {
-      setCountdown((prev) => (prev <= 1 ? SYNC_INTERVAL_SEC : prev - 1))
+      setTimerState((prev) => {
+        const cur =
+          prev.anchor === props.dataUpdatedAt ? prev.seconds : SYNC_INTERVAL_SEC
+        return {
+          anchor: props.dataUpdatedAt,
+          seconds: cur <= 1 ? SYNC_INTERVAL_SEC : cur - 1,
+        }
+      })
     }, 1000)
     return () => window.clearInterval(id)
-  }, [])
+  }, [props.dataUpdatedAt])
 
   const ringOffset = RING_CIRCUMFERENCE * (1 - countdown / SYNC_INTERVAL_SEC)
   const stampText = formatSyncTimestamp(props.dataUpdatedAt, locale)
@@ -105,9 +117,16 @@ export function PlazaHero(props: PlazaHeroProps) {
   let sampleBill = null
   if (sample) {
     const groupRatio = getDisplayGroupRatio(sample, props.selectedGroup)
-    const inputUsd = calculateTokenPrice(sample, 'input', 1)
-    const outputUsd = calculateTokenPrice(sample, 'output', 1)
-    const cacheUsd = calculateTokenPrice(sample, 'cache', 1)
+    const effective = resolveEffectiveOfficialTokenPrices(sample)
+    const inputUsd = effective
+      ? effective.input
+      : calculateTokenPrice(sample, 'input', 1)
+    const outputUsd = effective
+      ? effective.output
+      : calculateTokenPrice(sample, 'output', 1)
+    const cacheUsd = effective
+      ? (effective.cacheRead ?? Number.NaN)
+      : calculateTokenPrice(sample, 'cache', 1)
     const hasCache = Number.isFinite(cacheUsd)
     const officialCallUsd =
       (12_000 * inputUsd +
@@ -259,7 +278,10 @@ export function PlazaHero(props: PlazaHeroProps) {
                     className='pz-sync-btn'
                     disabled={props.isFetching}
                     onClick={() => {
-                      setCountdown(SYNC_INTERVAL_SEC)
+                      setTimerState({
+                        anchor: props.dataUpdatedAt,
+                        seconds: SYNC_INTERVAL_SEC,
+                      })
                       props.onRefresh?.()
                     }}
                   >

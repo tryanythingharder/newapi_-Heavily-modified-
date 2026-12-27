@@ -266,6 +266,30 @@ For commercial licensing, please contact support@quantumnous.com
   border-radius: 50%;
   touch-action: manipulation;
 }
+.fridge .mag-grid-fallback {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 12px;
+  align-content: center;
+  height: 100%;
+}
+.fridge .mag-grid-fallback .mag-fb {
+  width: 78px;
+  height: 78px;
+  transition:
+    transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1),
+    opacity 0.2s;
+}
+.fridge .mag-grid-fallback .mag-fb:hover {
+  transform: translateY(-3px) rotate(-4deg);
+}
+.fridge .mag-grid-fallback .mlab {
+  font-size: 12.5px;
+  color: var(--ink);
+  font-weight: 500;
+}
+.fridge .mag-grid-fallback .mag-cell.is-stuck {
+  opacity: 0.35;
+}
 .fridge.is-flat .mag {
   width: 64px;
   height: 64px;
@@ -1048,7 +1072,8 @@ For commercial licensing, please contact support@quantumnous.com
   padding: 10px 11px;
   margin-top: 12px;
   white-space: pre-wrap;
-  word-break: break-all;
+  word-break: normal;
+  overflow-wrap: anywhere;
   flex: 1;
 }
 .fridge .card pre i {
@@ -1458,7 +1483,7 @@ For commercial licensing, please contact support@quantumnous.com
   font-size: 40px;
   box-shadow: 8px 9px 0 var(--orange);
 }
-.fridge.is-3d .cta-hit .fb {
+.fridge.is-3d.is-3d-ready .cta-hit .fb {
   visibility: hidden;
 }
 .fridge .cta-tip {
@@ -1543,7 +1568,31 @@ For commercial licensing, please contact support@quantumnous.com
     height: 100%;
     align-content: space-around;
   }
-  .fridge.is-flat .mag {
+  .fridge .mag-grid-fallback {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 12px;
+  align-content: center;
+  height: 100%;
+}
+.fridge .mag-grid-fallback .mag-fb {
+  width: 78px;
+  height: 78px;
+  transition:
+    transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1),
+    opacity 0.2s;
+}
+.fridge .mag-grid-fallback .mag-fb:hover {
+  transform: translateY(-3px) rotate(-4deg);
+}
+.fridge .mag-grid-fallback .mlab {
+  font-size: 12.5px;
+  color: var(--ink);
+  font-weight: 500;
+}
+.fridge .mag-grid-fallback .mag-cell.is-stuck {
+  opacity: 0.35;
+}
+.fridge.is-flat .mag {
     width: 88px;
     height: 88px;
   }

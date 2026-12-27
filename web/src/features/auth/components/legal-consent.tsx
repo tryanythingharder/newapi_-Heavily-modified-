@@ -35,7 +35,8 @@ export function LegalConsent({
   onCheckedChange,
   className,
 }: LegalConsentProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isCjk = /^(zh|ja)/i.test(i18n.resolvedLanguage || i18n.language || '')
   const hasUserAgreement = Boolean(status?.user_agreement_enabled)
   const hasPrivacyPolicy = Boolean(status?.privacy_policy_enabled)
 
@@ -67,7 +68,7 @@ export function LegalConsent({
           {t('Privacy Policy')}
         </a>
       )}
-      .
+      {isCjk ? '' : '.'}
     </FridgeCheckbox>
   )
 }

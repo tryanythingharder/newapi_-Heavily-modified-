@@ -17,7 +17,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { QUOTA_TYPE_VALUES } from '@/features/pricing/constants'
-import { stripTrailingZeros } from '@/features/pricing/lib/price'
+import {
+  formatRechargeEquivalenceRate,
+  resolveEffectiveOfficialRequestPrice,
+  resolveEffectiveOfficialTokenPrices,
+  stripTrailingZeros,
+} from '@/features/pricing/lib/price'
 import type { PricingModel, PricingVendor } from '@/features/pricing/types'
 import { formatBillingCurrencyFromUSD } from '@/lib/currency'
 
@@ -43,16 +48,27 @@ type PricingInput = {
 }
 
 export function hasUsablePrice(model: PricingModel): boolean {
+  if (resolveEffectiveOfficialTokenPrices(model) !== null) return true
+  if (resolveEffectiveOfficialRequestPrice(model) !== null) return true
   if (model.quota_type === QUOTA_TYPE_VALUES.REQUEST) {
     return (model.model_price ?? 0) > 0
   }
-  return model.model_ratio > 0
+  return false
 }
 
-/** Official USD price per 1M tokens (ratio 1 = $2 / 1M input tokens). */
+/** Official USD price per 1M tokens (honors `tiered_expr` before falling back to `model_ratio * 2`). */
 export function officialPerMillion(model: PricingModel) {
+  const resolved = resolveEffectiveOfficialTokenPrices(model)
+  if (resolved) {
+    return { input: resolved.input, output: resolved.output }
+  }
   const input = model.model_ratio * 2
   return { input, output: input * model.completion_ratio }
+}
+
+/** Official USD price for per-request models (honors fixed-request tiered expressions). */
+export function officialPerCall(model: PricingModel): number | null {
+  return resolveEffectiveOfficialRequestPrice(model)
 }
 
 /** Group the /api/pricing payload by the twelve fridge vendors. */
@@ -86,7 +102,9 @@ export function summarizeProviders(
     }
     const priced = models
       .filter(hasUsablePrice)
-      .sort((a, b) => rank(a) - rank(b) || a.model_name.localeCompare(b.model_name))
+      .sort(
+        (a, b) => rank(a) - rank(b) || a.model_name.localeCompare(b.model_name)
+      )
 
     const groupNames = new Set<string>()
     for (const m of models) {
@@ -134,15 +152,24 @@ export function formatUsd(value: number): string {
 export type PriceRates = { priceRate: number; usdExchangeRate: number }
 
 /** Price in the site's billing currency for an amount in official USD. */
-export function payPrice(usd: number, ratio: number, rates: PriceRates): string {
+export function payPrice(
+  usd: number,
+  ratio: number,
+  rates: PriceRates
+): string {
   return stripTrailingZeros(
-    formatBillingCurrencyFromUSD((usd * ratio * rates.priceRate) / rates.usdExchangeRate, {
-      digitsLarge: 4,
-      digitsSmall: 6,
-      abbreviate: false,
-    })
+    formatBillingCurrencyFromUSD(
+      (usd * ratio * rates.priceRate) / rates.usdExchangeRate,
+      {
+        digitsLarge: 4,
+        digitsSmall: 6,
+        abbreviate: false,
+      }
+    )
   )
 }
+
+export { formatRechargeEquivalenceRate }
 
 /** USD cost of one 2K-in / 1K-out call on the flagship model. */
 export function sampleCallUsd(model: PricingModel): number {

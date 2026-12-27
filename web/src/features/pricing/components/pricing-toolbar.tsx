@@ -134,12 +134,11 @@ export function PricingToolbar(props: PricingToolbarProps) {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   const sortLabels = getSortLabels(t)
   const currency = useSystemConfigStore((s) => s.config.currency)
-  let paySymbol = '$'
-  if (currency.quotaDisplayType === 'CNY') {
-    paySymbol = '¥'
-  } else if (currency.quotaDisplayType === 'CUSTOM') {
+  let paySymbol = '¥'
+  if (currency.quotaDisplayType === 'CUSTOM') {
     paySymbol = currency.customCurrencySymbol || '$'
   }
+  const sameCurrencyToggle = currency.quotaDisplayType === 'USD'
   const sortEntries = Object.entries(sortLabels)
   const sortGroups = [
     {
@@ -233,7 +232,9 @@ export function PricingToolbar(props: PricingToolbarProps) {
               {
                 value: 'standard',
                 aria: t('Standard'),
-                label: (
+                label: sameCurrencyToggle ? (
+                  t('Standard')
+                ) : (
                   <>
                     {t('Official price')} <span className='pz-mono'>$</span>
                   </>
@@ -243,7 +244,9 @@ export function PricingToolbar(props: PricingToolbarProps) {
                 value: 'recharge',
                 aria: t('Recharge'),
                 accent: 'orange',
-                label: (
+                label: sameCurrencyToggle ? (
+                  t('Recharge')
+                ) : (
                   <>
                     {t('You pay')} <span className='pz-mono'>{paySymbol}</span>
                   </>

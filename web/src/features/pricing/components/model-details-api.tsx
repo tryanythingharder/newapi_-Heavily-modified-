@@ -642,7 +642,7 @@ function CodeSamplesSection(props: {
         <p className='text-muted-foreground mt-2 text-xs'>
           {t('Replace')}{' '}
           <code className='bg-muted rounded px-1 py-0.5 font-mono text-[11px]'>
-            {'<YOUR_API_KEY>'}
+            {code.includes('$NEW_API_KEY') ? '$NEW_API_KEY' : '<YOUR_API_KEY>'}
           </code>{' '}
           {t('with the API key from your token settings.')}
         </p>

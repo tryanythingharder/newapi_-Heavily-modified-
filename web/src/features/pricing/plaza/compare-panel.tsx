@@ -27,6 +27,7 @@ import {
   formatThroughput,
   formatUptimePct,
 } from '@/features/performance-metrics/lib/format'
+import { formatBillingCurrencyFromUSD } from '@/lib/currency'
 import { getLobeIcon } from '@/lib/lobe-icon'
 import { cn } from '@/lib/utils'
 
@@ -40,6 +41,9 @@ import {
   formatOfficialPrice,
   formatPrice,
   formatRequestPrice,
+  resolveEffectiveOfficialRequestPrice,
+  resolveEffectiveOfficialTokenPrices,
+  stripTrailingZeros,
 } from '../lib/price'
 import type { PricingModel, TokenUnit } from '../types'
 import {
@@ -197,7 +201,9 @@ export function ComparePanel(props: ComparePanelProps) {
       : 1
 
     return props.models.map((model) => {
-      const tokenBased =
+      const effectiveTokens = resolveEffectiveOfficialTokenPrices(model)
+      const effectiveRequest = resolveEffectiveOfficialRequestPrice(model)
+      const plainTokenBased =
         isTokenBasedModel(model) && !isDynamicPricingModel(model)
       const ratio = getDisplayGroupRatio(model, props.selectedGroup)
       const activeGroup = getActiveDisplayGroup(
@@ -205,23 +211,34 @@ export function ComparePanel(props: ComparePanelProps) {
         props.selectedGroup,
         props.usableGroup
       )
+      const fmtPayUsd = (usd: number) =>
+        formatBillingCurrencyFromUSD(usd, {
+          digitsLarge: 4,
+          digitsSmall: 6,
+          abbreviate: false,
+        })
+      const fmtOffUsd = (usd: number) =>
+        props.showRechargePrice
+          ? `$${stripTrailingZeros(usd.toFixed(6))}`
+          : fmtPayUsd(usd)
+
       let inputNum: number | null = null
-      if (tokenBased) {
+      let outputNum: number | null = null
+      let cacheNum: number | null = null
+      let inputText = t('Dynamic')
+      let outputText = '—'
+      let officialText = '—'
+      let cacheText = '—'
+
+      if (plainTokenBased) {
         inputNum =
           (calculateTokenPrice(model, 'input', ratio) * rateScale) / divisor
-      } else if (!isDynamicPricingModel(model) && model.model_price != null) {
-        inputNum = model.model_price * ratio * rateScale
-      }
-      const outputNum = tokenBased
-        ? (calculateTokenPrice(model, 'output', ratio) * rateScale) / divisor
-        : null
-      const cacheNum =
-        tokenBased && model.cache_ratio != null
-          ? (calculateTokenPrice(model, 'cache', ratio) * rateScale) / divisor
-          : null
-
-      let inputText = t('Dynamic')
-      if (tokenBased) {
+        outputNum =
+          (calculateTokenPrice(model, 'output', ratio) * rateScale) / divisor
+        cacheNum =
+          model.cache_ratio != null
+            ? (calculateTokenPrice(model, 'cache', ratio) * rateScale) / divisor
+            : null
         inputText = formatPrice(
           model,
           'input',
@@ -231,7 +248,41 @@ export function ComparePanel(props: ComparePanelProps) {
           props.usdExchangeRate,
           props.selectedGroup
         )
-      } else if (!isDynamicPricingModel(model)) {
+        outputText = formatPrice(
+          model,
+          'output',
+          props.tokenUnit,
+          props.showRechargePrice,
+          props.priceRate,
+          props.usdExchangeRate,
+          props.selectedGroup
+        )
+        officialText = `${formatOfficialPrice(model, 'input', props.tokenUnit, props.showRechargePrice)} / ${formatOfficialPrice(model, 'output', props.tokenUnit, props.showRechargePrice)}`
+        cacheText =
+          model.cache_ratio != null
+            ? formatPrice(
+                model,
+                'cache',
+                props.tokenUnit,
+                props.showRechargePrice,
+                props.priceRate,
+                props.usdExchangeRate,
+                props.selectedGroup
+              )
+            : '—'
+      } else if (effectiveTokens) {
+        inputNum = (effectiveTokens.input * ratio * rateScale) / divisor
+        outputNum = (effectiveTokens.output * ratio * rateScale) / divisor
+        cacheNum =
+          effectiveTokens.cacheRead != null
+            ? (effectiveTokens.cacheRead * ratio * rateScale) / divisor
+            : null
+        inputText = fmtPayUsd(inputNum)
+        outputText = fmtPayUsd(outputNum)
+        officialText = `${fmtOffUsd(effectiveTokens.input / divisor)} / ${fmtOffUsd(effectiveTokens.output / divisor)}`
+        cacheText = cacheNum != null ? fmtPayUsd(cacheNum) : '—'
+      } else if (!isDynamicPricingModel(model) && model.model_price != null) {
+        inputNum = model.model_price * ratio * rateScale
         inputText = formatRequestPrice(
           model,
           props.showRechargePrice,
@@ -239,44 +290,17 @@ export function ComparePanel(props: ComparePanelProps) {
           props.usdExchangeRate,
           props.selectedGroup
         )
-      }
-
-      const outputText = tokenBased
-        ? formatPrice(
-            model,
-            'output',
-            props.tokenUnit,
-            props.showRechargePrice,
-            props.priceRate,
-            props.usdExchangeRate,
-            props.selectedGroup
-          )
-        : '—'
-
-      let officialText = '—'
-      if (tokenBased) {
-        officialText = `${formatOfficialPrice(model, 'input', props.tokenUnit, props.showRechargePrice)} / ${formatOfficialPrice(model, 'output', props.tokenUnit, props.showRechargePrice)}`
-      } else if (!isDynamicPricingModel(model)) {
         officialText = formatOfficialPrice(
           model,
           'request',
           props.tokenUnit,
           props.showRechargePrice
         )
+      } else if (effectiveRequest != null) {
+        inputNum = effectiveRequest * ratio * rateScale
+        inputText = fmtPayUsd(inputNum)
+        officialText = fmtOffUsd(effectiveRequest)
       }
-
-      const cacheText =
-        tokenBased && model.cache_ratio != null
-          ? formatPrice(
-              model,
-              'cache',
-              props.tokenUnit,
-              props.showRechargePrice,
-              props.priceRate,
-              props.usdExchangeRate,
-              props.selectedGroup
-            )
-          : '—'
 
       const perf = perfMap.get(model.model_name)
       const latency =

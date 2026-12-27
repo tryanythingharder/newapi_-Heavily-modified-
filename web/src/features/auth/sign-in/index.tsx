@@ -31,6 +31,9 @@ export function SignIn() {
   const { status } = useStatus()
   const showRegister =
     !status?.self_use_mode_enabled && status?.register_enabled !== false
+  const hasLegalConsentCheckbox = Boolean(
+    status?.user_agreement_enabled || status?.privacy_policy_enabled
+  )
 
   return (
     <AuthLayout
@@ -54,7 +57,9 @@ export function SignIn() {
       }
     >
       <UserAuthForm redirectTo={redirect} />
-      <TermsFooter variant='sign-in' status={status} className='au-terms' />
+      {!hasLegalConsentCheckbox && (
+        <TermsFooter variant='sign-in' status={status} className='au-terms' />
+      )}
     </AuthLayout>
   )
 }
