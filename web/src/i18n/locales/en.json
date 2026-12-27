@@ -8434,6 +8434,7 @@
     "Embedding & Rerank": "Embedding & Rerank",
     "Some media & video models require task plugins or per-call/tiered pricing — open a card for specs.": "Some media & video models require task plugins or per-call/tiered pricing — open a card for specs.",
     "Found {{count}} matching models in \"{{category}}\" — switch tab to view them.": "Found {{count}} matching models in \"{{category}}\" — switch tab to view them.",
-    "Switch category": "Switch category"
+    "Switch category": "Switch category",
+    "Still needed": "Still needed"
   }
 }

@@ -3176,7 +3176,7 @@
     "Image cache input price": "圖片快取輸入價格",
     "Image count": "圖片數量",
     "Image count {{count}}": "生成數量 {{count}}",
-    "Image Generation": "圖像生成",
+    "Image Generation": "圖片生成",
     "Image In": "圖像輸入",
     "Image input": "圖片輸入",
     "Image input price": "圖像輸入價格",
@@ -5140,7 +5140,7 @@
     "Reload vendor details": "重新載入供應商資料",
     "Relying Party Display Name": "依賴方顯示名稱",
     "Relying Party ID": "依賴方 ID",
-    "Remaining": "還差",
+    "Remaining": "剩餘",
     "Remaining percentage": "剩餘比例",
     "Remaining quota": "剩餘配額",
     "Remaining Quota ({{currency}})": "剩餘額度 ({{currency}})",
@@ -8434,6 +8434,7 @@
     "Embedding & Rerank": "向量與重排",
     "Some media & video models require task plugins or per-call/tiered pricing — open a card for specs.": "部分圖像/影片模型需搭配任務外掛或按次階梯計費，點擊模型卡片查看參數與價格詳情",
     "Found {{count}} matching models in \"{{category}}\" — switch tab to view them.": "目前分類未找到符合項目，但在「{{category}}」中找到 {{count}} 個模型，可一鍵切換查看。",
-    "Switch category": "立即切換分類"
+    "Switch category": "立即切換分類",
+    "Still needed": "還差"
   }
 }

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/setting"
+	appSetting "github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"gorm.io/gorm"
@@ -276,7 +276,7 @@ func buildTargetGroupRates(targetGroup string) []BenefitGroupRateItem {
 	if targetGroup == "" {
 		return nil
 	}
-	baseUsable := setting.GetUserUsableGroupsCopy()
+	baseUsable := appSetting.GetUserUsableGroupsCopy()
 	groupRatios := ratio_setting.GetGroupGroupRatiosForUserGroup(targetGroup)
 	specialUsable := ratio_setting.GetGroupSpecialUsableGroupsForUserGroup(targetGroup)
 

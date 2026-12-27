@@ -557,7 +557,9 @@ export function SpecialGroupTierCard({
                   target={groupClaim.min_topup_cny}
                   done={groupClaim.topup_ok}
                   remainingLabel={
-                    groupClaim.topup_ok ? t('Requirement met') : t('Remaining')
+                    groupClaim.topup_ok
+                      ? t('Requirement met')
+                      : t('Still needed')
                   }
                 />
               )}
@@ -570,7 +572,7 @@ export function SpecialGroupTierCard({
                   target={minConsume}
                   done={consumeOk}
                   remainingLabel={
-                    consumeOk ? t('Requirement met') : t('Remaining')
+                    consumeOk ? t('Requirement met') : t('Still needed')
                   }
                 />
               )}

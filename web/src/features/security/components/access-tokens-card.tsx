@@ -80,15 +80,19 @@ export function AccessTokensCard() {
   const resourceLabels = useMemo(
     () =>
       new Map(
-        catalog?.groups.flatMap((group) =>
-          group.resources.map(
+        catalog?.groups?.flatMap((group) =>
+          (group.resources ?? []).map(
             (resource) => [resource.resource, resource.label_key] as const
           )
         ) ?? []
       ),
     [catalog]
   )
-  const atLimit = !!list && !!catalog && list.items.length >= catalog.max_tokens
+  const atLimit =
+    !!list &&
+    Array.isArray(list.items) &&
+    !!catalog &&
+    list.items.length >= catalog.max_tokens
   const now = Date.now()
 
   const confirmRevoke = async () => {
