@@ -392,6 +392,7 @@ export type BillingSettings = {
   'checkin_setting.min_daily_consume_amount': number
   'checkin_setting.group_claim_enabled': boolean
   'checkin_setting.group_claim_min_topup_amount': number
+  'checkin_setting.group_claim_min_consume_amount': number
   'checkin_setting.group_claim_target_group': string
 }
 

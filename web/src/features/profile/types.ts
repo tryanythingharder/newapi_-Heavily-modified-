@@ -275,6 +275,9 @@ export interface BenefitGroupStatus {
   total_topup_cny: number
   min_topup_cny: number
   topup_ok: boolean
+  total_consumed_cny?: number
+  min_consume_cny?: number
+  consume_ok?: boolean
   eligible: boolean
   blocked_by_subscription: boolean
 }

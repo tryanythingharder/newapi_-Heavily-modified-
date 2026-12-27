@@ -23,22 +23,28 @@ import { getPricing } from '@/features/pricing/api'
 import type { PricingModel, PricingVendor } from '@/features/pricing/types'
 import { useStatus } from '@/hooks/use-status'
 import {
+  buildGroupRatioSnapshot,
   buildModelSnapshot,
+  diffGroupRatioSnapshots,
   diffModelSnapshots,
   mergeModelChangelog,
   type RawOfficialModelChangelog,
+  type UsableGroupInfoMap,
 } from '@/lib/model-changelog'
 import { useModelUpdatesStore } from '@/stores/model-updates-store'
 
 interface RawPricingResponse {
   data?: PricingModel[]
   vendors?: PricingVendor[]
+  group_ratio?: Record<string, number>
+  usable_group?: UsableGroupInfoMap
 }
 
 export function useModelUpdates(enabled = true) {
   const { status } = useStatus()
   const {
     lastSnapshot,
+    lastGroupRatioSnapshot,
     seenFingerprint,
     dismissedUntilDate,
     isDismissedToday: checkDismissedToday,
@@ -73,15 +79,30 @@ export function useModelUpdates(enabled = true) {
   }, [rawPricing])
 
   const currentSnapshot = useMemo(() => buildModelSnapshot(models), [models])
+  const currentGroupRatios = useMemo(
+    () => buildGroupRatioSnapshot(rawPricing?.group_ratio),
+    [rawPricing?.group_ratio]
+  )
 
-  // Seed baseline snapshot on very first visit once pricing loads (so first-time
-  // visitors don't see every existing model falsely flagged as a diff; they
-  // still see official changelogs + models with recent created_time!).
+  // Seed baseline snapshots on very first visit once pricing loads so first-time
+  // visitors aren't flooded with false diffs; they still see official changelogs
+  // and models with recent created_time.
   useEffect(() => {
-    if (lastSnapshot === null && models.length > 0) {
-      seedSnapshotIfEmpty(currentSnapshot)
+    const needsModelSeed = lastSnapshot === null && models.length > 0
+    const needsRatioSeed =
+      lastGroupRatioSnapshot === null &&
+      Object.keys(currentGroupRatios).length > 0
+    if (needsModelSeed || needsRatioSeed) {
+      seedSnapshotIfEmpty(currentSnapshot, currentGroupRatios)
     }
-  }, [lastSnapshot, models.length, currentSnapshot, seedSnapshotIfEmpty])
+  }, [
+    lastSnapshot,
+    lastGroupRatioSnapshot,
+    models.length,
+    currentSnapshot,
+    currentGroupRatios,
+    seedSnapshotIfEmpty,
+  ])
 
   const officialEntries = useMemo<RawOfficialModelChangelog[]>(() => {
     const raw = (status as Record<string, unknown> | undefined)
@@ -91,12 +112,26 @@ export function useModelUpdates(enabled = true) {
 
   const { entries, fingerprint } = useMemo(() => {
     const snapshotDiffs = diffModelSnapshots(lastSnapshot, models)
+    const groupRatioDiffs = diffGroupRatioSnapshots(
+      lastGroupRatioSnapshot,
+      rawPricing?.group_ratio,
+      rawPricing?.usable_group
+    )
     return mergeModelChangelog({
       officialEntries,
       snapshotDiffs,
+      groupRatioDiffs,
       currentModels: models,
+      usableGroup: rawPricing?.usable_group,
     })
-  }, [lastSnapshot, models, officialEntries])
+  }, [
+    lastSnapshot,
+    lastGroupRatioSnapshot,
+    models,
+    officialEntries,
+    rawPricing?.group_ratio,
+    rawPricing?.usable_group,
+  ])
 
   const hasUnread = Boolean(
     fingerprint && entries.length > 0 && fingerprint !== seenFingerprint
@@ -105,8 +140,8 @@ export function useModelUpdates(enabled = true) {
   const isDismissedToday = Boolean(dismissedUntilDate) && checkDismissedToday()
 
   const acknowledge = useCallback(() => {
-    acknowledgeUpdates(currentSnapshot, fingerprint)
-  }, [acknowledgeUpdates, currentSnapshot, fingerprint])
+    acknowledgeUpdates(currentSnapshot, fingerprint, currentGroupRatios)
+  }, [acknowledgeUpdates, currentSnapshot, fingerprint, currentGroupRatios])
 
   return {
     entries,

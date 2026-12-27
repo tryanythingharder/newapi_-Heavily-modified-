@@ -21,9 +21,19 @@ import type { PricingModel } from '@/features/pricing/types'
 export type ModelChangeType =
   | 'new'
   | 'price_drop'
+  | 'group_ratio_drop'
   | 'price_up'
+  | 'group_ratio_up'
   | 'deprecated'
   | 'group_update'
+
+export type ModelChangeSectionKey =
+  | 'new'
+  | 'price_drop'
+  | 'group_ratio_drop'
+  | 'group_update'
+  | 'price_adjust'
+  | 'deprecated'
 
 export interface ModelSnapshotEntry {
   /** Quota type: 0 = token ratio, 1 = per request */
@@ -41,22 +51,38 @@ export interface ModelSnapshotEntry {
 }
 
 export type ModelSnapshotMap = Record<string, ModelSnapshotEntry>
+export type GroupRatioSnapshotMap = Record<string, number>
+export type UsableGroupInfoMap = Record<
+  string,
+  { desc?: string; ratio?: number }
+>
 
 export interface RawOfficialModelChangelog {
   id?: string | number
   model_name?: string
+  group_name?: string
+  group_key?: string
   change_type?: string
   summary?: string
   publishDate?: string
+  publish_date?: string
   old_price?: string
   new_price?: string
+  old_ratio?: number
+  new_ratio?: number
+  delta_pct?: number
+  added_groups?: string[]
   highlight?: boolean
 }
 
 export interface ModelChangelogEntry {
   id: string
+  /** Model ID for model changes, or group display/key for group ratio changes */
   modelName: string
   changeType: ModelChangeType
+  targetKind: 'model' | 'group'
+  groupKey?: string
+  groupLabel?: string
   summary?: string
   oldPriceText?: string
   newPriceText?: string
@@ -67,12 +93,69 @@ export interface ModelChangelogEntry {
   vendorName?: string
   tags?: string
   source: 'official' | 'snapshot' | 'created_time'
-  /** Whether the model still exists in current /api/pricing catalog */
+  /** Whether the model/group still exists in current /api/pricing catalog */
   available: boolean
 }
 
+export interface CategorizedModelChangelogSection {
+  key: ModelChangeSectionKey
+  entries: ModelChangelogEntry[]
+}
+
+export const MODEL_CHANGE_SECTION_ORDER: readonly ModelChangeSectionKey[] = [
+  'new',
+  'price_drop',
+  'group_ratio_drop',
+  'group_update',
+  'price_adjust',
+  'deprecated',
+] as const
+
 const NEW_MODEL_WINDOW_DAYS = 14
 const DAY_MS = 24 * 60 * 60 * 1000
+
+/** Map any fine-grained changeType to its UI section bucket. */
+export function getChangeSectionKey(
+  changeType: ModelChangeType
+): ModelChangeSectionKey {
+  switch (changeType) {
+    case 'new':
+      return 'new'
+    case 'price_drop':
+      return 'price_drop'
+    case 'group_ratio_drop':
+      return 'group_ratio_drop'
+    case 'group_update':
+      return 'group_update'
+    case 'price_up':
+    case 'group_ratio_up':
+      return 'price_adjust'
+    case 'deprecated':
+      return 'deprecated'
+  }
+}
+
+/** Group changelog entries into ordered, non-empty sections. */
+export function groupModelChangelogEntries(
+  entries: ModelChangelogEntry[]
+): CategorizedModelChangelogSection[] {
+  const buckets = new Map<ModelChangeSectionKey, ModelChangelogEntry[]>()
+  for (const key of MODEL_CHANGE_SECTION_ORDER) {
+    buckets.set(key, [])
+  }
+  for (const entry of entries) {
+    const sectionKey = getChangeSectionKey(entry.changeType)
+    buckets.get(sectionKey)?.push(entry)
+  }
+  const sections: CategorizedModelChangelogSection[] = []
+  for (const key of MODEL_CHANGE_SECTION_ORDER) {
+    const items = buckets.get(key)
+    if (items && items.length > 0) {
+      sections.push({ key, entries: items })
+    }
+  }
+  return sections
+}
 
 /** Normalize Unix seconds or milliseconds timestamp to ms. */
 export function normalizeTimestampMs(ts?: number | null): number | null {
@@ -109,6 +192,26 @@ export function buildModelSnapshot(models: PricingModel[]): ModelSnapshotMap {
   return map
 }
 
+/** Build a deterministic map of positive group multipliers from /api/pricing. */
+export function buildGroupRatioSnapshot(
+  groupRatio?: Record<string, number> | null
+): GroupRatioSnapshotMap {
+  const map: GroupRatioSnapshotMap = {}
+  if (!groupRatio) return map
+  for (const [key, val] of Object.entries(groupRatio)) {
+    const n = Number(val)
+    if (key && Number.isFinite(n) && n > 0) {
+      map[key] = n
+    }
+  }
+  return map
+}
+
+function formatRatioMultiplier(ratio: number): string {
+  const rounded = Number(ratio.toFixed(4))
+  return `×${rounded}`
+}
+
 function formatSimpleUsdPrice(entry: ModelSnapshotEntry): string {
   if (entry.q === 1 || entry.mp > 0) {
     return `$${Number(entry.mp.toFixed(4))}/req`
@@ -122,6 +225,48 @@ function formatSimpleUsdPrice(entry: ModelSnapshotEntry): string {
 function primaryCostScore(entry: ModelSnapshotEntry): number {
   if (entry.q === 1 || entry.mp > 0) return entry.mp
   return entry.mr * 2
+}
+
+/** Compare a previous group ratio snapshot against live group ratios. */
+export function diffGroupRatioSnapshots(
+  prevRatios: GroupRatioSnapshotMap | null,
+  currentRatios?: Record<string, number> | null,
+  usableGroup?: UsableGroupInfoMap | null,
+  nowMs = Date.now()
+): ModelChangelogEntry[] {
+  if (!prevRatios || Object.keys(prevRatios).length === 0) return []
+  const next = buildGroupRatioSnapshot(currentRatios)
+  if (Object.keys(next).length === 0) return []
+
+  const nowIso = new Date(nowMs).toISOString()
+  const changes: ModelChangelogEntry[] = []
+
+  for (const [groupKey, nextRatio] of Object.entries(next)) {
+    const prevRatio = prevRatios[groupKey]
+    if (!prevRatio || prevRatio <= 0) continue
+    if (Math.abs(nextRatio - prevRatio) < 1e-6) continue
+
+    const deltaPct = Math.round(((nextRatio - prevRatio) / prevRatio) * 100)
+    const isDrop = nextRatio < prevRatio
+    const groupLabel = usableGroup?.[groupKey]?.desc?.trim() || groupKey
+
+    changes.push({
+      id: `snap:group-ratio:${groupKey}:${prevRatio}->${nextRatio}`,
+      modelName: groupLabel,
+      changeType: isDrop ? 'group_ratio_drop' : 'group_ratio_up',
+      targetKind: 'group',
+      groupKey,
+      groupLabel,
+      oldPriceText: formatRatioMultiplier(prevRatio),
+      newPriceText: formatRatioMultiplier(nextRatio),
+      deltaPct,
+      publishDate: nowIso,
+      source: 'snapshot',
+      available: true,
+    })
+  }
+
+  return changes
 }
 
 /** Compare a previous snapshot against the live catalog to detect model updates. */
@@ -151,6 +296,7 @@ export function diffModelSnapshots(
         id: `snap:new:${name}`,
         modelName: name,
         changeType: 'new',
+        targetKind: 'model',
         newPriceText: formatSimpleUsdPrice(curSnap),
         publishDate: nowIso,
         icon: model?.icon || model?.vendor_icon,
@@ -177,6 +323,7 @@ export function diffModelSnapshots(
         id: `snap:price:${name}:${curScore}:${curSnap.cr}`,
         modelName: name,
         changeType: isDrop ? 'price_drop' : 'price_up',
+        targetKind: 'model',
         oldPriceText: formatSimpleUsdPrice(oldSnap),
         newPriceText: formatSimpleUsdPrice(curSnap),
         deltaPct: pct,
@@ -197,6 +344,7 @@ export function diffModelSnapshots(
         id: `snap:group:${name}:${addedGroups.join(',')}`,
         modelName: name,
         changeType: 'group_update',
+        targetKind: 'model',
         addedGroups,
         publishDate: nowIso,
         icon: model?.icon || model?.vendor_icon,
@@ -215,6 +363,7 @@ export function diffModelSnapshots(
         id: `snap:removed:${name}`,
         modelName: name,
         changeType: 'deprecated',
+        targetKind: 'model',
         publishDate: nowIso,
         source: 'snapshot',
         available: false,
@@ -229,6 +378,10 @@ function normalizeChangeType(raw?: string): ModelChangeType {
   switch (raw) {
     case 'price_drop':
       return 'price_drop'
+    case 'group_ratio_drop':
+      return 'group_ratio_drop'
+    case 'group_ratio_up':
+      return 'group_ratio_up'
     case 'price_change':
     case 'price_up':
       return 'price_up'
@@ -241,11 +394,13 @@ function normalizeChangeType(raw?: string): ModelChangeType {
   }
 }
 
-/** Merge official admin changelogs, snapshot diffs, and recently created models. */
+/** Merge official admin changelogs, model/group snapshot diffs, and recently created models. */
 export function mergeModelChangelog(params: {
   officialEntries?: RawOfficialModelChangelog[]
   snapshotDiffs: ModelChangelogEntry[]
+  groupRatioDiffs?: ModelChangelogEntry[]
   currentModels: PricingModel[]
+  usableGroup?: UsableGroupInfoMap | null
   nowMs?: number
   newWindowDays?: number
 }): {
@@ -262,32 +417,93 @@ export function mergeModelChangelog(params: {
   const seenKeys = new Set<string>()
   const merged: ModelChangelogEntry[] = []
 
-  // Priority 1: Official admin-curated model changelog entries
+  // Priority 1: Official admin-curated model & group ratio changelog entries
   for (const raw of params.officialEntries || []) {
-    const modelName = (raw.model_name || '').trim()
-    if (!modelName) continue
     const changeType = normalizeChangeType(raw.change_type)
-    const dedupeKey = `${modelName}:${changeType}`
+    const isGroupRatio =
+      changeType === 'group_ratio_drop' || changeType === 'group_ratio_up'
+
+    const rawGroupKey = (raw.group_key || raw.group_name || '').trim()
+    const rawModelName = (raw.model_name || '').trim()
+    const resolvedGroupKey = isGroupRatio
+      ? rawGroupKey || rawModelName
+      : rawGroupKey || undefined
+    const resolvedGroupLabel = resolvedGroupKey
+      ? params.usableGroup?.[resolvedGroupKey]?.desc?.trim() ||
+        raw.group_name?.trim() ||
+        resolvedGroupKey
+      : undefined
+    const displayName = isGroupRatio
+      ? resolvedGroupLabel || rawModelName
+      : rawModelName
+
+    if (!displayName) continue
+    const dedupeKey = `${isGroupRatio ? resolvedGroupKey || displayName : displayName}:${changeType}`
     if (seenKeys.has(dedupeKey)) continue
     seenKeys.add(dedupeKey)
-    const live = byName.get(modelName)
+
+    const live = !isGroupRatio ? byName.get(displayName) : undefined
+    const oldPriceText =
+      raw.old_price?.trim() ||
+      (typeof raw.old_ratio === 'number' && raw.old_ratio > 0
+        ? formatRatioMultiplier(raw.old_ratio)
+        : undefined)
+    const newPriceText =
+      raw.new_price?.trim() ||
+      (typeof raw.new_ratio === 'number' && raw.new_ratio > 0
+        ? formatRatioMultiplier(raw.new_ratio)
+        : undefined)
+
+    let deltaPct =
+      typeof raw.delta_pct === 'number' && Number.isFinite(raw.delta_pct)
+        ? Math.round(raw.delta_pct)
+        : undefined
+    if (
+      deltaPct === undefined &&
+      typeof raw.old_ratio === 'number' &&
+      typeof raw.new_ratio === 'number' &&
+      raw.old_ratio > 0
+    ) {
+      deltaPct = Math.round(
+        ((raw.new_ratio - raw.old_ratio) / raw.old_ratio) * 100
+      )
+    }
+
+    const publishDate = raw.publish_date || raw.publishDate
+    const addedGroups = Array.isArray(raw.added_groups)
+      ? raw.added_groups.filter(Boolean)
+      : undefined
+
     merged.push({
-      id: `official:${raw.id ?? `${modelName}:${raw.publishDate ?? ''}:${changeType}`}`,
-      modelName,
+      id: `official:${raw.id ?? `${displayName}:${publishDate ?? ''}:${changeType}`}`,
+      modelName: displayName,
       changeType,
+      targetKind: isGroupRatio ? 'group' : 'model',
+      groupKey: resolvedGroupKey,
+      groupLabel: resolvedGroupLabel,
       summary: raw.summary?.trim() || undefined,
-      oldPriceText: raw.old_price?.trim() || undefined,
-      newPriceText: raw.new_price?.trim() || undefined,
-      publishDate: raw.publishDate,
+      oldPriceText,
+      newPriceText,
+      deltaPct,
+      addedGroups,
+      publishDate,
       icon: live?.icon || live?.vendor_icon,
       vendorName: live?.vendor_name,
       tags: live?.tags,
       source: 'official',
-      available: Boolean(live),
+      available: isGroupRatio ? true : Boolean(live),
     })
   }
 
-  // Priority 2: Client snapshot diff entries (new / price change / deprecated / group)
+  // Priority 2: Client group-ratio snapshot diff entries
+  for (const diff of params.groupRatioDiffs || []) {
+    const dedupeKey = `${diff.groupKey || diff.modelName}:${diff.changeType}`
+    if (seenKeys.has(dedupeKey)) continue
+    seenKeys.add(dedupeKey)
+    merged.push(diff)
+  }
+
+  // Priority 3: Client model snapshot diff entries
   for (const diff of params.snapshotDiffs) {
     const dedupeKey = `${diff.modelName}:${diff.changeType}`
     if (seenKeys.has(dedupeKey)) continue
@@ -295,7 +511,7 @@ export function mergeModelChangelog(params: {
     merged.push(diff)
   }
 
-  // Priority 3: Recently created models based on backend created_time
+  // Priority 4: Recently created models based on backend created_time
   const recentModels = params.currentModels
     .filter((m) => isRecentModel(m, nowMs, windowDays))
     .sort((a, b) => (b.created_time ?? 0) - (a.created_time ?? 0))
@@ -311,6 +527,7 @@ export function mergeModelChangelog(params: {
       id: `created:${m.model_name}:${m.created_time ?? 0}`,
       modelName: m.model_name,
       changeType: 'new',
+      targetKind: 'model',
       summary: m.description?.trim() || undefined,
       newPriceText: snap ? formatSimpleUsdPrice(snap) : undefined,
       publishDate: createdMs ? new Date(createdMs).toISOString() : undefined,

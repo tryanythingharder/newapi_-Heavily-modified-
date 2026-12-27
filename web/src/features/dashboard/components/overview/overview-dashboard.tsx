@@ -51,6 +51,7 @@ import { Button } from '@/components/ui/button'
 import { IconBadge, type IconBadgeTone } from '@/components/ui/icon-badge'
 import { fetchTokenKey, getApiKeys } from '@/features/keys/api'
 import type { ApiKey } from '@/features/keys/types'
+import { SpecialGroupTierCard } from '@/features/profile/components/special-group-tier-card'
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
 import { getUserModels } from '@/lib/api'
 import { formatQuota } from '@/lib/format'
@@ -822,6 +823,8 @@ export function OverviewDashboard() {
           )}
 
           <SummaryCards />
+
+          <SpecialGroupTierCard variant='compact' />
 
           {showContentPanels && (
             <CardStaggerContainer

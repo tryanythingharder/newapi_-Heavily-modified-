@@ -24,9 +24,10 @@ type CheckinSetting struct {
 	StreakBonusAmount  float64 `json:"streak_bonus_amount"`  // 额外奖励金额（元），默认 0.1
 
 	// 特殊分组领取
-	GroupClaimEnabled     bool    `json:"group_claim_enabled"`          // 是否启用特殊分组领取
-	GroupClaimMinTopup    float64 `json:"group_claim_min_topup_amount"` // 累计充值门槛，默认 100 元
-	GroupClaimTargetGroup string  `json:"group_claim_target_group"`     // 目标分组名，空则不可领取
+	GroupClaimEnabled     bool    `json:"group_claim_enabled"`            // 是否启用特殊分组领取
+	GroupClaimMinTopup    float64 `json:"group_claim_min_topup_amount"`   // 累计充值门槛，默认 100 元
+	GroupClaimMinConsume  float64 `json:"group_claim_min_consume_amount"` // 累计消费门槛（<=0 不限制）
+	GroupClaimTargetGroup string  `json:"group_claim_target_group"`       // 目标分组名，空则不可领取
 }
 
 // 默认配置
@@ -44,6 +45,7 @@ var checkinSetting = CheckinSetting{
 
 	GroupClaimEnabled:     false,
 	GroupClaimMinTopup:    100,
+	GroupClaimMinConsume:  0,
 	GroupClaimTargetGroup: "",
 }
 

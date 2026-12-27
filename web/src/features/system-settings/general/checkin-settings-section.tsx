@@ -62,6 +62,7 @@ const schema = z.object({
   streakBonusAmount: z.coerce.number().min(0),
   groupClaimEnabled: z.boolean(),
   groupClaimMinTopup: z.coerce.number().min(0),
+  groupClaimMinConsume: z.coerce.number().min(0),
   groupClaimTargetGroup: z.string(),
 })
 
@@ -82,6 +83,7 @@ export function CheckinSettingsSection({
     streakBonusAmount: number
     groupClaimEnabled: boolean
     groupClaimMinTopup: number
+    groupClaimMinConsume?: number
     groupClaimTargetGroup: string
   }
   /** Raw JSON of group ratios, used to populate the target group dropdown */
@@ -116,6 +118,7 @@ export function CheckinSettingsSection({
       streakBonusAmount: defaultValues.streakBonusAmount ?? 0.1,
       groupClaimEnabled: defaultValues.groupClaimEnabled ?? false,
       groupClaimMinTopup: defaultValues.groupClaimMinTopup ?? 100,
+      groupClaimMinConsume: defaultValues.groupClaimMinConsume ?? 0,
       groupClaimTargetGroup: defaultValues.groupClaimTargetGroup ?? '',
     },
   })
@@ -128,23 +131,72 @@ export function CheckinSettingsSection({
   async function onSubmit(values: Values) {
     const updates: Array<{ key: string; value: string }> = []
 
-    const push = (key: string, value: string | number | boolean, current: string | number | boolean) => {
+    const push = (
+      key: string,
+      value: string | number | boolean,
+      current: string | number | boolean
+    ) => {
       if (value !== current) {
         updates.push({ key, value: String(value) })
       }
     }
 
     push('checkin_setting.enabled', values.enabled, defaultValues.enabled)
-    push('checkin_setting.min_reward_amount', values.minRewardAmount, defaultValues.minRewardAmount)
-    push('checkin_setting.max_reward_amount', values.maxRewardAmount, defaultValues.maxRewardAmount)
-    push('checkin_setting.min_topup_amount', values.minTopupAmount, defaultValues.minTopupAmount)
-    push('checkin_setting.min_daily_consume_amount', values.minDailyConsumeAmount, defaultValues.minDailyConsumeAmount)
-    push('checkin_setting.streak_bonus_enabled', values.streakBonusEnabled, defaultValues.streakBonusEnabled)
-    push('checkin_setting.streak_bonus_days', values.streakBonusDays, defaultValues.streakBonusDays)
-    push('checkin_setting.streak_bonus_amount', values.streakBonusAmount, defaultValues.streakBonusAmount)
-    push('checkin_setting.group_claim_enabled', values.groupClaimEnabled, defaultValues.groupClaimEnabled)
-    push('checkin_setting.group_claim_min_topup_amount', values.groupClaimMinTopup, defaultValues.groupClaimMinTopup)
-    push('checkin_setting.group_claim_target_group', values.groupClaimTargetGroup, defaultValues.groupClaimTargetGroup)
+    push(
+      'checkin_setting.min_reward_amount',
+      values.minRewardAmount,
+      defaultValues.minRewardAmount
+    )
+    push(
+      'checkin_setting.max_reward_amount',
+      values.maxRewardAmount,
+      defaultValues.maxRewardAmount
+    )
+    push(
+      'checkin_setting.min_topup_amount',
+      values.minTopupAmount,
+      defaultValues.minTopupAmount
+    )
+    push(
+      'checkin_setting.min_daily_consume_amount',
+      values.minDailyConsumeAmount,
+      defaultValues.minDailyConsumeAmount
+    )
+    push(
+      'checkin_setting.streak_bonus_enabled',
+      values.streakBonusEnabled,
+      defaultValues.streakBonusEnabled
+    )
+    push(
+      'checkin_setting.streak_bonus_days',
+      values.streakBonusDays,
+      defaultValues.streakBonusDays
+    )
+    push(
+      'checkin_setting.streak_bonus_amount',
+      values.streakBonusAmount,
+      defaultValues.streakBonusAmount
+    )
+    push(
+      'checkin_setting.group_claim_enabled',
+      values.groupClaimEnabled,
+      defaultValues.groupClaimEnabled
+    )
+    push(
+      'checkin_setting.group_claim_min_topup_amount',
+      values.groupClaimMinTopup,
+      defaultValues.groupClaimMinTopup
+    )
+    push(
+      'checkin_setting.group_claim_min_consume_amount',
+      values.groupClaimMinConsume,
+      defaultValues.groupClaimMinConsume ?? 0
+    )
+    push(
+      'checkin_setting.group_claim_target_group',
+      values.groupClaimTargetGroup,
+      defaultValues.groupClaimTargetGroup
+    )
 
     if (updates.length === 0) {
       toast.info(t('No changes to save'))
@@ -201,7 +253,13 @@ export function CheckinSettingsSection({
                   <FormItem>
                     <FormLabel>{t('Minimum check-in reward')}</FormLabel>
                     <FormControl>
-                      <Input type='number' min={0} step='0.01' placeholder={t('0.1')} {...field} />
+                      <Input
+                        type='number'
+                        min={0}
+                        step='0.01'
+                        placeholder={t('0.1')}
+                        {...field}
+                      />
                     </FormControl>
                     <FormDescription>
                       {t('Minimum reward per check-in, in CNY')}
@@ -218,7 +276,13 @@ export function CheckinSettingsSection({
                   <FormItem>
                     <FormLabel>{t('Maximum check-in reward')}</FormLabel>
                     <FormControl>
-                      <Input type='number' min={0} step='0.01' placeholder={t('0.5')} {...field} />
+                      <Input
+                        type='number'
+                        min={0}
+                        step='0.01'
+                        placeholder={t('0.5')}
+                        {...field}
+                      />
                     </FormControl>
                     <FormDescription>
                       {t('Maximum reward per check-in, in CNY')}
@@ -235,7 +299,13 @@ export function CheckinSettingsSection({
                   <FormItem>
                     <FormLabel>{t('Check-in top-up threshold')}</FormLabel>
                     <FormControl>
-                      <Input type='number' min={0} step='0.01' placeholder={t('10')} {...field} />
+                      <Input
+                        type='number'
+                        min={0}
+                        step='0.01'
+                        placeholder={t('10')}
+                        {...field}
+                      />
                     </FormControl>
                     <FormDescription>
                       {t(
@@ -252,9 +322,17 @@ export function CheckinSettingsSection({
                 name='minDailyConsumeAmount'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{t('Check-in daily consumption threshold')}</FormLabel>
+                    <FormLabel>
+                      {t('Check-in daily consumption threshold')}
+                    </FormLabel>
                     <FormControl>
-                      <Input type='number' min={0} step='0.01' placeholder={t('3')} {...field} />
+                      <Input
+                        type='number'
+                        min={0}
+                        step='0.01'
+                        placeholder={t('3')}
+                        {...field}
+                      />
                     </FormControl>
                     <FormDescription>
                       {t(
@@ -274,7 +352,9 @@ export function CheckinSettingsSection({
             render={({ field }) => (
               <SettingsSwitchItem>
                 <SettingsSwitchContent>
-                  <FormLabel>{t('Enable consecutive check-in bonus')}</FormLabel>
+                  <FormLabel>
+                    {t('Enable consecutive check-in bonus')}
+                  </FormLabel>
                   <FormDescription>
                     {t(
                       'Add a fixed extra reward for every day once the streak reaches the threshold'
@@ -301,7 +381,13 @@ export function CheckinSettingsSection({
                   <FormItem>
                     <FormLabel>{t('Consecutive days threshold')}</FormLabel>
                     <FormControl>
-                      <Input type='number' min={1} step='1' placeholder={t('3')} {...field} />
+                      <Input
+                        type='number'
+                        min={1}
+                        step='1'
+                        placeholder={t('3')}
+                        {...field}
+                      />
                     </FormControl>
                     <FormDescription>
                       {t('Extra reward starts from this consecutive day')}
@@ -318,10 +404,18 @@ export function CheckinSettingsSection({
                   <FormItem>
                     <FormLabel>{t('Extra reward per day')}</FormLabel>
                     <FormControl>
-                      <Input type='number' min={0} step='0.01' placeholder={t('0.1')} {...field} />
+                      <Input
+                        type='number'
+                        min={0}
+                        step='0.01'
+                        placeholder={t('0.1')}
+                        {...field}
+                      />
                     </FormControl>
                     <FormDescription>
-                      {t('Extra reward added on top of the random reward, in CNY')}
+                      {t(
+                        'Extra reward added on top of the random reward, in CNY'
+                      )}
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -355,7 +449,7 @@ export function CheckinSettingsSection({
           />
 
           {groupClaimEnabled && (
-            <div className='grid gap-6 sm:grid-cols-2'>
+            <div className='grid gap-6 sm:grid-cols-3'>
               <FormField
                 control={form.control}
                 name='groupClaimMinTopup'
@@ -363,11 +457,44 @@ export function CheckinSettingsSection({
                   <FormItem>
                     <FormLabel>{t('Special group top-up threshold')}</FormLabel>
                     <FormControl>
-                      <Input type='number' min={0} step='0.01' placeholder={t('100')} {...field} />
+                      <Input
+                        type='number'
+                        min={0}
+                        step='0.01'
+                        placeholder={t('100')}
+                        {...field}
+                      />
                     </FormControl>
                     <FormDescription>
                       {t(
                         'Cumulative top-up in CNY required to claim the group.'
+                      )}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name='groupClaimMinConsume'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      {t('Special group consumption threshold')}
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        type='number'
+                        min={0}
+                        step='0.01'
+                        placeholder='0'
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {t(
+                        'Cumulative consumption in CNY required to claim the group (0 = no limit).'
                       )}
                     </FormDescription>
                     <FormMessage />
@@ -396,7 +523,9 @@ export function CheckinSettingsSection({
                       </FormControl>
                       <SelectContent alignItemWithTrigger={false}>
                         <SelectGroup>
-                          <SelectItem value=''>{t('Not configured')}</SelectItem>
+                          <SelectItem value=''>
+                            {t('Not configured')}
+                          </SelectItem>
                           {groupOptions.map((g) => (
                             <SelectItem key={g} value={g}>
                               {g}

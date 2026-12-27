@@ -121,6 +121,7 @@ const defaultBillingSettings: BillingSettings = {
   'checkin_setting.min_daily_consume_amount': 3,
   'checkin_setting.group_claim_enabled': false,
   'checkin_setting.group_claim_min_topup_amount': 100,
+  'checkin_setting.group_claim_min_consume_amount': 0,
   'checkin_setting.group_claim_target_group': '',
 }
 

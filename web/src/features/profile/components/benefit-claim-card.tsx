@@ -71,7 +71,7 @@ function ProgressRow({
       <span
         className={
           done
-            ? 'font-medium tabular-nums text-emerald-600 dark:text-emerald-400'
+            ? 'font-medium text-emerald-600 tabular-nums dark:text-emerald-400'
             : 'font-medium tabular-nums'
         }
       >
@@ -168,7 +168,14 @@ export function BenefitClaimCard({
         setCheckinLoading(false)
       }
     },
-    [onChanged, queryClient, refetch, shouldTriggerTurnstile, t, turnstileSiteKey]
+    [
+      onChanged,
+      queryClient,
+      refetch,
+      shouldTriggerTurnstile,
+      t,
+      turnstileSiteKey,
+    ]
   )
 
   const status: BenefitStatus | undefined = benefitData
@@ -254,11 +261,12 @@ export function BenefitClaimCard({
                   <span
                     className={
                       checkin.streak_bonus_active
-                        ? 'font-medium tabular-nums text-emerald-600 dark:text-emerald-400'
+                        ? 'font-medium text-emerald-600 tabular-nums dark:text-emerald-400'
                         : 'font-medium tabular-nums'
                     }
                   >
-                    {checkin.streak_days} / {checkin.streak_bonus_days} {t('days')}
+                    {checkin.streak_days} / {checkin.streak_bonus_days}{' '}
+                    {t('days')}
                     {checkin.streak_bonus_amount > 0 && (
                       <span className='ml-1'>
                         (+{formatCNY(checkin.streak_bonus_amount)})
@@ -268,16 +276,19 @@ export function BenefitClaimCard({
                 </div>
               )}
 
-              {!status.consume_log_enabled && checkin.min_daily_consume_cny > 0 && (
-                <p className='text-muted-foreground text-[11px]'>
-                  {t('Consumption logging is disabled by the administrator')}
-                </p>
-              )}
+              {!status.consume_log_enabled &&
+                checkin.min_daily_consume_cny > 0 && (
+                  <p className='text-muted-foreground text-[11px]'>
+                    {t('Consumption logging is disabled by the administrator')}
+                  </p>
+                )}
 
               <Button
                 onClick={() => doCheckin()}
                 disabled={
-                  checkinLoading || checkin.checked_in_today || !checkin.eligible
+                  checkinLoading ||
+                  checkin.checked_in_today ||
+                  !checkin.eligible
                 }
                 size='sm'
                 className='w-full sm:w-auto'
@@ -308,9 +319,7 @@ export function BenefitClaimCard({
               <p className='text-muted-foreground text-xs'>
                 {groupClaim.target_group}
                 {groupClaim.target_ratio > 0 && (
-                  <span className='ml-1'>
-                    ×{groupClaim.target_ratio}
-                  </span>
+                  <span className='ml-1'>×{groupClaim.target_ratio}</span>
                 )}
               </p>
 
@@ -320,6 +329,15 @@ export function BenefitClaimCard({
                   current={groupClaim.total_topup_cny}
                   target={groupClaim.min_topup_cny}
                   done={groupClaim.topup_ok}
+                />
+              )}
+
+              {(groupClaim.min_consume_cny ?? 0) > 0 && (
+                <ProgressRow
+                  label={t('Cumulative consumption')}
+                  current={groupClaim.total_consumed_cny ?? 0}
+                  target={groupClaim.min_consume_cny ?? 0}
+                  done={Boolean(groupClaim.consume_ok)}
                 />
               )}
 

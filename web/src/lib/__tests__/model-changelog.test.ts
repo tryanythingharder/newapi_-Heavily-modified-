@@ -21,8 +21,11 @@ import { describe, expect, it } from 'vitest'
 import type { PricingModel } from '@/features/pricing/types'
 
 import {
+  buildGroupRatioSnapshot,
   buildModelSnapshot,
+  diffGroupRatioSnapshots,
   diffModelSnapshots,
+  groupModelChangelogEntries,
   isRecentModel,
   mergeModelChangelog,
 } from '../model-changelog'
@@ -160,5 +163,69 @@ describe('model-changelog', () => {
     expect(entries[1]?.modelName).toBe('gpt-5.2')
     expect(entries[1]?.source).toBe('created_time')
     expect(fingerprint.length).toBeGreaterThan(0)
+  })
+
+  it('detects group ratio drops and increases separately from model price drops and categorizes sections', () => {
+    const prevRatios = buildGroupRatioSnapshot({
+      claude_special: 0.7,
+      gpt_pool: 0.6,
+      gemini: 0.8,
+    })
+    const nextRatios = {
+      claude_special: 0.55,
+      gpt_pool: 0.6,
+      gemini: 0.96,
+    }
+    const usableGroup = {
+      claude_special: { desc: 'Claude 特价', ratio: 0.55 },
+      gemini: { desc: 'Gemini', ratio: 0.96 },
+    }
+
+    const ratioDiffs = diffGroupRatioSnapshots(
+      prevRatios,
+      nextRatios,
+      usableGroup
+    )
+    expect(ratioDiffs).toHaveLength(2)
+
+    const byKey = new Map(ratioDiffs.map((d) => [d.groupKey, d]))
+    expect(byKey.get('claude_special')?.changeType).toBe('group_ratio_drop')
+    expect(byKey.get('claude_special')?.modelName).toBe('Claude 特价')
+    expect(byKey.get('claude_special')?.oldPriceText).toBe('×0.7')
+    expect(byKey.get('claude_special')?.newPriceText).toBe('×0.55')
+    expect(byKey.get('claude_special')?.deltaPct).toBe(-21)
+
+    expect(byKey.get('gemini')?.changeType).toBe('group_ratio_up')
+    expect(byKey.get('gemini')?.deltaPct).toBe(20)
+
+    const { entries } = mergeModelChangelog({
+      officialEntries: [
+        {
+          id: 'off-model-drop',
+          model_name: 'deepseek-v3.2',
+          change_type: 'price_drop',
+          old_price: '$0.43 / 1M',
+          new_price: '$0.28 / 1M',
+          delta_pct: -35,
+        },
+        {
+          id: 'off-launch',
+          model_name: 'claude-sonnet-4.5',
+          change_type: 'new',
+        },
+      ],
+      snapshotDiffs: [],
+      groupRatioDiffs: ratioDiffs,
+      currentModels: [makeModel({ model_name: 'claude-sonnet-4.5' })],
+      usableGroup,
+    })
+
+    const sections = groupModelChangelogEntries(entries)
+    expect(sections.map((s) => s.key)).toEqual([
+      'new',
+      'price_drop',
+      'group_ratio_drop',
+      'price_adjust',
+    ])
   })
 })

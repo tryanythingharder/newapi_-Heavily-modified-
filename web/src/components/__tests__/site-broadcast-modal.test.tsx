@@ -62,6 +62,7 @@ describe('SiteBroadcastModal', () => {
     })
     useModelUpdatesStore.setState({
       lastSnapshot: null,
+      lastGroupRatioSnapshot: null,
       seenFingerprint: '',
       dismissedUntilDate: null,
       openModalSignal: 0,
@@ -173,5 +174,86 @@ describe('SiteBroadcastModal', () => {
       screen.queryByRole('button', { name: /Remind me tomorrow/i })
     ).toBeNull()
     expect(screen.getByText('Confirmation required')).toBeVisible()
+  })
+
+  it('groups model launches, model price drops, and group ratio drops into distinct filterable sections', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url === '/api/notice') {
+        return { data: { success: true, data: '' } }
+      }
+      if (url === '/api/pricing') {
+        return {
+          data: {
+            success: true,
+            data: [
+              {
+                id: 1,
+                model_name: 'claude-sonnet-4.5',
+                quota_type: 0,
+                model_ratio: 1.5,
+                completion_ratio: 5,
+                enable_groups: ['claude_special'],
+              },
+              {
+                id: 2,
+                model_name: 'deepseek-v3.2',
+                quota_type: 0,
+                model_ratio: 0.14,
+                completion_ratio: 1.5,
+                enable_groups: ['deepseek_offpeak'],
+              },
+            ],
+            vendors: [],
+            group_ratio: { claude_special: 0.55 },
+            usable_group: {
+              claude_special: { desc: 'Claude 特价', ratio: 0.55 },
+            },
+          },
+        }
+      }
+      return { data: { success: true, data: '' } }
+    })
+
+    renderBroadcast('/dashboard', {
+      announcements_enabled: false,
+      model_changelogs: [
+        {
+          id: 'c-new',
+          model_name: 'claude-sonnet-4.5',
+          change_type: 'new',
+          summary: 'New flagship model',
+        },
+        {
+          id: 'c-mdrop',
+          model_name: 'deepseek-v3.2',
+          change_type: 'price_drop',
+          old_price: '$0.43 / 1M',
+          new_price: '$0.28 / 1M',
+          delta_pct: -35,
+        },
+        {
+          id: 'c-gdrop',
+          group_key: 'claude_special',
+          group_name: 'Claude 特价',
+          change_type: 'group_ratio_drop',
+          old_ratio: 0.7,
+          new_ratio: 0.55,
+          summary: 'Group ratio reduced for Claude special pool',
+        },
+      ],
+    })
+
+    // Auto-opens directly on Model Updates tab since there is no unread notice
+    expect(await screen.findByText('New Model Launches')).toBeVisible()
+    expect(screen.getByText('Model Price Drops')).toBeVisible()
+    expect(screen.getByText('Group Ratio Drops')).toBeVisible()
+    expect(screen.getByText('Claude 特价')).toBeVisible()
+
+    // Filter down to Group Ratio Drops only
+    await user.click(screen.getByRole('button', { name: /Group Ratio Drop/i }))
+    expect(screen.getByText('Group Ratio Drops')).toBeVisible()
+    expect(screen.queryByText('New Model Launches')).toBeNull()
+    expect(screen.queryByText('Model Price Drops')).toBeNull()
   })
 })

@@ -332,12 +332,14 @@ func GetUptimeKumaGroups() []map[string]any {
 }
 
 var validModelChangeTypes = map[string]bool{
-	"new":          true,
-	"price_drop":   true,
-	"price_up":     true,
-	"price_change": true,
-	"deprecated":   true,
-	"group_update": true,
+	"new":              true,
+	"price_drop":       true,
+	"price_up":         true,
+	"price_change":     true,
+	"group_ratio_drop": true,
+	"group_ratio_up":   true,
+	"deprecated":       true,
+	"group_update":     true,
 }
 
 func getModelChangelogTime(item map[string]any) time.Time {
@@ -362,11 +364,16 @@ func validateModelChangelogs(changelogsStr string) error {
 		return common.NewMessage("Model changelogs cannot exceed 50 entries")
 	}
 	for i, item := range list {
-		modelName, ok := item["model_name"].(string)
-		if !ok || strings.TrimSpace(modelName) == "" {
+		modelName, _ := item["model_name"].(string)
+		groupName, _ := item["group_name"].(string)
+		targetName := strings.TrimSpace(modelName)
+		if targetName == "" {
+			targetName = strings.TrimSpace(groupName)
+		}
+		if targetName == "" {
 			return common.NewMessage("Model changelog #{{index}} is missing model_name", map[string]any{"index": i + 1})
 		}
-		if exceedsMaxCharacters(modelName, 160) {
+		if exceedsMaxCharacters(targetName, 160) {
 			return common.NewMessage("Model changelog #{{index}} model_name is too long", map[string]any{"index": i + 1})
 		}
 		if changeType, ok := item["change_type"].(string); ok && changeType != "" && !validModelChangeTypes[changeType] {

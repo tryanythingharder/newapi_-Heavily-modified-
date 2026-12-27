@@ -63,6 +63,9 @@ type BenefitGroupClaimStatus struct {
 	TotalTopupCNY         float64 `json:"total_topup_cny"`
 	MinTopupCNY           float64 `json:"min_topup_cny"`
 	TopupOK               bool    `json:"topup_ok"`
+	TotalConsumedCNY      float64 `json:"total_consumed_cny"`
+	MinConsumeCNY         float64 `json:"min_consume_cny"`
+	ConsumeOK             bool    `json:"consume_ok"`
 	Eligible              bool    `json:"eligible"`
 	BlockedBySubscription bool    `json:"blocked_by_subscription"`
 }
@@ -208,6 +211,22 @@ func GetUserTodayConsumedCNY(userId int) (float64, error) {
 	return GetUserConsumedCNY(userId, start, end)
 }
 
+// GetUserTotalConsumedCNY 用户历史累计消费金额（人民币元），按 users.used_quota 折算
+func GetUserTotalConsumedCNY(userId int) (float64, error) {
+	if userId <= 0 {
+		return 0, errors.New("invalid user id")
+	}
+	var usedQuota int64
+	err := DB.Model(&User{}).
+		Where("id = ?", userId).
+		Select("COALESCE(used_quota, 0)").
+		Scan(&usedQuota).Error
+	if err != nil {
+		return 0, err
+	}
+	return QuotaToCNY(usedQuota), nil
+}
+
 // HasActiveSubscriptionWithUpgradeGroup 用户是否有生效中且会改动分组的订阅
 // 订阅到期会把分组回落到 prev_user_group，会静默覆盖永久领取的分组。
 func HasActiveSubscriptionWithUpgradeGroup(userId int) (bool, error) {
@@ -289,14 +308,21 @@ func GetUserBenefitStatus(userId int) (*BenefitStatus, error) {
 
 	// 分组领取权益
 	groupClaim := BenefitGroupClaimStatus{
-		Enabled:     operation_setting.IsGroupClaimAvailable(),
-		TargetGroup: operation_setting.GetGroupClaimTargetGroup(),
-		MinTopupCNY: setting.GroupClaimMinTopup,
+		Enabled:       operation_setting.IsGroupClaimAvailable(),
+		TargetGroup:   operation_setting.GetGroupClaimTargetGroup(),
+		MinTopupCNY:   setting.GroupClaimMinTopup,
+		MinConsumeCNY: setting.GroupClaimMinConsume,
 	}
 	if groupClaim.TargetGroup != "" {
 		groupClaim.TargetRatio = ratio_setting.GetGroupRatio(groupClaim.TargetGroup)
 	}
 	groupClaim.TotalTopupCNY = roundCNY(totalTopup)
+
+	totalConsumed, err := GetUserTotalConsumedCNY(userId)
+	if err != nil {
+		return nil, err
+	}
+	groupClaim.TotalConsumedCNY = roundCNY(totalConsumed)
 
 	claimed, err := IsGroupClaimed(userId)
 	if err != nil {
@@ -311,7 +337,8 @@ func GetUserBenefitStatus(userId int) (*BenefitStatus, error) {
 	groupClaim.BlockedBySubscription = blocked
 
 	groupClaim.TopupOK = setting.GroupClaimMinTopup <= 0 || totalTopup >= setting.GroupClaimMinTopup
-	groupClaim.Eligible = groupClaim.Enabled && !claimed && !blocked && groupClaim.TopupOK
+	groupClaim.ConsumeOK = setting.GroupClaimMinConsume <= 0 || totalConsumed >= setting.GroupClaimMinConsume
+	groupClaim.Eligible = groupClaim.Enabled && !claimed && !blocked && groupClaim.TopupOK && groupClaim.ConsumeOK
 	status.GroupClaim = groupClaim
 
 	return status, nil
@@ -399,6 +426,16 @@ func ClaimSpecialGroup(userId int) (*BenefitClaim, error) {
 		if totalTopup < setting.GroupClaimMinTopup {
 			return nil, common.NewMessage("Special group claim requires a cumulative top-up of at least {{amount}}",
 				map[string]any{"amount": formatCNY(setting.GroupClaimMinTopup)})
+		}
+	}
+	if setting.GroupClaimMinConsume > 0 {
+		totalConsumed, err := GetUserTotalConsumedCNY(userId)
+		if err != nil {
+			return nil, err
+		}
+		if totalConsumed < setting.GroupClaimMinConsume {
+			return nil, common.NewMessage("Special group claim requires cumulative consumption of at least {{amount}}",
+				map[string]any{"amount": formatCNY(setting.GroupClaimMinConsume)})
 		}
 	}
 

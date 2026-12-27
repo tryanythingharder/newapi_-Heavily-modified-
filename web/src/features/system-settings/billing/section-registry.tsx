@@ -218,6 +218,8 @@ const BILLING_SECTIONS = [
           groupClaimEnabled: settings['checkin_setting.group_claim_enabled'],
           groupClaimMinTopup:
             settings['checkin_setting.group_claim_min_topup_amount'],
+          groupClaimMinConsume:
+            settings['checkin_setting.group_claim_min_consume_amount'],
           groupClaimTargetGroup:
             settings['checkin_setting.group_claim_target_group'],
         }}

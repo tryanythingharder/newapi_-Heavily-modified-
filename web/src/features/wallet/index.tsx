@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next'
 import { ConsoleHead, ConsolePage } from '@/components/console-fridge'
 import { SectionPageLayout } from '@/components/layout'
 import { Button } from '@/components/ui/button'
+import { SpecialGroupTierCard } from '@/features/profile/components/special-group-tier-card'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { getSelf } from '@/lib/api'
@@ -351,6 +352,16 @@ export function Wallet(props: WalletProps) {
             />
 
             <WalletStatsCard user={user} loading={userLoading} />
+
+            <SpecialGroupTierCard
+              variant='showcase'
+              onClaimed={fetchUser}
+              onTopupClick={() =>
+                document
+                  .querySelector('#wallet-add-funds')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }
+            />
 
             <div
               className={

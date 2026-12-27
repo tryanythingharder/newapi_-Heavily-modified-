@@ -223,7 +223,11 @@ function getModelChangeLabel(
     case 'new':
       return t('New Launch')
     case 'price_drop':
-      return t('Price Drop')
+      return t('Model Price Drop')
+    case 'group_ratio_drop':
+      return t('Group Ratio Drop')
+    case 'group_ratio_up':
+      return t('Group Ratio Update')
     case 'deprecated':
       return t('Offline / Removed')
     case 'group_update':

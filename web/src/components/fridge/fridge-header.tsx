@@ -243,7 +243,9 @@ function EmptyNote({ icon, title }: { icon: ReactNode; title: string }) {
 
 function getModelChangeTone(changeType: string): string {
   if (changeType === 'deprecated') return 'error'
-  if (changeType === 'price_drop') return 'success'
+  if (changeType === 'price_drop' || changeType === 'group_ratio_drop') {
+    return 'success'
+  }
   return 'ongoing'
 }
 
