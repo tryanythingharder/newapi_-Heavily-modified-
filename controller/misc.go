@@ -106,6 +106,7 @@ func GetStatus(c *gin.Context) {
 		"uptime_kuma_enabled":   cs.UptimeKumaEnabled,
 		"announcements_enabled": cs.AnnouncementsEnabled,
 		"faq_enabled":           cs.FAQEnabled,
+		"notice_force_confirm":  cs.NoticeForceConfirm,
 
 		// 模块管理配置
 		"HeaderNavModules":    common.OptionMap["HeaderNavModules"],
@@ -146,6 +147,9 @@ func GetStatus(c *gin.Context) {
 	}
 	if cs.FAQEnabled {
 		data["faq"] = console_setting.GetFAQ()
+	}
+	if changelogs := console_setting.GetModelChangelogs(); len(changelogs) > 0 {
+		data["model_changelogs"] = changelogs
 	}
 
 	// Add enabled custom OAuth providers

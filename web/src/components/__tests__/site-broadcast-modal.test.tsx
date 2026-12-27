@@ -1,0 +1,177 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { api } from '@/lib/api'
+import { STATUS_QUERY_KEY } from '@/lib/status-query'
+import { useModelUpdatesStore } from '@/stores/model-updates-store'
+import { useNotificationStore } from '@/stores/notification-store'
+
+import { SiteBroadcastModal } from '../site-broadcast-modal'
+
+function renderBroadcast(
+  initialPath: string,
+  status: Record<string, unknown> = {}
+) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  client.setQueryData(STATUS_QUERY_KEY, status)
+  const router = createRouter({
+    routeTree: createRootRoute({ component: SiteBroadcastModal }),
+    history: createMemoryHistory({ initialEntries: [initialPath] }),
+  })
+  return render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
+  )
+}
+
+describe('SiteBroadcastModal', () => {
+  beforeEach(() => {
+    useNotificationStore.setState({
+      lastReadNotice: '',
+      readAnnouncementKeys: [],
+      closedUntilDate: null,
+    })
+    useModelUpdatesStore.setState({
+      lastSnapshot: null,
+      seenFingerprint: '',
+      dismissedUntilDate: null,
+      openModalSignal: 0,
+      requestedTab: null,
+    })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('auto-opens for unread notice & model launches and stays dismissed after confirmation', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url === '/api/notice') {
+        return {
+          data: {
+            success: true,
+            data: 'Scheduled maintenance tonight at 23:00 UTC.',
+          },
+        }
+      }
+      if (url === '/api/pricing') {
+        return {
+          data: {
+            success: true,
+            data: [
+              {
+                id: 1,
+                model_name: 'claude-sonnet-4.5',
+                quota_type: 0,
+                model_ratio: 1.5,
+                completion_ratio: 5,
+                enable_groups: ['claude_special'],
+                created_time: Math.floor(Date.now() / 1000) - 3600,
+              },
+            ],
+            vendors: [],
+          },
+        }
+      }
+      return { data: { success: true, data: '' } }
+    })
+
+    renderBroadcast('/dashboard', {
+      announcements_enabled: true,
+      announcements: [],
+    })
+
+    expect(
+      await screen.findByText('Scheduled maintenance tonight at 23:00 UTC.')
+    ).toBeVisible()
+
+    // Switch to Model Launches & Changes tab and verify new model is shown
+    await user.click(
+      screen.getByRole('button', { name: /Model Launches & Changes/i })
+    )
+    expect(await screen.findByText('claude-sonnet-4.5')).toBeVisible()
+
+    // Confirm all updates
+    await user.click(
+      screen.getByRole('button', { name: /I have read and confirm/i })
+    )
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText('Platform Announcements & Model Updates')
+      ).toBeNull()
+    })
+    expect(useNotificationStore.getState().lastReadNotice).toBe(
+      'Scheduled maintenance tonight at 23:00 UTC.'
+    )
+    expect(useModelUpdatesStore.getState().seenFingerprint).not.toBe('')
+  })
+
+  it('suppresses modal on auth routes like /sign-in', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({
+      data: { success: true, data: 'Important alert' },
+    })
+
+    renderBroadcast('/sign-in', {
+      announcements_enabled: true,
+      announcements: [],
+    })
+
+    await new Promise((r) => setTimeout(r, 80))
+    expect(
+      screen.queryByText('Platform Announcements & Model Updates')
+    ).toBeNull()
+  })
+
+  it('hides remind-tomorrow button when notice_force_confirm is enabled', async () => {
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url === '/api/notice') {
+        return { data: { success: true, data: 'Mandatory compliance policy.' } }
+      }
+      return { data: { success: true, data: [], vendors: [] } }
+    })
+
+    renderBroadcast('/dashboard', {
+      notice_force_confirm: true,
+      announcements_enabled: false,
+    })
+
+    expect(
+      await screen.findByText('Mandatory compliance policy.')
+    ).toBeVisible()
+    expect(
+      screen.queryByRole('button', { name: /Remind me tomorrow/i })
+    ).toBeNull()
+    expect(screen.getByText('Confirmation required')).toBeVisible()
+  })
+})

@@ -254,6 +254,13 @@ export function sortModels(
   }
 
   switch (sortBy) {
+    case SORT_OPTIONS.NEWEST:
+      sorted.sort(
+        (a, b) =>
+          (Number(b.created_time) || 0) - (Number(a.created_time) || 0) ||
+          compareModelNames(a, b)
+      )
+      break
     case SORT_OPTIONS.NAME:
       sorted.sort(compareModelNames)
       break

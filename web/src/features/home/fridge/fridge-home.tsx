@@ -19,7 +19,6 @@ For commercial licensing, please contact support@quantumnous.com
 import '@fontsource/archivo-narrow/latin-700.css'
 import './fridge.css'
 import '@/components/fridge/fridge-chrome.css'
-
 import { useNavigate } from '@tanstack/react-router'
 import {
   Fragment,
@@ -36,6 +35,7 @@ import { Trans, useTranslation } from 'react-i18next'
 
 import { FridgeFooter } from '@/components/fridge/fridge-footer'
 import { FridgeHeader } from '@/components/fridge/fridge-header'
+import { SiteBroadcastModal } from '@/components/site-broadcast-modal'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { useStatus } from '@/hooks/use-status'
@@ -57,7 +57,11 @@ import {
   summarizeProviders,
   type ProviderSummary,
 } from './provider-data'
-import { DEFAULT_PALETTE, MAGNET_PROVIDERS, type MagnetProvider } from './providers'
+import {
+  DEFAULT_PALETTE,
+  MAGNET_PROVIDERS,
+  type MagnetProvider,
+} from './providers'
 import type { FridgeEngine } from './types'
 
 const SLOT_KEYS = ['first', 'second', 'third'] as const
@@ -102,12 +106,17 @@ export function FridgeHome() {
   const [live, setLive] = useState('')
   const [rrStep, setRrStep] = useState(0)
   const [ctaPhase, setCtaPhase] = useState<'idle' | 'popped' | 'pulled'>('idle')
-  const lang = normalizeInterfaceLanguage(i18n.resolvedLanguage || i18n.language)
+  const lang = normalizeInterfaceLanguage(
+    i18n.resolvedLanguage || i18n.language
+  )
   let ctaKey = '_cta_en'
   if (lang === 'zhCN') ctaKey = '_cta'
   if (lang === 'zhTW') ctaKey = '_cta_tw'
 
-  const rates = { priceRate: pricing.priceRate, usdExchangeRate: pricing.usdExchangeRate }
+  const rates = {
+    priceRate: pricing.priceRate,
+    usdExchangeRate: pricing.usdExchangeRate,
+  }
   const summaries = useMemo<Record<string, ProviderSummary> | null>(() => {
     if (!pricing.models.length) return null
     return summarizeProviders(MAGNET_PROVIDERS, {
@@ -119,7 +128,9 @@ export function FridgeHome() {
   }, [pricing.models, pricing.vendors, pricing.groupRatio, pricing.usableGroup])
 
   const serverAddress =
-    typeof status?.server_address === 'string' ? status.server_address.trim() : ''
+    typeof status?.server_address === 'string'
+      ? status.server_address.trim()
+      : ''
   const origin = (serverAddress || window.location.origin).replace(/\/+$/, '')
   const siteName = status?.system_name || 'New API'
   const sampleModel =
@@ -130,12 +141,15 @@ export function FridgeHome() {
   if (status?.register_enabled === false) ctaTarget = '/sign-in'
   if (user) ctaTarget = '/keys'
 
-  const usableRatios = Object.keys(pricing.usableGroup).map((g) => pricing.groupRatio[g] ?? 1)
+  const usableRatios = Object.keys(pricing.usableGroup).map(
+    (g) => pricing.groupRatio[g] ?? 1
+  )
   const minRatio = usableRatios.length ? Math.min(...usableRatios) : 1
   const rate = payPrice(1, 1, rates)
   const zero = payPrice(0, 1, rates)
 
-  const providerOf = (id: string | null) => MAGNET_PROVIDERS.find((p) => p.id === id)
+  const providerOf = (id: string | null) =>
+    MAGNET_PROVIDERS.find((p) => p.id === id)
   const groupOf = (p: MagnetProvider) => {
     const groups = summaries?.[p.id]?.groups ?? []
     const picked = groups.find((g) => g.name === groupPick[p.id])
@@ -147,11 +161,20 @@ export function FridgeHome() {
   if (board.compare) {
     const rows = board.slots
       .map((id) => providerOf(id))
-      .filter((p): p is MagnetProvider => !!p && !!summaries?.[p.id]?.priced.length)
+      .filter(
+        (p): p is MagnetProvider => !!p && !!summaries?.[p.id]?.priced.length
+      )
       .map((p) => {
         const ratio = groupOf(p)?.ratio ?? 1
-        const flagship = summaries?.[p.id]?.priced.find((m) => m.quota_type === 0)
-        return { id: p.id, ratio, pay: flagship ? sampleCallUsd(flagship) * ratio : Infinity, ...ILLUSTRATIVE_ROUTE_HEALTH[p.id] }
+        const flagship = summaries?.[p.id]?.priced.find(
+          (m) => m.quota_type === 0
+        )
+        return {
+          id: p.id,
+          ratio,
+          pay: flagship ? sampleCallUsd(flagship) * ratio : Infinity,
+          ...ILLUSTRATIVE_ROUTE_HEALTH[p.id],
+        }
       })
     if (rows.length > 1) {
       const pick = (f: (r: (typeof rows)[number]) => number) =>
@@ -165,7 +188,8 @@ export function FridgeHome() {
 
   // ---------------- engine (lazy chunk) ----------------
   const handlers = useRef({
-    onStick: (id: string, slot: number) => dispatch({ type: 'stick', id, slot }),
+    onStick: (id: string, slot: number) =>
+      dispatch({ type: 'stick', id, slot }),
     onUnstick: (id: string) => dispatch({ type: 'unstick', id }),
     onDoorDrop: (_id: string) => {},
     onRerouteStep: setRrStep,
@@ -173,7 +197,9 @@ export function FridgeHome() {
     onCtaPulled: () => setCtaPhase('pulled'),
   })
   handlers.current.onDoorDrop = (id) =>
-    setLive(t('{{name}} is stuck on the door', { name: providerOf(id)?.name ?? id }))
+    setLive(
+      t('{{name}} is stuck on the door', { name: providerOf(id)?.name ?? id })
+    )
 
   useEffect(() => {
     const root = rootRef.current
@@ -225,7 +251,11 @@ export function FridgeHome() {
   const palette = providerOf(newest) ?? DEFAULT_PALETTE
   const doorStyle = engine
     ? undefined
-    : ({ '--dbg': palette.bg, '--dfg': palette.fg, '--dacc': palette.acc } as CSSProperties)
+    : ({
+        '--dbg': palette.bg,
+        '--dfg': palette.fg,
+        '--dacc': palette.acc,
+      } as CSSProperties)
 
   // ---------------- 429 sequence ----------------
   const timers = useRef<number[]>([])
@@ -237,7 +267,12 @@ export function FridgeHome() {
     (delay: number) => {
       clearTimers()
       if (engine) {
-        timers.current.push(window.setTimeout(() => engine.playReroute(), reducedMotion ? 0 : delay))
+        timers.current.push(
+          window.setTimeout(
+            () => engine.playReroute(),
+            reducedMotion ? 0 : delay
+          )
+        )
         return
       }
       setRrStep(0)
@@ -246,7 +281,9 @@ export function FridgeHome() {
         return
       }
       for (const [ms, step] of REROUTE_STEPS) {
-        timers.current.push(window.setTimeout(() => setRrStep(step), delay + ms))
+        timers.current.push(
+          window.setTimeout(() => setRrStep(step), delay + ms)
+        )
       }
     },
     [engine, reducedMotion]
@@ -273,20 +310,32 @@ export function FridgeHome() {
   }
 
   // ---------------- free key magnet ----------------
+  const ctaTargetRef = useRef(ctaTarget)
+  ctaTargetRef.current = ctaTarget
   useEffect(() => {
     if (ctaPhase !== 'pulled') return
-    const id = window.setTimeout(() => navigate({ to: ctaTarget }), 1200)
+    const id = window.setTimeout(() => {
+      void navigate({ to: ctaTargetRef.current })
+    }, 750)
     return () => window.clearTimeout(id)
-  }, [ctaPhase, ctaTarget, navigate])
+  }, [ctaPhase, navigate])
 
   // ---------------- magnets ----------------
   const toggle = (p: MagnetProvider) => {
     const stuck = board.slots.includes(p.id)
     dispatch({ type: 'toggle', id: p.id })
-    setLive(stuck ? t('{{name}} taken off', { name: p.name }) : t('{{name}} is on the display', { name: p.name }))
+    setLive(
+      stuck
+        ? t('{{name}} taken off', { name: p.name })
+        : t('{{name}} is on the display', { name: p.name })
+    )
   }
   const onMagnetKey = (e: KeyboardEvent, p: MagnetProvider) => {
-    if (!['Escape', 'Delete', 'Backspace'].includes(e.key) || !board.slots.includes(p.id)) return
+    if (
+      !['Escape', 'Delete', 'Backspace'].includes(e.key) ||
+      !board.slots.includes(p.id)
+    )
+      return
     e.preventDefault()
     dispatch({ type: 'unstick', id: p.id })
     setLive(t('{{name}} taken off', { name: p.name }))
@@ -304,7 +353,10 @@ export function FridgeHome() {
         className='mag'
         data-magnet-id={p.id}
         aria-pressed={stuck}
-        aria-label={t('{{name}} magnet: press Enter to stick it on the display', { name: p.name })}
+        aria-label={t(
+          '{{name}} magnet: press Enter to stick it on the display',
+          { name: p.name }
+        )}
         onClick={() => toggle(p)}
         onKeyDown={(e) => onMagnetKey(e, p)}
       >
@@ -335,17 +387,30 @@ export function FridgeHome() {
   return (
     <div
       ref={rootRef}
-      className={['fridge fridge-ui', flat ? 'is-flat' : 'is-3d', reducedMotion ? 'is-rm' : ''].join(' ')}
+      className={[
+        'fridge fridge-ui',
+        flat ? 'is-flat' : 'is-3d',
+        reducedMotion ? 'is-rm' : '',
+      ].join(' ')}
     >
       <div data-fx='fx-layer' aria-hidden='true' />
       <div className='grain' aria-hidden='true' />
-      <FridgeHeader sound={flat ? undefined : { on: sound, toggle: () => setSound((v) => !v) }} />
+      <FridgeHeader
+        sound={
+          flat ? undefined : { on: sound, toggle: () => setSound((v) => !v) }
+        }
+      />
       <div className='sr-only' aria-live='polite'>
         {live}
       </div>
 
       <main>
-        <section className='sec' id='fridge' data-section='fridge' aria-labelledby='fridge-title'>
+        <section
+          className='sec'
+          id='fridge'
+          data-section='fridge'
+          aria-labelledby='fridge-title'
+        >
           <div className='door door-hero' data-fx='door' style={doorStyle}>
             <div className='tex' aria-hidden='true' />
             <div className='h-lat' aria-hidden='true'>
@@ -355,14 +420,22 @@ export function FridgeHome() {
               <Headline k='hero' text={t('Stick it on, it just works')} />
             </h1>
             <p className='h-sub'>
-              {t('12 magnets = 12 model vendors. Stick one on the right and its prices, routes and success rate show up on the spot.')}
+              {t(
+                '12 magnets = 12 model vendors. Stick one on the right and its prices, routes and success rate show up on the spot.'
+              )}
               <br />
               <b>{t('{{rate}} = $1', { rate })}</b>{' '}
-              {t('Official USD prices, then group ratios save more · failed requests are free')}
+              {t(
+                'Official USD prices, then group ratios save more · failed requests are free'
+              )}
             </p>
             <div className='pile' data-fx='pile'>
               {flat && (
-                <div className='mag-grid' role='group' aria-label={t('Model vendor magnets')}>
+                <div
+                  className='mag-grid'
+                  role='group'
+                  aria-label={t('Model vendor magnets')}
+                >
                   {magnets}
                 </div>
               )}
@@ -375,7 +448,9 @@ export function FridgeHome() {
                   components={{ k: <kbd /> }}
                 />
               </span>
-              <span className='tip-mob'>{t('Tap a magnet to stick it on the display')}</span>
+              <span className='tip-mob'>
+                {t('Tap a magnet to stick it on the display')}
+              </span>
             </div>
             <div className='board'>
               <div className='bhead'>
@@ -383,11 +458,23 @@ export function FridgeHome() {
                   <i />
                   {t('Display')} · DISPLAY
                 </span>
-                <div className='modes' role='group' aria-label={t('Display mode')}>
-                  <button type='button' aria-pressed={!board.compare} onClick={() => setCompare(false)}>
+                <div
+                  className='modes'
+                  role='group'
+                  aria-label={t('Display mode')}
+                >
+                  <button
+                    type='button'
+                    aria-pressed={!board.compare}
+                    onClick={() => setCompare(false)}
+                  >
                     {t('Single')}
                   </button>
-                  <button type='button' aria-pressed={board.compare} onClick={() => setCompare(true)}>
+                  <button
+                    type='button'
+                    aria-pressed={board.compare}
+                    onClick={() => setCompare(true)}
+                  >
                     {t('Compare 2–3')}
                   </button>
                 </div>
@@ -400,7 +487,11 @@ export function FridgeHome() {
                   return (
                     <div
                       key={slotKey}
-                      className={['slot', visible ? 'vis' : '', p ? 'on' : ''].join(' ')}
+                      className={[
+                        'slot',
+                        visible ? 'vis' : '',
+                        p ? 'on' : '',
+                      ].join(' ')}
                       data-fx='slot'
                       data-index={i}
                     >
@@ -408,10 +499,14 @@ export function FridgeHome() {
                         <span className='tgt' aria-hidden='true'>
                           STICK HERE
                         </span>
-                        <span className='big'>{i === 0 ? t('Stick one here') : '＋'}</span>
+                        <span className='big'>
+                          {i === 0 ? t('Stick one here') : '＋'}
+                        </span>
                         <span className='cn'>
                           {i === 0
-                            ? t("Stick any magnet here to see that vendor's prices, routes and success rate")
+                            ? t(
+                                "Stick any magnet here to see that vendor's prices, routes and success rate"
+                              )
                             : t('Stick another one to compare side by side')}
                         </span>
                         {i === 0 && (
@@ -426,7 +521,9 @@ export function FridgeHome() {
                             </li>
                             <li>
                               <b>{zero}</b>
-                              {t('Failed requests are free and switch routes automatically')}
+                              {t(
+                                'Failed requests are free and switch routes automatically'
+                              )}
                             </li>
                           </ul>
                         )}
@@ -439,16 +536,25 @@ export function FridgeHome() {
                           summary={summaries?.[p.id]}
                           loading={pricing.isLoading}
                           group={groupOf(p)}
-                          onGroup={(name) => setGroupPick((g) => ({ ...g, [p.id]: name }))}
+                          onGroup={(name) =>
+                            setGroupPick((g) => ({ ...g, [p.id]: name }))
+                          }
                           compare={board.compare}
                           best={best}
                           rates={rates}
                           delayed={!!engine}
-                          onRemove={() => dispatch({ type: 'unstick', id: p.id })}
+                          onRemove={() =>
+                            dispatch({ type: 'unstick', id: p.id })
+                          }
                         />
                       )}
                       <span className='pin' data-fx='slot-pin'>
-                        {flat && p && <MagnetSticker icon={p.icon} size={board.compare ? 72 : 96} />}
+                        {flat && p && (
+                          <MagnetSticker
+                            icon={p.icon}
+                            size={board.compare ? 72 : 96}
+                          />
+                        )}
                       </span>
                     </div>
                   )
@@ -463,7 +569,9 @@ export function FridgeHome() {
             className='hits'
             data-fx='hits'
             role='group'
-            aria-label={t('Model vendor magnets: press Enter to stick one on the display, again to take it off')}
+            aria-label={t(
+              'Model vendor magnets: press Enter to stick one on the display, again to take it off'
+            )}
           >
             {magnets}
           </div>
@@ -489,6 +597,7 @@ export function FridgeHome() {
         />
       </main>
       <FridgeFooter />
+      <SiteBroadcastModal />
     </div>
   )
 }

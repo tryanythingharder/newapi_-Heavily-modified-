@@ -65,9 +65,9 @@ function getAnnouncementKey(item: Record<string, unknown>): string {
  */
 export function useNotifications() {
   const [popoverOpen, setPopoverOpen] = useState(false)
-  const [activeTab, setActiveTab] = useState<'notice' | 'announcements'>(
-    'notice'
-  )
+  const [activeTab, setActiveTab] = useState<
+    'notice' | 'announcements' | 'models'
+  >('notice')
 
   // Fetch Notice from API
   const {
@@ -96,8 +96,12 @@ export function useNotifications() {
     lastReadNotice,
     markNoticeRead,
     markAnnouncementsRead,
+    setClosedUntilDate,
     isAnnouncementRead,
+    isNoticeClosed: checkNoticeClosed,
   } = useNotificationStore()
+
+  const isNoticeClosed = checkNoticeClosed()
 
   // Extract notice content
   const noticeContent = noticeResponse?.success
@@ -133,7 +137,7 @@ export function useNotifications() {
   }
 
   // Handle popover open
-  const handleOpenPopover = (tab?: 'notice' | 'announcements') => {
+  const handleOpenPopover = (tab?: 'notice' | 'announcements' | 'models') => {
     const nextTab = tab || activeTab
 
     // Mark currently visible content as read when opening the notification center
@@ -158,7 +162,7 @@ export function useNotifications() {
   }
 
   // Handle tab change - mark announcements as read when switching to that tab
-  const handleTabChange = (tab: 'notice' | 'announcements') => {
+  const handleTabChange = (tab: 'notice' | 'announcements' | 'models') => {
     setActiveTab(tab)
 
     if (tab === 'announcements') {
@@ -166,11 +170,24 @@ export function useNotifications() {
     }
   }
 
+  const acknowledgeAll = () => {
+    if (noticeContent) {
+      markNoticeRead(noticeContent)
+    }
+    markAnnouncementsAsRead()
+    setClosedUntilDate(null)
+  }
+
+  const dismissNoticeForToday = () => {
+    setClosedUntilDate(new Date().toDateString())
+  }
+
   return {
     // Data
     notice: noticeContent,
     announcements,
     loading: noticeLoading || statusLoading,
+    isNoticeClosed,
 
     // Unread counts
     unreadCount: unreadCounts.total,
@@ -186,6 +203,8 @@ export function useNotifications() {
     // Actions
     openPopover: handleOpenPopover,
     closePopover: () => setPopoverOpen(false),
+    acknowledgeAll,
+    dismissNoticeForToday,
     refetchNotice,
   }
 }

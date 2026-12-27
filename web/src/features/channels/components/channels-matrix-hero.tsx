@@ -62,6 +62,7 @@ export function ChannelsMatrixHero(props: ChannelsMatrixHeroProps) {
     ADMIN_PERMISSION_ACTIONS.SENSITIVE_WRITE
   )
   const [hoveredIdx, setHoveredIdx] = useState(0)
+  const [onlyIssues, setOnlyIssues] = useState(false)
   const [hoveredProto, setHoveredProto] = useState<string | null>(null)
 
   const stats = useMemo(() => {
@@ -116,14 +117,23 @@ export function ChannelsMatrixHero(props: ChannelsMatrixHeroProps) {
     }
   }, [props.channels])
 
+  const visibleChannels = useMemo(() => {
+    const sliced = props.channels.slice(0, 20)
+    if (!onlyIssues) return sliced
+    return sliced.filter(
+      (ch) =>
+        ch.status !== CHANNEL_STATUS.ENABLED || (ch.response_time ?? 0) > 600
+    )
+  }, [props.channels, onlyIssues])
+
   const safeHover =
-    props.channels.length > 0
-      ? Math.min(hoveredIdx, props.channels.length - 1)
+    visibleChannels.length > 0
+      ? Math.min(hoveredIdx, visibleChannels.length - 1)
       : 0
-  const activeChannel = props.channels[safeHover] ?? null
+  const activeChannel = visibleChannels[safeHover] ?? null
   const activeTick =
-    props.channels.length > 1
-      ? Math.round((safeHover / (props.channels.length - 1)) * 32)
+    visibleChannels.length > 1
+      ? Math.round((safeHover / (visibleChannels.length - 1)) * 32)
       : 16
 
   let activeStatusLabel = t('Enabled')
@@ -149,17 +159,35 @@ export function ChannelsMatrixHero(props: ChannelsMatrixHeroProps) {
                 {t('Hover any node LED to inspect real channel telemetry')}
               </div>
             </div>
-            <button
-              type='button'
-              onClick={props.onRefresh}
-              className='inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[#ff4f1f] px-3 font-mono text-[11px] font-semibold text-white shadow-md transition-colors hover:bg-white hover:text-[#0a0a0a]'
-            >
-              <RefreshCw
-                className={cn('size-3.5', props.isFetching && 'animate-spin')}
-                aria-hidden='true'
-              />
-              <span>{t('Refresh')}</span>
-            </button>
+            <div className='flex items-center gap-2'>
+              <button
+                type='button'
+                onClick={() => setOnlyIssues((v) => !v)}
+                aria-pressed={onlyIssues}
+                className={cn(
+                  'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 font-mono text-[11px] font-semibold transition-colors',
+                  onlyIssues
+                    ? 'border-[#ff4f1f] bg-[#ff4f1f]/20 text-[#ff9c7d]'
+                    : 'border-white/15 bg-white/6 text-[#f4f1ea]/75 hover:bg-white/12'
+                )}
+              >
+                <span>{t('Issues Only')}</span>
+                <span className='rounded bg-black/30 px-1.5 py-0.5 text-[10px]'>
+                  {stats.disabled}
+                </span>
+              </button>
+              <button
+                type='button'
+                onClick={props.onRefresh}
+                className='inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[#ff4f1f] px-3 font-mono text-[11px] font-semibold text-white shadow-md transition-colors hover:bg-white hover:text-[#0a0a0a]'
+              >
+                <RefreshCw
+                  className={cn('size-3.5', props.isFetching && 'animate-spin')}
+                  aria-hidden='true'
+                />
+                <span>{t('Refresh')}</span>
+              </button>
+            </div>
           </div>
 
           <div className='mt-3.5 grid grid-cols-4 gap-2.5'>
@@ -205,13 +233,14 @@ export function ChannelsMatrixHero(props: ChannelsMatrixHeroProps) {
 
           {/* Interactive Real Channel LED Matrix */}
           <div className='cd-ch-matrix mt-4'>
-            {props.channels.slice(0, 20).map((ch, idx) => {
+            {visibleChannels.map((ch, idx) => {
               const isOff = ch.status !== CHANNEL_STATUS.ENABLED
               const isSlow = !isOff && (ch.response_time ?? 0) > 600
               return (
                 <button
                   key={ch.id}
                   type='button'
+                  onClick={() => setHoveredIdx(idx)}
                   onMouseEnter={() => setHoveredIdx(idx)}
                   onFocus={() => setHoveredIdx(idx)}
                   className={cn(
@@ -226,6 +255,11 @@ export function ChannelsMatrixHero(props: ChannelsMatrixHeroProps) {
                 </button>
               )
             })}
+            {visibleChannels.length === 0 && (
+              <div className='col-span-full rounded-xl border border-dashed border-white/12 py-3 text-center font-mono text-xs text-[#5ee39a]'>
+                {t('All channels on this page are healthy')}
+              </div>
+            )}
           </div>
 
           {activeChannel && (

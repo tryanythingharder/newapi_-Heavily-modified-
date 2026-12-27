@@ -30,6 +30,7 @@ import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
 import { getLobeIcon } from '@/lib/lobe-icon'
+import { isRecentModel } from '@/lib/model-changelog'
 import { cn } from '@/lib/utils'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
@@ -483,6 +484,8 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
     )
   }
 
+  const isNewLaunch = isRecentModel(props.model)
+
   return (
     <article
       ref={cardRef}
@@ -500,6 +503,14 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         <span className='pz-pn' title={props.model.vendor_name}>
           {props.model.vendor_name || t('Other')}
         </span>
+        {isNewLaunch && (
+          <span
+            className='ml-auto shrink-0 rounded-full bg-[#ff4f1f] px-2 py-0.5 font-mono text-[9.5px] font-extrabold tracking-wider text-white uppercase shadow-xs'
+            title={t('New Launch')}
+          >
+            NEW
+          </span>
+        )}
         {props.onTogglePin && (
           <button
             type='button'

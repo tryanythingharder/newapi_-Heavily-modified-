@@ -21,6 +21,7 @@ import './fridge-chrome.css'
 import './fridge-ui.css'
 import { useEffect, type ReactNode } from 'react'
 
+import { SiteBroadcastModal } from '@/components/site-broadcast-modal'
 import { cn } from '@/lib/utils'
 
 import { FridgeFooter } from './fridge-footer'
@@ -34,6 +35,8 @@ type PageShellProps = {
   footer?: boolean
   /** Film grain over the page (default on). */
   grain?: boolean
+  /** Auto-show platform notice & model updates modal (default on). */
+  broadcast?: boolean
   className?: string
 }
 
@@ -63,9 +66,12 @@ export function PageShell(props: PageShellProps) {
   return (
     <div className={cn('fridge-ui fz-shell', props.className)}>
       {props.grain !== false && <div className='fz-grain' aria-hidden='true' />}
-      {props.header !== false && <FridgeHeader />}
+      {props.header !== false && (
+        <FridgeHeader showModelUpdates={props.broadcast !== false} />
+      )}
       <main className='fz-shell-main'>{props.children}</main>
       {props.footer !== false && <FridgeFooter />}
+      {props.broadcast !== false && <SiteBroadcastModal />}
     </div>
   )
 }

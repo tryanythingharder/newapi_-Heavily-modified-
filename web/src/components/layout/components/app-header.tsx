@@ -24,6 +24,7 @@ import { NotificationPopover } from '@/components/notification-popover'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { SystemUpdateAction } from '@/features/system-update/system-update-action'
+import { useModelUpdates } from '@/hooks/use-model-updates'
 import { useNotifications } from '@/hooks/use-notifications'
 import { useTopNavLinks } from '@/hooks/use-top-nav-links'
 
@@ -121,8 +122,9 @@ export function AppHeader({
     [rawLinks]
   )
 
-  // Notifications hook
+  // Notifications & model updates hooks
   const notifications = useNotifications()
+  const modelUpdates = useModelUpdates(showNotifications)
 
   return (
     <Header className='fxc-topbar'>
@@ -149,11 +151,17 @@ export function AppHeader({
             <NotificationPopover
               open={notifications.popoverOpen}
               onOpenChange={notifications.setPopoverOpen}
-              unreadCount={notifications.unreadCount}
+              unreadCount={notifications.unreadCount + modelUpdates.unreadCount}
               activeTab={notifications.activeTab}
               onTabChange={notifications.setActiveTab}
               notice={notifications.notice}
               announcements={notifications.announcements}
+              modelUpdates={modelUpdates.entries}
+              onOpenBriefing={() =>
+                modelUpdates.requestOpenModal(
+                  notifications.activeTab === 'models' ? 'models' : 'notice'
+                )
+              }
               loading={notifications.loading}
             />
           )}

@@ -31,20 +31,29 @@ import {
   Moon,
   Settings,
   ShieldCheck,
+  Sparkles,
   Sun,
   SunMoon,
   User,
   Wallet,
 } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { usePublicHeaderNav } from '@/components/layout/hooks/use-public-header-nav'
 import { RichContent } from '@/components/rich-content'
 import { useTheme } from '@/context/theme-provider'
 import { SystemUpdateAction } from '@/features/system-update/system-update-action'
-import { useNotifications } from '@/hooks/use-notifications'
 import { useInterfaceLanguage } from '@/hooks/use-interface-language'
+import { useModelUpdates } from '@/hooks/use-model-updates'
+import { useNotifications } from '@/hooks/use-notifications'
 import { useIsSidebarModuleVisible } from '@/hooks/use-sidebar-config'
 import { useSignOut } from '@/hooks/use-sign-out'
 import { useStatus } from '@/hooks/use-status'
@@ -87,7 +96,11 @@ function BrandMark() {
   const showImage = !!logo && !loading && logoLoaded && !failed
   return (
     <span className='fz-mark' aria-hidden='true'>
-      {showImage ? <img src={logo} alt='' onError={() => setFailed(true)} /> : <span className='fz-ring' />}
+      {showImage ? (
+        <img src={logo} alt='' onError={() => setFailed(true)} />
+      ) : (
+        <span className='fz-ring' />
+      )}
     </span>
   )
 }
@@ -101,7 +114,12 @@ function NavSticker(props: {
 }) {
   const { t } = useTranslation()
   const { link } = props
-  const cls = ['stk', props.className, props.active ? 'is-active' : '', link.disabled ? 'is-disabled' : '']
+  const cls = [
+    'stk',
+    props.className,
+    props.active ? 'is-active' : '',
+    link.disabled ? 'is-disabled' : '',
+  ]
     .filter(Boolean)
     .join(' ')
   if (link.external) {
@@ -141,7 +159,11 @@ function LanguageMenu({ index }: { index: number }) {
   const { currentLanguage, handleChangeLanguage } = useInterfaceLanguage()
   return (
     <Menu.Root modal={false}>
-      <Menu.Trigger className='stk ico' style={tilt(index)} aria-label={t('Change language')}>
+      <Menu.Trigger
+        className='stk ico'
+        style={tilt(index)}
+        aria-label={t('Change language')}
+      >
         <span className='fz-code'>{LANG_SHORT[currentLanguage] ?? 'EN'}</span>
       </Menu.Trigger>
       <Menu.Portal>
@@ -157,7 +179,9 @@ function LanguageMenu({ index }: { index: number }) {
               >
                 <span className='fz-item-code'>{LANG_SHORT[lang.code]}</span>
                 {lang.label}
-                {currentLanguage === lang.code && <Check className='fz-check' />}
+                {currentLanguage === lang.code && (
+                  <Check className='fz-check' />
+                )}
               </Menu.Item>
             ))}
           </Menu.Popup>
@@ -178,7 +202,11 @@ function ThemeMenu({ index }: { index: number }) {
   const Icon = resolvedTheme === 'dark' ? Moon : Sun
   return (
     <Menu.Root modal={false}>
-      <Menu.Trigger className='stk ico' style={tilt(index)} aria-label={t('Toggle theme')}>
+      <Menu.Trigger
+        className='stk ico'
+        style={tilt(index)}
+        aria-label={t('Toggle theme')}
+      >
         <Icon className='fz-ico' />
       </Menu.Trigger>
       <Menu.Portal>
@@ -213,12 +241,40 @@ function EmptyNote({ icon, title }: { icon: ReactNode; title: string }) {
   )
 }
 
-function NoticeBell({ index }: { index: number }) {
+function getModelChangeTone(changeType: string): string {
+  if (changeType === 'deprecated') return 'error'
+  if (changeType === 'price_drop') return 'success'
+  return 'ongoing'
+}
+
+function NoticeBell({
+  index,
+  showModelUpdates = true,
+}: {
+  index: number
+  showModelUpdates?: boolean
+}) {
   const { t } = useTranslation()
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const isAuthPage =
+    !showModelUpdates ||
+    pathname.startsWith('/sign-in') ||
+    pathname.startsWith('/sign-up') ||
+    pathname.startsWith('/forgot-password') ||
+    pathname.startsWith('/reset-password') ||
+    pathname.startsWith('/oauth') ||
+    pathname.startsWith('/2fa') ||
+    pathname.startsWith('/otp')
   const n = useNotifications()
+  const m = useModelUpdates(!isAuthPage)
+  const totalUnread = n.unreadCount + m.unreadCount
   const announcements = n.announcements as AnnouncementItem[]
-  let noticeBody: ReactNode = <EmptyNote icon={<Bell />} title={t('No announcements at this time')} />
-  let annBody: ReactNode = <EmptyNote icon={<Megaphone />} title={t('No system announcements')} />
+  let noticeBody: ReactNode = (
+    <EmptyNote icon={<Bell />} title={t('No announcements at this time')} />
+  )
+  let annBody: ReactNode = (
+    <EmptyNote icon={<Megaphone />} title={t('No system announcements')} />
+  )
   if (n.loading) {
     noticeBody = <EmptyNote icon={<Bell />} title={t('Loading...')} />
     annBody = <EmptyNote icon={<Megaphone />} title={t('Loading...')} />
@@ -238,7 +294,11 @@ function NoticeBell({ index }: { index: number }) {
           const rel = date ? getRelativeTime(date, t) : ''
           const abs = date ? formatDateTimeObject(date) : ''
           return (
-            <div key={getAnnouncementRenderKey(item)} className='fz-ann' data-type={item.type || 'default'}>
+            <div
+              key={getAnnouncementRenderKey(item)}
+              className='fz-ann'
+              data-type={item.type || 'default'}
+            >
               <i aria-hidden='true' />
               <div>
                 <RichContent breaks content={item.content || ''} />
@@ -260,24 +320,78 @@ function NoticeBell({ index }: { index: number }) {
       </div>
     )
   }
+  const modelBody: ReactNode =
+    m.entries.length > 0 ? (
+      <div className='fz-scroll'>
+        {m.entries.map((entry) => (
+          <div
+            key={entry.id}
+            className='fz-ann'
+            data-type={getModelChangeTone(entry.changeType)}
+          >
+            <i aria-hidden='true' />
+            <div>
+              <div className='font-mono text-xs font-bold'>
+                {entry.modelName}
+              </div>
+              {entry.summary ? (
+                <div className='fz-ann-extra'>{entry.summary}</div>
+              ) : null}
+              {entry.newPriceText ? (
+                <div className='fz-ann-time'>
+                  {entry.oldPriceText
+                    ? `${entry.oldPriceText} → ${entry.newPriceText}`
+                    : entry.newPriceText}
+                </div>
+              ) : null}
+            </div>
+          </div>
+        ))}
+      </div>
+    ) : (
+      <EmptyNote
+        icon={<Sparkles />}
+        title={t('No recent model launches or pricing changes.')}
+      />
+    )
   return (
     <Popover.Root open={n.popoverOpen} onOpenChange={n.setPopoverOpen}>
-      <Popover.Trigger className='stk ico' style={tilt(index)} aria-label={t('Notifications')}>
+      <Popover.Trigger
+        className='stk ico'
+        style={tilt(index)}
+        aria-label={t('Notifications')}
+      >
         <Bell className='fz-ico' />
-        {n.unreadCount > 0 ? <span className='fz-badge'>{n.unreadCount > 99 ? '99+' : n.unreadCount}</span> : null}
+        {totalUnread > 0 ? (
+          <span className='fz-badge'>
+            {totalUnread > 99 ? '99+' : totalUnread}
+          </span>
+        ) : null}
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner className='fz-pos' align='end' sideOffset={14} collisionPadding={8}>
+        <Popover.Positioner
+          className='fz-pos'
+          align='end'
+          sideOffset={14}
+          collisionPadding={8}
+        >
           <Popover.Popup className='fz-layer fz-notice'>
             <span className='fz-pin' aria-hidden='true' />
             <div className='fz-notice-hd'>
               <span className='fz-kicker'>NOTICE</span>
-              <Popover.Title className='fz-notice-title'>{t('System Announcements')}</Popover.Title>
+              <Popover.Title className='fz-notice-title'>
+                {t('System Announcements')}
+              </Popover.Title>
               <Popover.Description className='fz-notice-sub'>
                 {t('Latest platform updates and notices')}
               </Popover.Description>
             </div>
-            <Tabs.Root value={n.activeTab} onValueChange={(v) => n.setActiveTab(v as 'notice' | 'announcements')}>
+            <Tabs.Root
+              value={n.activeTab}
+              onValueChange={(v) =>
+                n.setActiveTab(v as 'notice' | 'announcements' | 'models')
+              }
+            >
               <Tabs.List className='fz-tabs'>
                 <Tabs.Tab value='notice' className='fz-tab'>
                   <Bell className='fz-ico' />
@@ -287,6 +401,10 @@ function NoticeBell({ index }: { index: number }) {
                   <Megaphone className='fz-ico' />
                   {t('Timeline')}
                 </Tabs.Tab>
+                <Tabs.Tab value='models' className='fz-tab'>
+                  <Sparkles className='fz-ico' />
+                  {t('Models')}
+                </Tabs.Tab>
               </Tabs.List>
               <Tabs.Panel value='notice' className='fz-panel'>
                 {noticeBody}
@@ -294,9 +412,28 @@ function NoticeBell({ index }: { index: number }) {
               <Tabs.Panel value='announcements' className='fz-panel'>
                 {annBody}
               </Tabs.Panel>
+              <Tabs.Panel value='models' className='fz-panel'>
+                {modelBody}
+              </Tabs.Panel>
             </Tabs.Root>
             <div className='fz-actions'>
-              <button type='button' className='fz-btn ink' onClick={() => n.setPopoverOpen(false)}>
+              <button
+                type='button'
+                className='fz-btn'
+                onClick={() => {
+                  n.setPopoverOpen(false)
+                  m.requestOpenModal(
+                    n.activeTab === 'models' ? 'models' : 'notice'
+                  )
+                }}
+              >
+                {t('Full Briefing')}
+              </button>
+              <button
+                type='button'
+                className='fz-btn ink'
+                onClick={() => n.setPopoverOpen(false)}
+              >
                 {t('Close')}
               </button>
             </div>
@@ -312,7 +449,11 @@ function Avatar({ user, big }: { user: AuthUser; big?: boolean }) {
   const name = user.username || displayName
   const style = useMemo(() => getUserAvatarStyle(name), [name])
   return (
-    <span className={big ? 'fz-ava big' : 'fz-ava'} style={style} aria-hidden='true'>
+    <span
+      className={big ? 'fz-ava big' : 'fz-ava'}
+      style={style}
+      aria-hidden='true'
+    >
       {getUserAvatarFallback(name)}
     </span>
   )
@@ -324,34 +465,64 @@ function useAccountLinks(user: AuthUser | null) {
   const isWalletVisible = useIsSidebarModuleVisible('/wallet')
   const isSecurityVisible = useIsSidebarModuleVisible('/security')
   const isSuperAdmin = user?.role === ROLE.SUPER_ADMIN
-  const items: { key: string; label: string; Icon: typeof User; go: { to: string; params?: Record<string, string> } }[] = [
+  const items: {
+    key: string
+    label: string
+    Icon: typeof User
+    go: { to: string; params?: Record<string, string> }
+  }[] = [
     { key: 'profile', label: t('Profile'), Icon: User, go: { to: '/profile' } },
   ]
   if (isSecurityVisible) {
-    items.push({ key: 'security', label: t('Security & Access'), Icon: ShieldCheck, go: { to: '/security' } })
+    items.push({
+      key: 'security',
+      label: t('Security & Access'),
+      Icon: ShieldCheck,
+      go: { to: '/security' },
+    })
   }
   if (isWalletVisible) {
-    items.push({ key: 'wallet', label: t('Wallet'), Icon: Wallet, go: { to: '/wallet' } })
+    items.push({
+      key: 'wallet',
+      label: t('Wallet'),
+      Icon: Wallet,
+      go: { to: '/wallet' },
+    })
   }
   if (isSuperAdmin) {
     items.push({
       key: 'settings',
       label: t('System Settings'),
       Icon: Settings,
-      go: { to: '/system-settings/site/$section', params: { section: 'system-info' } },
+      go: {
+        to: '/system-settings/site/$section',
+        params: { section: 'system-info' },
+      },
     })
   }
   return items
 }
 
-function UserMenu({ user, index, onSignOut }: { user: AuthUser; index: number; onSignOut: () => void }) {
+function UserMenu({
+  user,
+  index,
+  onSignOut,
+}: {
+  user: AuthUser
+  index: number
+  onSignOut: () => void
+}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { displayName, roleLabel } = useUserDisplay(user)
   const items = useAccountLinks(user)
   return (
     <Menu.Root modal={false}>
-      <Menu.Trigger className='stk ico fz-user' style={tilt(index)} aria-label={displayName}>
+      <Menu.Trigger
+        className='stk ico fz-user'
+        style={tilt(index)}
+        aria-label={displayName}
+      >
         <Avatar user={user} />
       </Menu.Trigger>
       <Menu.Portal>
@@ -406,7 +577,9 @@ function NoteDialog(props: {
         <Dialog.Popup className='fz-layer fz-dialog'>
           <span className='fz-pin' aria-hidden='true' />
           <Dialog.Title className='fz-dialog-title'>{props.title}</Dialog.Title>
-          <Dialog.Description className='fz-dialog-desc'>{props.description}</Dialog.Description>
+          <Dialog.Description className='fz-dialog-desc'>
+            {props.description}
+          </Dialog.Description>
           {props.children}
           <div className='fz-actions'>{props.actions}</div>
         </Dialog.Popup>
@@ -418,6 +591,8 @@ function NoteDialog(props: {
 export type FridgeHeaderProps = {
   /** The magnet click-sound toggle (3D mode only), as in the prototype's top bar. */
   sound?: { on: boolean; toggle: () => void }
+  /** Fetch and show model changelog updates in the header bell (default true). */
+  showModelUpdates?: boolean
 }
 
 /**
@@ -425,7 +600,7 @@ export type FridgeHeaderProps = {
  * PublicHeader (admin-configured nav modules, auth-gated links, language,
  * theme, notices, sign in / account menu, mobile menu), drawn as stickers.
  */
-export function FridgeHeader({ sound }: FridgeHeaderProps) {
+export function FridgeHeader({ sound, showModelUpdates }: FridgeHeaderProps) {
   const { t } = useTranslation()
   const { systemName, loading } = useSystemConfig()
   const { status } = useStatus()
@@ -454,7 +629,11 @@ export function FridgeHeader({ sound }: FridgeHeaderProps) {
       el.classList.remove('is-tight')
       const brand = el.querySelector('.fz-brand')?.getBoundingClientRect()
       const right = el.querySelector('.fz-right')
-      const over = !!brand && !!right && (right.scrollWidth > right.clientWidth + 1 || right.getBoundingClientRect().left < brand.right + 12)
+      const over =
+        !!brand &&
+        !!right &&
+        (right.scrollWidth > right.clientWidth + 1 ||
+          right.getBoundingClientRect().left < brand.right + 12)
       el.classList.toggle('is-tight', over)
       setTight(over)
     }
@@ -491,7 +670,14 @@ export function FridgeHeader({ sound }: FridgeHeaderProps) {
   let i = links.length
   return (
     <>
-      <header ref={headerRef} className={['fz-hd', nav.mobileOpen ? 'is-open' : '', tight ? 'is-tight' : ''].join(' ')}>
+      <header
+        ref={headerRef}
+        className={[
+          'fz-hd',
+          nav.mobileOpen ? 'is-open' : '',
+          tight ? 'is-tight' : '',
+        ].join(' ')}
+      >
         <div className='fz-brand'>
           <Link to='/' className='fz-logo' onClick={close}>
             <BrandMark />
@@ -532,10 +718,16 @@ export function FridgeHeader({ sound }: FridgeHeaderProps) {
               <LanguageMenu index={i++} />
               <ThemeMenu index={i++} />
             </span>
-            <NoticeBell index={i++} />
+            <NoticeBell index={i++} showModelUpdates={showModelUpdates} />
             <span className='fz-desk'>
               {loading && <span className='stk fz-skel' aria-hidden='true' />}
-              {!loading && user && <UserMenu user={user} index={i++} onSignOut={() => setSignOutOpen(true)} />}
+              {!loading && user && (
+                <UserMenu
+                  user={user}
+                  index={i++}
+                  onSignOut={() => setSignOutOpen(true)}
+                />
+              )}
               {!loading && !user && (
                 <Link to='/sign-in' className='stk' style={tilt(i++)}>
                   {t('Sign in')}
@@ -564,7 +756,11 @@ export function FridgeHeader({ sound }: FridgeHeaderProps) {
 
       <div
         id='fz-drawer'
-        className={['fz-drawer', nav.mobileOpen ? 'is-open' : '', tight ? 'is-tight' : ''].join(' ')}
+        className={[
+          'fz-drawer',
+          nav.mobileOpen ? 'is-open' : '',
+          tight ? 'is-tight' : '',
+        ].join(' ')}
         aria-hidden={!nav.mobileOpen}
         inert={!nav.mobileOpen}
       >
@@ -602,7 +798,12 @@ export function FridgeHeader({ sound }: FridgeHeaderProps) {
             <span className='fz-dlab'>{t('Theme')}</span>
             <div className='fz-chips'>
               {THEMES.map(({ value, label }) => (
-                <button key={value} type='button' aria-pressed={theme === value} onClick={() => setTheme(value)}>
+                <button
+                  key={value}
+                  type='button'
+                  aria-pressed={theme === value}
+                  onClick={() => setTheme(value)}
+                >
                   {t(label)}
                 </button>
               ))}
@@ -639,7 +840,11 @@ export function FridgeHeader({ sound }: FridgeHeaderProps) {
                     {label}
                   </button>
                 ))}
-                <button type='button' className='danger' onClick={() => setSignOutOpen(true)}>
+                <button
+                  type='button'
+                  className='danger'
+                  onClick={() => setSignOutOpen(true)}
+                >
                   <LogOut className='fz-ico' />
                   {t('Sign out')}
                 </button>
@@ -648,7 +853,12 @@ export function FridgeHeader({ sound }: FridgeHeaderProps) {
             </div>
           ) : (
             <div className='fz-dcta'>
-              <Link to='/sign-in' className='stk' onClick={close} style={tilt(0)}>
+              <Link
+                to='/sign-in'
+                className='stk'
+                onClick={close}
+                style={tilt(0)}
+              >
                 {t('Sign in')}
               </Link>
               {cta}
@@ -663,13 +873,23 @@ export function FridgeHeader({ sound }: FridgeHeaderProps) {
           if (!open) nav.closeAuthPrompt()
         }}
         title={t('Sign in required')}
-        description={t('Please sign in to view {{module}}.', { module: nav.authPromptTarget?.title || '' })}
+        description={t('Please sign in to view {{module}}.', {
+          module: nav.authPromptTarget?.title || '',
+        })}
         actions={
           <>
-            <button type='button' className='fz-btn' onClick={nav.closeAuthPrompt}>
+            <button
+              type='button'
+              className='fz-btn'
+              onClick={nav.closeAuthPrompt}
+            >
               {t('Cancel')}
             </button>
-            <button type='button' className='fz-btn ink' onClick={nav.navigateToSignIn}>
+            <button
+              type='button'
+              className='fz-btn ink'
+              onClick={nav.navigateToSignIn}
+            >
               {t('Sign in now')}
             </button>
           </>
@@ -677,7 +897,9 @@ export function FridgeHeader({ sound }: FridgeHeaderProps) {
       >
         <div className='fz-count'>
           <b>{nav.authPromptSecondsLeft}</b>
-          {t('Redirecting to sign in in {{seconds}} seconds.', { seconds: nav.authPromptSecondsLeft })}
+          {t('Redirecting to sign in in {{seconds}} seconds.', {
+            seconds: nav.authPromptSecondsLeft,
+          })}
         </div>
       </NoteDialog>
 
@@ -690,7 +912,11 @@ export function FridgeHeader({ sound }: FridgeHeaderProps) {
         )}
         actions={
           <>
-            <button type='button' className='fz-btn' onClick={() => setSignOutOpen(false)}>
+            <button
+              type='button'
+              className='fz-btn'
+              onClick={() => setSignOutOpen(false)}
+            >
               {t('Cancel')}
             </button>
             <button

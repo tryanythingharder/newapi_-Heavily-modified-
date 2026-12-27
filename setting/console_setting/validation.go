@@ -99,6 +99,8 @@ func ValidateConsoleSettings(settingsStr string, settingType string) error {
 		return validateFAQ(settingsStr)
 	case "UptimeKumaGroups":
 		return validateUptimeKumaGroups(settingsStr)
+	case "ModelChangelogs":
+		return validateModelChangelogs(settingsStr)
 	default:
 		return common.NewMessage("Unknown setting type: {{type}}", map[string]any{"type": settingType})
 	}
@@ -327,4 +329,65 @@ func validateUptimeKumaGroups(groupsStr string) error {
 
 func GetUptimeKumaGroups() []map[string]any {
 	return getJSONList(GetConsoleSetting().UptimeKumaGroups)
+}
+
+var validModelChangeTypes = map[string]bool{
+	"new":          true,
+	"price_drop":   true,
+	"price_up":     true,
+	"price_change": true,
+	"deprecated":   true,
+	"group_update": true,
+}
+
+func getModelChangelogTime(item map[string]any) time.Time {
+	for _, key := range []string{"publish_date", "publishDate"} {
+		if v, ok := item[key]; ok {
+			if s, ok2 := v.(string); ok2 {
+				if t, err := time.Parse(time.RFC3339, s); err == nil {
+					return t
+				}
+			}
+		}
+	}
+	return time.Time{}
+}
+
+func validateModelChangelogs(changelogsStr string) error {
+	list, err := parseJSONArray(changelogsStr, "Invalid model changelogs format: {{error}}")
+	if err != nil {
+		return err
+	}
+	if len(list) > 50 {
+		return common.NewMessage("Model changelogs cannot exceed 50 entries")
+	}
+	for i, item := range list {
+		modelName, ok := item["model_name"].(string)
+		if !ok || strings.TrimSpace(modelName) == "" {
+			return common.NewMessage("Model changelog #{{index}} is missing model_name", map[string]any{"index": i + 1})
+		}
+		if exceedsMaxCharacters(modelName, 160) {
+			return common.NewMessage("Model changelog #{{index}} model_name is too long", map[string]any{"index": i + 1})
+		}
+		if changeType, ok := item["change_type"].(string); ok && changeType != "" && !validModelChangeTypes[changeType] {
+			return common.NewMessage("Model changelog #{{index}} has invalid change_type", map[string]any{"index": i + 1})
+		}
+		if summary, ok := item["summary"].(string); ok {
+			if exceedsMaxCharacters(summary, 300) {
+				return common.NewMessage("Model changelog #{{index}} summary cannot exceed 300 characters", map[string]any{"index": i + 1})
+			}
+			if err := checkDangerousContent(summary, i+1, apiInfoMessages); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func GetModelChangelogs() []map[string]any {
+	list := getJSONList(GetConsoleSetting().ModelChangelogs)
+	sort.SliceStable(list, func(i, j int) bool {
+		return getModelChangelogTime(list[i]).After(getModelChangelogTime(list[j]))
+	})
+	return list
 }

@@ -23,6 +23,7 @@ import './plaza.css'
 import { useEffect, type CSSProperties, type ReactNode } from 'react'
 
 import { FridgeFooter, FridgeHeader } from '@/components/fridge'
+import { SiteBroadcastModal } from '@/components/site-broadcast-modal'
 import { useMediaQuery } from '@/hooks/use-media-query'
 
 let mountedPlazaShells = 0
@@ -66,6 +67,7 @@ export function PlazaShell(props: {
       <div className='pz-foot-bar'>
         <FridgeFooter />
       </div>
+      <SiteBroadcastModal />
     </div>
   )
 }

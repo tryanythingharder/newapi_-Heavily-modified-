@@ -77,8 +77,23 @@ type Mag = {
   ay: number
   aw: number
 }
-type Slot = { el: HTMLElement; pin: HTMLElement; x: number; y: number; w: number }
-type Rect = { l: number; t: number; w: number; h: number; cx: number; cy: number; r: number; b: number }
+type Slot = {
+  el: HTMLElement
+  pin: HTMLElement
+  x: number
+  y: number
+  w: number
+}
+type Rect = {
+  l: number
+  t: number
+  w: number
+  h: number
+  cx: number
+  cy: number
+  r: number
+  b: number
+}
 type Palette = { bg: string; fg: string; acc: string }
 
 const SEC_COLS: Record<string, string[]> = {
@@ -87,9 +102,18 @@ const SEC_COLS: Record<string, string[]> = {
   charge: ['#FF4F1F', '#F2EFE6'],
 }
 const HOME_POS: [number, number][] = [
-  [0.08, 0.16], [0.31, 0.13], [0.55, 0.18], [0.8, 0.12],
-  [0.13, 0.52], [0.36, 0.47], [0.6, 0.55], [0.85, 0.45],
-  [0.07, 0.9], [0.31, 0.88], [0.56, 0.93], [0.81, 0.86],
+  [0.08, 0.16],
+  [0.31, 0.13],
+  [0.55, 0.18],
+  [0.8, 0.12],
+  [0.13, 0.52],
+  [0.36, 0.47],
+  [0.6, 0.55],
+  [0.85, 0.45],
+  [0.07, 0.9],
+  [0.31, 0.88],
+  [0.56, 0.93],
+  [0.81, 0.86],
 ]
 const HOME_ROT = [-7, 5, -3, 8, 4, -6, 6, -4, 3, -8, 5, -2]
 
@@ -109,13 +133,26 @@ function shade(hex: string, a: number) {
 function docRect(el: Element): Rect {
   const r = el.getBoundingClientRect()
   const t = r.top + window.scrollY
-  return { l: r.left, t, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: t + r.height / 2, r: r.right, b: r.bottom + window.scrollY }
+  return {
+    l: r.left,
+    t,
+    w: r.width,
+    h: r.height,
+    cx: r.left + r.width / 2,
+    cy: t + r.height / 2,
+    r: r.right,
+    b: r.bottom + window.scrollY,
+  }
 }
 
-export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions): FridgeEngine {
+export function mountFridgeEngine(
+  root: HTMLElement,
+  opts: FridgeEngineOptions
+): FridgeEngine {
   const RM = opts.reducedMotion
   const T = RM ? 0 : 1
-  const q = <E extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<E>(sel)
+  const q = <E extends HTMLElement = HTMLElement>(sel: string) =>
+    root.querySelector<E>(sel)
   const qa = (sel: string) => [...root.querySelectorAll<HTMLElement>(sel)]
   const must = (sel: string) => {
     const el = q(sel)
@@ -142,8 +179,18 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
   }
   const pxu = (z: number) => H / visibleHeight(z)
 
-  const listeners: [EventTarget, string, EventListener, AddEventListenerOptions?][] = []
-  const on = <E extends Event>(t: EventTarget, type: string, fn: (e: E) => void, o?: AddEventListenerOptions) => {
+  const listeners: [
+    EventTarget,
+    string,
+    EventListener,
+    AddEventListenerOptions?,
+  ][] = []
+  const on = <E extends Event>(
+    t: EventTarget,
+    type: string,
+    fn: (e: E) => void,
+    o?: AddEventListenerOptions
+  ) => {
     t.addEventListener(type, fn as EventListener, o)
     listeners.push([t, type, fn as EventListener, o])
   }
@@ -191,7 +238,8 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
     const len = Math.floor(ac.sampleRate * 0.045)
     const b = ac.createBuffer(1, len, ac.sampleRate)
     const d = b.getChannelData(0)
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 7)
+    for (let i = 0; i < len; i++)
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 7)
     const s = ac.createBufferSource()
     s.buffer = b
     const f = ac.createBiquadFilter()
@@ -220,20 +268,64 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
     e.textContent = text
     fx.appendChild(e)
     gsap.set(e, { left: x, top: y, xPercent: -50, yPercent: -50 })
-    track(gsap.fromTo(e, { scale: 0.2, rotate: -24 }, { scale: 1, rotate: -8, duration: 0.32, ease: 'back.out(3)' }))
-    track(gsap.to(e, { autoAlpha: 0, y: -22, duration: 0.35, delay: 0.55, onComplete: () => e.remove() }))
+    track(
+      gsap.fromTo(
+        e,
+        { scale: 0.2, rotate: -24 },
+        { scale: 1, rotate: -8, duration: 0.32, ease: 'back.out(3)' }
+      )
+    )
+    track(
+      gsap.to(e, {
+        autoAlpha: 0,
+        y: -22,
+        duration: 0.35,
+        delay: 0.55,
+        onComplete: () => e.remove(),
+      })
+    )
   }
 
   // ---------------- magnets ----------------
   const MAGS: Mag[] = []
   const LOGO: Mag[] = []
   let order = 0
-  const sizeHome = () => Math.round(clamp(Math.min(W / 1440, H / 860), 0.78, 1.15) * 108)
+  const sizeHome = () =>
+    Math.round(clamp(Math.min(W / 1440, H / 860), 0.78, 1.15) * 108)
   function mkMag(o: Partial<Mag> & Pick<Mag, 'kind'>, grp: MagnetGroup): Mag {
     const m: Mag = {
-      id: '', x: 0, y: 0, z: 0, ox: 0, oy: 0, ovx: 0, ovy: 0, vx: 0, vy: 0, rx: 0, ry: 0, rz: 0, rz0: 0, rzSlot: 0,
-      sq: 1, sc: 1, alpha: 1, px: 100, mode: 'pin', slot: -1, order: 0, hf: [0, 0], hfPile: true, hx: 0, hy: 0,
-      hover: false, dragged: false, lt: null, ax: 0, ay: 0, aw: 0,
+      id: '',
+      x: 0,
+      y: 0,
+      z: 0,
+      ox: 0,
+      oy: 0,
+      ovx: 0,
+      ovy: 0,
+      vx: 0,
+      vy: 0,
+      rx: 0,
+      ry: 0,
+      rz: 0,
+      rz0: 0,
+      rzSlot: 0,
+      sq: 1,
+      sc: 1,
+      alpha: 1,
+      px: 100,
+      mode: 'pin',
+      slot: -1,
+      order: 0,
+      hf: [0, 0],
+      hfPile: true,
+      hx: 0,
+      hy: 0,
+      hover: false,
+      dragged: false,
+      lt: null,
+      ax: 0,
+      ay: 0,
+      aw: 0,
       ...o,
       grp,
       blob: R3.mkBlob(),
@@ -247,7 +339,15 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
     const lab = q(`[data-magnet-label="${p.id}"]`)
     if (!btn || !lab) return
     const m = mkMag(
-      { kind: 'logo', id: p.id, mode: 'home', rz0: (HOME_ROT[i] * Math.PI) / 180, hf: [...HOME_POS[i]], btn, lab },
+      {
+        kind: 'logo',
+        id: p.id,
+        mode: 'home',
+        rz0: (HOME_ROT[i] * Math.PI) / 180,
+        hf: [...HOME_POS[i]],
+        btn,
+        lab,
+      },
       R3.mkLogo(p.id)
     )
     LOGO.push(m)
@@ -257,18 +357,38 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
   qa('[data-pin]').forEach((el) => {
     const ring = el.dataset.pin === 'ring'
     mkMag(
-      { kind: ring ? 'ring' : 'dot', anchor: el, rz0: (Math.random() - 0.5) * 0.3, mode: 'pin' },
+      {
+        kind: ring ? 'ring' : 'dot',
+        anchor: el,
+        rz0: (Math.random() - 0.5) * 0.3,
+        mode: 'pin',
+      },
       R3.mkRound(ring ? 'ring' : 'dot', el.dataset.color || '#FF4F1F')
     )
   })
-  const rA = mkMag({ kind: 'logo', id: 'rr-a', mode: 'script', rz0: -0.06 }, R3.mkLogo('anthropic', { fade: true, edge: '#E2402F' }))
-  const rB = mkMag({ kind: 'logo', id: 'rr-b', mode: 'script', rz0: 0.05 }, R3.mkLogo('anthropic', { fade: true, edge: '#2A9D8F' }))
-  const cta = mkMag({ kind: 'cta', anchor: ctaHit, mode: 'cta', rz0: -0.035 }, R3.mkCta())
+  const rA = mkMag(
+    { kind: 'logo', id: 'rr-a', mode: 'script', rz0: -0.06 },
+    R3.mkLogo('anthropic', { fade: true, edge: '#E2402F' })
+  )
+  const rB = mkMag(
+    { kind: 'logo', id: 'rr-b', mode: 'script', rz0: 0.05 },
+    R3.mkLogo('anthropic', { fade: true, edge: '#2A9D8F' })
+  )
+  const cta = mkMag(
+    { kind: 'cta', anchor: ctaHit, mode: 'cta', rz0: -0.035 },
+    R3.mkCta()
+  )
   const handle = R3.mkHandle()
 
   function knock(m: Mag) {
     if (RM) return
-    track(gsap.fromTo(m, { sq: 0.6 }, { sq: 1, duration: 0.6, ease: 'elastic.out(1,.35)' }))
+    track(
+      gsap.fromTo(
+        m,
+        { sq: 0.6 },
+        { sq: 1, duration: 0.6, ease: 'elastic.out(1,.35)' }
+      )
+    )
     clackSound(0.6)
   }
 
@@ -317,10 +437,18 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
     })
     const pin = docRect(rrPin)
     const bd = docRect(rrBoard)
-    L.rr = { x: pin.cx, y: pin.cy, wx: bd.l + bd.w * 0.84, wy: bd.t + bd.h * 0.83 }
+    L.rr = {
+      x: pin.cx,
+      y: pin.cy,
+      wx: bd.l + bd.w * 0.84,
+      wy: bd.t + bd.h * 0.83,
+    }
     L.hd = docRect(handleAnchor)
   }
-  const slotPx = () => (compare ? Math.round(clamp(SL[0].w * 0.5, 70, 96)) : Math.round(sizeHome() * 0.9))
+  const slotPx = () =>
+    compare
+      ? Math.round(clamp(SL[0].w * 0.5, 70, 96))
+      : Math.round(sizeHome() * 0.9)
 
   // ---------------- palette wipe ----------------
   let curPal: Palette = opts.defaultPalette
@@ -332,7 +460,9 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
   }
   function setPalette(id: string | null, org: { x: number; y: number }) {
     const p = opts.providers.find((x) => x.id === id)
-    const pal: Palette = p ? { bg: p.bg, fg: p.fg, acc: p.acc } : opts.defaultPalette
+    const pal: Palette = p
+      ? { bg: p.bg, fg: p.fg, acc: p.acc }
+      : opts.defaultPalette
     if (pal.bg === curPal.bg) {
       applyPal(pal)
       curPal = pal
@@ -390,20 +520,43 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
     const c = shade(curPal.bg, 0.3)
     for (let k = 0; k < 8; k++) {
       const a = (k / 8) * Math.PI * 2
-      fluid.splat(x + Math.cos(a) * 24, y + Math.sin(a) * 24, Math.cos(a) * 520, Math.sin(a) * 520, c, 0.16, 0.0007)
+      fluid.splat(
+        x + Math.cos(a) * 24,
+        y + Math.sin(a) * 24,
+        Math.cos(a) * 520,
+        Math.sin(a) * 520,
+        c,
+        0.16,
+        0.0007
+      )
     }
   }
 
   // ---------------- snap / fly ----------------
   function land(m: Mag, v: number) {
-    if (!RM) track(gsap.fromTo(m, { sq: v > 0.8 ? 0.5 : 0.75 }, { sq: 1, duration: 0.75, ease: 'elastic.out(1,.32)' }))
+    if (!RM)
+      track(
+        gsap.fromTo(
+          m,
+          { sq: v > 0.8 ? 0.5 : 0.75 },
+          { sq: 1, duration: 0.75, ease: 'elastic.out(1,.32)' }
+        )
+      )
     clackSound(v)
     if (v <= 0.8) return
     if (m.kind === 'cta') {
-      clackWord(m.x + m.px * 0.47, m.y - window.scrollY - m.px * 0.13, labels.clack)
+      clackWord(
+        m.x + m.px * 0.47,
+        m.y - window.scrollY - m.px * 0.13,
+        labels.clack
+      )
       return
     }
-    clackWord(m.x + m.px * 0.62, m.y - window.scrollY - m.px * 0.42, labels.clack)
+    clackWord(
+      m.x + m.px * 0.62,
+      m.y - window.scrollY - m.px * 0.42,
+      labels.clack
+    )
     ripple(m.x, m.y - window.scrollY)
   }
   function kill(m: Mag) {
@@ -436,7 +589,9 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
           const t = st.t
           m.x = lerp(fx0, s.x, t)
           m.y = lerp(fy0, s.y, t)
-          m.z = lerp(fz, 0, t) + Math.sin(Math.PI * t) * (fz < 0.3 ? 0.35 : 0) * (1 - t)
+          m.z =
+            lerp(fz, 0, t) +
+            Math.sin(Math.PI * t) * (fz < 0.3 ? 0.35 : 0) * (1 - t)
           m.rz = lerp(frz, tr, t)
           m.rx = lerp(m.rx, 0, t)
           m.ry = lerp(m.ry, 0, t)
@@ -475,7 +630,8 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
           m.x = lerp(fx0, m.hx, t)
           m.y = lerp(fy0, m.hy, t)
           m.z = lerp(fz, 0, t) + Math.sin(Math.PI * t)
-          m.rz = lerp(frz, m.rz0, t) + Math.sin(Math.PI * t) * (swap ? 0.6 : 0.3)
+          m.rz =
+            lerp(frz, m.rz0, t) + Math.sin(Math.PI * t) * (swap ? 0.6 : 0.3)
           m.px = lerp(fpx, L.px, t)
           m.rx = Math.sin(Math.PI * t) * 0.25
           m.ry = -Math.sin(Math.PI * t) * 0.2
@@ -505,25 +661,40 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
       if (!m || m.slot === i) return
       snap(m, i)
     })
-    if (!state.slots.some(Boolean)) setPalette(null, { x: SL[0].x, y: SL[0].y - window.scrollY })
+    if (!state.slots.some(Boolean))
+      setPalette(null, { x: SL[0].x, y: SL[0].y - window.scrollY })
     if (modeChanged) needR = 3
   }
 
   // ---------------- drag ----------------
   const ptr = { cx: 0, cy: 0, px: 0, py: 0, moved: false }
-  let drag: { m: Mag; sx: number; sy: number; gx: number; gy: number; moved: boolean } | null = null
-  on<PointerEvent>(window, 'pointermove', (e) => {
-    ptr.cx = e.clientX
-    ptr.cy = e.clientY
-    ptr.moved = true
-  }, { passive: true })
+  let drag: {
+    m: Mag
+    sx: number
+    sy: number
+    gx: number
+    gy: number
+    moved: boolean
+  } | null = null
+  on<PointerEvent>(
+    window,
+    'pointermove',
+    (e) => {
+      ptr.cx = e.clientX
+      ptr.cy = e.clientY
+      ptr.moved = true
+    },
+    { passive: true }
+  )
   function nearestSlot(x: number, y: number) {
     let best = -1
     let bd = 1e9
     visSlots().forEach((s) => {
       const r = docRect(s.el)
       const inside = x > r.l - 40 && x < r.r + 40 && y > r.t - 60 && y < r.b
-      const d = inside ? Math.min(60, Math.hypot(x - s.x, y - s.y)) : Math.hypot(x - s.x, y - s.y)
+      const d = inside
+        ? Math.min(60, Math.hypot(x - s.x, y - s.y))
+        : Math.hypot(x - s.x, y - s.y)
       if (d < bd) {
         bd = d
         best = SL.indexOf(s)
@@ -538,7 +709,14 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
       if (e.button !== 0) return
       m.dragged = false
       b.setPointerCapture(e.pointerId)
-      drag = { m, sx: e.clientX, sy: e.clientY, gx: e.clientX - m.x, gy: e.clientY + window.scrollY - m.y, moved: false }
+      drag = {
+        m,
+        sx: e.clientX,
+        sy: e.clientY,
+        gx: e.clientX - m.x,
+        gy: e.clientY + window.scrollY - m.y,
+        moved: false,
+      }
     })
     on<PointerEvent>(b, 'pointermove', (e) => {
       if (!drag || drag.m !== m || drag.moved) return
@@ -595,7 +773,14 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
       m.mode = 'home'
       m.ox = m.oy = 0
       m.lt = null
-      track(gsap.to(m, { z: 0, duration: RM ? 0 : 0.25, ease: 'power2.in', onComplete: () => land(m, 0.5) }))
+      track(
+        gsap.to(m, {
+          z: 0,
+          duration: RM ? 0 : 0.25,
+          ease: 'power2.in',
+          onComplete: () => land(m, 0.5),
+        })
+      )
       opts.onDoorDrop(m.id)
       return
     }
@@ -609,8 +794,28 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
     rrTl?.kill()
     rrTl = null
     opts.onRerouteStep(0)
-    Object.assign(rA, { x: L.rr.x, y: L.rr.y, z: 0, rx: 0, ry: 0, rz: rA.rz0, alpha: 1, sc: 1, sq: 1 })
-    Object.assign(rB, { x: L.rr.wx, y: L.rr.wy, z: 0, rx: 0, ry: 0, rz: 0.12, alpha: 1, sc: 1, sq: 1 })
+    Object.assign(rA, {
+      x: L.rr.x,
+      y: L.rr.y,
+      z: 0,
+      rx: 0,
+      ry: 0,
+      rz: rA.rz0,
+      alpha: 1,
+      sc: 1,
+      sq: 1,
+    })
+    Object.assign(rB, {
+      x: L.rr.wx,
+      y: L.rr.wy,
+      z: 0,
+      rx: 0,
+      ry: 0,
+      rz: 0.12,
+      alpha: 1,
+      sc: 1,
+      sq: 1,
+    })
     if (animate && !RM) {
       rA.sc = 0.01
       track(gsap.to(rA, { sc: 1, duration: 0.5, ease: 'back.out(2.2)' }))
@@ -626,23 +831,56 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
     const shake = { k: 0 }
     tl.add(() => opts.onRerouteStep(1), 0.25 * T)
       // demagnetise: shakes harder and harder
-      .fromTo(shake, { k: 0 }, {
-        k: 1,
-        duration: 0.7 * T,
-        ease: 'none',
-        onUpdate: () => {
-          const k = shake.k
-          rA.x = L.rr.x + Math.sin(k * 70) * k * 7
-          rA.rz = rA.rz0 + Math.sin(k * 55) * k * 0.22
-          rA.z = Math.abs(Math.sin(k * 40)) * k * 0.18
+      .fromTo(
+        shake,
+        { k: 0 },
+        {
+          k: 1,
+          duration: 0.7 * T,
+          ease: 'none',
+          onUpdate: () => {
+            const k = shake.k
+            rA.x = L.rr.x + Math.sin(k * 70) * k * 7
+            rA.rz = rA.rz0 + Math.sin(k * 55) * k * 0.22
+            rA.z = Math.abs(Math.sin(k * 40)) * k * 0.18
+          },
         },
-      }, 0.45 * T)
-      .to(rA, { y: () => L.rr.y + H * 0.62, duration: 0.95 * T, ease: 'power2.in' }, 1.15 * T)
-      .to(rA, { rz: () => rA.rz0 + 1.6, rx: 0.9, z: 0.7, x: () => L.rr.x - 40, duration: 0.95 * T, ease: 'power1.in' }, 1.15 * T)
+        0.45 * T
+      )
+      .to(
+        rA,
+        { y: () => L.rr.y + H * 0.62, duration: 0.95 * T, ease: 'power2.in' },
+        1.15 * T
+      )
+      .to(
+        rA,
+        {
+          rz: () => rA.rz0 + 1.6,
+          rx: 0.9,
+          z: 0.7,
+          x: () => L.rr.x - 40,
+          duration: 0.95 * T,
+          ease: 'power1.in',
+        },
+        1.15 * T
+      )
       .to(rA, { alpha: 0, duration: 0.3 * T }, 2.05 * T)
       .add(() => opts.onRerouteStep(2), 1.35 * T)
-      .to(rB, { z: 0.45, rz: 0.02, duration: 0.25 * T, ease: 'power2.out' }, 1.45 * T)
-      .to(rB, { x: () => L.rr.x, y: () => L.rr.y, duration: 0.48 * T, ease: 'power3.in' }, 1.55 * T)
+      .to(
+        rB,
+        { z: 0.45, rz: 0.02, duration: 0.25 * T, ease: 'power2.out' },
+        1.45 * T
+      )
+      .to(
+        rB,
+        {
+          x: () => L.rr.x,
+          y: () => L.rr.y,
+          duration: 0.48 * T,
+          ease: 'power3.in',
+        },
+        1.55 * T
+      )
       .to(rB, { z: 0, duration: 0.2 * T, ease: 'power2.in' }, 1.83 * T)
       .add(() => {
         land(rB, 1)
@@ -651,7 +889,8 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
   }
 
   // ---------------- CTA: pull the big magnet off ----------------
-  let cd: { sx: number; sy: number; popped: boolean; moved: boolean } | null = null
+  let cd: { sx: number; sy: number; popped: boolean; moved: boolean } | null =
+    null
   let ctaOut = false
   on<PointerEvent>(ctaHit, 'pointerdown', (e) => {
     if (ctaOut || e.button !== 0) return
@@ -679,7 +918,7 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
     cta.z = Math.min(0.22, d * 0.0016)
     cta.ry = clamp(dx * 0.0009, -0.12, 0.12)
     cta.rx = clamp(dy * 0.0009, -0.12, 0.12)
-    if (d > 130) {
+    if (d > 72) {
       cd.popped = true
       ctaPop()
     }
@@ -691,7 +930,18 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
     root.classList.remove('is-dragging')
     if (c.popped) ctaAway()
     else if (!c.moved) ctaAuto()
-    else track(gsap.to(cta, { ox: 0, oy: 0, z: 0, rx: 0, ry: 0, duration: RM ? 0 : 0.8, ease: 'elastic.out(1,.35)' }))
+    else
+      track(
+        gsap.to(cta, {
+          ox: 0,
+          oy: 0,
+          z: 0,
+          rx: 0,
+          ry: 0,
+          duration: RM ? 0 : 0.8,
+          ease: 'elastic.out(1,.35)',
+        })
+      )
   }
   on(ctaHit, 'pointerup', ctaEnd)
   on(ctaHit, 'pointercancel', ctaEnd)
@@ -704,7 +954,9 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
     root.classList.add('is-dragging')
     clackSound(1)
     clackWord(ptr.cx, ptr.cy - 40, labels.snap)
-    track(gsap.to(cta, { z: 1.3, duration: RM ? 0 : 0.25, ease: 'back.out(2)' }))
+    track(
+      gsap.to(cta, { z: 1.3, duration: RM ? 0 : 0.25, ease: 'back.out(2)' })
+    )
     opts.onCtaPopped()
   }
   function ctaAuto() {
@@ -713,11 +965,21 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
     track(
       gsap
         .timeline()
-        .to(cta, { oy: 14, z: 0.2, rx: 0.1, duration: 0.22 * T, ease: 'power2.out' })
+        .to(cta, {
+          oy: 14,
+          z: 0.2,
+          rx: 0.1,
+          duration: 0.22 * T,
+          ease: 'power2.out',
+        })
         .to(cta, { oy: -6, duration: 0.12 * T })
         .add(() => {
           clackSound(1)
-          clackWord(W / 2, docRect(ctaHit).cy - window.scrollY - 90, labels.snap)
+          clackWord(
+            W / 2,
+            docRect(ctaHit).cy - window.scrollY - 90,
+            labels.snap
+          )
         })
         .to(cta, { z: 1.3, oy: -40, duration: 0.25 * T, ease: 'back.out(2)' })
         .add(ctaAway)
@@ -725,11 +987,18 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
   }
   function ctaAway() {
     ctaOut = true
+    opts.onCtaPulled()
     track(
       gsap
         .timeline()
-        .to(cta, { z: 5.5, alpha: 0, rz: -0.5, oy: '-=120', duration: 0.6 * T, ease: 'power2.in' })
-        .add(() => opts.onCtaPulled())
+        .to(cta, {
+          z: 5.5,
+          alpha: 0,
+          rz: -0.5,
+          oy: '-=120',
+          duration: 0.6 * T,
+          ease: 'power2.in',
+        })
         .add(() => {}, `+=${2.6 * T}`)
         .add(() => {
           Object.assign(cta, { ox: 0, oy: 0, rx: 0, ry: 0, rz: cta.rz0, z: 3 })
@@ -768,9 +1037,17 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
         m.ox += m.ovx * h
         m.oy += m.ovy * h
       }
-      if (Math.abs(m.ox) + Math.abs(m.oy) + Math.abs(m.ovx) + Math.abs(m.ovy) < 0.05) m.ox = m.oy = m.ovx = m.ovy = 0
+      if (
+        Math.abs(m.ox) + Math.abs(m.oy) + Math.abs(m.ovx) + Math.abs(m.ovy) <
+        0.05
+      )
+        m.ox = m.oy = m.ovx = m.ovy = 0
       else moving = true
-      if (m.lt && (Math.abs(m.lt.x - tx) > 2 || Math.abs(m.lt.y - ty) > 2) && !RM) {
+      if (
+        m.lt &&
+        (Math.abs(m.lt.x - tx) > 2 || Math.abs(m.lt.y - ty) > 2) &&
+        !RM
+      ) {
         m.ox += m.lt.x - tx
         m.oy += m.lt.y - ty
         moving = true
@@ -817,7 +1094,9 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
     } else if (m.mode === 'pin') {
       m.x = m.ax
       m.y = m.ay
-      m.px = (m.kind === 'ring' ? 92 : 62) * clamp(Math.min(W / 1440, H / 860), 0.8, 1.1)
+      m.px =
+        (m.kind === 'ring' ? 92 : 62) *
+        clamp(Math.min(W / 1440, H / 860), 0.8, 1.1)
       if (!gsap.isTweening(m)) m.rz = m.rz0
     } else if (m.mode === 'cta') {
       m.x = m.ax + m.ox
@@ -833,7 +1112,8 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
   function sync3D(m: Mag) {
     const sy = m.y - window.scrollY
     const R = m.px * 1.2 + 120
-    const vis = m.alpha > 0.01 && sy > -R && sy < H + R && m.x > -R && m.x < W + R
+    const vis =
+      m.alpha > 0.01 && sy > -R && sy < H + R && m.x > -R && m.x < W + R
     m.grp.visible = vis
     m.blob.visible = vis
     if (!vis) return
@@ -841,17 +1121,30 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
     m.grp.position.set(w.x, w.y, w.z)
     const k = (m.px / pxu(0) / m.grp.userData.unit) * m.sc
     const sq = m.sq
-    m.grp.scale.set(k * (1 + (1 - sq) * 0.42), k * (1 + (1 - sq) * 0.42), k * sq)
+    m.grp.scale.set(
+      k * (1 + (1 - sq) * 0.42),
+      k * (1 + (1 - sq) * 0.42),
+      k * sq
+    )
     m.grp.rotation.set(m.rx, m.ry, m.rz)
-    if (m.grp.userData.mats && m.alpha < 1.001) m.grp.userData.mats.forEach((x) => (x.opacity = m.alpha))
+    if (m.grp.userData.mats && m.alpha < 1.001)
+      m.grp.userData.mats.forEach((x) => (x.opacity = m.alpha))
     // contact shadow on the door: the higher the magnet, the softer and fainter
     const w0 = toWorld(m.x, sy, 0)
     const wz = Math.max(0, m.z)
     const o0 = (m.px / pxu(0)) * 0.035
-    m.blob.position.set(w0.x + o0 + wz * (-LIGHT.x / LIGHT.z), w0.y - o0 * 1.4 + wz * (-LIGHT.y / LIGHT.z), 0.003)
+    m.blob.position.set(
+      w0.x + o0 + wz * (-LIGHT.x / LIGHT.z),
+      w0.y - o0 * 1.4 + wz * (-LIGHT.y / LIGHT.z),
+      0.003
+    )
     const isCta = m.kind === 'cta'
     const bs = (m.px / pxu(0)) * (isCta ? 1 : 1.08) * (1 + wz * 0.55) * m.sc
-    m.blob.scale.set(bs, bs * (isCta ? (m.grp.userData.aspect || 0.3) * 1.25 : 1), 1)
+    m.blob.scale.set(
+      bs,
+      bs * (isCta ? (m.grp.userData.aspect || 0.3) * 1.25 : 1),
+      1
+    )
     const mat = m.blob.material as { opacity: number }
     mat.opacity = ((isCta ? 0.36 : 0.5) / (1 + wz * 2.2)) * m.alpha
   }
@@ -884,7 +1177,8 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
     const s = m.px * 0.84 * (1 + m.z * 0.12)
     m.btn.style.width = m.btn.style.height = `${s}px`
     m.btn.style.transform = `translate(${(m.x - s / 2).toFixed(1)}px,${(sy - s / 2).toFixed(1)}px)`
-    const show = m.mode === 'home' && Math.abs(m.ox) + Math.abs(m.oy) < 4 && m.z < 0.3
+    const show =
+      m.mode === 'home' && Math.abs(m.ox) + Math.abs(m.oy) < 4 && m.z < 0.3
     m.lab.classList.toggle('off', !show)
     m.lab.style.transform = `translate(${m.x.toFixed(1)}px,${(sy + m.px * 0.5 + 4).toFixed(1)}px) translateX(-50%)`
   }
@@ -929,11 +1223,25 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
     }
     const sec = sectionAtCenter()
     const light = curPal.bg === '#F2EFE6'
-    const cs = sec === 'fridge' ? [shade(curPal.bg, light ? -0.12 : 0.22), shade(curPal.bg, light ? -0.06 : -0.12)] : SEC_COLS[sec]
+    const cs =
+      sec === 'fridge'
+        ? [
+            shade(curPal.bg, light ? -0.12 : 0.22),
+            shade(curPal.bg, light ? -0.06 : -0.12),
+          ]
+        : SEC_COLS[sec]
     const n = clamp(Math.ceil(sp / 22), 1, 10)
     for (let k = 1; k <= n; k++) {
       const t = k / n
-      fluid.splat(ptr.cx - dx * (1 - t), ptr.cy - dy * (1 - t), ((dx * kk) / W) * 6500, ((dy * kk) / H) * 6500, cs[colI % cs.length], clamp((sp * kk) / 90, 0.06, 0.26), 0.0017)
+      fluid.splat(
+        ptr.cx - dx * (1 - t),
+        ptr.cy - dy * (1 - t),
+        ((dx * kk) / W) * 6500,
+        ((dy * kk) / H) * 6500,
+        cs[colI % cs.length],
+        clamp((sp * kk) / 90, 0.06, 0.26),
+        0.0017
+      )
     }
   }
   let ready = false
@@ -1027,7 +1335,14 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
         if (m.mode !== 'home') return
         m.sc = 0.01
         m.z = 2.2
-        track(gsap.to(m, { sc: 1, duration: 0.5, delay: 0.15 + i * 0.06, ease: 'back.out(2)' }))
+        track(
+          gsap.to(m, {
+            sc: 1,
+            duration: 0.5,
+            delay: 0.15 + i * 0.06,
+            ease: 'back.out(2)',
+          })
+        )
         track(
           gsap.to(m, {
             z: 0,
@@ -1036,7 +1351,14 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
             ease: 'power3.in',
             onComplete: () => {
               if (i % 3 === 0) land(m, 0.3)
-              else track(gsap.fromTo(m, { sq: 0.7 }, { sq: 1, duration: 0.6, ease: 'elastic.out(1,.35)' }))
+              else
+                track(
+                  gsap.fromTo(
+                    m,
+                    { sq: 0.7 },
+                    { sq: 1, duration: 0.6, ease: 'elastic.out(1,.35)' }
+                  )
+                )
             },
           })
         )
@@ -1075,7 +1397,9 @@ export function mountFridgeEngine(root: HTMLElement, opts: FridgeEngineOptions):
       tweens.clear()
       MAGS.forEach(kill)
       if (fluid) gsap.killTweensOf(fluid.wipe)
-      listeners.forEach(([t, type, fn, o]) => t.removeEventListener(type, fn, o))
+      listeners.forEach(([t, type, fn, o]) =>
+        t.removeEventListener(type, fn, o)
+      )
       LOGO.forEach((m) => {
         m.btn?.style.removeProperty('transform')
         m.btn?.style.removeProperty('width')

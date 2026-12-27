@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import type { TFunction } from 'i18next'
-import { Bell, Megaphone } from 'lucide-react'
+import { Bell, Expand, Megaphone, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { RichContent } from '@/components/rich-content'
@@ -40,12 +40,13 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { getAnnouncementColorClass } from '@/lib/colors'
 import {
   getAnnouncementRenderKey,
   getRelativeTime,
   type AnnouncementItem,
 } from '@/lib/announcements'
+import { getAnnouncementColorClass } from '@/lib/colors'
+import type { ModelChangelogEntry } from '@/lib/model-changelog'
 import { formatDateTimeObject } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
@@ -53,10 +54,12 @@ interface NotificationPopoverProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   unreadCount: number
-  activeTab: 'notice' | 'announcements'
-  onTabChange: (tab: 'notice' | 'announcements') => void
+  activeTab: 'notice' | 'announcements' | 'models'
+  onTabChange: (tab: 'notice' | 'announcements' | 'models') => void
   notice: string
   announcements: AnnouncementItem[]
+  modelUpdates?: ModelChangelogEntry[]
+  onOpenBriefing?: () => void
   loading: boolean
   className?: string
 }
@@ -212,8 +215,84 @@ function AnnouncementsContent({
   )
 }
 
+function getModelChangeLabel(
+  changeType: ModelChangelogEntry['changeType'],
+  t: TFunction
+): string {
+  switch (changeType) {
+    case 'new':
+      return t('New Launch')
+    case 'price_drop':
+      return t('Price Drop')
+    case 'deprecated':
+      return t('Offline / Removed')
+    case 'group_update':
+      return t('New Groups')
+    default:
+      return t('Price Update')
+  }
+}
+
+function ModelUpdatesContent({
+  entries,
+  t,
+}: {
+  entries: ModelChangelogEntry[]
+  t: TFunction
+}) {
+  if (entries.length === 0) {
+    return (
+      <EmptyState
+        icon={<Sparkles />}
+        title={t('No recent model launches or pricing changes.')}
+      />
+    )
+  }
+
+  return (
+    <ScrollArea className='h-[min(52vh,28rem)] pr-3'>
+      <div className='flex flex-col'>
+        {entries.map((entry, idx) => (
+          <div key={entry.id}>
+            <div className='py-2.5'>
+              <div className='flex items-center justify-between gap-2'>
+                <span className='truncate font-mono text-xs font-semibold'>
+                  {entry.modelName}
+                </span>
+                <Badge
+                  variant={entry.changeType === 'new' ? 'default' : 'secondary'}
+                  className='h-5 px-1.5 text-[10px]'
+                >
+                  {getModelChangeLabel(entry.changeType, t)}
+                </Badge>
+              </div>
+              {entry.summary ? (
+                <p className='text-muted-foreground mt-1 line-clamp-2 text-xs'>
+                  {entry.summary}
+                </p>
+              ) : null}
+              {entry.newPriceText ? (
+                <p className='text-muted-foreground mt-1 font-mono text-[11px]'>
+                  {entry.oldPriceText ? (
+                    <>
+                      <s>{entry.oldPriceText}</s> → {entry.newPriceText}
+                    </>
+                  ) : (
+                    entry.newPriceText
+                  )}
+                </p>
+              ) : null}
+            </div>
+            {idx < entries.length - 1 ? <Separator /> : null}
+          </div>
+        ))}
+      </div>
+    </ScrollArea>
+  )
+}
+
 /**
- * Notification popover with Notice and Announcements tabs
+ * Notification popover with Notice, Announcements, and Model Updates tabs
  */
 export function NotificationPopover({
   open,
@@ -223,6 +302,8 @@ export function NotificationPopover({
   onTabChange,
   notice,
   announcements,
+  modelUpdates = [],
+  onOpenBriefing,
   loading,
   className,
 }: NotificationPopoverProps) {
@@ -266,14 +347,18 @@ export function NotificationPopover({
           value={activeTab}
           onValueChange={onTabChange as (value: string) => void}
         >
-          <TabsList className='grid w-full grid-cols-2'>
-            <TabsTrigger value='notice' className='gap-1.5'>
+          <TabsList className='grid w-full grid-cols-3'>
+            <TabsTrigger value='notice' className='gap-1 text-xs'>
               <Bell className='size-3.5' />
               {t('Notice')}
             </TabsTrigger>
-            <TabsTrigger value='announcements' className='gap-1.5'>
+            <TabsTrigger value='announcements' className='gap-1 text-xs'>
               <Megaphone className='size-3.5' />
               {t('Timeline')}
+            </TabsTrigger>
+            <TabsTrigger value='models' className='gap-1 text-xs'>
+              <Sparkles className='size-3.5' />
+              {t('Models')}
             </TabsTrigger>
           </TabsList>
 
@@ -288,9 +373,28 @@ export function NotificationPopover({
               t={t}
             />
           </TabsContent>
+
+          <TabsContent value='models' className='mt-2'>
+            <ModelUpdatesContent entries={modelUpdates} t={t} />
+          </TabsContent>
         </Tabs>
 
-        <div className='flex justify-end'>
+        <div className='flex items-center justify-between gap-2'>
+          {onOpenBriefing ? (
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={() => {
+                onOpenChange(false)
+                onOpenBriefing()
+              }}
+            >
+              <Expand className='size-3.5' aria-hidden='true' />
+              {t('Full Briefing')}
+            </Button>
+          ) : (
+            <span />
+          )}
           <Button size='sm' onClick={() => onOpenChange(false)}>
             {t('Close')}
           </Button>

@@ -16,8 +16,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import '@/components/fridge/fridge-chrome.css'
+import '@/components/fridge/fridge-ui.css'
+import { FridgeFooter } from '@/components/fridge/fridge-footer'
+import { FridgeHeader } from '@/components/fridge/fridge-header'
+import { SiteBroadcastModal } from '@/components/site-broadcast-modal'
+
 import type { TopNavLink } from '../types'
-import { PublicHeader, type PublicHeaderProps } from './public-header'
+import type { PublicHeaderProps } from './public-header'
 
 type PublicLayoutProps = {
   children: React.ReactNode
@@ -34,25 +40,23 @@ type PublicLayoutProps = {
 
 export function PublicLayout(props: PublicLayoutProps) {
   return (
-    <div className='bg-background text-foreground relative min-h-svh overflow-x-clip'>
-      <PublicHeader
-        navContent={props.navContent}
-        navLinks={props.navLinks}
-        showThemeSwitch={props.showThemeSwitch}
-        showAuthButtons={props.showAuthButtons}
-        showNotifications={props.showNotifications}
-        logo={props.logo}
-        siteName={props.siteName}
-        {...props.headerProps}
-      />
+    <div className='text-foreground relative flex min-h-svh flex-col overflow-x-clip bg-[#f4f1ea] dark:bg-[#161615]'>
+      <div className='fridge-ui'>
+        <FridgeHeader />
+      </div>
 
-      {props.showMainContainer !== false ? (
-        <main className='container px-4 py-6 pt-20 md:px-4'>
-          {props.children}
-        </main>
-      ) : (
-        props.children
-      )}
+      <div className='flex-1 pt-24 pb-10'>
+        {props.showMainContainer !== false ? (
+          <main className='container px-4 py-6 md:px-4'>{props.children}</main>
+        ) : (
+          props.children
+        )}
+      </div>
+
+      <div className='fridge-ui mt-auto border-t border-black/15 bg-[#141413] text-[#f4f1ea]'>
+        <FridgeFooter />
+      </div>
+      <SiteBroadcastModal />
     </div>
   )
 }

@@ -64,6 +64,8 @@ export type PricingModel = {
   description?: string
   icon?: string
   vendor_id?: number
+  created_time?: number
+  updated_time?: number
   vendor_name?: string
   vendor_icon?: string
   vendor_description?: string

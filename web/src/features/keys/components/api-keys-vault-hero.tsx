@@ -16,11 +16,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Check, Copy, Loader2, Plus } from 'lucide-react'
+import { Check, Copy, Loader2, Plus, Terminal } from 'lucide-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Skeleton } from '@/components/ui/skeleton'
+import { useStatus } from '@/hooks/use-status'
 import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import { formatNumber, formatQuota } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -54,6 +55,7 @@ export interface ApiKeysVaultHeroProps {
 
 export function ApiKeysVaultHero(props: ApiKeysVaultHeroProps) {
   const { t } = useTranslation()
+  const { status } = useStatus()
   const {
     setOpen,
     setCurrentRow,
@@ -64,6 +66,7 @@ export function ApiKeysVaultHero(props: ApiKeysVaultHeroProps) {
     markKeyCopied,
   } = useApiKeys()
   const [selectedIdx, setSelectedIdx] = useState(0)
+  const [copiedPreset, setCopiedPreset] = useState<string | null>(null)
   const cardRef = useRef<HTMLDivElement | null>(null)
 
   const safeIdx =
@@ -73,6 +76,33 @@ export function ApiKeysVaultHero(props: ApiKeysVaultHeroProps) {
   const activeKey = props.apiKeys[safeIdx] ?? null
   const isResolvingKey = activeKey ? !!loadingKeys[activeKey.id] : false
   const isCopiedKey = activeKey ? copiedKeyId === activeKey.id : false
+
+  const serverOrigin =
+    (typeof status?.server_address === 'string' &&
+      status.server_address.trim()) ||
+    (typeof window !== 'undefined' ? window.location.origin : '')
+
+  const handleCopyQuickSetup = useCallback(
+    async (preset: 'claude' | 'openai' | 'curl') => {
+      if (!activeKey) return
+      const realKey =
+        resolvedKeys[activeKey.id] || (await resolveRealKey(activeKey.id))
+      const tokenVal = realKey || `sk-${activeKey.key}`
+      const base = serverOrigin.replace(/\/+$/, '')
+      let snippet = `export OPENAI_BASE_URL="${base}/v1"\nexport OPENAI_API_KEY="${tokenVal}"`
+      if (preset === 'claude') {
+        snippet = `export ANTHROPIC_BASE_URL="${base}"\nexport ANTHROPIC_AUTH_TOKEN="${tokenVal}"`
+      } else if (preset === 'curl') {
+        snippet = `curl ${base}/v1/chat/completions \\\n  -H "Authorization: Bearer ${tokenVal}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"gpt-5.1","messages":[{"role":"user","content":"hi"}]}'`
+      }
+      const ok = await copyToClipboard(snippet)
+      if (ok) {
+        setCopiedPreset(preset)
+        window.setTimeout(() => setCopiedPreset(null), 1800)
+      }
+    },
+    [activeKey, resolvedKeys, resolveRealKey, serverOrigin]
+  )
 
   const handleCopyActiveKey = useCallback(async () => {
     if (!activeKey) return
@@ -282,6 +312,43 @@ export function ApiKeysVaultHero(props: ApiKeysVaultHeroProps) {
             <span className='font-semibold text-[#ff4f1f]'>{quotaSummary}</span>
             <span>100%</span>
           </div>
+
+          {activeKey && (
+            <div className='mt-3 flex flex-wrap items-center justify-between gap-1.5 border-t border-dashed border-[var(--fx-hair)] pt-2.5'>
+              <span className='text-muted-foreground inline-flex items-center gap-1 font-mono text-[10px]'>
+                <Terminal className='size-3' aria-hidden='true' />
+                {t('Quick Setup')}:
+              </span>
+              <div className='flex flex-wrap items-center gap-1.5'>
+                {(
+                  [
+                    ['claude', 'Claude Code'],
+                    ['openai', 'OpenAI Env'],
+                    ['curl', 'cURL'],
+                  ] as const
+                ).map(([preset, label]) => (
+                  <button
+                    key={preset}
+                    type='button'
+                    onClick={() => void handleCopyQuickSetup(preset)}
+                    className={cn(
+                      'inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border px-2 font-mono text-[10px] font-semibold transition-colors',
+                      copiedPreset === preset
+                        ? 'border-emerald-600 bg-emerald-600 text-white'
+                        : 'border-[var(--fx-hair2)] bg-[var(--fx-paper)] text-[var(--fx-ink)] hover:border-[#ff4f1f] hover:text-[#ff4f1f]'
+                    )}
+                  >
+                    {copiedPreset === preset ? (
+                      <Check className='size-2.5' aria-hidden='true' />
+                    ) : (
+                      <Copy className='size-2.5' aria-hidden='true' />
+                    )}
+                    {copiedPreset === preset ? t('Copied!') : label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

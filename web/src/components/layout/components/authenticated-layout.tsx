@@ -17,10 +17,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { CommandMenu } from '@/components/command-menu'
+import { useConsoleSkin } from '@/components/console-fridge/use-console-skin'
 
 import '@/components/console-fridge/console-fridge.css'
-import { useConsoleSkin } from '@/components/console-fridge/use-console-skin'
 import { AnimatedOutlet } from '@/components/page-transition'
+import { SiteBroadcastModal } from '@/components/site-broadcast-modal'
 import { SkipToMain } from '@/components/skip-to-main'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { LayoutProvider } from '@/context/layout-provider'
@@ -66,6 +67,7 @@ function AuthenticatedShell(props: AuthenticatedLayoutProps) {
           </div>
         </SidebarProvider>
         <CommandMenu />
+        <SiteBroadcastModal />
       </SearchProvider>
     </LayoutProvider>
   )

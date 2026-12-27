@@ -16,17 +16,19 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import {
   ArrowLeft,
+  Calculator,
   CalendarClock,
   FileText,
   Layers,
   Maximize2,
   Pin,
+  Play,
   Sparkles,
 } from 'lucide-react'
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
@@ -44,6 +46,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { PluginIcon } from '@/features/task-plugins/components/plugin-icon'
+import { formatBillingCurrencyFromUSD } from '@/lib/currency'
 import { getLobeIcon } from '@/lib/lobe-icon'
 import { cn } from '@/lib/utils'
 import { useSystemConfigStore } from '@/stores/system-config-store'
@@ -73,6 +76,7 @@ import {
   withPluginPricing,
 } from '../lib/plugin-pricing'
 import {
+  calculateTokenPrice,
   formatFixedPrice,
   formatGroupPrice,
   formatOfficialPrice,
@@ -1599,6 +1603,153 @@ function ProviderGroupPricingSection(
   )
 }
 
+function ModelQuickEstimator(props: {
+  model: PricingModel
+  groupRatio: number
+  groupLabel?: string
+  priceRate: number
+  usdExchangeRate: number
+  showRechargePrice: boolean
+}) {
+  const { t } = useTranslation()
+  const [inputK, setInputK] = useState(4)
+  const [outputK, setOutputK] = useState(1)
+  const [callsPerDay, setCallsPerDay] = useState(50)
+
+  const isToken = isTokenBasedModel(props.model)
+  const ratio = props.groupRatio || 1
+
+  let perCallUsd = 0
+  if (isToken) {
+    const inPer1M = calculateTokenPrice(props.model, 'input', 1) * ratio
+    const outPer1M = calculateTokenPrice(props.model, 'output', 1) * ratio
+    perCallUsd = (inputK / 1000) * inPer1M + (outputK / 1000) * outPer1M
+  } else {
+    perCallUsd = (Number(props.model.model_price) || 0) * ratio
+  }
+
+  const adjustedPerCallUsd = props.showRechargePrice
+    ? (perCallUsd * props.priceRate) / (props.usdExchangeRate || 1)
+    : perCallUsd
+  const perCallDisplay = formatBillingCurrencyFromUSD(adjustedPerCallUsd, {
+    digitsLarge: 4,
+    digitsSmall: 6,
+    abbreviate: false,
+  })
+  const monthlyDisplay = formatBillingCurrencyFromUSD(
+    adjustedPerCallUsd * callsPerDay * 30,
+    {
+      digitsLarge: 2,
+      digitsSmall: 4,
+      abbreviate: false,
+    }
+  )
+
+  return (
+    <section className='pz-sec'>
+      <div className='flex flex-wrap items-center justify-between gap-2'>
+        <SectionTitle>
+          <span className='inline-flex items-center gap-1.5'>
+            <Calculator className='size-3.5' aria-hidden='true' />
+            {t('Cost Estimator')}
+            {props.groupLabel ? ` · ${props.groupLabel}` : ''}
+          </span>
+        </SectionTitle>
+        <Link
+          to='/playground'
+          className='inline-flex h-7 items-center gap-1.5 rounded-lg bg-[#ff4f1f] px-3 font-mono text-[11px] font-bold text-white shadow-xs transition-colors hover:bg-[#141413]'
+        >
+          <Play className='size-3' aria-hidden='true' />
+          {t('Try in Playground')}
+        </Link>
+      </div>
+
+      <div className='mt-2.5 rounded-2xl border border-black/10 bg-[#f4f1ea]/70 p-4 dark:border-white/12 dark:bg-[#141413]'>
+        {isToken ? (
+          <div className='grid gap-3 sm:grid-cols-3'>
+            <label className='flex flex-col gap-1 text-xs'>
+              <span className='font-mono text-[10.5px] opacity-70'>
+                {t('Input')} ({inputK}K tokens)
+              </span>
+              <input
+                type='range'
+                min={1}
+                max={128}
+                step={1}
+                value={inputK}
+                onChange={(e) => setInputK(Number(e.target.value))}
+                className='accent-[#ff4f1f]'
+              />
+            </label>
+            <label className='flex flex-col gap-1 text-xs'>
+              <span className='font-mono text-[10.5px] opacity-70'>
+                {t('Output')} ({outputK}K tokens)
+              </span>
+              <input
+                type='range'
+                min={1}
+                max={32}
+                step={1}
+                value={outputK}
+                onChange={(e) => setOutputK(Number(e.target.value))}
+                className='accent-[#ff4f1f]'
+              />
+            </label>
+            <label className='flex flex-col gap-1 text-xs'>
+              <span className='font-mono text-[10.5px] opacity-70'>
+                {t('Requests / day')} ({callsPerDay})
+              </span>
+              <input
+                type='range'
+                min={10}
+                max={1000}
+                step={10}
+                value={callsPerDay}
+                onChange={(e) => setCallsPerDay(Number(e.target.value))}
+                className='accent-[#ff4f1f]'
+              />
+            </label>
+          </div>
+        ) : (
+          <label className='flex flex-col gap-1 text-xs'>
+            <span className='font-mono text-[10.5px] opacity-70'>
+              {t('Requests / day')} ({callsPerDay})
+            </span>
+            <input
+              type='range'
+              min={10}
+              max={1000}
+              step={10}
+              value={callsPerDay}
+              onChange={(e) => setCallsPerDay(Number(e.target.value))}
+              className='accent-[#ff4f1f]'
+            />
+          </label>
+        )}
+
+        <div className='mt-3.5 grid grid-cols-2 gap-3 border-t border-dashed border-black/12 pt-3 dark:border-white/12'>
+          <div>
+            <div className='font-mono text-[10px] uppercase opacity-60'>
+              {t('Est. per request')}
+            </div>
+            <div className='mt-0.5 font-mono text-lg font-bold text-[#ff4f1f] tabular-nums'>
+              {perCallDisplay}
+            </div>
+          </div>
+          <div>
+            <div className='font-mono text-[10px] uppercase opacity-60'>
+              {t('Est. monthly (30d)')}
+            </div>
+            <div className='mt-0.5 font-mono text-lg font-bold tabular-nums'>
+              {monthlyDisplay}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 const TAB_VALUES = ['overview', 'performance', 'api'] as const
 type TabValue = (typeof TAB_VALUES)[number]
 
@@ -1731,7 +1882,15 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
             <ModelDetailsPerformance model={props.model} />
           </TabsContent>
 
-          <TabsContent value='api' className='outline-none'>
+          <TabsContent value='api' className='space-y-5 outline-none'>
+            <ModelQuickEstimator
+              model={baseModel}
+              groupRatio={activeGroup?.ratio ?? 1}
+              groupLabel={activeGroup?.label}
+              priceRate={props.priceRate}
+              usdExchangeRate={props.usdExchangeRate}
+              showRechargePrice={showRechargePrice}
+            />
             <ModelDetailsApi
               model={props.model}
               endpointMap={props.endpointMap}

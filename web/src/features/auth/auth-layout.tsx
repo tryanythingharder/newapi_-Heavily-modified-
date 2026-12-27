@@ -120,7 +120,7 @@ export function AuthLayout(props: AuthLayoutProps) {
   const { t } = useTranslation()
   const tone = props.tone ?? 'orange'
   return (
-    <PageShell className='au-page'>
+    <PageShell className='au-page' broadcast={false}>
       <Door tone={tone} className='au-door' aria-labelledby='auth-door-title'>
         <div className='au-poster'>
           <span className='fz-lat' aria-hidden='true'>
