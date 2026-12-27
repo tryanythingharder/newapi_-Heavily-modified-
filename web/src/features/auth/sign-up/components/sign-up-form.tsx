@@ -47,6 +47,7 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { register, wechatLoginByCode } from '@/features/auth/api'
+import { useAuthMascot } from '@/features/auth/components/auth-mascot-context'
 import { LegalConsent } from '@/features/auth/components/legal-consent'
 import { OAuthProviders } from '@/features/auth/components/oauth-providers'
 import { WeChatCodeDialog } from '@/features/auth/components/wechat-code-dialog'
@@ -69,6 +70,7 @@ export function SignUpForm({
   ...props
 }: React.HTMLAttributes<HTMLFormElement>) {
   const { t } = useTranslation()
+  const { setFormSignal } = useAuthMascot()
   const [isLoading, setIsLoading] = useState(false)
   const [verificationCode, setVerificationCode] = useState('')
   const [agreedToLegal, setAgreedToLegal] = useState(false)
@@ -302,6 +304,11 @@ export function SignUpForm({
                   autoCapitalize='none'
                   spellCheck={false}
                   {...field}
+                  onFocus={() => setFormSignal('username')}
+                  onBlur={() => {
+                    field.onBlur()
+                    setFormSignal('idle')
+                  }}
                 />
               </FormControl>
               <FormMessage />
@@ -321,6 +328,14 @@ export function SignUpForm({
                   placeholder={t('Enter password (8–128 characters)')}
                   autoComplete='new-password'
                   {...field}
+                  onFocus={() => setFormSignal('password')}
+                  onBlur={() => {
+                    field.onBlur()
+                    setFormSignal('idle')
+                  }}
+                  onVisibilityChange={(visible) =>
+                    setFormSignal(visible ? 'password-peek' : 'password')
+                  }
                 />
               </FormControl>
               <PasswordStrength
@@ -344,6 +359,14 @@ export function SignUpForm({
                   placeholder={t('Confirm password')}
                   autoComplete='new-password'
                   {...field}
+                  onFocus={() => setFormSignal('password')}
+                  onBlur={() => {
+                    field.onBlur()
+                    setFormSignal('idle')
+                  }}
+                  onVisibilityChange={(visible) =>
+                    setFormSignal(visible ? 'password-peek' : 'password')
+                  }
                 />
               </FormControl>
               <PasswordConfirmationStatus

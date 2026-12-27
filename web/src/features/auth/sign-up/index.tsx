@@ -41,6 +41,7 @@ export function SignUp() {
         'Sign up to create API keys and call every listed model. Pay as you go, with public prices and ratios.'
       )}
       figures
+      mascot='sign-up'
       pin='#2f6bd9'
       noteKicker={t('Sign up')}
       noteAside={

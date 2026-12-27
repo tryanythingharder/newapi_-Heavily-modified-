@@ -960,4 +960,17 @@ export const STATIC_I18N_KEYS = [
   'Reasoning',
   'Long context',
   'Integration',
+  // Auth tavern bartender mascot dynamic speech lines.
+  'First round is on the house — grab a key and pull up a stool!',
+  'Welcome back! One key unlocks every model on tap tonight.',
+  'Whoa— room is spinning! Hit sober up before I spill the tokens!',
+  'Cheers! Tap a shot glass below if you dare test your luck~',
+  'H-hey! Stop poking the bartender, my bow tie is crooked!',
+  'Looking at my key brooch? Sign in and you get your own!',
+  '¥1 = $1, failed requests cost zero — best deal in the tavern.',
+  'Busted! That was the fiery house special — cheeks are burning!',
+  'Clean sweep! Dodged the spicy shot — cheers to sharp instincts!',
+  'Safe sparkling fizz! Wanna push your luck on another glass?',
+  'Glasses shuffled! Two sparkling fizzes, one fiery shot~',
+  'Phew, ice water worked! Back on duty and ready to pour.',
 ] as const

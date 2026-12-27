@@ -34,6 +34,9 @@ import { useStatus } from '@/hooks/use-status'
 import { toIntlLocale } from '@/i18n/languages'
 import { formatNumber } from '@/lib/format'
 
+import { AuthMascotProvider } from './components/auth-mascot-provider'
+import { AuthTavernMascot } from './components/auth-tavern-mascot'
+
 type AuthLayoutProps = {
   /** The pinned note's content (form, status, result). */
   children: ReactNode
@@ -58,6 +61,8 @@ type AuthLayoutProps = {
   pin?: string
   /** Show the three live service figures on the door (sign in / sign up). */
   figures?: boolean
+  /** Render the interactive tavern bartender mascot on sign-in / sign-up. */
+  mascot?: 'sign-in' | 'sign-up'
 }
 
 /** Real uptime in days from /api/status.start_time; 0 when unknown. */
@@ -119,9 +124,13 @@ function ServiceFigures() {
 export function AuthLayout(props: AuthLayoutProps) {
   const { t } = useTranslation()
   const tone = props.tone ?? 'orange'
-  return (
+  const inner = (
     <PageShell className='au-page' broadcast={false}>
-      <Door tone={tone} className='au-door' aria-labelledby='auth-door-title'>
+      <Door
+        tone={tone}
+        className={props.mascot ? 'au-door has-mascot' : 'au-door'}
+        aria-labelledby='auth-door-title'
+      >
         <div className='au-poster'>
           <span className='fz-lat' aria-hidden='true'>
             {props.latin ?? 'ONE KEY. EVERY MODEL.'}
@@ -135,6 +144,7 @@ export function AuthLayout(props: AuthLayoutProps) {
           </h1>
           {props.text && <p className='fz-sub au-sub'>{props.text}</p>}
           {props.figures && <ServiceFigures />}
+          {props.mascot && <AuthTavernMascot mode={props.mascot} />}
         </div>
         <div className='au-note-wrap'>
           <PaperCard
@@ -165,4 +175,6 @@ export function AuthLayout(props: AuthLayoutProps) {
       </Door>
     </PageShell>
   )
+
+  return props.mascot ? <AuthMascotProvider>{inner}</AuthMascotProvider> : inner
 }

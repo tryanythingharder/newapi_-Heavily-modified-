@@ -44,6 +44,7 @@ export function SignIn() {
         'Sign in to create keys, watch usage and top up. Every listed model is ready, with public prices and ratios.'
       )}
       figures
+      mascot='sign-in'
       noteKicker={t('Sign in')}
       noteAside={
         showRegister && (

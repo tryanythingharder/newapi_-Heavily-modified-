@@ -38,6 +38,7 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { login, wechatLoginByCode } from '@/features/auth/api'
+import { useAuthMascot } from '@/features/auth/components/auth-mascot-context'
 import { LegalConsent } from '@/features/auth/components/legal-consent'
 import { OAuthProviders } from '@/features/auth/components/oauth-providers'
 import { WeChatCodeDialog } from '@/features/auth/components/wechat-code-dialog'
@@ -65,6 +66,7 @@ export function UserAuthForm({
   ...props
 }: AuthFormProps) {
   const { t } = useTranslation()
+  const { setFormSignal } = useAuthMascot()
   const [isLoading, setIsLoading] = useState(false)
   const [wechatCode, setWeChatCode] = useState('')
   const [agreedToLegal, setAgreedToLegal] = useState(false)
@@ -353,6 +355,11 @@ export function UserAuthForm({
                       autoCapitalize='none'
                       spellCheck={false}
                       {...field}
+                      onFocus={() => setFormSignal('username')}
+                      onBlur={() => {
+                        field.onBlur()
+                        setFormSignal('idle')
+                      }}
                     />
                   </FormControl>
                   <FormMessage />
@@ -377,6 +384,14 @@ export function UserAuthForm({
                       placeholder={t('Enter password')}
                       autoComplete='current-password'
                       {...field}
+                      onFocus={() => setFormSignal('password')}
+                      onBlur={() => {
+                        field.onBlur()
+                        setFormSignal('idle')
+                      }}
+                      onVisibilityChange={(visible) =>
+                        setFormSignal(visible ? 'password-peek' : 'password')
+                      }
                     />
                   </FormControl>
                   <FormMessage />
