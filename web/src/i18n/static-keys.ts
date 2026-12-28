@@ -932,4 +932,6 @@ export const STATIC_I18N_KEYS = [
   'Reasoning',
   'Long context',
   'Integration',
+  // Header navigation settings: canvas site URL validation message (zod).
+  'Enter a full http:// or https:// address',
 ] as const

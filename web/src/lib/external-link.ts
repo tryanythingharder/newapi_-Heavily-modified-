@@ -16,15 +16,18 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { InfiniteCanvasFrame } from './infinite-canvas-frame'
 
-// Standalone public entry (top navbar). The console-embedded variant lives at
-// /playground-canvas and reuses the same frame.
-export function InfiniteCanvas() {
-  // 创作台自带侧栏与顶栏，这里不再套主站公共导航，避免两层导航叠在一起。
-  return (
-    <div className='relative h-svh w-full overflow-hidden bg-background text-foreground'>
-      <InfiniteCanvasFrame />
-    </div>
-  )
+/**
+ * Anchor attributes for a navigation link to another site.
+ *
+ * Links default to a new tab. A `sameTab` link (such as the canvas site, which
+ * is part of the same product) replaces the current page instead; `noopener`
+ * still keeps the destination from reaching back through `window.opener`.
+ */
+export function externalLinkProps(link: { sameTab?: boolean }): {
+  target?: '_blank'
+  rel: string
+} {
+  if (link.sameTab) return { rel: 'noopener' }
+  return { target: '_blank', rel: 'noopener noreferrer' }
 }

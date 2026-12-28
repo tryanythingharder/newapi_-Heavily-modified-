@@ -27,9 +27,11 @@ import {
   FormControl,
   FormDescription,
   FormField,
+  FormItem,
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 
 import {
@@ -57,8 +59,13 @@ const headerNavSchema = z.object({
   rankingsRequireAuth: z.boolean(),
   imagePlaygroundEnabled: z.boolean(),
   imagePlaygroundRequireAuth: z.boolean(),
-  infiniteCanvasEnabled: z.boolean(),
-  infiniteCanvasRequireAuth: z.boolean(),
+  canvasEnabled: z.boolean(),
+  canvasUrl: z
+    .string()
+    .trim()
+    .refine((value) => value === '' || /^https?:\/\/[^\s/]+/i.test(value), {
+      message: 'Enter a full http:// or https:// address',
+    }),
   detectionEnabled: z.boolean(),
   detectionRequireAuth: z.boolean(),
   docs: z.boolean(),
@@ -66,6 +73,7 @@ const headerNavSchema = z.object({
 })
 
 type HeaderNavFormValues = z.infer<typeof headerNavSchema>
+type HeaderNavSwitchKey = Exclude<keyof HeaderNavFormValues, 'canvasUrl'>
 
 type HeaderNavigationSectionProps = {
   config: HeaderNavModulesConfig
@@ -103,14 +111,11 @@ const toFormValues = (config: HeaderNavModulesConfig): HeaderNavFormValues => ({
     config.imagePlayground?.requireAuth === undefined
       ? HEADER_NAV_DEFAULT.imagePlayground.requireAuth
       : Boolean(config.imagePlayground.requireAuth),
-  infiniteCanvasEnabled:
-    config.infiniteCanvas?.enabled === undefined
-      ? HEADER_NAV_DEFAULT.infiniteCanvas.enabled
-      : Boolean(config.infiniteCanvas.enabled),
-  infiniteCanvasRequireAuth:
-    config.infiniteCanvas?.requireAuth === undefined
-      ? HEADER_NAV_DEFAULT.infiniteCanvas.requireAuth
-      : Boolean(config.infiniteCanvas.requireAuth),
+  canvasEnabled:
+    config.canvas?.enabled === undefined
+      ? HEADER_NAV_DEFAULT.canvas.enabled
+      : Boolean(config.canvas.enabled),
+  canvasUrl: config.canvas?.url ?? HEADER_NAV_DEFAULT.canvas.url,
   detectionEnabled:
     config.detection?.enabled === undefined
       ? HEADER_NAV_DEFAULT.detection.enabled
@@ -166,10 +171,9 @@ export function HeaderNavigationSection({
         enabled: values.imagePlaygroundEnabled,
         requireAuth: values.imagePlaygroundRequireAuth,
       },
-      infiniteCanvas: {
-        ...(config.infiniteCanvas ?? HEADER_NAV_DEFAULT.infiniteCanvas),
-        enabled: values.infiniteCanvasEnabled,
-        requireAuth: values.infiniteCanvasRequireAuth,
+      canvas: {
+        enabled: values.canvasEnabled,
+        url: values.canvasUrl.trim(),
       },
       detection: {
         ...(config.detection ?? HEADER_NAV_DEFAULT.detection),
@@ -194,7 +198,7 @@ export function HeaderNavigationSection({
   }
 
   const simpleModules: Array<{
-    key: keyof HeaderNavFormValues
+    key: HeaderNavSwitchKey
     title: string
     description: string
   }> = [
@@ -221,13 +225,12 @@ export function HeaderNavigationSection({
   ]
 
   const accessModules: Array<{
-    enabledKey: keyof HeaderNavFormValues
-    requireAuthKey: keyof HeaderNavFormValues
+    enabledKey: HeaderNavSwitchKey
+    requireAuthKey: HeaderNavSwitchKey
     requireAuthDependsOn:
       | 'pricingEnabled'
       | 'rankingsEnabled'
       | 'imagePlaygroundEnabled'
-      | 'infiniteCanvasEnabled'
       | 'detectionEnabled'
     title: string
     description: string
@@ -265,17 +268,6 @@ export function HeaderNavigationSection({
       requireAuthTitle: t('Require login to use the image playground'),
       requireAuthDescription: t(
         'Visitors must authenticate before accessing the image playground.'
-      ),
-    },
-    {
-      enabledKey: 'infiniteCanvasEnabled',
-      requireAuthKey: 'infiniteCanvasRequireAuth',
-      requireAuthDependsOn: 'infiniteCanvasEnabled',
-      title: t('AI Studio'),
-      description: t('Embedded node canvas workbench for image and video generation.'),
-      requireAuthTitle: t('Require login to use the infinite canvas'),
-      requireAuthDescription: t(
-        'Visitors must authenticate before accessing the infinite canvas.'
       ),
     },
     {
@@ -376,6 +368,60 @@ export function HeaderNavigationSection({
                 />
               </SettingsControlGroup>
             ))}
+
+            <SettingsControlGroup>
+              <FormField
+                control={form.control}
+                name='canvasEnabled'
+                render={({ field }) => (
+                  <SettingsSwitchItem>
+                    <SettingsSwitchContent>
+                      <FormLabel>{t('Canvas')}</FormLabel>
+                      <FormDescription>
+                        {t(
+                          'Link to the canvas site in the header and sidebar. Opens in the same tab.'
+                        )}
+                      </FormDescription>
+                    </SettingsSwitchContent>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </SettingsSwitchItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name='canvasUrl'
+                render={({ field }) => (
+                  <SettingsControlChildren>
+                    <FormItem className='py-2'>
+                      <FormLabel>{t('Canvas site URL')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          type='url'
+                          inputMode='url'
+                          placeholder='https://canvas.example.com'
+                          autoComplete='off'
+                          {...field}
+                          disabled={!form.watch('canvasEnabled')}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {t(
+                          'Leave empty to hide the entry. Only http:// and https:// addresses are used.'
+                        )}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  </SettingsControlChildren>
+                )}
+              />
+            </SettingsControlGroup>
           </div>
         </SettingsForm>
       </Form>

@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
 
+import { externalLinkProps } from '@/lib/external-link'
 import { cn } from '@/lib/utils'
 
 import type { TopNavLink } from '../types'
@@ -42,8 +43,7 @@ export function NavLinkItem({ link, className }: NavLinkItemProps) {
     return (
       <a
         href={link.href}
-        target='_blank'
-        rel='noopener noreferrer'
+        {...externalLinkProps(link)}
         className={linkClassName}
         aria-disabled={link.disabled}
       >

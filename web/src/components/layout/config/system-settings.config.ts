@@ -21,7 +21,6 @@ import {
   Box,
   Route,
   CreditCard,
-  HardDrive,
   Layout,
   Settings,
   Shield,
@@ -93,11 +92,6 @@ function getSystemSettingsNavGroups(
           title: t('Console Content'),
           icon: Layout,
           items: getContentSectionNavItems(t),
-        },
-        {
-          title: t('Creative Services'),
-          icon: HardDrive,
-          items: [{ title: t('Object storage'), url: '/system-settings/creative/storage' }],
         },
         {
           title: t('Operations'),

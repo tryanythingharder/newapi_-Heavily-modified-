@@ -46,7 +46,10 @@ import { useTranslation } from 'react-i18next'
 
 import type { SidebarBadges, SidebarData } from '@/components/layout/types'
 import { useStatus } from '@/hooks/use-status'
-import { parseHeaderNavModulesFromStatus } from '@/lib/nav-modules'
+import {
+  parseHeaderNavModulesFromStatus,
+  resolveCanvasUrl,
+} from '@/lib/nav-modules'
 import { ROLE } from '@/lib/roles'
 
 /**
@@ -61,6 +64,7 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
 
   const modules = parseHeaderNavModulesFromStatus(status)
   const detectionEnabled = Boolean(status?.detection_enabled)
+  const canvasUrl = resolveCanvasUrl(modules.canvas)
 
   return {
     navGroups: [
@@ -73,7 +77,7 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             url: '/playground',
             icon: FlaskConical,
           },
-          ...(!modules.infiniteCanvas.enabled && modules.imagePlayground.enabled
+          ...(modules.imagePlayground.enabled
             ? [
                 {
                   title: t('Image Playground'),
@@ -82,12 +86,12 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
                 },
               ]
             : []),
-          ...(modules.infiniteCanvas.enabled
+          ...(canvasUrl
             ? [
                 {
-                  title: t('AI Studio'),
-                  url: '/playground-canvas',
-                  activeUrls: ['/playground-image'],
+                  title: t('Canvas'),
+                  url: canvasUrl,
+                  external: true,
                   icon: Frame,
                 },
               ]

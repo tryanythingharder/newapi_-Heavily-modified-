@@ -21,17 +21,23 @@ export type HeaderNavAccessConfig = {
   requireAuth: boolean
 }
 
+/** Link to the separately deployed canvas site; hidden while `url` is empty. */
+export type HeaderNavCanvasConfig = {
+  enabled: boolean
+  url: string
+}
+
 export type HeaderNavModulesConfig = {
   home: boolean
   console: boolean
   pricing: HeaderNavAccessConfig
   rankings: HeaderNavAccessConfig
   imagePlayground: HeaderNavAccessConfig
-  infiniteCanvas: HeaderNavAccessConfig
+  canvas: HeaderNavCanvasConfig
   detection: HeaderNavAccessConfig
   docs: boolean
   about: boolean
-  [key: string]: boolean | HeaderNavAccessConfig
+  [key: string]: boolean | HeaderNavAccessConfig | HeaderNavCanvasConfig
 }
 
 export type SidebarSectionConfig = {
@@ -56,9 +62,9 @@ export const HEADER_NAV_DEFAULT: HeaderNavModulesConfig = {
     enabled: true,
     requireAuth: false,
   },
-  infiniteCanvas: {
+  canvas: {
     enabled: true,
-    requireAuth: false,
+    url: '',
   },
   detection: {
     enabled: true,
@@ -118,7 +124,7 @@ const cloneHeaderNavDefault = (): HeaderNavModulesConfig => ({
   pricing: { ...HEADER_NAV_DEFAULT.pricing },
   rankings: { ...HEADER_NAV_DEFAULT.rankings },
   imagePlayground: { ...HEADER_NAV_DEFAULT.imagePlayground },
-  infiniteCanvas: { ...HEADER_NAV_DEFAULT.infiniteCanvas },
+  canvas: { ...HEADER_NAV_DEFAULT.canvas },
   detection: { ...HEADER_NAV_DEFAULT.detection },
 })
 
@@ -146,6 +152,20 @@ const parseAccessModule = (
   return { ...fallback }
 }
 
+const parseCanvasModule = (
+  raw: unknown,
+  fallback: HeaderNavCanvasConfig
+): HeaderNavCanvasConfig => {
+  if (!raw || typeof raw !== 'object') {
+    return { enabled: toBoolean(raw, fallback.enabled), url: fallback.url }
+  }
+  const record = raw as Record<string, unknown>
+  return {
+    enabled: toBoolean(record.enabled, fallback.enabled),
+    url: typeof record.url === 'string' ? record.url.trim() : fallback.url,
+  }
+}
+
 const cloneSidebarDefault = (): SidebarModulesAdminConfig =>
   Object.entries(SIDEBAR_MODULES_DEFAULT).reduce<SidebarModulesAdminConfig>(
     (acc, [section, config]) => {
@@ -169,7 +189,7 @@ export function parseHeaderNavModules(
       pricing: { ...base.pricing },
       rankings: { ...base.rankings },
       imagePlayground: { ...base.imagePlayground },
-      infiniteCanvas: { ...base.infiniteCanvas },
+      canvas: { ...base.canvas },
       detection: { ...base.detection },
     }
 
@@ -186,8 +206,8 @@ export function parseHeaderNavModules(
         result.imagePlayground = parseAccessModule(raw, base.imagePlayground)
         return
       }
-      if (key === 'infiniteCanvas') {
-        result.infiniteCanvas = parseAccessModule(raw, base.infiniteCanvas)
+      if (key === 'canvas') {
+        result.canvas = parseCanvasModule(raw, base.canvas)
         return
       }
       if (key === 'detection') {

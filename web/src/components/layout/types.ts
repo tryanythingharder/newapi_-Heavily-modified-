@@ -41,6 +41,8 @@ type BaseNavItem = {
  */
 export type NavLink = BaseNavItem & {
   url: LinkProps['to'] | (string & {})
+  /** Absolute URL of another site, opened in the same tab. */
+  external?: boolean
   items?: never
   type?: never
 }
@@ -97,6 +99,8 @@ export type TopNavLink = {
   disabled?: boolean
   requiresAuth?: boolean
   external?: boolean
+  /** External link that replaces the current page instead of opening a tab. */
+  sameTab?: boolean
 }
 
 /**

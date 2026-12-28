@@ -58,6 +58,7 @@ import {
   type AnnouncementItem,
 } from '@/lib/announcements'
 import { getUserAvatarFallback, getUserAvatarStyle } from '@/lib/avatar'
+import { externalLinkProps } from '@/lib/external-link'
 import { ROLE } from '@/lib/roles'
 import { formatDateTimeObject } from '@/lib/time'
 import { useAuthStore, type AuthUser } from '@/stores/auth-store'
@@ -109,8 +110,7 @@ function NavSticker(props: {
       <a
         href={link.href}
         title={t(link.title)}
-        target='_blank'
-        rel='noopener noreferrer'
+        {...externalLinkProps(link)}
         aria-disabled={link.disabled}
         tabIndex={link.disabled ? -1 : undefined}
         onClick={props.onClick}

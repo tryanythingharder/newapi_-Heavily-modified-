@@ -31,7 +31,6 @@ import { Route as AuthenticatedSystemSettingsRouteRouteImport } from './routes/_
 import { Route as AboutIndexRouteImport } from './routes/about/index'
 import { Route as DetectionIndexRouteImport } from './routes/detection/index'
 import { Route as ImagePlaygroundIndexRouteImport } from './routes/image-playground/index'
-import { Route as InfiniteCanvasIndexRouteImport } from './routes/infinite-canvas/index'
 import { Route as OauthProviderRouteImport } from './routes/oauth/$provider'
 import { Route as PricingIndexRouteImport } from './routes/pricing/index'
 import { Route as RankingsIndexRouteImport } from './routes/rankings/index'
@@ -46,7 +45,6 @@ import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenti
 import { Route as AuthenticatedKeysIndexRouteImport } from './routes/_authenticated/keys/index'
 import { Route as AuthenticatedModelsIndexRouteImport } from './routes/_authenticated/models/index'
 import { Route as AuthenticatedModelsSectionRouteImport } from './routes/_authenticated/models/$section'
-import { Route as AuthenticatedPlaygroundCanvasIndexRouteImport } from './routes/_authenticated/playground-canvas/index'
 import { Route as AuthenticatedPlaygroundImageIndexRouteImport } from './routes/_authenticated/playground-image/index'
 import { Route as AuthenticatedPlaygroundIndexRouteImport } from './routes/_authenticated/playground/index'
 import { Route as AuthenticatedProfileIndexRouteImport } from './routes/_authenticated/profile/index'
@@ -68,7 +66,6 @@ import { Route as AuthenticatedSystemSettingsBillingIndexRouteImport } from './r
 import { Route as AuthenticatedSystemSettingsBillingSectionRouteImport } from './routes/_authenticated/system-settings/billing/$section'
 import { Route as AuthenticatedSystemSettingsContentIndexRouteImport } from './routes/_authenticated/system-settings/content/index'
 import { Route as AuthenticatedSystemSettingsContentSectionRouteImport } from './routes/_authenticated/system-settings/content/$section'
-import { Route as AuthenticatedSystemSettingsCreativeStorageRouteImport } from './routes/_authenticated/system-settings/creative/storage'
 import { Route as AuthenticatedSystemSettingsModelsIndexRouteImport } from './routes/_authenticated/system-settings/models/index'
 import { Route as AuthenticatedSystemSettingsModelsSectionRouteImport } from './routes/_authenticated/system-settings/models/$section'
 import { Route as AuthenticatedSystemSettingsOperationsIndexRouteImport } from './routes/_authenticated/system-settings/operations/index'
@@ -189,11 +186,6 @@ const ImagePlaygroundIndexRoute = ImagePlaygroundIndexRouteImport.update({
   path: '/image-playground/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const InfiniteCanvasIndexRoute = InfiniteCanvasIndexRouteImport.update({
-  id: '/infinite-canvas/',
-  path: '/infinite-canvas/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const OauthProviderRoute = OauthProviderRouteImport.update({
   id: '/oauth/$provider',
   path: '/oauth/$provider',
@@ -269,12 +261,6 @@ const AuthenticatedModelsSectionRoute =
   AuthenticatedModelsSectionRouteImport.update({
     id: '/models/$section',
     path: '/models/$section',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedPlaygroundCanvasIndexRoute =
-  AuthenticatedPlaygroundCanvasIndexRouteImport.update({
-    id: '/playground-canvas/',
-    path: '/playground-canvas/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedPlaygroundImageIndexRoute =
@@ -401,12 +387,6 @@ const AuthenticatedSystemSettingsContentSectionRoute =
     path: '/content/$section',
     getParentRoute: () => AuthenticatedSystemSettingsRouteRoute,
   } as any)
-const AuthenticatedSystemSettingsCreativeStorageRoute =
-  AuthenticatedSystemSettingsCreativeStorageRouteImport.update({
-    id: '/creative/storage',
-    path: '/creative/storage',
-    getParentRoute: () => AuthenticatedSystemSettingsRouteRoute,
-  } as any)
 const AuthenticatedSystemSettingsModelsIndexRoute =
   AuthenticatedSystemSettingsModelsIndexRouteImport.update({
     id: '/models/',
@@ -490,7 +470,6 @@ export interface FileRoutesByFullPath {
   '/about/': typeof AboutIndexRoute
   '/detection/': typeof DetectionIndexRoute
   '/image-playground/': typeof ImagePlaygroundIndexRoute
-  '/infinite-canvas/': typeof InfiniteCanvasIndexRoute
   '/pricing/': typeof PricingIndexRoute
   '/rankings/': typeof RankingsIndexRoute
   '/setup/': typeof SetupIndexRoute
@@ -506,7 +485,6 @@ export interface FileRoutesByFullPath {
   '/detection-manage/': typeof AuthenticatedDetectionManageIndexRoute
   '/keys/': typeof AuthenticatedKeysIndexRoute
   '/models/': typeof AuthenticatedModelsIndexRoute
-  '/playground-canvas/': typeof AuthenticatedPlaygroundCanvasIndexRoute
   '/playground-image/': typeof AuthenticatedPlaygroundImageIndexRoute
   '/playground/': typeof AuthenticatedPlaygroundIndexRoute
   '/profile/': typeof AuthenticatedProfileIndexRoute
@@ -523,7 +501,6 @@ export interface FileRoutesByFullPath {
   '/system-settings/auth/$section': typeof AuthenticatedSystemSettingsAuthSectionRoute
   '/system-settings/billing/$section': typeof AuthenticatedSystemSettingsBillingSectionRoute
   '/system-settings/content/$section': typeof AuthenticatedSystemSettingsContentSectionRoute
-  '/system-settings/creative/storage': typeof AuthenticatedSystemSettingsCreativeStorageRoute
   '/system-settings/models/$section': typeof AuthenticatedSystemSettingsModelsSectionRoute
   '/system-settings/operations/$section': typeof AuthenticatedSystemSettingsOperationsSectionRoute
   '/system-settings/request-policies/$section': typeof AuthenticatedSystemSettingsRequestPoliciesSectionRoute
@@ -559,7 +536,6 @@ export interface FileRoutesByTo {
   '/about': typeof AboutIndexRoute
   '/detection': typeof DetectionIndexRoute
   '/image-playground': typeof ImagePlaygroundIndexRoute
-  '/infinite-canvas': typeof InfiniteCanvasIndexRoute
   '/pricing': typeof PricingIndexRoute
   '/rankings': typeof RankingsIndexRoute
   '/setup': typeof SetupIndexRoute
@@ -575,7 +551,6 @@ export interface FileRoutesByTo {
   '/detection-manage': typeof AuthenticatedDetectionManageIndexRoute
   '/keys': typeof AuthenticatedKeysIndexRoute
   '/models': typeof AuthenticatedModelsIndexRoute
-  '/playground-canvas': typeof AuthenticatedPlaygroundCanvasIndexRoute
   '/playground-image': typeof AuthenticatedPlaygroundImageIndexRoute
   '/playground': typeof AuthenticatedPlaygroundIndexRoute
   '/profile': typeof AuthenticatedProfileIndexRoute
@@ -592,7 +567,6 @@ export interface FileRoutesByTo {
   '/system-settings/auth/$section': typeof AuthenticatedSystemSettingsAuthSectionRoute
   '/system-settings/billing/$section': typeof AuthenticatedSystemSettingsBillingSectionRoute
   '/system-settings/content/$section': typeof AuthenticatedSystemSettingsContentSectionRoute
-  '/system-settings/creative/storage': typeof AuthenticatedSystemSettingsCreativeStorageRoute
   '/system-settings/models/$section': typeof AuthenticatedSystemSettingsModelsSectionRoute
   '/system-settings/operations/$section': typeof AuthenticatedSystemSettingsOperationsSectionRoute
   '/system-settings/request-policies/$section': typeof AuthenticatedSystemSettingsRequestPoliciesSectionRoute
@@ -632,7 +606,6 @@ export interface FileRoutesById {
   '/about/': typeof AboutIndexRoute
   '/detection/': typeof DetectionIndexRoute
   '/image-playground/': typeof ImagePlaygroundIndexRoute
-  '/infinite-canvas/': typeof InfiniteCanvasIndexRoute
   '/pricing/': typeof PricingIndexRoute
   '/rankings/': typeof RankingsIndexRoute
   '/setup/': typeof SetupIndexRoute
@@ -648,7 +621,6 @@ export interface FileRoutesById {
   '/_authenticated/detection-manage/': typeof AuthenticatedDetectionManageIndexRoute
   '/_authenticated/keys/': typeof AuthenticatedKeysIndexRoute
   '/_authenticated/models/': typeof AuthenticatedModelsIndexRoute
-  '/_authenticated/playground-canvas/': typeof AuthenticatedPlaygroundCanvasIndexRoute
   '/_authenticated/playground-image/': typeof AuthenticatedPlaygroundImageIndexRoute
   '/_authenticated/playground/': typeof AuthenticatedPlaygroundIndexRoute
   '/_authenticated/profile/': typeof AuthenticatedProfileIndexRoute
@@ -665,7 +637,6 @@ export interface FileRoutesById {
   '/_authenticated/system-settings/auth/$section': typeof AuthenticatedSystemSettingsAuthSectionRoute
   '/_authenticated/system-settings/billing/$section': typeof AuthenticatedSystemSettingsBillingSectionRoute
   '/_authenticated/system-settings/content/$section': typeof AuthenticatedSystemSettingsContentSectionRoute
-  '/_authenticated/system-settings/creative/storage': typeof AuthenticatedSystemSettingsCreativeStorageRoute
   '/_authenticated/system-settings/models/$section': typeof AuthenticatedSystemSettingsModelsSectionRoute
   '/_authenticated/system-settings/operations/$section': typeof AuthenticatedSystemSettingsOperationsSectionRoute
   '/_authenticated/system-settings/request-policies/$section': typeof AuthenticatedSystemSettingsRequestPoliciesSectionRoute
@@ -704,7 +675,6 @@ export interface FileRouteTypes {
     | '/about/'
     | '/detection/'
     | '/image-playground/'
-    | '/infinite-canvas/'
     | '/pricing/'
     | '/rankings/'
     | '/setup/'
@@ -720,7 +690,6 @@ export interface FileRouteTypes {
     | '/detection-manage/'
     | '/keys/'
     | '/models/'
-    | '/playground-canvas/'
     | '/playground-image/'
     | '/playground/'
     | '/profile/'
@@ -737,7 +706,6 @@ export interface FileRouteTypes {
     | '/system-settings/auth/$section'
     | '/system-settings/billing/$section'
     | '/system-settings/content/$section'
-    | '/system-settings/creative/storage'
     | '/system-settings/models/$section'
     | '/system-settings/operations/$section'
     | '/system-settings/request-policies/$section'
@@ -773,7 +741,6 @@ export interface FileRouteTypes {
     | '/about'
     | '/detection'
     | '/image-playground'
-    | '/infinite-canvas'
     | '/pricing'
     | '/rankings'
     | '/setup'
@@ -789,7 +756,6 @@ export interface FileRouteTypes {
     | '/detection-manage'
     | '/keys'
     | '/models'
-    | '/playground-canvas'
     | '/playground-image'
     | '/playground'
     | '/profile'
@@ -806,7 +772,6 @@ export interface FileRouteTypes {
     | '/system-settings/auth/$section'
     | '/system-settings/billing/$section'
     | '/system-settings/content/$section'
-    | '/system-settings/creative/storage'
     | '/system-settings/models/$section'
     | '/system-settings/operations/$section'
     | '/system-settings/request-policies/$section'
@@ -845,7 +810,6 @@ export interface FileRouteTypes {
     | '/about/'
     | '/detection/'
     | '/image-playground/'
-    | '/infinite-canvas/'
     | '/pricing/'
     | '/rankings/'
     | '/setup/'
@@ -861,7 +825,6 @@ export interface FileRouteTypes {
     | '/_authenticated/detection-manage/'
     | '/_authenticated/keys/'
     | '/_authenticated/models/'
-    | '/_authenticated/playground-canvas/'
     | '/_authenticated/playground-image/'
     | '/_authenticated/playground/'
     | '/_authenticated/profile/'
@@ -878,7 +841,6 @@ export interface FileRouteTypes {
     | '/_authenticated/system-settings/auth/$section'
     | '/_authenticated/system-settings/billing/$section'
     | '/_authenticated/system-settings/content/$section'
-    | '/_authenticated/system-settings/creative/storage'
     | '/_authenticated/system-settings/models/$section'
     | '/_authenticated/system-settings/operations/$section'
     | '/_authenticated/system-settings/request-policies/$section'
@@ -909,7 +871,6 @@ export interface RootRouteChildren {
   AboutIndexRoute: typeof AboutIndexRoute
   DetectionIndexRoute: typeof DetectionIndexRoute
   ImagePlaygroundIndexRoute: typeof ImagePlaygroundIndexRoute
-  InfiniteCanvasIndexRoute: typeof InfiniteCanvasIndexRoute
   PricingIndexRoute: typeof PricingIndexRoute
   RankingsIndexRoute: typeof RankingsIndexRoute
   SetupIndexRoute: typeof SetupIndexRoute
@@ -1072,13 +1033,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ImagePlaygroundIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/infinite-canvas/': {
-      id: '/infinite-canvas/'
-      path: '/infinite-canvas'
-      fullPath: '/infinite-canvas/'
-      preLoaderRoute: typeof InfiniteCanvasIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/oauth/$provider': {
       id: '/oauth/$provider'
       path: '/oauth/$provider'
@@ -1175,13 +1129,6 @@ declare module '@tanstack/react-router' {
       path: '/models/$section'
       fullPath: '/models/$section'
       preLoaderRoute: typeof AuthenticatedModelsSectionRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/playground-canvas/': {
-      id: '/_authenticated/playground-canvas/'
-      path: '/playground-canvas'
-      fullPath: '/playground-canvas/'
-      preLoaderRoute: typeof AuthenticatedPlaygroundCanvasIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/playground-image/': {
@@ -1331,13 +1278,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSystemSettingsContentSectionRouteImport
       parentRoute: typeof AuthenticatedSystemSettingsRouteRoute
     }
-    '/_authenticated/system-settings/creative/storage': {
-      id: '/_authenticated/system-settings/creative/storage'
-      path: '/creative/storage'
-      fullPath: '/system-settings/creative/storage'
-      preLoaderRoute: typeof AuthenticatedSystemSettingsCreativeStorageRouteImport
-      parentRoute: typeof AuthenticatedSystemSettingsRouteRoute
-    }
     '/_authenticated/system-settings/models/': {
       id: '/_authenticated/system-settings/models/'
       path: '/models'
@@ -1442,7 +1382,6 @@ interface AuthenticatedSystemSettingsRouteRouteChildren {
   AuthenticatedSystemSettingsAuthSectionRoute: typeof AuthenticatedSystemSettingsAuthSectionRoute
   AuthenticatedSystemSettingsBillingSectionRoute: typeof AuthenticatedSystemSettingsBillingSectionRoute
   AuthenticatedSystemSettingsContentSectionRoute: typeof AuthenticatedSystemSettingsContentSectionRoute
-  AuthenticatedSystemSettingsCreativeStorageRoute: typeof AuthenticatedSystemSettingsCreativeStorageRoute
   AuthenticatedSystemSettingsModelsSectionRoute: typeof AuthenticatedSystemSettingsModelsSectionRoute
   AuthenticatedSystemSettingsOperationsSectionRoute: typeof AuthenticatedSystemSettingsOperationsSectionRoute
   AuthenticatedSystemSettingsRequestPoliciesSectionRoute: typeof AuthenticatedSystemSettingsRequestPoliciesSectionRoute
@@ -1468,8 +1407,6 @@ const AuthenticatedSystemSettingsRouteRouteChildren: AuthenticatedSystemSettings
       AuthenticatedSystemSettingsBillingSectionRoute,
     AuthenticatedSystemSettingsContentSectionRoute:
       AuthenticatedSystemSettingsContentSectionRoute,
-    AuthenticatedSystemSettingsCreativeStorageRoute:
-      AuthenticatedSystemSettingsCreativeStorageRoute,
     AuthenticatedSystemSettingsModelsSectionRoute:
       AuthenticatedSystemSettingsModelsSectionRoute,
     AuthenticatedSystemSettingsOperationsSectionRoute:
@@ -1517,7 +1454,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDetectionManageIndexRoute: typeof AuthenticatedDetectionManageIndexRoute
   AuthenticatedKeysIndexRoute: typeof AuthenticatedKeysIndexRoute
   AuthenticatedModelsIndexRoute: typeof AuthenticatedModelsIndexRoute
-  AuthenticatedPlaygroundCanvasIndexRoute: typeof AuthenticatedPlaygroundCanvasIndexRoute
   AuthenticatedPlaygroundImageIndexRoute: typeof AuthenticatedPlaygroundImageIndexRoute
   AuthenticatedPlaygroundIndexRoute: typeof AuthenticatedPlaygroundIndexRoute
   AuthenticatedProfileIndexRoute: typeof AuthenticatedProfileIndexRoute
@@ -1547,8 +1483,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedDetectionManageIndexRoute,
   AuthenticatedKeysIndexRoute: AuthenticatedKeysIndexRoute,
   AuthenticatedModelsIndexRoute: AuthenticatedModelsIndexRoute,
-  AuthenticatedPlaygroundCanvasIndexRoute:
-    AuthenticatedPlaygroundCanvasIndexRoute,
   AuthenticatedPlaygroundImageIndexRoute:
     AuthenticatedPlaygroundImageIndexRoute,
   AuthenticatedPlaygroundIndexRoute: AuthenticatedPlaygroundIndexRoute,
@@ -1582,7 +1516,6 @@ const rootRouteChildren: RootRouteChildren = {
   AboutIndexRoute: AboutIndexRoute,
   DetectionIndexRoute: DetectionIndexRoute,
   ImagePlaygroundIndexRoute: ImagePlaygroundIndexRoute,
-  InfiniteCanvasIndexRoute: InfiniteCanvasIndexRoute,
   PricingIndexRoute: PricingIndexRoute,
   RankingsIndexRoute: RankingsIndexRoute,
   SetupIndexRoute: SetupIndexRoute,

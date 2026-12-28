@@ -26,8 +26,13 @@ export type HeaderNavModule =
   | 'rankings'
   | 'pricing'
   | 'imagePlayground'
-  | 'infiniteCanvas'
   | 'detection'
+
+/**
+ * The 「画布」 entry: a link to the separately deployed canvas site. Admins set
+ * its address in System Settings → Header navigation (`HeaderNavModules.canvas`).
+ */
+export type CanvasEntry = { enabled: boolean; url: string }
 
 export type HeaderNavModules = {
   home: boolean
@@ -35,11 +40,11 @@ export type HeaderNavModules = {
   pricing: ModuleAccess
   rankings: ModuleAccess
   imagePlayground: ModuleAccess
-  infiniteCanvas: ModuleAccess
+  canvas: CanvasEntry
   detection: ModuleAccess
   docs: boolean
   about: boolean
-  [key: string]: boolean | ModuleAccess
+  [key: string]: boolean | ModuleAccess | CanvasEntry
 }
 
 const DEFAULT_HEADER_NAV_MODULES: HeaderNavModules = {
@@ -48,7 +53,7 @@ const DEFAULT_HEADER_NAV_MODULES: HeaderNavModules = {
   pricing: { enabled: true, requireAuth: false },
   rankings: { enabled: true, requireAuth: false },
   imagePlayground: { enabled: true, requireAuth: false },
-  infiniteCanvas: { enabled: true, requireAuth: false },
+  canvas: { enabled: true, url: '' },
   detection: { enabled: true, requireAuth: false },
   docs: true,
   about: true,
@@ -58,7 +63,6 @@ const DEFAULTS: Record<HeaderNavModule, ModuleAccess> = {
   pricing: DEFAULT_HEADER_NAV_MODULES.pricing,
   rankings: DEFAULT_HEADER_NAV_MODULES.rankings,
   imagePlayground: DEFAULT_HEADER_NAV_MODULES.imagePlayground,
-  infiniteCanvas: DEFAULT_HEADER_NAV_MODULES.infiniteCanvas,
   detection: DEFAULT_HEADER_NAV_MODULES.detection,
 }
 
@@ -68,7 +72,7 @@ function cloneHeaderNavDefaults(): HeaderNavModules {
     pricing: { ...DEFAULT_HEADER_NAV_MODULES.pricing },
     rankings: { ...DEFAULT_HEADER_NAV_MODULES.rankings },
     imagePlayground: { ...DEFAULT_HEADER_NAV_MODULES.imagePlayground },
-    infiniteCanvas: { ...DEFAULT_HEADER_NAV_MODULES.infiniteCanvas },
+    canvas: { ...DEFAULT_HEADER_NAV_MODULES.canvas },
     detection: { ...DEFAULT_HEADER_NAV_MODULES.detection },
   }
 }
@@ -112,6 +116,42 @@ function parseAccess(raw: unknown, fallback: ModuleAccess): ModuleAccess {
   return { ...fallback }
 }
 
+function parseCanvasEntry(raw: unknown, fallback: CanvasEntry): CanvasEntry {
+  if (!raw || typeof raw !== 'object') {
+    return {
+      enabled: parseHeaderNavBoolean(raw, fallback.enabled),
+      url: fallback.url,
+    }
+  }
+  const r = raw as Record<string, unknown>
+  return {
+    enabled: parseHeaderNavBoolean(r.enabled, fallback.enabled),
+    url: typeof r.url === 'string' ? r.url.trim() : fallback.url,
+  }
+}
+
+/**
+ * The canvas site address to link to, or '' when the entry is hidden.
+ *
+ * The admin-configured `HeaderNavModules.canvas.url` wins; the build-time
+ * `PUBLIC_CANVAS_URL` env is the fallback. Only absolute http(s) URLs are
+ * accepted, so a malformed or `javascript:` value never reaches an href.
+ */
+export function resolveCanvasUrl(
+  canvas: CanvasEntry,
+  buildTimeUrl: unknown = import.meta.env.PUBLIC_CANVAS_URL
+): string {
+  if (!canvas.enabled) return ''
+  const fallback = typeof buildTimeUrl === 'string' ? buildTimeUrl.trim() : ''
+  const candidate = canvas.url || fallback
+  if (!/^https?:\/\//i.test(candidate)) return ''
+  try {
+    return new URL(candidate).href
+  } catch {
+    return ''
+  }
+}
+
 function parseHeaderNavRecord(raw: unknown): Record<string, unknown> | null {
   if (!raw || String(raw).trim() === '') return null
   if (raw && typeof raw === 'object') return raw as Record<string, unknown>
@@ -141,8 +181,8 @@ export function parseHeaderNavModules(raw: unknown): HeaderNavModules {
       result.imagePlayground = parseAccess(value, result.imagePlayground)
       return
     }
-    if (key === 'infiniteCanvas') {
-      result.infiniteCanvas = parseAccess(value, result.infiniteCanvas)
+    if (key === 'canvas') {
+      result.canvas = parseCanvasEntry(value, result.canvas)
       return
     }
     if (key === 'detection') {
@@ -172,10 +212,6 @@ export function parseHeaderNavModulesFromStatus(
 ): HeaderNavModules {
   const modules = parseHeaderNavModules(status?.HeaderNavModules)
   // The host can only offer an embedded app when its upstream is configured.
-  modules.infiniteCanvas.enabled &&= parseHeaderNavBoolean(
-    status?.infinite_canvas_enabled,
-    false
-  )
   modules.imagePlayground.enabled &&= parseHeaderNavBoolean(
     status?.image_playground_enabled,
     false

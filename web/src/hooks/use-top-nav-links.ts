@@ -20,7 +20,10 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useStatus } from '@/hooks/use-status'
-import { parseHeaderNavModulesFromStatus } from '@/lib/nav-modules'
+import {
+  parseHeaderNavModulesFromStatus,
+  resolveCanvasUrl,
+} from '@/lib/nav-modules'
 import { useAuthStore } from '@/stores/auth-store'
 
 export type TopNavLink = {
@@ -29,6 +32,8 @@ export type TopNavLink = {
   disabled?: boolean
   requiresAuth?: boolean
   external?: boolean
+  /** External link that replaces the current page instead of opening a tab. */
+  sameTab?: boolean
 }
 
 /**
@@ -39,6 +44,7 @@ export type TopNavLink = {
  *   console: true,
  *   pricing: { enabled: true, requireAuth: false },
  *   rankings: { enabled: true, requireAuth: false },
+ *   canvas: { enabled: true, url: 'https://canvas.example.com' },
  *   docs: true,
  *   about: true
  * }
@@ -102,13 +108,18 @@ export function useTopNavLinks(): TopNavLink[] {
     })
   }
 
-  if (modules.infiniteCanvas.enabled) {
+  // Canvas: the separately deployed canvas site; hidden until an address is set
+  const canvasUrl = resolveCanvasUrl(modules.canvas)
+  if (canvasUrl) {
     links.push({
-      title: t('AI Studio'),
-      href: '/infinite-canvas',
-      requiresAuth: modules.infiniteCanvas.requireAuth && !isAuthed,
+      title: t('Canvas'),
+      href: canvasUrl,
+      external: true,
+      sameTab: true,
     })
-  } else if (modules.imagePlayground.enabled) {
+  }
+
+  if (modules.imagePlayground.enabled) {
     links.push({
       title: t('Image Playground'),
       href: '/image-playground',
