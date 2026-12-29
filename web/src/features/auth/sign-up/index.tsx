@@ -42,7 +42,7 @@ export function SignUp() {
       )}
       figures
       mascot='sign-up'
-      pin='#2f6bd9'
+      pin='#e2a63b'
       noteKicker={t('Sign up')}
       noteAside={
         <>

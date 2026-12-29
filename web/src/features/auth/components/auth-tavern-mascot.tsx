@@ -24,12 +24,10 @@ import { useMediaQuery } from '@/hooks/use-media-query'
 
 import { useAuthMascot } from './auth-mascot-context'
 
-const CUP_TILTS = [-3.5, 1.8, -2.2] as const
-
 /**
- * Full-height centerpiece standing character stage filling the center empty
- * space of sign-in / sign-up doors. Supports 2:3 / 3:4 full-body & knee-up
- * transparent PNG/WebP portraits anchored flush to the bottom edge.
+ * Borderless full-height visual-novel bartender portrait seamlessly emerging
+ * from the deep velvet tavern door. Supports 6-expression switching, subtle
+ * pointer parallax, elastic bounce, and side-margin comic pop sparks.
  */
 export function AuthMascotStage() {
   const { t } = useTranslation()
@@ -56,7 +54,7 @@ export function AuthMascotStage() {
     const px = (e.clientX - rect.left) / rect.width - 0.5
     const py = (e.clientY - rect.top) / rect.height - 0.5
     setTiltStyle({
-      transform: `perspective(1100px) rotateX(${(-py * 6).toFixed(2)}deg) rotateY(${(px * 8).toFixed(2)}deg) translateY(-4px)`,
+      transform: `perspective(1200px) rotateX(${(-py * 3.5).toFixed(2)}deg) rotateY(${(px * 4.5).toFixed(2)}deg) translate3d(${(px * 6).toFixed(1)}px, ${(py * 4).toFixed(1)}px, 0)`,
     })
   }
 
@@ -64,12 +62,12 @@ export function AuthMascotStage() {
     setTiltStyle({})
   }
 
-  let spriteClassName = 'au-standee-sprite'
+  let spriteClassName = 'au-vn-sprite'
   if (bounceTick > 0) {
     spriteClassName =
       bounceTick % 2 === 1
-        ? 'au-standee-sprite is-bouncing-a'
-        : 'au-standee-sprite is-bouncing-b'
+        ? 'au-vn-sprite is-bouncing-a'
+        : 'au-vn-sprite is-bouncing-b'
   }
   if (config.dropShadow === false) {
     spriteClassName += ' no-shadow'
@@ -89,68 +87,60 @@ export function AuthMascotStage() {
 
   return (
     <div
-      className='au-center-stage'
+      className='au-vn-figure'
       style={customVars}
       aria-label={t('Interactive tavern bartender mascot')}
     >
-      <div className='au-standee-shell'>
-        <span className='au-standee-pin' aria-hidden='true' />
-        <button
-          ref={stageRef}
-          type='button'
-          className='au-standee-btn'
-          onClick={handlePoke}
-          onPointerMove={handlePointerMove}
-          onPointerLeave={handlePointerLeave}
-          style={tiltStyle}
-          aria-label={t('Poke the tavern bartender to change expression')}
-        >
-          <span className={spriteClassName}>
-            {!spriteBroken ? (
-              <img
-                src={activeSrc}
-                alt={t('Tavern bartender mascot')}
-                draggable={false}
-                onError={() => markSpriteBroken(activePose)}
-              />
-            ) : (
-              <span className='au-mascot-fallback' aria-hidden='true'>
-                <Wine className='size-14' />
-              </span>
-            )}
-          </span>
-
-          {sparks.map((s) => (
-            <span
-              key={s.id}
-              className='au-mascot-spark'
-              aria-hidden='true'
-              style={
-                {
-                  left: `${s.x}%`,
-                  top: `${s.y}%`,
-                  '--sr': `${s.rot}deg`,
-                } as CSSProperties
-              }
-            >
-              {s.text}
+      <button
+        ref={stageRef}
+        type='button'
+        className='au-vn-btn'
+        onClick={handlePoke}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        style={tiltStyle}
+        aria-label={t('Poke the tavern bartender to change expression')}
+      >
+        <span className={spriteClassName}>
+          {!spriteBroken ? (
+            <img
+              src={activeSrc}
+              alt={t('Tavern bartender mascot')}
+              draggable={false}
+              onError={() => markSpriteBroken(activePose)}
+            />
+          ) : (
+            <span className='au-mascot-fallback' aria-hidden='true'>
+              <Wine className='size-14' />
             </span>
-          ))}
+          )}
+        </span>
 
-          <span className='au-mascot-tag'>
-            <Sparkles className='size-3.5' aria-hidden='true' />
-            {t('Tap me!')}
+        {sparks.map((s) => (
+          <span
+            key={s.id}
+            className='au-mascot-spark'
+            aria-hidden='true'
+            style={
+              {
+                left: `${s.x}%`,
+                top: `${s.y}%`,
+                '--sr': `${s.rot}deg`,
+              } as CSSProperties
+            }
+          >
+            {s.text}
           </span>
-        </button>
-      </div>
+        ))}
+      </button>
     </div>
   )
 }
 
 /**
- * Interactive tavern HUD docked cleanly in the left poster column (pointing
- * right toward the centerpiece standing character on desktop): comic speech
- * bubble, Tipsy Meter + 100% overload reset, and 3-cup Shot Trick mini-game.
+ * Integrated Galgame / visual-novel dialogue console docked smoothly along the
+ * bottom of the bartender stage: character nameplate, live reactive dialogue,
+ * compact Tipsy Meter, and 3-cup Shot Trick mini-game.
  */
 export function AuthMascotHud() {
   const { t } = useTranslation()
@@ -167,120 +157,132 @@ export function AuthMascotHud() {
 
   return (
     <section
-      className='au-mascot-hud'
+      className='au-vn-box'
       aria-label={t('Interactive tavern bartender mascot')}
     >
-      {/* Comic Speech Bubble */}
-      <div className='au-bubble' role='status' aria-live='polite'>
+      <div className='au-vn-box-top'>
+        <span className='au-vn-nameplate'>
+          <Sparkles className='size-3.5' aria-hidden='true' />
+          <span>{t('Bartender')}</span>
+          <span className='au-vn-nameplate-sep' aria-hidden='true'>
+            ·
+          </span>
+          <span className='au-vn-nameplate-hint'>{t('Tap me!')}</span>
+        </span>
+        <span className='au-vn-pokes'>
+          {t('Pokes {{count}}', { count: pokeCount })}
+        </span>
+      </div>
+
+      {/* Live Reactive Visual-Novel Dialogue */}
+      <div className='au-vn-line' role='status' aria-live='polite'>
         <p>{t(activeLineKey)}</p>
       </div>
 
-      {/* Tipsy Gauge */}
-      <div className='au-tipsy-card'>
-        <div className='au-tipsy-hd'>
-          <span className='au-tipsy-lab'>
-            {t('Tipsy Meter')}
-            <b>{tipsy}%</b>
-          </span>
-          {tipsy >= 100 ? (
-            <button
-              type='button'
-              className='au-mini-chip is-accent'
-              onClick={handleSoberUp}
-            >
-              <RotateCcw className='size-3' aria-hidden='true' />
-              {t('Sober up')}
-            </button>
-          ) : (
-            <span className='au-tipsy-cnt'>
-              {t('Pokes {{count}}', { count: pokeCount })}
+      {/* Unified Tavern Bar: Tipsy Gauge + 3-Cup Shot Trick */}
+      <div className='au-vn-controls'>
+        <div className='au-vn-tipsy'>
+          <div className='au-vn-ctrl-hd'>
+            <span className='au-vn-ctrl-lab'>
+              {t('Tipsy Meter')}
+              <b>{tipsy}%</b>
             </span>
-          )}
-        </div>
-        <div className='au-tipsy-track' aria-hidden='true'>
-          <div
-            className={tipsy >= 100 ? 'au-tipsy-fill is-full' : 'au-tipsy-fill'}
-            style={{ width: `${tipsy}%` }}
-          />
-        </div>
-      </div>
-
-      {/* Mini 3-Cup Shot Trick Game */}
-      <div className='au-shots-card'>
-        <div className='au-shots-hd'>
-          <span className='au-shots-title'>
-            <Wine className='size-3.5' aria-hidden='true' />
-            {t('Shot Trick · Pick 1 of 3')}
-          </span>
-          <div className='au-shots-meta'>
-            {safeStreak > 0 && (
-              <span className='au-streak-pill'>
-                {t('Streak {{count}}', { count: safeStreak })}
-              </span>
-            )}
-            {round.finished && (
+            {tipsy >= 100 && (
               <button
                 type='button'
-                className='au-mini-chip'
-                onClick={handleNewRound}
+                className='au-vn-chip is-accent'
+                onClick={handleSoberUp}
               >
                 <RotateCcw className='size-3' aria-hidden='true' />
-                {t('New round')}
+                {t('Sober up')}
               </button>
             )}
           </div>
+          <div className='au-vn-track' aria-hidden='true'>
+            <div
+              className={tipsy >= 100 ? 'au-vn-fill is-full' : 'au-vn-fill'}
+              style={{ width: `${tipsy}%` }}
+            />
+          </div>
         </div>
 
-        <div
-          className='au-shots-row'
-          role='group'
-          aria-label={t('Shot Trick · Pick 1 of 3')}
-        >
-          {[0, 1, 2].map((idx) => {
-            const isRevealed = round.revealed.includes(idx)
-            const isSpicy = idx === round.spicyIndex
-            let cupTone = 'closed'
-            let cupAriaLabel = t('Pick glass {{num}}', { num: idx + 1 })
-            let cupContent = (
-              <>
-                <Wine className='size-4' aria-hidden='true' />
-                <span>#{idx + 1}</span>
-              </>
-            )
-            if (isRevealed && isSpicy) {
-              cupTone = 'spicy'
-              cupAriaLabel = t('Spicy Shot')
-              cupContent = (
+        <span className='au-vn-divider' aria-hidden='true' />
+
+        <div className='au-vn-shots'>
+          <div className='au-vn-ctrl-hd'>
+            <span className='au-vn-ctrl-lab'>
+              <Wine className='size-3.5' aria-hidden='true' />
+              {t('Shot Trick · Pick 1 of 3')}
+            </span>
+            <div className='au-vn-shots-meta'>
+              {safeStreak > 0 && (
+                <span className='au-vn-streak'>
+                  {t('Streak {{count}}', { count: safeStreak })}
+                </span>
+              )}
+              {round.finished && (
+                <button
+                  type='button'
+                  className='au-vn-chip'
+                  onClick={handleNewRound}
+                >
+                  <RotateCcw className='size-3' aria-hidden='true' />
+                  {t('New round')}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div
+            className='au-vn-cups'
+            role='group'
+            aria-label={t('Shot Trick · Pick 1 of 3')}
+          >
+            {[0, 1, 2].map((idx) => {
+              const isRevealed = round.revealed.includes(idx)
+              const isSpicy = idx === round.spicyIndex
+              let cupTone = 'closed'
+              let cupAriaLabel = t('Pick glass {{num}}', { num: idx + 1 })
+              let cupContent = (
                 <>
-                  <Flame className='size-4' aria-hidden='true' />
-                  <span>{t('Spicy')}</span>
+                  <Wine className='size-3.5' aria-hidden='true' />
+                  <span>#{idx + 1}</span>
                 </>
               )
-            } else if (isRevealed) {
-              cupTone = 'fizz'
-              cupAriaLabel = t('Safe Fizz')
-              cupContent = (
-                <>
-                  <Sparkles className='size-4' aria-hidden='true' />
-                  <span>{t('Safe')}</span>
-                </>
+              if (isRevealed && isSpicy) {
+                cupTone = 'spicy'
+                cupAriaLabel = t('Spicy Shot')
+                cupContent = (
+                  <>
+                    <Flame className='size-3.5' aria-hidden='true' />
+                    <span>{t('Spicy')}</span>
+                  </>
+                )
+              } else if (isRevealed) {
+                cupTone = 'fizz'
+                cupAriaLabel = t('Safe Fizz')
+                cupContent = (
+                  <>
+                    <Sparkles className='size-3.5' aria-hidden='true' />
+                    <span>{t('Safe')}</span>
+                  </>
+                )
+              }
+              return (
+                <button
+                  key={idx}
+                  type='button'
+                  disabled={isRevealed || round.finished}
+                  data-tone={cupTone}
+                  className='au-vn-cup'
+                  aria-label={cupAriaLabel}
+                  onClick={() => handlePickCup(idx)}
+                >
+                  {cupContent}
+                </button>
               )
-            }
-            return (
-              <button
-                key={idx}
-                type='button'
-                disabled={isRevealed || round.finished}
-                data-tone={cupTone}
-                className='au-cup'
-                style={{ '--r': `${CUP_TILTS[idx]}deg` } as CSSProperties}
-                aria-label={cupAriaLabel}
-                onClick={() => handlePickCup(idx)}
-              >
-                {cupContent}
-              </button>
-            )
-          })}
+            })}
+          </div>
         </div>
       </div>
     </section>

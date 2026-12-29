@@ -8443,8 +8443,6 @@
     "Tell me your name, and I will pour your API keys right away.": "報上你的大名，這就給你滿上一杯 API 金鑰！",
     "Whoa— room is spinning! Hit sober up before I spill the tokens!": "唔——整個房間都在轉圈！快點醒酒，不然權杖要灑出來啦！",
     "Cheers! Tap a shot glass below if you dare test your luck~": "乾杯！敢不敢點下面三只酒杯，來一局酒詭猜杯試試手氣～",
-    "H-hey! Stop poking the bartender, my bow tie is crooked!": "喂、喂！別老戳調酒師呀，領結都被你戳歪啦！",
-    "Looking at my key brooch? Sign in and you get your own!": "盯著我胸口的金鑰匙徽章看？登入進去，你也能擁有一把！",
     "¥1 = $1, failed requests cost zero — best deal in the tavern.": "¥1 = $1，失敗請求不扣費——這可是酒館裡最划算的買賣。",
     "Busted! That was the fiery house special — cheeks are burning!": "中招啦！這杯是招牌烈焰特調——臉頰燙得要冒煙了！",
     "Clean sweep! Dodged the spicy shot — cheers to sharp instincts!": "漂亮通關！完美避開烈酒陷阱——為你的好直覺乾杯！",
@@ -8465,6 +8463,9 @@
     "Spicy Shot": "烈焰特調",
     "Safe Fizz": "安全氣泡飲",
     "Spicy": "烈酒",
-    "Safe": "氣泡"
+    "Safe": "氣泡",
+    "Bartender": "酒館調酒師",
+    "H-hey! Stop poking the bartender, my shawl is slipping!": "喂、喂！別老戳調酒師呀，披肩都要被你戳滑啦！",
+    "Looking at my golden key? Sign in and you get your own!": "盯著我胸口的金鑰匙看？登入進去，你也能擁有一把！"
   }
 }

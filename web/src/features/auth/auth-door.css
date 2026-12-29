@@ -406,276 +406,295 @@ For commercial licensing, please contact support@quantumnous.com
   image-rendering: pixelated;
 }
 
-/* ---------- Interactive Full-Height Centerpiece Tavern Mascot ---------- */
+/* ---------- 2-Column Velvet Wine Visual-Novel Tavern Stage ---------- */
 .fridge-ui .au-door.has-mascot {
+  --dbg: #16090e;
+  --dfg: #f7efe2;
+  --dacc: #f0c26b;
+  --vn-gold: #ecc06f;
+  --vn-gold-soft: rgba(236, 192, 111, 0.34);
+  --vn-ivory: #f7efe2;
+  --vn-muted: rgba(247, 239, 226, 0.72);
+  background:
+    radial-gradient(
+      ellipse 56% 74% at 38% 46%,
+      rgba(154, 30, 56, 0.44) 0%,
+      rgba(74, 15, 31, 0.26) 46%,
+      transparent 76%
+    ),
+    radial-gradient(
+      circle at 14% 20%,
+      rgba(236, 174, 78, 0.14) 0%,
+      transparent 46%
+    ),
+    radial-gradient(
+      circle at 52% 84%,
+      rgba(210, 68, 52, 0.14) 0%,
+      transparent 48%
+    ),
+    linear-gradient(135deg, #1b0c12 0%, #11070b 56%, #1c0b12 100%);
   overflow: clip;
 }
 
-@media (min-width: 1140px) {
-  .fridge-ui .au-door.has-mascot {
-    grid-template-columns:
-      minmax(292px, 340px)
-      minmax(430px, 1fr)
-      minmax(386px, 434px);
-    align-items: center;
-    gap: clamp(16px, 1.9vw, 28px);
-    padding: 80px clamp(24px, 2.8vw, 46px) 22px;
-  }
+.fridge-ui .au-door.has-mascot[data-mascot-mode='sign-up'] {
+  background:
+    radial-gradient(
+      ellipse 58% 74% at 38% 44%,
+      rgba(196, 118, 42, 0.34) 0%,
+      rgba(122, 30, 48, 0.3) 48%,
+      transparent 76%
+    ),
+    radial-gradient(
+      circle at 16% 20%,
+      rgba(255, 206, 108, 0.17) 0%,
+      transparent 48%
+    ),
+    linear-gradient(135deg, #1d1012 0%, #12080b 56%, #201113 100%);
+}
 
-  .fridge-ui .au-door.has-mascot .au-poster {
-    align-self: center;
-    padding: 0;
-    z-index: 3;
+@media (min-width: 1024px) {
+  .fridge-ui .au-door.has-mascot {
+    grid-template-columns: minmax(0, 1.38fr) minmax(388px, 444px);
+    align-items: stretch;
+    gap: clamp(18px, 2.8vw, 44px);
+    padding: 78px clamp(26px, 3.6vw, 56px) 22px;
   }
 
   .fridge-ui .au-door.has-mascot .au-note-wrap {
     align-self: center;
-    padding: 14px 0 0;
-    z-index: 3;
-  }
-
-  .fridge-ui .au-door.has-mascot .fz-lat {
-    font-size: clamp(20px, 1.9vw, 27px);
-  }
-
-  .fridge-ui .au-door.has-mascot .au-h {
-    margin-top: 8px;
-    font-size: clamp(36px, 3.3vw, 52px);
-    line-height: 1.04;
-  }
-
-  .fridge-ui .au-door.has-mascot .au-sub {
-    margin-top: 12px;
-    font-size: 13.5px;
-    line-height: 1.55;
-  }
-
-  .fridge-ui .au-door.has-mascot .au-figs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    margin-top: 18px;
-  }
-
-  .fridge-ui .au-door.has-mascot .au-fig {
-    min-width: 0;
-    padding: 10px 10px 9px;
-    box-shadow: 4px 5px 0 var(--ink);
-  }
-
-  .fridge-ui .au-door.has-mascot .au-fig b {
-    font-size: clamp(24px, 2.2vw, 32px);
-  }
-
-  .fridge-ui .au-door.has-mascot .au-fig span {
-    margin-top: 4px;
-    font-size: 10px;
-    letter-spacing: 0.06em;
-  }
-
-  .fridge-ui .au-center-stage {
-    padding: 14px 4px 4px;
+    padding: 12px 0 0;
+    z-index: 6;
   }
 }
 
-/* Center full-height pinned anime character poster stage (3:4 full-bleed) */
-.fridge-ui .au-center-stage {
+/* Left Hero Visual-Novel Stage */
+.fridge-ui .au-vn-stage {
   position: relative;
-  align-self: center;
-  justify-self: center;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
+  flex-direction: column;
+  justify-content: space-between;
   min-width: 0;
+  width: 100%;
+  max-width: 880px;
+  min-height: clamp(610px, calc(100svh - 106px), 860px);
+  justify-self: center;
   z-index: 2;
 }
 
-.fridge-ui .au-standee-shell {
+/* Top-left compact editorial masthead */
+.fridge-ui .au-vn-masthead {
   position: relative;
-  width: min(100%, calc((100svh - 104px) * 0.75), var(--mascot-max-w, 620px));
-  aspect-ratio: 3 / 4;
-  transform: rotate(-1deg);
-  transition: transform 0.22s cubic-bezier(0.22, 1.4, 0.36, 1);
-}
-
-.fridge-ui .au-standee-shell:hover {
-  transform: rotate(-0.3deg);
-}
-
-/* Glossy round fridge magnet pinning the giant character poster */
-.fridge-ui .au-standee-pin {
-  position: absolute;
-  top: -19px;
-  left: 50%;
-  z-index: 6;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 2.5px solid var(--ink);
-  background: radial-gradient(
-    circle at 35% 30%,
-    #fff7b8 0%,
-    var(--yellow) 48%,
-    #e5ac00 100%
-  );
-  box-shadow:
-    inset 0 0 0 6px rgba(255, 255, 255, 0.38),
-    3px 5px 0 rgba(10, 10, 10, 0.9);
-  transform: translateX(-50%);
+  z-index: 5;
+  max-width: 280px;
+  padding-top: 14px;
   pointer-events: none;
 }
 
-.fridge-ui .au-standee-pin::after {
-  content: '';
-  position: absolute;
-  inset: 9px;
+.fridge-ui .au-vn-eyebrow-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.fridge-ui .au-vn-lat {
+  font-family: var(--narrow), var(--cjk);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--vn-gold);
+}
+
+.fridge-ui .au-vn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--vn-gold-soft);
+  background: rgba(20, 9, 14, 0.72);
+  backdrop-filter: blur(8px);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vn-ivory);
+  letter-spacing: 0.02em;
+}
+
+.fridge-ui .au-vn-pill-dot {
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--ink);
+  background: var(--mint);
+  box-shadow: 0 0 8px rgba(102, 232, 169, 0.85);
 }
 
-.fridge-ui .fz-door[data-tone='yellow'] .au-standee-pin {
-  background: radial-gradient(
-    circle at 35% 30%,
-    #ffb499 0%,
-    var(--orange) 52%,
-    #c93108 100%
-  );
+.fridge-ui .au-vn-h {
+  margin-top: 10px;
+  font-size: clamp(34px, 3.2vw, 50px);
+  line-height: 1.06;
+  color: var(--vn-ivory);
+  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
 }
 
-.fridge-ui .au-standee-btn {
-  position: relative;
-  z-index: 1;
-  display: block;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 3px solid var(--ink);
-  border-radius: 26px;
-  background: radial-gradient(
-    circle at 50% 34%,
-    #fffdf8 0%,
-    #f6efe2 62%,
-    #ebd8be 100%
-  );
-  box-shadow: 10px 12px 0 var(--ink);
-  cursor: pointer;
-  transition:
-    transform 0.22s cubic-bezier(0.22, 1.4, 0.36, 1),
-    box-shadow 0.22s ease;
-  will-change: transform;
-  outline: none;
+.fridge-ui .au-vn-sub {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.58;
+  color: var(--vn-muted);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
 }
 
-.fridge-ui .au-standee-btn::before {
+/* Borderless seamless standing visual-novel character */
+.fridge-ui .au-vn-figure {
+  position: absolute;
+  right: 0;
+  bottom: 58px;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: min(72%, var(--mascot-max-w, 575px));
+  height: min(calc(100% - 8px), 780px);
+  pointer-events: none;
+}
+
+/* Soft warm candlelight halo behind the character */
+.fridge-ui .au-vn-figure::before {
   content: '';
   position: absolute;
-  inset: 0;
-  border-radius: 23px;
-  background-image: radial-gradient(
-    rgba(138, 30, 44, 0.11) 1.25px,
-    transparent 1.25px
+  inset: 8% 6% 10%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse 64% 66% at 50% 42%,
+    rgba(236, 152, 92, 0.2) 0%,
+    rgba(168, 38, 66, 0.16) 44%,
+    transparent 74%
   );
-  background-size: 14px 14px;
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.7) 0%, transparent 44%);
+  filter: blur(18px);
   pointer-events: none;
   z-index: 0;
 }
 
-.fridge-ui .au-standee-btn:hover {
-  box-shadow: 13px 15px 0 var(--ink);
-}
-
-.fridge-ui .au-standee-btn:focus-visible {
-  outline: 3.5px dashed var(--ink);
-  outline-offset: 6px;
-}
-
-.fridge-ui .au-standee-sprite {
+.fridge-ui .au-vn-btn {
   position: relative;
   z-index: 1;
-  display: block;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
   width: 100%;
   height: 100%;
-  border-radius: 23px;
-  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.24s cubic-bezier(0.22, 1.4, 0.36, 1);
+  will-change: transform;
+  outline: none;
+}
+
+.fridge-ui .au-vn-btn:focus-visible {
+  outline: 2px dashed var(--vn-gold);
+  outline-offset: -8px;
+  border-radius: 20px;
+}
+
+.fridge-ui .au-vn-sprite {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
   transform-origin: center bottom;
+  -webkit-mask-image:
+    linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.65) 2.5%,
+      #000 7%,
+      #000 93%,
+      rgba(0, 0, 0, 0.65) 97.5%,
+      transparent 100%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 4.5%,
+      #000 82%,
+      transparent 100%
+    );
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.65) 2.5%,
+      #000 7%,
+      #000 93%,
+      rgba(0, 0, 0, 0.65) 97.5%,
+      transparent 100%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 4.5%,
+      #000 82%,
+      transparent 100%
+    );
+  mask-composite: intersect;
 }
 
-.fridge-ui .au-standee-sprite.no-shadow {
-  filter: none;
-}
-
-.fridge-ui .au-standee-sprite.is-bouncing-a {
+.fridge-ui .au-vn-sprite.is-bouncing-a {
   animation: au-mascot-boing-a 0.42s cubic-bezier(0.22, 1.55, 0.36, 1);
 }
 
-.fridge-ui .au-standee-sprite.is-bouncing-b {
+.fridge-ui .au-vn-sprite.is-bouncing-b {
   animation: au-mascot-boing-b 0.42s cubic-bezier(0.22, 1.55, 0.36, 1);
 }
 
-.fridge-ui .au-standee-sprite img {
+.fridge-ui .au-vn-sprite img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center bottom;
-  filter: drop-shadow(0 6px 14px rgba(42, 12, 18, 0.22));
+  filter: drop-shadow(0 16px 34px rgba(0, 0, 0, 0.55));
   transform: translateY(var(--mascot-y, 0px)) scale(var(--mascot-scale, 1));
   transform-origin: center bottom;
   user-select: none;
   pointer-events: none;
 }
 
-.fridge-ui .au-standee-sprite.no-shadow img {
+.fridge-ui .au-vn-sprite.no-shadow img {
   filter: none;
 }
 
 .fridge-ui .au-mascot-fallback {
   display: grid;
   place-items: center;
-  width: 100%;
-  height: 100%;
-  background: var(--paper);
-  color: var(--ink);
-}
-
-.fridge-ui .au-mascot-tag {
-  position: absolute;
-  bottom: 14px;
-  right: 14px;
-  z-index: 4;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 2px solid var(--ink);
-  background: rgba(10, 10, 10, 0.92);
-  color: var(--yellow);
-  font-family: var(--narrow), var(--cjk);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  box-shadow: 3px 4px 0 rgba(10, 10, 10, 0.45);
-  transform: rotate(-2deg);
-  pointer-events: none;
-  white-space: nowrap;
+  width: 220px;
+  height: 220px;
+  margin-bottom: 80px;
+  border-radius: 28px;
+  border: 1.5px solid var(--vn-gold-soft);
+  background: rgba(25, 11, 16, 0.85);
+  color: var(--vn-gold);
 }
 
 .fridge-ui .au-mascot-spark {
   position: absolute;
-  z-index: 5;
+  z-index: 6;
   padding: 3px 10px;
   border-radius: 999px;
   border: 2px solid var(--ink);
-  background: var(--yellow);
+  background: linear-gradient(135deg, #fbe29b 0%, #ecc06f 100%);
   color: var(--ink);
   font-family: var(--narrow), var(--cjk);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 800;
-  box-shadow: 3px 4px 0 var(--ink);
+  box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.65);
   pointer-events: none;
   animation: au-mascot-pop 0.76s cubic-bezier(0.18, 0.9, 0.25, 1) forwards;
 }
@@ -685,13 +704,13 @@ For commercial licensing, please contact support@quantumnous.com
     transform: scale(1, 1) rotate(0deg);
   }
   25% {
-    transform: scale(1.045, 0.955) rotate(-1.6deg);
+    transform: scale(1.032, 0.968) rotate(-1deg);
   }
   55% {
-    transform: scale(0.975, 1.035) rotate(1.3deg);
+    transform: scale(0.985, 1.022) rotate(0.9deg);
   }
   80% {
-    transform: scale(1.01, 0.99) rotate(-0.5deg);
+    transform: scale(1.006, 0.994) rotate(-0.3deg);
   }
   100% {
     transform: scale(1, 1) rotate(0deg);
@@ -703,13 +722,13 @@ For commercial licensing, please contact support@quantumnous.com
     transform: scale(1, 1) rotate(0deg);
   }
   25% {
-    transform: scale(1.045, 0.955) rotate(1.6deg);
+    transform: scale(1.032, 0.968) rotate(1deg);
   }
   55% {
-    transform: scale(0.975, 1.035) rotate(-1.3deg);
+    transform: scale(0.985, 1.022) rotate(-0.9deg);
   }
   80% {
-    transform: scale(1.01, 0.99) rotate(0.5deg);
+    transform: scale(1.006, 0.994) rotate(0.3deg);
   }
   100% {
     transform: scale(1, 1) rotate(0deg);
@@ -723,7 +742,7 @@ For commercial licensing, please contact support@quantumnous.com
   }
   24% {
     opacity: 1;
-    transform: translate(-50%, -18px) scale(1.12) rotate(var(--sr, 0deg));
+    transform: translate(-50%, -18px) scale(1.1) rotate(var(--sr, 0deg));
   }
   100% {
     opacity: 0;
@@ -731,133 +750,176 @@ For commercial licensing, please contact support@quantumnous.com
   }
 }
 
-/* Left-column interactive tavern HUD */
-.fridge-ui .au-mascot-hud {
-  display: grid;
-  gap: 10px;
-  margin-top: 22px;
-  max-width: 380px;
-  min-width: 0;
-}
-
-.fridge-ui .au-bubble {
+/* Integrated Galgame Visual-Novel Dialogue & Shot-Trick Console */
+.fridge-ui .au-vn-box {
   position: relative;
-  padding: 11px 14px;
-  border-radius: 15px;
-  border: 2.5px solid var(--ink);
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 4px 5px 0 var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.48;
+  z-index: 5;
+  margin-top: auto;
+  width: 100%;
+  padding: 18px 20px 15px;
+  border-radius: 20px;
+  border: 1.5px solid var(--vn-gold-soft);
+  background: linear-gradient(
+    180deg,
+    rgba(22, 10, 15, 0.84) 0%,
+    rgba(13, 6, 9, 0.92) 100%
+  );
+  backdrop-filter: blur(18px);
+  color: var(--vn-ivory);
+  box-shadow:
+    0 22px 48px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 232, 186, 0.14);
 }
 
-/* Desktop: bubble tail points RIGHT toward the full-height standing mascot */
-.fridge-ui .au-bubble::before {
-  content: '';
-  position: absolute;
-  right: -10px;
-  top: 20px;
-  width: 14px;
-  height: 14px;
-  background: var(--paper);
-  border-right: 2.5px solid var(--ink);
-  border-top: 2.5px solid var(--ink);
-  transform: rotate(45deg);
+.fridge-ui .au-vn-box-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -31px;
+  margin-bottom: 10px;
 }
 
-.fridge-ui .au-bubble p {
-  margin: 0;
-}
-
-.fridge-ui .au-tipsy-card,
-.fridge-ui .au-shots-card {
-  padding: 9px 12px;
-  border-radius: 13px;
+.fridge-ui .au-vn-nameplate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 13px;
+  border-radius: 999px;
   border: 2px solid var(--ink);
-  background: rgba(242, 239, 230, 0.94);
-  color: var(--ink);
-  box-shadow: 3px 4px 0 var(--ink);
+  background: linear-gradient(135deg, #f7d88a 0%, #e1a23d 100%);
+  color: #1a0b0f;
+  font-family: var(--narrow), var(--cjk);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.65);
 }
 
-.fridge-ui .au-tipsy-hd,
-.fridge-ui .au-shots-hd {
+.fridge-ui .au-vn-nameplate-sep {
+  opacity: 0.55;
+}
+
+.fridge-ui .au-vn-nameplate-hint {
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+.fridge-ui .au-vn-pokes {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(236, 192, 111, 0.28);
+  background: rgba(16, 7, 11, 0.85);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vn-gold);
+}
+
+.fridge-ui .au-vn-line {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.fridge-ui .au-vn-line p {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: #fbf4e8;
+  letter-spacing: 0.01em;
+}
+
+.fridge-ui .au-vn-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) 1px minmax(0, 1.18fr);
+  align-items: center;
+  gap: 16px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(236, 192, 111, 0.18);
+}
+
+.fridge-ui .au-vn-divider {
+  width: 1px;
+  height: 42px;
+  background: rgba(236, 192, 111, 0.2);
+}
+
+.fridge-ui .au-vn-ctrl-hd {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
-.fridge-ui .au-tipsy-lab,
-.fridge-ui .au-shots-title {
+.fridge-ui .au-vn-ctrl-lab {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-family: var(--narrow), var(--cjk);
   font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
+  color: rgba(247, 239, 226, 0.82);
 }
 
-.fridge-ui .au-tipsy-lab b {
+.fridge-ui .au-vn-ctrl-lab b {
   font-family: var(--mono);
-  color: #d9380a;
+  color: var(--vn-gold);
 }
 
-.fridge-ui .au-tipsy-cnt {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  font-weight: 600;
-  color: #57534a;
-}
-
-.fridge-ui .au-tipsy-track {
-  margin-top: 6px;
+.fridge-ui .au-vn-track {
+  margin-top: 8px;
   height: 8px;
   border-radius: 999px;
-  border: 1.5px solid var(--ink);
-  background: #fff;
+  border: 1px solid rgba(236, 192, 111, 0.28);
+  background: rgba(255, 255, 255, 0.08);
   overflow: hidden;
 }
 
-.fridge-ui .au-tipsy-fill {
+.fridge-ui .au-vn-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #ff8fc7 0%, #ff4f1f 100%);
+  background: linear-gradient(90deg, #e1658e 0%, #f0a44b 100%);
+  box-shadow: 0 0 12px rgba(240, 164, 75, 0.55);
   transition: width 0.28s cubic-bezier(0.22, 1.3, 0.36, 1);
 }
 
-.fridge-ui .au-tipsy-fill.is-full {
-  background: linear-gradient(90deg, #ff4f1f 0%, #e11d48 100%);
+.fridge-ui .au-vn-fill.is-full {
+  background: linear-gradient(90deg, #ff4f1f 0%, #fb7185 100%);
+  box-shadow: 0 0 14px rgba(255, 79, 31, 0.72);
 }
 
-.fridge-ui .au-shots-meta {
+.fridge-ui .au-vn-shots-meta {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.fridge-ui .au-streak-pill {
-  padding: 1px 7px;
+.fridge-ui .au-vn-streak {
+  padding: 1px 8px;
   border-radius: 999px;
-  background: #0a0a0a;
+  background: rgba(102, 232, 169, 0.16);
+  border: 1px solid rgba(102, 232, 169, 0.45);
   color: var(--mint);
   font-family: var(--mono);
   font-size: 10px;
   font-weight: 700;
 }
 
-.fridge-ui .au-mini-chip {
+.fridge-ui .au-vn-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
-  border: 1.5px solid var(--ink);
-  background: #fff;
-  color: var(--ink);
+  border: 1px solid rgba(236, 192, 111, 0.48);
+  background: rgba(236, 192, 111, 0.14);
+  color: #fde7b0;
   font-family: var(--narrow), var(--cjk);
   font-size: 10.5px;
   font-weight: 700;
@@ -867,142 +929,199 @@ For commercial licensing, please contact support@quantumnous.com
     background-color 0.14s ease;
 }
 
-.fridge-ui .au-mini-chip:hover {
+.fridge-ui .au-vn-chip:hover {
   transform: translateY(-1px);
-  background: var(--yellow);
+  background: rgba(236, 192, 111, 0.28);
 }
 
-.fridge-ui .au-mini-chip.is-accent {
-  background: var(--orange);
-  color: #fff;
+.fridge-ui .au-vn-chip.is-accent {
+  border-color: transparent;
+  background: linear-gradient(135deg, #f6cc76 0%, #e09932 100%);
+  color: #190a0e;
 }
 
-.fridge-ui .au-shots-row {
+.fridge-ui .au-vn-cups {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-top: 8px;
 }
 
-.fridge-ui .au-cup {
+.fridge-ui .au-vn-cup {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 36px;
+  height: 32px;
   padding: 0 8px;
   border-radius: 10px;
-  border: 2px solid var(--ink);
-  background: #fff;
-  color: var(--ink);
+  border: 1px solid rgba(236, 192, 111, 0.36);
+  background: rgba(255, 245, 228, 0.07);
+  color: var(--vn-ivory);
   font-family: var(--mono);
   font-size: 11.5px;
   font-weight: 700;
-  box-shadow: 2px 3px 0 var(--ink);
-  transform: rotate(var(--r, 0deg));
   cursor: pointer;
   transition:
     transform 0.16s cubic-bezier(0.22, 1.4, 0.36, 1),
-    background-color 0.15s ease;
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 }
 
-.fridge-ui .au-cup:hover:not(:disabled) {
-  transform: rotate(0deg) translateY(-2px);
-  background: var(--yellow);
+.fridge-ui .au-vn-cup:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--vn-gold);
+  background: rgba(236, 192, 111, 0.22);
+  color: #fff6df;
 }
 
-.fridge-ui .au-cup[data-tone='fizz'] {
-  background: var(--mint);
-  color: var(--ink);
+.fridge-ui .au-vn-cup[data-tone='fizz'] {
+  border-color: rgba(102, 232, 169, 0.65);
+  background: rgba(102, 232, 169, 0.2);
+  color: #b7ffda;
   cursor: default;
 }
 
-.fridge-ui .au-cup[data-tone='spicy'] {
-  background: var(--orange);
-  color: #fff;
+.fridge-ui .au-vn-cup[data-tone='spicy'] {
+  border-color: rgba(255, 92, 64, 0.78);
+  background: rgba(224, 52, 42, 0.32);
+  color: #ffd3cc;
   cursor: default;
 }
 
-@media (min-width: 1140px) and (max-height: 820px) {
+/* Compact desktop height (1280x800, 1366x768) */
+@media (min-width: 1024px) and (max-height: 820px) {
   .fridge-ui .au-door.has-mascot {
-    padding-top: 74px;
-    padding-bottom: 18px;
+    padding-top: 72px;
+    padding-bottom: 16px;
   }
-  .fridge-ui .au-door.has-mascot .au-figs {
-    margin-top: 14px;
+  .fridge-ui .au-vn-stage {
+    min-height: clamp(560px, calc(100svh - 94px), 710px);
   }
-  .fridge-ui .au-mascot-hud {
-    margin-top: 14px;
-    gap: 8px;
+  .fridge-ui .au-vn-masthead {
+    max-width: 248px;
+    padding-top: 8px;
   }
-  .fridge-ui .au-standee-shell {
-    width: min(100%, calc((100svh - 108px) * 0.75), var(--mascot-max-w, 540px));
+  .fridge-ui .au-vn-h {
+    font-size: clamp(30px, 2.9vw, 42px);
+  }
+  .fridge-ui .au-vn-figure {
+    bottom: 48px;
+    width: min(70%, 500px);
+  }
+  .fridge-ui .au-vn-box {
+    padding: 15px 16px 12px;
+  }
+  .fridge-ui .au-vn-box-top {
+    margin-top: -28px;
+    margin-bottom: 8px;
+  }
+  .fridge-ui .au-vn-line {
+    min-height: 38px;
+  }
+  .fridge-ui .au-vn-line p {
+    font-size: 14px;
   }
 }
 
-/* Tablet & Mobile stack (<1140px): large centered pinned portrait below HUD */
-@media (max-width: 1139px) {
+/* Mobile & Tablet (<1024px): compact hero so login card stays right in view */
+@media (max-width: 1023px) {
   .fridge-ui .au-door.has-mascot {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    padding: 92px 18px 40px;
+    gap: 16px;
+    padding: 86px 16px 36px;
     min-height: 0;
   }
-  .fridge-ui .au-door.has-mascot .au-poster {
+
+  .fridge-ui .au-vn-stage {
+    min-height: 0;
     max-width: 520px;
-    width: 100%;
-    justify-self: center;
+    gap: 0;
   }
-  .fridge-ui .au-door.has-mascot .au-figs {
+
+  .fridge-ui .au-vn-masthead {
+    max-width: 62%;
+    padding-top: 4px;
+    padding-bottom: 14px;
+  }
+
+  .fridge-ui .au-vn-lat {
+    font-size: 11px;
+  }
+
+  .fridge-ui .au-vn-pill {
     display: none;
   }
-  .fridge-ui .au-mascot-hud {
+
+  .fridge-ui .au-vn-h {
+    margin-top: 6px;
+    font-size: clamp(28px, 7.6vw, 40px);
+  }
+
+  .fridge-ui .au-vn-sub {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .fridge-ui .au-vn-figure {
+    position: absolute;
+    top: -4px;
+    right: -8px;
+    bottom: auto;
+    width: 168px;
+    height: 224px;
+  }
+
+  .fridge-ui .au-vn-box {
     margin-top: 16px;
-    max-width: 520px;
+    padding: 14px 14px 12px;
+    border-radius: 16px;
   }
-  .fridge-ui .au-bubble::before {
-    right: auto;
-    top: auto;
-    bottom: -9px;
-    left: 50%;
-    transform: translateX(-50%) rotate(45deg);
-    border-right: 2.5px solid var(--ink);
-    border-bottom: 2.5px solid var(--ink);
-    border-top: 0;
+
+  .fridge-ui .au-vn-box-top {
+    margin-top: -26px;
+    margin-bottom: 8px;
   }
-  .fridge-ui .au-center-stage {
-    padding: 18px 6px 4px;
-    max-width: 390px;
-    margin: 0 auto;
+
+  .fridge-ui .au-vn-nameplate {
+    font-size: 11px;
+    padding: 3px 10px;
   }
-  .fridge-ui .au-standee-shell {
-    width: min(100%, 340px);
-    transform: rotate(-0.6deg);
+
+  .fridge-ui .au-vn-line {
+    min-height: 36px;
   }
-  .fridge-ui .au-standee-btn {
-    box-shadow: 7px 9px 0 var(--ink);
+
+  .fridge-ui .au-vn-line p {
+    font-size: 13px;
   }
+
+  .fridge-ui .au-vn-controls {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+
+  .fridge-ui .au-vn-divider {
+    display: none;
+  }
+
   .fridge-ui .au-door.has-mascot .au-note-wrap {
     width: 100%;
     max-width: 520px;
     justify-self: center;
-    padding-top: 4px;
-  }
-  .fridge-ui .au-cup {
-    height: 34px;
-    font-size: 11px;
-    gap: 4px;
-    padding: 0 6px;
+    padding-top: 2px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fridge-ui .au-standee-shell,
-  .fridge-ui .au-standee-btn,
-  .fridge-ui .au-standee-sprite.is-bouncing-a,
-  .fridge-ui .au-standee-sprite.is-bouncing-b,
+  .fridge-ui .au-vn-btn,
+  .fridge-ui .au-vn-sprite.is-bouncing-a,
+  .fridge-ui .au-vn-sprite.is-bouncing-b,
   .fridge-ui .au-mascot-spark,
-  .fridge-ui .au-cup {
+  .fridge-ui .au-vn-cup {
     animation: none;
     transition: none;
   }

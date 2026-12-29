@@ -8443,8 +8443,6 @@
     "Tell me your name, and I will pour your API keys right away.": "Cho mình biết tên đi, mình rót ngay khóa API cho bạn!",
     "Whoa— room is spinning! Hit sober up before I spill the tokens!": "Ối — cả phòng quay cuồng rồi! Bấm giải rượu mau kẻo mình làm đổ hết token mất!",
     "Cheers! Tap a shot glass below if you dare test your luck~": "Cạn ly! Chạm một ly shot bên dưới nếu bạn dám thử vận may nhé~",
-    "H-hey! Stop poking the bartender, my bow tie is crooked!": "N-này! Đừng chọc bartender nữa, nơ cổ của mình lệch hết rồi!",
-    "Looking at my key brooch? Sign in and you get your own!": "Nhìn trâm cài hình chìa khóa của mình à? Đăng nhập là bạn cũng có một chiếc riêng ngay!",
     "¥1 = $1, failed requests cost zero — best deal in the tavern.": "¥1 = $1, yêu cầu lỗi không tính phí — kèo hời nhất quán rượu này đấy.",
     "Busted! That was the fiery house special — cheeks are burning!": "Dính rồi! Đó là ly đặc chế cay nồng của quán — má nóng bừng lên rồi đây!",
     "Clean sweep! Dodged the spicy shot — cheers to sharp instincts!": "Thắng trọn vẹn! Né sạch ly cay nồng — cạn ly cho trực giác sắc bén nào!",
@@ -8465,6 +8463,9 @@
     "Spicy Shot": "Ly cay nồng",
     "Safe Fizz": "Soda an toàn",
     "Spicy": "Cay",
-    "Safe": "An toàn"
+    "Safe": "An toàn",
+    "Bartender": "Bartender",
+    "H-hey! Stop poking the bartender, my shawl is slipping!": "N-này! Đừng chọc bartender nữa, khăn choàng của mình sắp tuột rồi!",
+    "Looking at my golden key? Sign in and you get your own!": "Nhìn chiếc chìa khóa vàng của mình à? Đăng nhập là bạn cũng có một chiếc riêng ngay!"
   }
 }

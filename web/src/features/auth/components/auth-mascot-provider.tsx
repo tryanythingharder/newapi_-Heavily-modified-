@@ -47,11 +47,11 @@ const POKE_REACTIONS: ReadonlyArray<{ pose: MascotPose; line: string }> = [
   },
   {
     pose: 'flustered',
-    line: 'H-hey! Stop poking the bartender, my bow tie is crooked!',
+    line: 'H-hey! Stop poking the bartender, my shawl is slipping!',
   },
   {
     pose: 'peek',
-    line: 'Looking at my key brooch? Sign in and you get your own!',
+    line: 'Looking at my golden key? Sign in and you get your own!',
   },
   {
     pose: 'idle',
@@ -115,9 +115,11 @@ export function AuthMascotProvider({
       if (reducedMotion) return
       const id = ++sparkIdRef.current
       const text = label ?? POP_WORDS[id % POP_WORDS.length]
-      const x = 22 + ((id * 27) % 56)
-      const y = 12 + ((id * 17) % 28)
-      const rot = ((id * 19) % 24) - 12
+      // Keep floating comic sparks strictly in left/right margins away from her face
+      const onLeft = id % 2 === 0
+      const x = onLeft ? 10 + ((id * 7) % 13) : 77 + ((id * 7) % 14)
+      const y = 18 + ((id * 13) % 28)
+      const rot = ((id * 19) % 20) - 10
       setSparks((prev) => [...prev.slice(-4), { id, text, x, y, rot }])
       window.setTimeout(() => {
         setSparks((prev) => prev.filter((item) => item.id !== id))

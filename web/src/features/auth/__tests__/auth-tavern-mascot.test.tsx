@@ -203,8 +203,8 @@ describe('AuthTavernMascot full-height centerpiece stage', () => {
       dropShadow: false,
     }
     const { container } = renderMascot('sign-in')
-    const stage = container.querySelector('.au-center-stage') as HTMLElement
-    const sprite = container.querySelector('.au-standee-sprite') as HTMLElement
+    const stage = container.querySelector('.au-vn-figure') as HTMLElement
+    const sprite = container.querySelector('.au-vn-sprite') as HTMLElement
     expect(screen.getByAltText('Tavern bartender mascot')).toHaveAttribute(
       'src',
       'https://cdn.example.com/standee-idle.png'

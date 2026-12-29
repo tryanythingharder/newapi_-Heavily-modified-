@@ -8443,8 +8443,6 @@
     "Tell me your name, and I will pour your API keys right away.": "お名前を教えて、すぐに API キーを注いであげるよ！",
     "Whoa— room is spinning! Hit sober up before I spill the tokens!": "うわっ、部屋がぐるぐる回る！トークンをこぼす前に酔い覚ましを押して！",
     "Cheers! Tap a shot glass below if you dare test your luck~": "かんぱーい！度胸があるなら下のショットグラスをタップして運試ししてみて〜",
-    "H-hey! Stop poking the bartender, my bow tie is crooked!": "ちょ、ちょっと！バーテンダーをつつかないで、蝶ネクタイが曲がっちゃう！",
-    "Looking at my key brooch? Sign in and you get your own!": "胸の鍵ブローチが気になるの？ログインすれば自分専用のが手に入るよ！",
     "¥1 = $1, failed requests cost zero — best deal in the tavern.": "¥1 = $1、失敗リクエストは無料——この酒場でいちばんお得なメニューだよ。",
     "Busted! That was the fiery house special — cheeks are burning!": "アウト！それは看板の激辛スペシャルだよ——ほっぺが熱いっ！",
     "Clean sweep! Dodged the spicy shot — cheers to sharp instincts!": "お見事！激辛ショットを完璧にかわしたね——鋭い勘にかんぱい！",
@@ -8465,6 +8463,9 @@
     "Spicy Shot": "激辛ショット",
     "Safe Fizz": "セーフソーダ",
     "Spicy": "激辛",
-    "Safe": "セーフ"
+    "Safe": "セーフ",
+    "Bartender": "バーテンダー",
+    "H-hey! Stop poking the bartender, my shawl is slipping!": "ちょ、ちょっと！バーテンダーをつつかないで、ショールがずり落ちちゃう！",
+    "Looking at my golden key? Sign in and you get your own!": "胸元の金の鍵が気になるの？ログインすれば自分専用のが手に入るよ！"
   }
 }

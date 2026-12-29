@@ -74,7 +74,7 @@ function useDaysOnline() {
 }
 
 /** Models, endpoints and days online: all live data (/api/pricing + /api/status). */
-function ServiceFigures() {
+function ServiceFigures({ compact = false }: { compact?: boolean }) {
   const { t, i18n } = useTranslation()
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const { data: pricing } = useQuery({
@@ -85,6 +85,27 @@ function ServiceFigures() {
   const modelCount = pricing?.data?.length ?? 0
   const endpointCount = Object.keys(pricing?.supported_endpoint ?? {}).length
   const daysOnline = useDaysOnline()
+
+  if (compact) {
+    const items: string[] = []
+    if (modelCount > 0) {
+      items.push(`${formatNumber(modelCount, locale)} ${t('Models online')}`)
+    }
+    if (endpointCount > 0) {
+      items.push(`${formatNumber(endpointCount, locale)} ${t('Endpoints')}`)
+    }
+    if (daysOnline > 0 && items.length < 2) {
+      items.push(`${formatNumber(daysOnline, locale)} ${t('Days running')}`)
+    }
+    if (items.length === 0) return null
+    return (
+      <span className='au-vn-pill' aria-label={t('Service figures')}>
+        <span className='au-vn-pill-dot' aria-hidden='true' />
+        {items.join(' · ')}
+      </span>
+    )
+  }
+
   const figures = [
     {
       key: 'models',
@@ -120,41 +141,66 @@ function ServiceFigures() {
 /**
  * Auth pages on the fridge door: a poster headline on the left and the form
  * as a paper note pinned by a magnet on the right, under the sticker header.
+ * Sign-in / sign-up render a 2-column velvet-wine visual-novel tavern stage.
  */
 export function AuthLayout(props: AuthLayoutProps) {
   const { t } = useTranslation()
-  const tone = props.tone ?? 'orange'
+  const isMascot = Boolean(props.mascot)
+  const tone: DoorTone = isMascot ? 'ink' : (props.tone ?? 'orange')
+  const defaultPin = props.mascot === 'sign-up' ? '#e2a63b' : true
   const inner = (
     <PageShell className='au-page' broadcast={false}>
       <Door
         tone={tone}
-        className={props.mascot ? 'au-door has-mascot' : 'au-door'}
+        data-mascot-mode={props.mascot}
+        className={isMascot ? 'au-door has-mascot' : 'au-door'}
         aria-labelledby='auth-door-title'
       >
-        <div className='au-poster'>
-          <span className='fz-lat' aria-hidden='true'>
-            {props.latin ?? 'ONE KEY. EVERY MODEL.'}
-          </span>
-          <h1
-            id='auth-door-title'
-            className='fz-h au-h'
-            data-compact={props.compactTitle || undefined}
-          >
-            {props.title ?? t('Every model, one key')}
-          </h1>
-          {props.text && <p className='fz-sub au-sub'>{props.text}</p>}
-          {props.figures && <ServiceFigures />}
-          {props.mascot && <AuthMascotHud />}
-        </div>
-        {props.mascot && <AuthMascotStage />}
+        {isMascot ? (
+          <div className='au-vn-stage'>
+            <header className='au-vn-masthead'>
+              <div className='au-vn-eyebrow-row'>
+                <span className='au-vn-lat' aria-hidden='true'>
+                  {props.latin ?? 'ONE KEY. EVERY MODEL.'}
+                </span>
+                {props.figures && <ServiceFigures compact />}
+              </div>
+              <h1
+                id='auth-door-title'
+                className='fz-h au-vn-h'
+                data-compact={props.compactTitle || undefined}
+              >
+                {props.title ?? t('Every model, one key')}
+              </h1>
+              {props.text && <p className='au-vn-sub'>{props.text}</p>}
+            </header>
+            <AuthMascotStage />
+            <AuthMascotHud />
+          </div>
+        ) : (
+          <div className='au-poster'>
+            <span className='fz-lat' aria-hidden='true'>
+              {props.latin ?? 'ONE KEY. EVERY MODEL.'}
+            </span>
+            <h1
+              id='auth-door-title'
+              className='fz-h au-h'
+              data-compact={props.compactTitle || undefined}
+            >
+              {props.title ?? t('Every model, one key')}
+            </h1>
+            {props.text && <p className='fz-sub au-sub'>{props.text}</p>}
+            {props.figures && <ServiceFigures />}
+          </div>
+        )}
         <div className='au-note-wrap'>
           <PaperCard
             className='au-note'
             tone={props.noteTone ?? 'paper'}
             ticket={props.ticket}
-            pin={props.pin ?? true}
+            pin={props.pin ?? defaultPin}
             pinRing
-            tilt={-0.8}
+            tilt={-0.6}
           >
             {(props.noteKicker || props.noteAside) && (
               <div className='au-note-hd'>

@@ -8443,8 +8443,6 @@
     "Tell me your name, and I will pour your API keys right away.": "Назовите имя, и я мигом налью вам ключи API.",
     "Whoa— room is spinning! Hit sober up before I spill the tokens!": "Ой — всё плывёт! Нажмите «Протрезветь», пока я не пролила токены!",
     "Cheers! Tap a shot glass below if you dare test your luck~": "Ваше здоровье! Нажмите на рюмку ниже, если рискнёте испытать удачу~",
-    "H-hey! Stop poking the bartender, my bow tie is crooked!": "Э-эй! Хватит тыкать бармена, у меня бабочка съехала!",
-    "Looking at my key brooch? Sign in and you get your own!": "Смотрите на мою брошь-ключ? Войдите, и получите свой собственный!",
     "¥1 = $1, failed requests cost zero — best deal in the tavern.": "¥1 = $1, неудачные запросы бесплатны — лучшая сделка в этой таверне.",
     "Busted! That was the fiery house special — cheeks are burning!": "Попались! Это был огненный фирменный шот — щёки прямо горят!",
     "Clean sweep! Dodged the spicy shot — cheers to sharp instincts!": "Чистая победа! Вы обошли огненный шот — за вашу интуицию!",
@@ -8465,6 +8463,9 @@
     "Spicy Shot": "Огненный шот",
     "Safe Fizz": "Безопасная шипучка",
     "Spicy": "Острый",
-    "Safe": "Чисто"
+    "Safe": "Чисто",
+    "Bartender": "Бармен",
+    "H-hey! Stop poking the bartender, my shawl is slipping!": "Э-эй! Хватит тыкать бармена, у меня сейчас шаль сползёт!",
+    "Looking at my golden key? Sign in and you get your own!": "Смотрите на мой золотой ключ? Войдите — и получите свой собственный!"
   }
 }

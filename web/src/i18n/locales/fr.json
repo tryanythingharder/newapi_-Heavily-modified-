@@ -8443,8 +8443,6 @@
     "Tell me your name, and I will pour your API keys right away.": "Dites-moi votre nom, et je vous sers vos clés API tout de suite.",
     "Whoa— room is spinning! Hit sober up before I spill the tokens!": "Ouh là — la pièce tourne ! Cliquez sur dégriser avant que je renverse les jetons !",
     "Cheers! Tap a shot glass below if you dare test your luck~": "Santé ! Touchez un verre ci-dessous si vous osez tenter votre chance~",
-    "H-hey! Stop poking the bartender, my bow tie is crooked!": "H-hé ! Arrêtez de taquiner la barmaid, mon nœud papillon est tout de travers !",
-    "Looking at my key brooch? Sign in and you get your own!": "Vous regardez ma broche clé ? Connectez-vous pour avoir la vôtre !",
     "¥1 = $1, failed requests cost zero — best deal in the tavern.": "¥1 = $1, les requêtes échouées sont gratuites — la meilleure affaire de la taverne.",
     "Busted! That was the fiery house special — cheeks are burning!": "Pris ! C'était le shot enflammé maison — j'ai les joues en feu !",
     "Clean sweep! Dodged the spicy shot — cheers to sharp instincts!": "Carton plein ! Vous avez esquivé le shot corsé — à votre flair !",
@@ -8465,6 +8463,9 @@
     "Spicy Shot": "Shot enflammé",
     "Safe Fizz": "Boisson pétillante",
     "Spicy": "Corsé",
-    "Safe": "Doux"
+    "Safe": "Doux",
+    "Bartender": "Barmaid",
+    "H-hey! Stop poking the bartender, my shawl is slipping!": "H-hé ! Arrêtez de taquiner la barmaid, mon châle va glisser !",
+    "Looking at my golden key? Sign in and you get your own!": "Vous regardez ma clé dorée ? Connectez-vous pour avoir la vôtre !"
   }
 }
