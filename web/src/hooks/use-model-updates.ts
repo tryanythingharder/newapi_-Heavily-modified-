@@ -115,7 +115,15 @@ export function useModelUpdates(enabled = true) {
       return { entries: [], fingerprint: '' }
     }
     const ready = !isLoading && models.length > 0
-    const snapshotDiffs = ready ? diffModelSnapshots(lastSnapshot, models) : []
+    const snapshotDiffs = ready
+      ? diffModelSnapshots(
+          lastSnapshot,
+          models,
+          undefined,
+          rawPricing?.group_ratio,
+          rawPricing?.usable_group
+        )
+      : []
     const groupRatioDiffs = ready
       ? diffGroupRatioSnapshots(
           lastGroupRatioSnapshot,
@@ -128,6 +136,7 @@ export function useModelUpdates(enabled = true) {
       snapshotDiffs,
       groupRatioDiffs,
       currentModels: ready ? models : [],
+      groupRatio: rawPricing?.group_ratio,
       usableGroup: rawPricing?.usable_group,
     })
   }, [

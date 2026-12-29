@@ -260,4 +260,60 @@ describe('model-changelog', () => {
     expect(byName.get('claude-opus-5')?.newPriceText).toBe('$5 / $25')
     expect(byName.get('doubao-seedance-2-video-4k')?.newPriceText).toBe('')
   })
+
+  it('applies the lowest enabled group multiplier to newly launched model prices while preserving base price', () => {
+    const nowMs = Date.parse('2026-12-29T12:00:00Z')
+    const recentSec = Math.floor((nowMs - 3600 * 1000) / 1000)
+    const { entries } = mergeModelChangelog({
+      officialEntries: [],
+      snapshotDiffs: [],
+      currentModels: [
+        makeModel({
+          model_name: 'qwen3.8-max',
+          model_ratio: 37.5,
+          completion_ratio: 1,
+          billing_mode: 'tiered_expr',
+          billing_expr: 'tier("standard", p * 12 + c * 36)',
+          enable_groups: ['国模集合-2号池'],
+          created_time: recentSec,
+        }),
+        makeModel({
+          model_name: 'gpt-multi-pool',
+          model_ratio: 5,
+          completion_ratio: 2,
+          enable_groups: ['expensive_pool', 'cheap_pool'],
+          created_time: recentSec,
+        }),
+      ],
+      groupRatio: {
+        '国模集合-2号池': 0.15,
+        expensive_pool: 0.6,
+        cheap_pool: 0.1,
+      },
+      usableGroup: {
+        '国模集合-2号池': { desc: '', ratio: 0.15 },
+        expensive_pool: { desc: 'Expensive', ratio: 0.6 },
+        cheap_pool: { desc: 'Cheap Pool', ratio: 0.1 },
+      },
+      nowMs,
+    })
+
+    const byName = new Map(entries.map((e) => [e.modelName, e]))
+    expect(byName.get('qwen3.8-max')).toMatchObject({
+      newPriceText: '$1.8 / $5.4',
+      basePriceText: '$12 / $36',
+      groupKey: '国模集合-2号池',
+      groupLabel: '国模集合-2号池',
+      appliedGroupRatio: 0.15,
+      enabledGroupCount: 1,
+    })
+    expect(byName.get('gpt-multi-pool')).toMatchObject({
+      newPriceText: '$1 / $2',
+      basePriceText: '$10 / $20',
+      groupKey: 'cheap_pool',
+      groupLabel: 'Cheap Pool',
+      appliedGroupRatio: 0.1,
+      enabledGroupCount: 2,
+    })
+  })
 })

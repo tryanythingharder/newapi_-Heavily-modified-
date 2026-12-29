@@ -8473,6 +8473,7 @@
     "Expand all groups": "Mở rộng tất cả nhóm",
     "Collapse groups": "Thu gọn nhóm",
     "{{count}} total": "tổng {{count}} nhóm",
-    "All {{count}} shown": "Đang hiển thị đủ {{count}} nhóm"
+    "All {{count}} shown": "Đang hiển thị đủ {{count}} nhóm",
+    "Group-adjusted price": "Giá sau hệ số nhóm"
   }
 }

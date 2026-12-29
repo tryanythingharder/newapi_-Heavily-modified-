@@ -8473,6 +8473,7 @@
     "Expand all groups": "全グループを展開",
     "Collapse groups": "グループを折りたたむ",
     "{{count}} total": "全 {{count}} 件",
-    "All {{count}} shown": "全 {{count}} 件を表示中"
+    "All {{count}} shown": "全 {{count}} 件を表示中",
+    "Group-adjusted price": "グループ倍率適用後"
   }
 }

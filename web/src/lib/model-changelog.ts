@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { formatGroupDisplayLabel } from '@/features/home/fridge/provider-data'
 import {
   getCurrentTimePricingTiers,
   parseTiersFromExpr,
@@ -90,6 +91,12 @@ export interface ModelChangelogEntry {
   summary?: string
   oldPriceText?: string
   newPriceText?: string
+  /** Base 1× official price when a non-1× group multiplier is applied */
+  basePriceText?: string
+  /** Applied group billing multiplier for model price display */
+  appliedGroupRatio?: number
+  /** Count of enabled public groups for this model */
+  enabledGroupCount?: number
   deltaPct?: number
   addedGroups?: string[]
   publishDate?: string
@@ -216,6 +223,95 @@ function formatRatioMultiplier(ratio: number): string {
   return `×${rounded}`
 }
 
+function formatUsdAmount(value: number, isRequest = false): string {
+  const digits = isRequest || (value > 0 && value < 0.01) ? 4 : 3
+  return `$${Number(value.toFixed(digits))}`
+}
+
+interface ResolvedGroupPricing {
+  groupKey: string
+  groupLabel: string
+  ratio: number
+  groupCount: number
+}
+
+function resolveGroupRatioValue(
+  groupKey: string,
+  groupRatio?: Record<string, number> | null,
+  usableGroup?: UsableGroupInfoMap | null
+): number | null {
+  const fromMap = groupRatio?.[groupKey]
+  if (typeof fromMap === 'number' && Number.isFinite(fromMap) && fromMap > 0) {
+    return fromMap
+  }
+  const fromUsable = usableGroup?.[groupKey]?.ratio
+  if (
+    typeof fromUsable === 'number' &&
+    Number.isFinite(fromUsable) &&
+    fromUsable > 0
+  ) {
+    return fromUsable
+  }
+  return null
+}
+
+function resolveModelGroupPricing(
+  enableGroups?: string[] | null,
+  groupRatio?: Record<string, number> | null,
+  usableGroup?: UsableGroupInfoMap | null,
+  preferredGroupKey?: string
+): ResolvedGroupPricing | null {
+  const rawGroups = [
+    ...new Set((enableGroups || []).map((g) => g.trim()).filter(Boolean)),
+  ].filter((g) => g !== 'auto')
+
+  const publicGroups =
+    usableGroup && Object.keys(usableGroup).length > 0
+      ? rawGroups.filter((g) => Object.hasOwn(usableGroup, g))
+      : rawGroups
+  const candidates = publicGroups.length > 0 ? publicGroups : rawGroups
+
+  const scored: { key: string; ratio: number }[] = []
+  for (const key of candidates) {
+    const ratio = resolveGroupRatioValue(key, groupRatio, usableGroup)
+    if (ratio !== null) {
+      scored.push({ key, ratio })
+    }
+  }
+
+  if (preferredGroupKey) {
+    const preferredRatio = resolveGroupRatioValue(
+      preferredGroupKey,
+      groupRatio,
+      usableGroup
+    )
+    if (preferredRatio !== null) {
+      return {
+        groupKey: preferredGroupKey,
+        groupLabel: formatGroupDisplayLabel(
+          preferredGroupKey,
+          usableGroup?.[preferredGroupKey]?.desc
+        ),
+        ratio: preferredRatio,
+        groupCount: Math.max(scored.length, 1),
+      }
+    }
+  }
+
+  if (scored.length === 0) return null
+  scored.sort((a, b) => a.ratio - b.ratio || a.key.localeCompare(b.key))
+  const best = scored[0]
+  return {
+    groupKey: best.key,
+    groupLabel: formatGroupDisplayLabel(
+      best.key,
+      usableGroup?.[best.key]?.desc
+    ),
+    ratio: best.ratio,
+    groupCount: scored.length,
+  }
+}
+
 function resolveSnapshotTierPrices(entry: ModelSnapshotEntry): {
   input: number
   output: number
@@ -247,16 +343,17 @@ function resolveSnapshotTierPrices(entry: ModelSnapshotEntry): {
   return null
 }
 
-function formatSimpleUsdPrice(entry: ModelSnapshotEntry): string {
+function formatSimpleUsdPrice(entry: ModelSnapshotEntry, ratio = 1): string {
+  const mult = Number.isFinite(ratio) && ratio > 0 ? ratio : 1
   const tiered = resolveSnapshotTierPrices(entry)
   if (tiered) {
     if (tiered.fixedRequest != null) {
-      return `$${Number(tiered.fixedRequest.toFixed(4))}/req`
+      return `${formatUsdAmount(tiered.fixedRequest * mult, true)}/req`
     }
-    return `$${Number(tiered.input.toFixed(3))} / $${Number(tiered.output.toFixed(3))}`
+    return `${formatUsdAmount(tiered.input * mult)} / ${formatUsdAmount(tiered.output * mult)}`
   }
   if (entry.q === 1 || entry.mp > 0) {
-    return `$${Number(entry.mp.toFixed(4))}/req`
+    return `${formatUsdAmount(entry.mp * mult, true)}/req`
   }
   // Task-usage dynamic expressions (e.g. u("seconds") * 5.6) should not display
   // the legacy fallback model_ratio sentinel (such as 37.5 -> $75/M).
@@ -264,9 +361,51 @@ function formatSimpleUsdPrice(entry: ModelSnapshotEntry): string {
     return ''
   }
   // Standard new-api base: model_ratio * 2 = USD per 1M input tokens
-  const inputPer1M = entry.mr * 2
+  const inputPer1M = entry.mr * 2 * mult
   const outputPer1M = inputPer1M * (entry.cr || 1)
-  return `$${Number(inputPer1M.toFixed(3))} / $${Number(outputPer1M.toFixed(3))}`
+  return `${formatUsdAmount(inputPer1M)} / ${formatUsdAmount(outputPer1M)}`
+}
+
+function buildEffectivePriceFields(
+  snap: ModelSnapshotEntry,
+  enableGroups?: string[] | null,
+  groupRatio?: Record<string, number> | null,
+  usableGroup?: UsableGroupInfoMap | null,
+  preferredGroupKey?: string
+): {
+  newPriceText: string
+  basePriceText?: string
+  groupKey?: string
+  groupLabel?: string
+  appliedGroupRatio?: number
+  enabledGroupCount?: number
+} {
+  const resolved = resolveModelGroupPricing(
+    enableGroups,
+    groupRatio,
+    usableGroup,
+    preferredGroupKey
+  )
+  const ratio = resolved?.ratio ?? 1
+  const effectiveText = formatSimpleUsdPrice(snap, ratio)
+  const baseText = formatSimpleUsdPrice(snap, 1)
+  const hasMultiplierDiff =
+    Boolean(effectiveText) &&
+    Boolean(baseText) &&
+    Math.abs(ratio - 1) > 1e-6 &&
+    effectiveText !== baseText
+  return {
+    newPriceText: effectiveText,
+    ...(hasMultiplierDiff ? { basePriceText: baseText } : {}),
+    ...(resolved
+      ? {
+          groupKey: resolved.groupKey,
+          groupLabel: resolved.groupLabel,
+          appliedGroupRatio: resolved.ratio,
+          enabledGroupCount: resolved.groupCount,
+        }
+      : {}),
+  }
 }
 
 function primaryCostScore(entry: ModelSnapshotEntry): number {
@@ -300,7 +439,10 @@ export function diffGroupRatioSnapshots(
 
     const deltaPct = Math.round(((nextRatio - prevRatio) / prevRatio) * 100)
     const isDrop = nextRatio < prevRatio
-    const groupLabel = usableGroup?.[groupKey]?.desc?.trim() || groupKey
+    const groupLabel = formatGroupDisplayLabel(
+      groupKey,
+      usableGroup?.[groupKey]?.desc
+    )
 
     changes.push({
       id: `snap:group-ratio:${groupKey}:${prevRatio}->${nextRatio}`,
@@ -325,7 +467,9 @@ export function diffGroupRatioSnapshots(
 export function diffModelSnapshots(
   prev: ModelSnapshotMap | null,
   currentModels: PricingModel[],
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  groupRatio?: Record<string, number> | null,
+  usableGroup?: UsableGroupInfoMap | null
 ): ModelChangelogEntry[] {
   if (!prev || Object.keys(prev).length === 0) return []
 
@@ -344,12 +488,18 @@ export function diffModelSnapshots(
     const oldSnap = prev[name]
 
     if (!oldSnap) {
+      const priceFields = buildEffectivePriceFields(
+        curSnap,
+        model?.enable_groups ?? curSnap.g,
+        groupRatio,
+        usableGroup
+      )
       changes.push({
         id: `snap:new:${name}`,
         modelName: name,
         changeType: 'new',
         targetKind: 'model',
-        newPriceText: formatSimpleUsdPrice(curSnap),
+        ...priceFields,
         publishDate: nowIso,
         icon: model?.icon || model?.vendor_icon,
         vendorName: model?.vendor_name,
@@ -371,13 +521,27 @@ export function diffModelSnapshots(
     if (priceChanged && oldScore > 0 && curScore > 0) {
       const pct = Math.round(((curScore - oldScore) / oldScore) * 100)
       const isDrop = curScore < oldScore
+      const resolved = resolveModelGroupPricing(
+        model?.enable_groups ?? curSnap.g,
+        groupRatio,
+        usableGroup
+      )
+      const ratio = resolved?.ratio ?? 1
       changes.push({
         id: `snap:price:${name}:${curScore}:${curSnap.cr}`,
         modelName: name,
         changeType: isDrop ? 'price_drop' : 'price_up',
         targetKind: 'model',
-        oldPriceText: formatSimpleUsdPrice(oldSnap),
-        newPriceText: formatSimpleUsdPrice(curSnap),
+        oldPriceText: formatSimpleUsdPrice(oldSnap, ratio),
+        newPriceText: formatSimpleUsdPrice(curSnap, ratio),
+        ...(resolved
+          ? {
+              groupKey: resolved.groupKey,
+              groupLabel: resolved.groupLabel,
+              appliedGroupRatio: resolved.ratio,
+              enabledGroupCount: resolved.groupCount,
+            }
+          : {}),
         deltaPct: pct,
         publishDate: nowIso,
         icon: model?.icon || model?.vendor_icon,
@@ -452,6 +616,7 @@ export function mergeModelChangelog(params: {
   snapshotDiffs: ModelChangelogEntry[]
   groupRatioDiffs?: ModelChangelogEntry[]
   currentModels: PricingModel[]
+  groupRatio?: Record<string, number> | null
   usableGroup?: UsableGroupInfoMap | null
   nowMs?: number
   newWindowDays?: number
@@ -481,9 +646,10 @@ export function mergeModelChangelog(params: {
       ? rawGroupKey || rawModelName
       : rawGroupKey || undefined
     const resolvedGroupLabel = resolvedGroupKey
-      ? params.usableGroup?.[resolvedGroupKey]?.desc?.trim() ||
-        raw.group_name?.trim() ||
-        resolvedGroupKey
+      ? formatGroupDisplayLabel(
+          resolvedGroupKey,
+          params.usableGroup?.[resolvedGroupKey]?.desc || raw.group_name
+        )
       : undefined
     const displayName = isGroupRatio
       ? resolvedGroupLabel || rawModelName
@@ -500,11 +666,35 @@ export function mergeModelChangelog(params: {
       (typeof raw.old_ratio === 'number' && raw.old_ratio > 0
         ? formatRatioMultiplier(raw.old_ratio)
         : undefined)
-    const newPriceText =
+    let newPriceText =
       raw.new_price?.trim() ||
       (typeof raw.new_ratio === 'number' && raw.new_ratio > 0
         ? formatRatioMultiplier(raw.new_ratio)
         : undefined)
+    let basePriceText: string | undefined
+    let appliedGroupRatio: number | undefined
+    let enabledGroupCount: number | undefined
+    let finalGroupKey = resolvedGroupKey
+    let finalGroupLabel = resolvedGroupLabel
+
+    if (!isGroupRatio && !newPriceText && live && changeType === 'new') {
+      const liveSnap = buildModelSnapshot([live])[live.model_name]
+      if (liveSnap) {
+        const effective = buildEffectivePriceFields(
+          liveSnap,
+          live.enable_groups,
+          params.groupRatio,
+          params.usableGroup,
+          resolvedGroupKey
+        )
+        newPriceText = effective.newPriceText || undefined
+        basePriceText = effective.basePriceText
+        appliedGroupRatio = effective.appliedGroupRatio
+        enabledGroupCount = effective.enabledGroupCount
+        finalGroupKey = finalGroupKey ?? effective.groupKey
+        finalGroupLabel = finalGroupLabel ?? effective.groupLabel
+      }
+    }
 
     let deltaPct =
       typeof raw.delta_pct === 'number' && Number.isFinite(raw.delta_pct)
@@ -531,11 +721,14 @@ export function mergeModelChangelog(params: {
       modelName: displayName,
       changeType,
       targetKind: isGroupRatio ? 'group' : 'model',
-      groupKey: resolvedGroupKey,
-      groupLabel: resolvedGroupLabel,
+      groupKey: finalGroupKey,
+      groupLabel: finalGroupLabel,
       summary: raw.summary?.trim() || undefined,
       oldPriceText,
       newPriceText,
+      basePriceText,
+      appliedGroupRatio,
+      enabledGroupCount,
       deltaPct,
       addedGroups,
       publishDate,
@@ -575,13 +768,21 @@ export function mergeModelChangelog(params: {
     seenKeys.add(dedupeKey)
     const createdMs = normalizeTimestampMs(m.created_time)
     const snap = buildModelSnapshot([m])[m.model_name]
+    const priceFields = snap
+      ? buildEffectivePriceFields(
+          snap,
+          m.enable_groups,
+          params.groupRatio,
+          params.usableGroup
+        )
+      : undefined
     merged.push({
       id: `created:${m.model_name}:${m.created_time ?? 0}`,
       modelName: m.model_name,
       changeType: 'new',
       targetKind: 'model',
       summary: m.description?.trim() || undefined,
-      newPriceText: snap ? formatSimpleUsdPrice(snap) : undefined,
+      ...priceFields,
       publishDate: createdMs ? new Date(createdMs).toISOString() : undefined,
       icon: m.icon || m.vendor_icon,
       vendorName: m.vendor_name,

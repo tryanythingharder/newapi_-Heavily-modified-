@@ -8473,6 +8473,7 @@
     "Expand all groups": "Expand all groups",
     "Collapse groups": "Collapse groups",
     "{{count}} total": "{{count}} total",
-    "All {{count}} shown": "All {{count}} shown"
+    "All {{count}} shown": "All {{count}} shown",
+    "Group-adjusted price": "Group-adjusted price"
   }
 }

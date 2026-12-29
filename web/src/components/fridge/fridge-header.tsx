@@ -91,13 +91,13 @@ function KeyLabel({ label }: { label: string }) {
 
 function BrandMark() {
   const { logo, loading, logoLoaded } = useSystemConfig()
-  const [failed, setFailed] = useState(false)
-  useEffect(() => setFailed(false), [logo])
+  const [failedLogo, setFailedLogo] = useState<string | null>(null)
+  const failed = Boolean(logo) && failedLogo === logo
   const showImage = !!logo && !loading && logoLoaded && !failed
   return (
     <span className='fz-mark' aria-hidden='true'>
       {showImage ? (
-        <img src={logo} alt='' onError={() => setFailed(true)} />
+        <img src={logo} alt='' onError={() => setFailedLogo(logo ?? null)} />
       ) : (
         <span className='fz-ring' />
       )}
@@ -344,6 +344,11 @@ function NoticeBell({
                   {entry.oldPriceText
                     ? `${entry.oldPriceText} → ${entry.newPriceText}`
                     : entry.newPriceText}
+                  {entry.targetKind === 'model' &&
+                  entry.groupLabel &&
+                  typeof entry.appliedGroupRatio === 'number'
+                    ? ` · ${entry.groupLabel} ×${Number(entry.appliedGroupRatio.toFixed(4))}`
+                    : null}
                 </div>
               ) : null}
             </div>

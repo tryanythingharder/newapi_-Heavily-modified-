@@ -8473,6 +8473,7 @@
     "Expand all groups": "Afficher tous les groupes",
     "Collapse groups": "Réduire les groupes",
     "{{count}} total": "{{count}} au total",
-    "All {{count}} shown": "Tous les {{count}} affichés"
+    "All {{count}} shown": "Tous les {{count}} affichés",
+    "Group-adjusted price": "Prix après ratio de groupe"
   }
 }

@@ -8478,6 +8478,7 @@
     "Expand all groups": "展开全部分组",
     "Collapse groups": "收起分组",
     "{{count}} total": "共 {{count}} 组",
-    "All {{count}} shown": "已展开全部 {{count}} 组"
+    "All {{count}} shown": "已展开全部 {{count}} 组",
+    "Group-adjusted price": "折后参考价"
   }
 }

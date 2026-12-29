@@ -693,14 +693,19 @@ export function SiteBroadcastModal() {
                                   ? getLobeIcon(entry.icon, 18)
                                   : null
 
+                              const ratioText =
+                                typeof entry.appliedGroupRatio === 'number'
+                                  ? `×${Number(entry.appliedGroupRatio.toFixed(4))}`
+                                  : undefined
+
                               let priceNode: React.ReactNode = null
                               if (entry.oldPriceText && entry.newPriceText) {
                                 priceNode = (
-                                  <span>
+                                  <span className='inline-flex flex-wrap items-center gap-1'>
                                     <s className='opacity-65'>
                                       {entry.oldPriceText}
-                                    </s>{' '}
-                                    →{' '}
+                                    </s>
+                                    <span>→</span>
                                     <strong
                                       className={
                                         entry.changeType === 'price_drop' ||
@@ -711,6 +716,22 @@ export function SiteBroadcastModal() {
                                     >
                                       {entry.newPriceText}
                                     </strong>
+                                  </span>
+                                )
+                              } else if (
+                                entry.newPriceText &&
+                                entry.basePriceText
+                              ) {
+                                priceNode = (
+                                  <span className='inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5'>
+                                    <span>{t('Group-adjusted price')}:</span>
+                                    <strong className='text-[#ff4f1f] dark:text-[#ff7d57]'>
+                                      {entry.newPriceText}
+                                    </strong>
+                                    <span className='opacity-75'>
+                                      ({t('Official')}{' '}
+                                      <s>{entry.basePriceText}</s>)
+                                    </span>
                                   </span>
                                 )
                               } else if (entry.newPriceText) {
@@ -766,6 +787,20 @@ export function SiteBroadcastModal() {
                                         {badge.icon}
                                         {badge.label}
                                       </span>
+                                      {!isGroupRatio &&
+                                      entry.groupLabel &&
+                                      ratioText ? (
+                                        <span className='inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-400/20 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-950 dark:border-amber-400/35 dark:bg-amber-400/15 dark:text-amber-200'>
+                                          {entry.enabledGroupCount &&
+                                          entry.enabledGroupCount > 1
+                                            ? `${t('Lowest')} `
+                                            : ''}
+                                          <span>{entry.groupLabel}</span>
+                                          <span className='text-[#c9360c] dark:text-[#ff7d57]'>
+                                            {ratioText}
+                                          </span>
+                                        </span>
+                                      ) : null}
                                     </div>
 
                                     {entry.summary ? (

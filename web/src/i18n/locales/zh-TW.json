@@ -8473,6 +8473,7 @@
     "Expand all groups": "展開全部分組",
     "Collapse groups": "收起分組",
     "{{count}} total": "共 {{count}} 組",
-    "All {{count}} shown": "已展開全部 {{count}} 組"
+    "All {{count}} shown": "已展開全部 {{count}} 組",
+    "Group-adjusted price": "折後參考價"
   }
 }

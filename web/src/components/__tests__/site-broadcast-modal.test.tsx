@@ -101,6 +101,10 @@ describe('SiteBroadcastModal', () => {
               },
             ],
             vendors: [],
+            group_ratio: { claude_special: 0.5 },
+            usable_group: {
+              claude_special: { desc: 'Claude Special', ratio: 0.5 },
+            },
           },
         }
       }
@@ -121,6 +125,9 @@ describe('SiteBroadcastModal', () => {
       screen.getByRole('button', { name: /Model Launches & Changes/i })
     )
     expect(await screen.findByText('claude-sonnet-4.5')).toBeVisible()
+    expect(screen.getByText('$1.5 / $7.5')).toBeVisible()
+    expect(screen.getByText('$3 / $15')).toBeVisible()
+    expect(screen.getByText('×0.5')).toBeVisible()
 
     // Confirm all updates
     await user.click(
@@ -248,7 +255,7 @@ describe('SiteBroadcastModal', () => {
     expect(await screen.findByText('New Model Launches')).toBeVisible()
     expect(screen.getByText('Model Price Drops')).toBeVisible()
     expect(screen.getByText('Group Ratio Drops')).toBeVisible()
-    expect(screen.getByText('Claude 特价')).toBeVisible()
+    expect(screen.getAllByText('Claude 特价').length).toBeGreaterThanOrEqual(2)
 
     // Filter down to Group Ratio Drops only
     await user.click(screen.getByRole('button', { name: /Group Ratio Drop/i }))
