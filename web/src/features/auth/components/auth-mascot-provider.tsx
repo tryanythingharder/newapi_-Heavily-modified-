@@ -50,7 +50,7 @@ const POKE_REACTIONS: ReadonlyArray<{ pose: MascotPose; line: string }> = [
     line: 'H-hey! Stop poking the bartender, my bow tie is crooked!',
   },
   {
-    pose: 'shy',
+    pose: 'peek',
     line: 'Looking at my key brooch? Sign in and you get your own!',
   },
   {

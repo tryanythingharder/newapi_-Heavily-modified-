@@ -93,53 +93,56 @@ export function AuthMascotStage() {
       style={customVars}
       aria-label={t('Interactive tavern bartender mascot')}
     >
-      <button
-        ref={stageRef}
-        type='button'
-        className='au-standee-btn'
-        onClick={handlePoke}
-        onPointerMove={handlePointerMove}
-        onPointerLeave={handlePointerLeave}
-        style={tiltStyle}
-        aria-label={t('Poke the tavern bartender to change expression')}
-      >
-        <span className={spriteClassName}>
-          {!spriteBroken ? (
-            <img
-              src={activeSrc}
-              alt={t('Tavern bartender mascot')}
-              draggable={false}
-              onError={() => markSpriteBroken(activePose)}
-            />
-          ) : (
-            <span className='au-mascot-fallback' aria-hidden='true'>
-              <Wine className='size-14' />
-            </span>
-          )}
-        </span>
-
-        {sparks.map((s) => (
-          <span
-            key={s.id}
-            className='au-mascot-spark'
-            aria-hidden='true'
-            style={
-              {
-                left: `${s.x}%`,
-                top: `${s.y}%`,
-                '--sr': `${s.rot}deg`,
-              } as CSSProperties
-            }
-          >
-            {s.text}
+      <div className='au-standee-shell'>
+        <span className='au-standee-pin' aria-hidden='true' />
+        <button
+          ref={stageRef}
+          type='button'
+          className='au-standee-btn'
+          onClick={handlePoke}
+          onPointerMove={handlePointerMove}
+          onPointerLeave={handlePointerLeave}
+          style={tiltStyle}
+          aria-label={t('Poke the tavern bartender to change expression')}
+        >
+          <span className={spriteClassName}>
+            {!spriteBroken ? (
+              <img
+                src={activeSrc}
+                alt={t('Tavern bartender mascot')}
+                draggable={false}
+                onError={() => markSpriteBroken(activePose)}
+              />
+            ) : (
+              <span className='au-mascot-fallback' aria-hidden='true'>
+                <Wine className='size-14' />
+              </span>
+            )}
           </span>
-        ))}
-      </button>
 
-      <span className='au-mascot-tag'>
-        <Sparkles className='size-3.5' aria-hidden='true' />
-        {t('Tap me!')}
-      </span>
+          {sparks.map((s) => (
+            <span
+              key={s.id}
+              className='au-mascot-spark'
+              aria-hidden='true'
+              style={
+                {
+                  left: `${s.x}%`,
+                  top: `${s.y}%`,
+                  '--sr': `${s.rot}deg`,
+                } as CSSProperties
+              }
+            >
+              {s.text}
+            </span>
+          ))}
+
+          <span className='au-mascot-tag'>
+            <Sparkles className='size-3.5' aria-hidden='true' />
+            {t('Tap me!')}
+          </span>
+        </button>
+      </div>
     </div>
   )
 }

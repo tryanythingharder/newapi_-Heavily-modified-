@@ -97,8 +97,8 @@ export const DEFAULT_SPRITES: MascotSpriteMap = {
   tipsy: '/mascot/tavern-tipsy.webp',
   shy: '/mascot/tavern-shy.webp',
   flustered: '/mascot/tavern-flustered.webp',
-  greet: '/mascot/tavern-idle.webp',
-  peek: '/mascot/tavern-tipsy.webp',
+  greet: '/mascot/tavern-greet.webp',
+  peek: '/mascot/tavern-peek.webp',
 }
 
 export function getResolvedSprites(): MascotSpriteMap {
@@ -112,8 +112,8 @@ export function getResolvedSprites(): MascotSpriteMap {
     tipsy,
     shy: overrides.shy || DEFAULT_SPRITES.shy,
     flustered: overrides.flustered || DEFAULT_SPRITES.flustered,
-    greet: overrides.greet || idle,
-    peek: overrides.peek || tipsy,
+    greet: overrides.greet || (overrides.idle ? idle : DEFAULT_SPRITES.greet),
+    peek: overrides.peek || (overrides.tipsy ? tipsy : DEFAULT_SPRITES.peek),
   }
 }
 

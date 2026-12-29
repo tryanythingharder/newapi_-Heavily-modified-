@@ -117,11 +117,7 @@ describe('AuthTavernMascot full-height centerpiece stage', () => {
     expect(img).toHaveAttribute('src', '/mascot/tavern-idle.webp')
   })
 
-  it('reacts to username focus, covers eyes on password focus, and supports optional greet/peek sprites', async () => {
-    window.__RELAY_MASCOT_SPRITES__ = {
-      greet: '/custom/greet.png',
-      peek: '/custom/peek.png',
-    }
+  it('reacts to username focus, covers eyes on password focus, and peeks with dedicated default sprites', async () => {
     const user = userEvent.setup()
     renderMascot('sign-in')
 
@@ -130,7 +126,7 @@ describe('AuthTavernMascot full-height centerpiece stage', () => {
     const passwordInput = screen.getByLabelText('Password')
 
     await user.click(usernameInput)
-    expect(img).toHaveAttribute('src', '/custom/greet.png')
+    expect(img).toHaveAttribute('src', '/mascot/tavern-greet.webp')
     expect(
       screen.getByText(
         'Tell me your name, and I will pour your API keys right away.'
@@ -146,7 +142,7 @@ describe('AuthTavernMascot full-height centerpiece stage', () => {
     ).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Show password' }))
-    expect(img).toHaveAttribute('src', '/custom/peek.png')
+    expect(img).toHaveAttribute('src', '/mascot/tavern-peek.webp')
     expect(
       screen.getByText(
         'Hey, you clicked show password yourself — not my fault!'
