@@ -1058,13 +1058,14 @@ For commercial licensing, please contact support@quantumnous.com
 /* Row B: Group Multiplier Rail */
 .plaza .pz-ctlb {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   padding: 0 0 11px;
 }
 
 .plaza .pz-group-lab {
   flex: none;
+  padding-top: 13px;
 }
 
 .plaza .pz-gseg {
@@ -1074,23 +1075,24 @@ For commercial licensing, please contact support@quantumnous.com
   border: 2px solid var(--ink);
   border-radius: 11px;
   background: var(--pz-card);
-  min-height: 38px;
+  min-height: 44px;
   overflow: hidden;
   box-shadow: 3px 3px 0 var(--ink);
 }
 
 .plaza .pz-gseg.is-wrap {
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
 }
 
 .plaza .pz-gbtn {
   flex: 1 1 0;
-  min-width: 96px;
+  min-width: 112px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  padding: 4px 10px;
+  padding: 5px 10px;
   border-right: 1px solid var(--pz-hair2);
   cursor: pointer;
   transition:
@@ -1100,8 +1102,8 @@ For commercial licensing, please contact support@quantumnous.com
 }
 
 .plaza .pz-gseg.is-wrap .pz-gbtn {
-  flex: 0 1 auto;
-  min-width: 132px;
+  min-width: 0;
+  border-right: 1px solid var(--pz-hair2);
   border-bottom: 1px solid var(--pz-hair);
 }
 
@@ -1183,16 +1185,95 @@ For commercial licensing, please contact support@quantumnous.com
 }
 
 .plaza .pz-more-groups {
-  font-size: 11.5px;
-  color: var(--pz-mute);
+  flex: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 4px 13px;
+  border: 2px solid var(--ink);
+  border-radius: 11px;
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
   white-space: nowrap;
-  border-bottom: 1px solid var(--pz-hair2);
   cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 .plaza .pz-more-groups:hover {
-  color: var(--orange);
-  border-color: var(--orange);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--orange);
+  background: #ffe066;
+}
+
+.plaza .pz-more-groups:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1.5px 1.5px 0 var(--ink);
+}
+
+.plaza .pz-more-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.plaza .pz-more-ico {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  stroke-width: 2.5;
+}
+
+.plaza .pz-more-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: rgba(10, 10, 10, 0.78);
+}
+
+.plaza .pz-more-cnt {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--orange);
+  color: #fff;
+  font-weight: 700;
+  font-size: 10.5px;
+  line-height: 1.2;
+}
+
+.plaza .pz-more-groups.is-open {
+  background: var(--ink);
+  color: var(--pz-paper);
+  box-shadow: 3px 3px 0 var(--orange);
+}
+
+.plaza .pz-more-groups.is-open:hover {
+  background: #1c1b18;
+  box-shadow: 4px 4px 0 var(--yellow);
+}
+
+.plaza .pz-more-groups.is-open .pz-more-ico {
+  color: var(--yellow);
+}
+
+.plaza .pz-more-groups.is-open .pz-more-meta {
+  color: rgba(242, 239, 230, 0.78);
 }
 
 /* Active filters chips */
@@ -3258,6 +3339,8 @@ body:has(.pz-sheet) [data-slot='sheet-overlay'] {
   .plaza .pz-formula-eq {
     flex-wrap: wrap;
     white-space: normal;
+    padding: 6px 10px;
+    row-gap: 4px;
   }
   .plaza .pz-search {
     width: 100%;
@@ -3266,15 +3349,29 @@ body:has(.pz-sheet) [data-slot='sheet-overlay'] {
     display: none;
   }
   .plaza .pz-ctlb {
-    overflow-x: auto;
+    flex-wrap: wrap;
+    gap: 8px;
     padding-bottom: 10px;
   }
   .plaza .pz-gseg {
+    flex: 1 1 100%;
     overflow-x: auto;
+  }
+  .plaza .pz-gseg.is-wrap {
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    overflow-x: visible;
   }
   .plaza .pz-gbtn {
     flex: 0 0 auto;
-    min-width: 110px;
+    min-width: 116px;
+  }
+  .plaza .pz-more-groups {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 38px;
+    padding: 6px 12px;
   }
   .pz-details .pz-pbig,
   .pz-details .pz-kpis {

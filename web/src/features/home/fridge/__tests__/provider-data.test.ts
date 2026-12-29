@@ -21,6 +21,7 @@ import { describe, expect, test } from 'vitest'
 import type { PricingModel } from '@/features/pricing/types'
 
 import {
+  formatGroupDisplayLabel,
   formatRatio,
   formatRechargeEquivalenceRate,
   hasUsablePrice,
@@ -86,11 +87,53 @@ describe('fridge provider summaries from /api/pricing', () => {
     expect(out.openai.priced.map((m) => m.model_name)).toContain('gpt-image-1')
   })
 
-  test('groups come from the models enable_groups with their configured ratio', () => {
+  test('groups come from the models enable_groups sorted cheapest ratio first', () => {
     expect(out.anthropic.groups).toEqual([
-      { name: 'default', label: 'Default', ratio: 1 },
-      { name: 'vip', label: 'VIP', ratio: 0.55 },
+      { name: 'vip', label: 'VIP', desc: 'VIP', ratio: 0.55 },
+      { name: 'default', label: 'Default', desc: 'Default', ratio: 1 },
     ])
+  })
+
+  test('inferred vendor metadata matches models without vendor_id and keeps readable group names', () => {
+    const inferred = summarizeProviders(MAGNET_PROVIDERS, {
+      vendors: [{ id: 1, name: 'Google', icon: 'Gemini.Color' }],
+      groupRatio: {
+        '不降智GPT-2': 0.2,
+        自部署: 0.25,
+        站长自建生图: 1,
+      },
+      usableGroup: {
+        '不降智GPT-2': { desc: '不降智', ratio: 0.2 },
+        自部署: {
+          desc: '参考输出速度 300+ tok/s，适合实时对话和交互式编程。',
+          ratio: 0.25,
+        },
+        站长自建生图: { desc: '', ratio: 1 },
+      },
+      models: [
+        model('nano-banana-pro', {
+          vendor: { name: 'Google', icon: 'Gemini.Color' },
+          enable_groups: ['站长自建生图'],
+        }),
+        model('deepseek-r1', {
+          enable_groups: ['自部署'],
+        }),
+        model('gpt-5', {
+          enable_groups: ['不降智GPT-2'],
+        }),
+      ],
+    })
+
+    expect(inferred.google.groups.map((g) => g.name)).toEqual(['站长自建生图'])
+    expect(inferred.deepseek.groups[0].label).toBe('自部署')
+    expect(inferred.openai.groups[0].label).toBe('不降智GPT-2')
+    expect(formatGroupDisplayLabel('default', 'Default')).toBe('Default')
+    expect(
+      formatGroupDisplayLabel(
+        '自部署',
+        '参考输出速度 300+ tok/s，适合实时对话和交互式编程。'
+      )
+    ).toBe('自部署')
   })
 
   test('ratios print like the approved design', () => {

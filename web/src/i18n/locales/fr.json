@@ -8468,6 +8468,11 @@
     "H-hey! Stop poking the bartender, my shawl is slipping!": "H-hé ! Arrêtez de taquiner la barmaid, mon châle va glisser !",
     "Looking at my golden key? Sign in and you get your own!": "Vous regardez ma clé dorée ? Connectez-vous pour avoir la vôtre !",
     "Try a shot": "Un verre",
-    "Primary navigation": "Navigation principale"
+    "Primary navigation": "Navigation principale",
+    "{{count}} groups": "{{count}} groupes",
+    "Expand all groups": "Afficher tous les groupes",
+    "Collapse groups": "Réduire les groupes",
+    "{{count}} total": "{{count}} au total",
+    "All {{count}} shown": "Tous les {{count}} affichés"
   }
 }

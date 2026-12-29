@@ -28,7 +28,29 @@ import { formatBillingCurrencyFromUSD } from '@/lib/currency'
 
 import type { MagnetProvider } from './providers'
 
-export type ProviderGroup = { name: string; label: string; ratio: number }
+export type ProviderGroup = {
+  name: string
+  label: string
+  desc?: string
+  ratio: number
+}
+
+/**
+ * Use the admin group description only when it is a concise label (e.g. "VIP")
+ * rather than a long prose note or a generic prefix of the group name.
+ */
+export function formatGroupDisplayLabel(name: string, desc?: string): string {
+  const trimmed = desc?.trim()
+  if (
+    trimmed &&
+    trimmed.length <= 14 &&
+    !/[，。,.!！?？]/.test(trimmed) &&
+    !name.includes(trimmed)
+  ) {
+    return trimmed
+  }
+  return name
+}
 
 export type ProviderSummary = {
   /** vendor name as the pricing page filters it, when the site has one */
@@ -94,6 +116,13 @@ export function summarizeProviders(
     const models = data.models.filter((m) => {
       const byVendor = m.vendor_id ? vendorOf.get(m.vendor_id) : undefined
       if (byVendor) return byVendor.id === provider.id
+      if (m.vendor?.name || m.vendor?.icon) {
+        const inferredText =
+          `${m.vendor.name ?? ''} ${m.vendor.icon ?? ''}`.toLowerCase()
+        if (provider.vendorAliases.some((a) => inferredText.includes(a))) {
+          return true
+        }
+      }
       return provider.modelPattern.test(m.model_name)
     })
     const rank = (m: PricingModel) => {
@@ -113,12 +142,16 @@ export function summarizeProviders(
       }
     }
     const groups = [...groupNames]
-      .map((name) => ({
-        name,
-        label: data.usableGroup[name]?.desc || name,
-        ratio: data.groupRatio[name] ?? 1,
-      }))
-      .sort((a, b) => b.ratio - a.ratio || a.name.localeCompare(b.name))
+      .map((name) => {
+        const desc = data.usableGroup[name]?.desc?.trim() || undefined
+        return {
+          name,
+          label: formatGroupDisplayLabel(name, desc),
+          ...(desc ? { desc } : {}),
+          ratio: data.groupRatio[name] ?? 1,
+        }
+      })
+      .sort((a, b) => a.ratio - b.ratio || a.name.localeCompare(b.name))
 
     const contexts = models
       .map((m) => m.context_length ?? 0)

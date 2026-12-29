@@ -17,10 +17,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   type CSSProperties,
   type RefObject,
 } from 'react'
@@ -115,9 +117,13 @@ function useNoteFit(ref: RefObject<HTMLDivElement | null>, layoutKey: string) {
   }, [ref, layoutKey])
 }
 
+const MAX_COLLAPSED_GROUPS = 6
+const EMPTY_GROUPS: ProviderGroup[] = []
+
 export function ProviderNote(props: ProviderNoteProps) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
+  const [chipsExpanded, setChipsExpanded] = useState(false)
   const p = props.provider
   const s = props.summary
   const ratio = props.group?.ratio ?? 1
@@ -134,10 +140,25 @@ export function ProviderNote(props: ProviderNoteProps) {
     return matching.length > 0 ? matching : all
   }, [s?.priced, groupName])
   const flagship = groupPriced.find((m) => !isPerCall(m))
+  const compareFlagship = flagship ?? s?.priced.find((m) => !isPerCall(m))
   const listed = !s || s.modelCount > 0
+  const allGroups = s?.groups ?? EMPTY_GROUPS
+  const hasMoreGroups = allGroups.length > MAX_COLLAPSED_GROUPS
+  const visibleGroups = useMemo(() => {
+    if (chipsExpanded || !hasMoreGroups) return allGroups
+    const head = allGroups.slice(0, MAX_COLLAPSED_GROUPS)
+    if (groupName && !head.some((g) => g.name === groupName)) {
+      const picked = allGroups.find((g) => g.name === groupName)
+      if (picked) {
+        return [...head.slice(0, MAX_COLLAPSED_GROUPS - 1), picked]
+      }
+    }
+    return head
+  }, [allGroups, chipsExpanded, hasMoreGroups, groupName])
+  const hiddenGroupCount = Math.max(0, allGroups.length - visibleGroups.length)
   useNoteFit(
     ref,
-    `${p.id}|${props.compare}|${props.group?.name}|${s?.priced.length}`
+    `${p.id}|${props.compare}|${props.group?.name}|${s?.priced.length}|${chipsExpanded}`
   )
 
   const style = {
@@ -206,7 +227,22 @@ export function ProviderNote(props: ProviderNoteProps) {
     props.best[k] === p.id ? 'best' : undefined
 
   if (props.compare) {
-    const f = flagship ? officialPerMillion(flagship) : null
+    const f = compareFlagship ? officialPerMillion(compareFlagship) : null
+    const fallbackCallModel = !f ? groupPriced.find(isPerCall) : undefined
+    const fallbackCallPrice = fallbackCallModel
+      ? (officialPerCall(fallbackCallModel) ??
+        fallbackCallModel.model_price ??
+        0)
+      : null
+    let officialText = '—'
+    let payText = '—'
+    if (f) {
+      officialText = `${formatUsd(f.input)}/${formatUsd(f.output)}`
+      payText = `${pay(f.input)}/${pay(f.output)}`
+    } else if (fallbackCallPrice !== null) {
+      officialText = `${formatUsd(fallbackCallPrice)}${t('/call')}`
+      payText = `${pay(fallbackCallPrice)}${t('/call')}`
+    }
     return (
       <div ref={ref} className={className} style={style}>
         {head}
@@ -225,19 +261,19 @@ export function ProviderNote(props: ProviderNoteProps) {
           </div>
           <div>
             <span>{t('Flagship')}</span>
-            <span className='mn2'>{flagship?.model_name ?? '—'}</span>
+            <span className='mn2'>
+              {compareFlagship?.model_name ??
+                fallbackCallModel?.model_name ??
+                '—'}
+            </span>
           </div>
           <div>
             <span>{t('Official $')}</span>
-            <b className='of2'>
-              {f ? `${formatUsd(f.input)}/${formatUsd(f.output)}` : '—'}
-            </b>
+            <b className='of2'>{officialText}</b>
           </div>
           <div>
             <span>{t('You pay')}</span>
-            <b className={best('pay')}>
-              {f ? `${pay(f.input)}/${pay(f.output)}` : '—'}
-            </b>
+            <b className={best('pay')}>{payText}</b>
           </div>
           <div>
             <span>{t('P50 first token')}</span>
@@ -263,22 +299,53 @@ export function ProviderNote(props: ProviderNoteProps) {
       {head}
       <div className='pc'>
         {t(p.familyKey)} ·{' '}
-        {t('{{count}} models', { count: s?.modelCount ?? 0 })} ·{' '}
-        {t('Context {{size}}', { size: context })}
+        {t('{{count}} models', { count: s?.modelCount ?? 0 })}
+        {allGroups.length > 0
+          ? ` · ${t('{{count}} groups', { count: allGroups.length })}`
+          : ''}{' '}
+        · {t('Context {{size}}', { size: context })}
       </div>
-      {s && s.groups.length > 0 && (
-        <div className='chips' role='group' aria-label={t('Groups')}>
-          {s.groups.slice(0, 4).map((g) => (
+      {allGroups.length > 0 && (
+        <div
+          className={chipsExpanded ? 'chips is-expanded' : 'chips'}
+          role='group'
+          aria-label={t('Groups')}
+        >
+          {visibleGroups.map((g) => (
             <button
               key={g.name}
               type='button'
               aria-pressed={g.name === props.group?.name}
+              title={
+                g.desc && g.desc !== g.label ? `${g.name} · ${g.desc}` : g.name
+              }
               onClick={() => props.onGroup(g.name)}
             >
               {g.label}
               <b>{formatRatio(g.ratio)}</b>
             </button>
           ))}
+          {hasMoreGroups && (
+            <button
+              type='button'
+              className={chipsExpanded ? 'chips-more is-open' : 'chips-more'}
+              aria-expanded={chipsExpanded}
+              onClick={() => setChipsExpanded((prev) => !prev)}
+            >
+              {chipsExpanded ? (
+                <>
+                  <span>{t('Collapse groups')}</span>
+                  <ChevronUp className='chips-more-ico' aria-hidden='true' />
+                </>
+              ) : (
+                <>
+                  <span>{t('Expand all groups')}</span>
+                  <em className='chips-more-cnt'>+{hiddenGroupCount}</em>
+                  <ChevronDown className='chips-more-ico' aria-hidden='true' />
+                </>
+              )}
+            </button>
+          )}
         </div>
       )}
       <div className='th'>

@@ -16,8 +16,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+
+import { formatGroupDisplayLabel } from '@/features/home/fridge/provider-data'
 
 import { FILTER_ALL } from '../constants'
 import type { PricingModel } from '../types'
@@ -34,7 +37,7 @@ export interface GroupRailProps {
   onChange: (group: string) => void
 }
 
-const MAX_INLINE_GROUPS = 8
+const MAX_INLINE_GROUPS = 6
 
 /**
  * Horizontal group-ratio segmented rail matching the v7 prototype:
@@ -99,9 +102,14 @@ export function GroupRail(props: GroupRailProps) {
 
         {visibleGroups.map((group) => {
           const ratio = props.groupRatio[group] ?? 1
-          const desc = props.usableGroup[group]?.desc || group
+          const rawDesc = props.usableGroup[group]?.desc?.trim()
+          const label = formatGroupDisplayLabel(group, rawDesc)
           const count = counts.get(group) ?? 0
           const dotColor = ratio <= 1 ? 'var(--pz-ok)' : 'var(--pz-warn)'
+          const titleText =
+            rawDesc && rawDesc !== label
+              ? `${group} (${rawDesc}) · ${formatMultiplier(ratio)} · ${t('{{count}} models', { count })}`
+              : `${label} (${group}) · ${formatMultiplier(ratio)} · ${t('{{count}} models', { count })}`
           return (
             <button
               key={group}
@@ -109,7 +117,7 @@ export function GroupRail(props: GroupRailProps) {
               className={count === 0 ? 'pz-gbtn is-zero' : 'pz-gbtn'}
               aria-pressed={props.value === group}
               onClick={() => props.onChange(group)}
-              title={`${desc} (${group}) · ${formatMultiplier(ratio)} · ${t('{{count}} models', { count })}`}
+              title={titleText}
             >
               <span className='pz-gn'>
                 <span
@@ -117,7 +125,7 @@ export function GroupRail(props: GroupRailProps) {
                   style={{ background: dotColor }}
                   aria-hidden='true'
                 />
-                <span className='pz-gn-txt'>{desc}</span>
+                <span className='pz-gn-txt'>{label}</span>
               </span>
               <span className='pz-gr'>
                 <b>{formatMultiplier(ratio)}</b> ·{' '}
@@ -131,12 +139,34 @@ export function GroupRail(props: GroupRailProps) {
       {hasOverflow && (
         <button
           type='button'
-          className='pz-more-groups'
+          className={expanded ? 'pz-more-groups is-open' : 'pz-more-groups'}
+          aria-expanded={expanded}
           onClick={() => setExpanded((prev) => !prev)}
         >
-          {expanded
-            ? t('Show fewer')
-            : t('+{{count}} groups →', { count: overflowCount })}
+          <span className='pz-more-top'>
+            <span>
+              {expanded ? t('Collapse groups') : t('Expand all groups')}
+            </span>
+            {expanded ? (
+              <ChevronUp className='pz-more-ico' aria-hidden='true' />
+            ) : (
+              <ChevronDown className='pz-more-ico' aria-hidden='true' />
+            )}
+          </span>
+          <span className='pz-more-meta'>
+            {expanded ? (
+              <span>
+                {t('All {{count}} shown', { count: sortedGroups.length })}
+              </span>
+            ) : (
+              <>
+                <b className='pz-more-cnt'>+{overflowCount}</b>
+                <span>
+                  {t('{{count}} total', { count: sortedGroups.length })}
+                </span>
+              </>
+            )}
+          </span>
         </button>
       )}
     </div>

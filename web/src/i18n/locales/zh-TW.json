@@ -8468,6 +8468,11 @@
     "H-hey! Stop poking the bartender, my shawl is slipping!": "喂、喂！別老戳調酒師呀，披肩都要被你戳滑啦！",
     "Looking at my golden key? Sign in and you get your own!": "盯著我胸口的金鑰匙看？登入進去，你也能擁有一把！",
     "Try a shot": "抽一杯",
-    "Primary navigation": "主導覽"
+    "Primary navigation": "主導覽",
+    "{{count}} groups": "{{count}} 個分組",
+    "Expand all groups": "展開全部分組",
+    "Collapse groups": "收起分組",
+    "{{count}} total": "共 {{count}} 組",
+    "All {{count}} shown": "已展開全部 {{count}} 組"
   }
 }

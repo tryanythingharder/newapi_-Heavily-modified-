@@ -8468,6 +8468,11 @@
     "H-hey! Stop poking the bartender, my shawl is slipping!": "H-hey! Stop poking the bartender, my shawl is slipping!",
     "Looking at my golden key? Sign in and you get your own!": "Looking at my golden key? Sign in and you get your own!",
     "Try a shot": "Try a shot",
-    "Primary navigation": "Primary navigation"
+    "Primary navigation": "Primary navigation",
+    "{{count}} groups": "{{count}} groups",
+    "Expand all groups": "Expand all groups",
+    "Collapse groups": "Collapse groups",
+    "{{count}} total": "{{count}} total",
+    "All {{count}} shown": "All {{count}} shown"
   }
 }
