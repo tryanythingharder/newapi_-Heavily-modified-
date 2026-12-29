@@ -620,6 +620,7 @@ For commercial licensing, please contact support@quantumnous.com
   opacity: 0.85;
 }
 .fridge .note .chips {
+  flex: 0 0 auto;
   display: flex;
   gap: 6px;
   margin-top: 10px;
@@ -627,12 +628,13 @@ For commercial licensing, please contact support@quantumnous.com
   align-items: center;
 }
 .fridge .note .chips.is-expanded {
+  flex: 0 0 auto;
   padding: 8px;
   border: 1.5px solid var(--ink);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.96);
   box-shadow: 2px 2px 0 var(--ink);
-  max-height: 148px;
+  max-height: 156px;
   overflow-y: auto;
   scrollbar-width: thin;
 }
