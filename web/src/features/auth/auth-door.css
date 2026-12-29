@@ -406,332 +406,347 @@ For commercial licensing, please contact support@quantumnous.com
   image-rendering: pixelated;
 }
 
-/* ---------- 2-Column Velvet Wine Visual-Novel Tavern Stage ---------- */
-.fridge-ui .au-door.has-mascot {
-  --dbg: #16090e;
-  --dfg: #f7efe2;
-  --dacc: #f0c26b;
-  --vn-gold: #ecc06f;
-  --vn-gold-soft: rgba(236, 192, 111, 0.34);
-  --vn-ivory: #f7efe2;
-  --vn-muted: rgba(247, 239, 226, 0.72);
-  background:
-    radial-gradient(
-      ellipse 56% 74% at 38% 46%,
-      rgba(154, 30, 56, 0.44) 0%,
-      rgba(74, 15, 31, 0.26) 46%,
-      transparent 76%
-    ),
-    radial-gradient(
-      circle at 14% 20%,
-      rgba(236, 174, 78, 0.14) 0%,
-      transparent 46%
-    ),
-    radial-gradient(
-      circle at 52% 84%,
-      rgba(210, 68, 52, 0.14) 0%,
-      transparent 48%
-    ),
-    linear-gradient(135deg, #1b0c12 0%, #11070b 56%, #1c0b12 100%);
-  overflow: clip;
-}
-
-.fridge-ui .au-door.has-mascot[data-mascot-mode='sign-up'] {
-  background:
-    radial-gradient(
-      ellipse 58% 74% at 38% 44%,
-      rgba(196, 118, 42, 0.34) 0%,
-      rgba(122, 30, 48, 0.3) 48%,
-      transparent 76%
-    ),
-    radial-gradient(
-      circle at 16% 20%,
-      rgba(255, 206, 108, 0.17) 0%,
-      transparent 48%
-    ),
-    linear-gradient(135deg, #1d1012 0%, #12080b 56%, #201113 100%);
-}
-
-@media (min-width: 1024px) {
-  .fridge-ui .au-door.has-mascot {
-    grid-template-columns: minmax(0, 1.38fr) minmax(388px, 444px);
-    align-items: stretch;
-    gap: clamp(18px, 2.8vw, 44px);
-    padding: 78px clamp(26px, 3.6vw, 56px) 22px;
-  }
-
-  .fridge-ui .au-door.has-mascot .au-note-wrap {
-    align-self: center;
-    padding: 12px 0 0;
-    z-index: 6;
-  }
-}
-
-/* Left Hero Visual-Novel Stage */
-.fridge-ui .au-vn-stage {
+/* ---------- Tokyo Editorial Full-Bleed Split Screen (Sign-In / Sign-Up) ---------- */
+.fridge-ui.au-ed-shell {
+  --ed-paper: #f6f1e7;
+  --ed-ink: #151210;
+  --ed-muted: #6c6258;
+  --ed-wine: #8b1e2f;
+  --ed-line: rgba(21, 18, 16, 0.11);
+  color-scheme: light;
   position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-width: 0;
+  min-height: 100svh;
   width: 100%;
-  max-width: 880px;
-  min-height: clamp(610px, calc(100svh - 106px), 860px);
-  justify-self: center;
-  z-index: 2;
+  background: var(--ed-paper);
+  color: var(--ed-ink);
 }
 
-/* Top-left compact editorial masthead */
-.fridge-ui .au-vn-masthead {
-  position: relative;
-  z-index: 5;
-  max-width: 280px;
-  padding-top: 14px;
+/* Minimal floating editorial topbar */
+.fridge-ui .au-ed-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px clamp(20px, 3vw, 40px);
   pointer-events: none;
 }
 
-.fridge-ui .au-vn-eyebrow-row {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.fridge-ui .au-vn-lat {
-  font-family: var(--narrow), var(--cjk);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--vn-gold);
-}
-
-.fridge-ui .au-vn-pill {
+.fridge-ui .au-ed-brand {
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 4px 10px;
+  gap: 9px;
+  padding: 6px 14px 6px 7px;
   border-radius: 999px;
-  border: 1px solid var(--vn-gold-soft);
-  background: rgba(20, 9, 14, 0.72);
-  backdrop-filter: blur(8px);
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--vn-ivory);
-  letter-spacing: 0.02em;
+  border: 1px solid rgba(21, 18, 16, 0.09);
+  background: rgba(246, 241, 231, 0.82);
+  backdrop-filter: blur(12px);
+  color: var(--ed-ink);
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  box-shadow: 0 4px 16px rgba(21, 18, 16, 0.06);
+  transition: background-color 0.15s ease;
 }
 
-.fridge-ui .au-vn-pill-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--mint);
-  box-shadow: 0 0 8px rgba(102, 232, 169, 0.85);
+.fridge-ui .au-ed-brand:hover {
+  background: rgba(255, 253, 248, 0.96);
 }
 
-.fridge-ui .au-vn-h {
-  margin-top: 10px;
-  font-size: clamp(34px, 3.2vw, 50px);
-  line-height: 1.06;
-  color: var(--vn-ivory);
-  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+.fridge-ui .au-ed-brand-mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--ed-ink);
+  color: var(--ed-paper);
+  display: grid;
+  place-items: center;
+  font-size: 12.5px;
+  font-weight: 800;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 
-.fridge-ui .au-vn-sub {
-  margin-top: 10px;
-  font-size: 13px;
-  line-height: 1.58;
-  color: var(--vn-muted);
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
-}
-
-/* Borderless seamless standing visual-novel character */
-.fridge-ui .au-vn-figure {
-  position: absolute;
-  right: 0;
-  bottom: 58px;
-  z-index: 2;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  width: min(72%, var(--mascot-max-w, 575px));
-  height: min(calc(100% - 8px), 780px);
-  pointer-events: none;
-}
-
-/* Soft warm candlelight halo behind the character */
-.fridge-ui .au-vn-figure::before {
-  content: '';
-  position: absolute;
-  inset: 8% 6% 10%;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse 64% 66% at 50% 42%,
-    rgba(236, 152, 92, 0.2) 0%,
-    rgba(168, 38, 66, 0.16) 44%,
-    transparent 74%
-  );
-  filter: blur(18px);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.fridge-ui .au-vn-btn {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
+.fridge-ui .au-ed-brand-mark img {
   width: 100%;
   height: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
+  object-fit: cover;
+  background: #fff;
+}
+
+.fridge-ui .au-ed-nav {
   pointer-events: auto;
-  transition: transform 0.24s cubic-bezier(0.22, 1.4, 0.36, 1);
-  will-change: transform;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(246, 241, 231, 0.78);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(21, 18, 16, 0.08);
+}
+
+.fridge-ui .au-ed-nav-link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ed-muted);
+  text-decoration: none;
+  transition: color 0.15s ease;
+  white-space: nowrap;
+}
+
+.fridge-ui .au-ed-nav-link:hover {
+  color: var(--ed-ink);
+}
+
+.fridge-ui .au-ed-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(21, 18, 16, 0.14);
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--ed-ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.fridge-ui .au-ed-lang-btn:hover {
+  background: #fff;
+  border-color: var(--ed-ink);
+}
+
+/* Language dropdown (portaled outside .fridge-ui) */
+.au-ed-menu-pos {
+  z-index: 60;
+}
+
+.au-ed-menu {
+  min-width: 158px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid rgba(21, 18, 16, 0.12);
+  background: rgba(252, 249, 243, 0.96);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 18px 44px rgba(21, 18, 16, 0.14);
+  color: #151210;
+}
+
+.au-ed-menu-hd {
+  padding: 5px 10px 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7c7166;
+}
+
+.au-ed-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #151210;
+  cursor: pointer;
   outline: none;
 }
 
-.fridge-ui .au-vn-btn:focus-visible {
-  outline: 2px dashed var(--vn-gold);
-  outline-offset: -8px;
-  border-radius: 20px;
+.au-ed-menu-item:hover,
+.au-ed-menu-item[data-highlighted] {
+  background: rgba(139, 30, 47, 0.08);
 }
 
-.fridge-ui .au-vn-sprite {
+.au-ed-menu-item[data-checked] {
+  font-weight: 700;
+  color: #8b1e2f;
+}
+
+.au-ed-menu-code {
+  width: 24px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #7c7166;
+}
+
+.au-ed-menu-check {
+  margin-left: auto;
+  color: #8b1e2f;
+}
+
+/* 2-Column Editorial Split Main */
+.fridge-ui .au-ed-main {
+  display: grid;
+  grid-template-columns: 54% 46%;
+  min-height: 100svh;
+  width: 100%;
+}
+
+/* LEFT: Full-bleed crisp magazine cover portrait pane */
+.fridge-ui .au-ed-art {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  background: radial-gradient(
+    circle at 52% 38%,
+    #fffdf8 0%,
+    #f3eadb 64%,
+    #e7d8c0 100%
+  );
+  border-right: 1px solid var(--ed-line);
+  overflow: hidden;
   display: flex;
   align-items: flex-end;
   justify-content: center;
+}
+
+.fridge-ui .au-ed-wm-num {
+  position: absolute;
+  top: 74px;
+  left: 36px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(96px, 10vw, 152px);
+  font-weight: 700;
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+  color: rgba(139, 30, 47, 0.065);
+  user-select: none;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.fridge-ui .au-ed-wm-vert {
+  position: absolute;
+  top: 96px;
+  right: 22px;
+  writing-mode: vertical-rl;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: rgba(21, 18, 16, 0.28);
+  user-select: none;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.fridge-ui .au-ed-portrait {
+  position: relative;
+  z-index: 2;
   width: 100%;
   height: 100%;
-  transform-origin: center bottom;
-  -webkit-mask-image:
-    linear-gradient(
-      to right,
-      transparent 0%,
-      rgba(0, 0, 0, 0.65) 2.5%,
-      #000 7%,
-      #000 93%,
-      rgba(0, 0, 0, 0.65) 97.5%,
-      transparent 100%
-    ),
-    linear-gradient(
-      to bottom,
-      transparent 0%,
-      #000 4.5%,
-      #000 82%,
-      transparent 100%
-    );
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(
-      to right,
-      transparent 0%,
-      rgba(0, 0, 0, 0.65) 2.5%,
-      #000 7%,
-      #000 93%,
-      rgba(0, 0, 0, 0.65) 97.5%,
-      transparent 100%
-    ),
-    linear-gradient(
-      to bottom,
-      transparent 0%,
-      #000 4.5%,
-      #000 82%,
-      transparent 100%
-    );
-  mask-composite: intersect;
 }
 
-.fridge-ui .au-vn-sprite.is-bouncing-a {
-  animation: au-mascot-boing-a 0.42s cubic-bezier(0.22, 1.55, 0.36, 1);
-}
-
-.fridge-ui .au-vn-sprite.is-bouncing-b {
-  animation: au-mascot-boing-b 0.42s cubic-bezier(0.22, 1.55, 0.36, 1);
-}
-
-.fridge-ui .au-vn-sprite img {
+.fridge-ui .au-ed-portrait-btn {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  object-position: center bottom;
-  filter: drop-shadow(0 16px 34px rgba(0, 0, 0, 0.55));
-  transform: translateY(var(--mascot-y, 0px)) scale(var(--mascot-scale, 1));
-  transform-origin: center bottom;
-  user-select: none;
-  pointer-events: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
 }
 
-.fridge-ui .au-vn-sprite.no-shadow img {
-  filter: none;
+.fridge-ui .au-ed-portrait-btn:focus-visible {
+  outline: 2px dashed var(--ed-wine);
+  outline-offset: -10px;
+}
+
+.fridge-ui .au-ed-sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: center bottom;
+}
+
+.fridge-ui .au-ed-sprite.is-bouncing-a {
+  animation: au-ed-boing-a 0.42s cubic-bezier(0.22, 1.5, 0.36, 1);
+}
+
+.fridge-ui .au-ed-sprite.is-bouncing-b {
+  animation: au-ed-boing-b 0.42s cubic-bezier(0.22, 1.5, 0.36, 1);
+}
+
+.fridge-ui .au-ed-sprite img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  transition: transform 0.32s cubic-bezier(0.22, 1.25, 0.36, 1);
+  transform: translateY(var(--mascot-y, 0px)) scale(var(--mascot-scale, 1));
+  transform-origin: center center;
+  user-select: none;
+  pointer-events: none;
 }
 
 .fridge-ui .au-mascot-fallback {
   display: grid;
   place-items: center;
-  width: 220px;
-  height: 220px;
-  margin-bottom: 80px;
-  border-radius: 28px;
-  border: 1.5px solid var(--vn-gold-soft);
-  background: rgba(25, 11, 16, 0.85);
-  color: var(--vn-gold);
+  width: 100%;
+  height: 100%;
+  color: var(--ed-wine);
 }
 
 .fridge-ui .au-mascot-spark {
   position: absolute;
   z-index: 6;
-  padding: 3px 10px;
+  padding: 4px 11px;
   border-radius: 999px;
-  border: 2px solid var(--ink);
-  background: linear-gradient(135deg, #fbe29b 0%, #ecc06f 100%);
-  color: var(--ink);
+  border: 1.5px solid var(--ed-ink);
+  background: rgba(252, 249, 243, 0.96);
+  color: var(--ed-wine);
   font-family: var(--narrow), var(--cjk);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 800;
-  box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.65);
+  box-shadow: 0 8px 20px rgba(21, 18, 16, 0.18);
   pointer-events: none;
   animation: au-mascot-pop 0.76s cubic-bezier(0.18, 0.9, 0.25, 1) forwards;
 }
 
-@keyframes au-mascot-boing-a {
+@keyframes au-ed-boing-a {
   0% {
-    transform: scale(1, 1) rotate(0deg);
+    transform: scale(1, 1);
   }
-  25% {
-    transform: scale(1.032, 0.968) rotate(-1deg);
+  28% {
+    transform: scale(1.018, 0.986);
   }
-  55% {
-    transform: scale(0.985, 1.022) rotate(0.9deg);
-  }
-  80% {
-    transform: scale(1.006, 0.994) rotate(-0.3deg);
+  60% {
+    transform: scale(0.994, 1.012);
   }
   100% {
-    transform: scale(1, 1) rotate(0deg);
+    transform: scale(1, 1);
   }
 }
 
-@keyframes au-mascot-boing-b {
+@keyframes au-ed-boing-b {
   0% {
-    transform: scale(1, 1) rotate(0deg);
+    transform: scale(1, 1);
   }
-  25% {
-    transform: scale(1.032, 0.968) rotate(1deg);
+  28% {
+    transform: scale(1.018, 0.986);
   }
-  55% {
-    transform: scale(0.985, 1.022) rotate(-0.9deg);
-  }
-  80% {
-    transform: scale(1.006, 0.994) rotate(0.3deg);
+  60% {
+    transform: scale(0.994, 1.012);
   }
   100% {
-    transform: scale(1, 1) rotate(0deg);
+    transform: scale(1, 1);
   }
 }
 
@@ -742,386 +757,650 @@ For commercial licensing, please contact support@quantumnous.com
   }
   24% {
     opacity: 1;
-    transform: translate(-50%, -18px) scale(1.1) rotate(var(--sr, 0deg));
+    transform: translate(-50%, -18px) scale(1.08) rotate(var(--sr, 0deg));
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -56px) scale(0.94) rotate(var(--sr, 0deg));
+    transform: translate(-50%, -52px) scale(0.94) rotate(var(--sr, 0deg));
   }
 }
 
-/* Integrated Galgame Visual-Novel Dialogue & Shot-Trick Console */
-.fridge-ui .au-vn-box {
-  position: relative;
-  z-index: 5;
-  margin-top: auto;
-  width: 100%;
-  padding: 18px 20px 15px;
-  border-radius: 20px;
-  border: 1.5px solid var(--vn-gold-soft);
-  background: linear-gradient(
-    180deg,
-    rgba(22, 10, 15, 0.84) 0%,
-    rgba(13, 6, 9, 0.92) 100%
-  );
-  backdrop-filter: blur(18px);
-  color: var(--vn-ivory);
-  box-shadow:
-    0 22px 48px rgba(0, 0, 0, 0.52),
-    inset 0 1px 0 rgba(255, 232, 186, 0.14);
+/* Whisper-clean floating speech dock + expandable Shot Trick tray */
+.fridge-ui .au-ed-dock {
+  position: absolute;
+  left: clamp(20px, 2.4vw, 34px);
+  right: clamp(20px, 2.4vw, 34px);
+  bottom: clamp(18px, 2.6vh, 28px);
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.fridge-ui .au-vn-box-top {
+.fridge-ui .au-ed-speech {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: -31px;
-  margin-bottom: 10px;
+  gap: 14px;
+  padding: 13px 16px;
+  border-radius: 18px;
+  background: rgba(252, 249, 243, 0.9);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(21, 18, 16, 0.1);
+  box-shadow: 0 18px 42px rgba(32, 16, 12, 0.14);
 }
 
-.fridge-ui .au-vn-nameplate {
+.fridge-ui .au-ed-speech-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.fridge-ui .au-ed-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ed-wine);
+  box-shadow: 0 0 0 4px rgba(139, 30, 47, 0.14);
+  flex-shrink: 0;
+}
+
+.fridge-ui .au-ed-dot.is-hot {
+  background: #e11d48;
+  box-shadow: 0 0 0 5px rgba(225, 29, 72, 0.22);
+}
+
+.fridge-ui .au-ed-speech-text {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.48;
+  color: var(--ed-ink);
+}
+
+.fridge-ui .au-ed-speech-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.fridge-ui .au-ed-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 13px;
+  padding: 7px 13px;
   border-radius: 999px;
-  border: 2px solid var(--ink);
-  background: linear-gradient(135deg, #f7d88a 0%, #e1a23d 100%);
-  color: #1a0b0f;
-  font-family: var(--narrow), var(--cjk);
+  border: 1px solid rgba(21, 18, 16, 0.14);
+  background: #fff;
+  color: var(--ed-ink);
   font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.65);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 
-.fridge-ui .au-vn-nameplate-sep {
-  opacity: 0.55;
+.fridge-ui .au-ed-pill:hover,
+.fridge-ui .au-ed-pill.is-active {
+  background: var(--ed-ink);
+  border-color: var(--ed-ink);
+  color: var(--ed-paper);
 }
 
-.fridge-ui .au-vn-nameplate-hint {
-  font-weight: 700;
-  opacity: 0.85;
+.fridge-ui .au-ed-pill.is-wine {
+  background: var(--ed-wine);
+  border-color: var(--ed-wine);
+  color: #fff;
 }
 
-.fridge-ui .au-vn-pokes {
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(236, 192, 111, 0.28);
-  background: rgba(16, 7, 11, 0.85);
+.fridge-ui .au-ed-tray {
+  padding: 13px 16px 14px;
+  border-radius: 18px;
+  background: rgba(252, 249, 243, 0.94);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(21, 18, 16, 0.1);
+  box-shadow: 0 18px 40px rgba(32, 16, 12, 0.15);
+}
+
+.fridge-ui .au-ed-tray-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fridge-ui .au-ed-tray-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--ed-muted);
+}
+
+.fridge-ui .au-ed-tray-lab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--ed-ink);
+}
+
+.fridge-ui .au-ed-tray-lab b {
+  font-family: var(--mono);
+  color: var(--ed-wine);
+}
+
+.fridge-ui .au-ed-tray-sep {
+  opacity: 0.45;
+}
+
+.fridge-ui .au-ed-tray-pokes {
   font-family: var(--mono);
   font-size: 11px;
-  font-weight: 600;
-  color: var(--vn-gold);
 }
 
-.fridge-ui .au-vn-line {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-}
-
-.fridge-ui .au-vn-line p {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.55;
-  color: #fbf4e8;
-  letter-spacing: 0.01em;
-}
-
-.fridge-ui .au-vn-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 0.82fr) 1px minmax(0, 1.18fr);
-  align-items: center;
-  gap: 16px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(236, 192, 111, 0.18);
-}
-
-.fridge-ui .au-vn-divider {
-  width: 1px;
-  height: 42px;
-  background: rgba(236, 192, 111, 0.2);
-}
-
-.fridge-ui .au-vn-ctrl-hd {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.fridge-ui .au-vn-ctrl-lab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--narrow), var(--cjk);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: rgba(247, 239, 226, 0.82);
-}
-
-.fridge-ui .au-vn-ctrl-lab b {
-  font-family: var(--mono);
-  color: var(--vn-gold);
-}
-
-.fridge-ui .au-vn-track {
-  margin-top: 8px;
-  height: 8px;
-  border-radius: 999px;
-  border: 1px solid rgba(236, 192, 111, 0.28);
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-}
-
-.fridge-ui .au-vn-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #e1658e 0%, #f0a44b 100%);
-  box-shadow: 0 0 12px rgba(240, 164, 75, 0.55);
-  transition: width 0.28s cubic-bezier(0.22, 1.3, 0.36, 1);
-}
-
-.fridge-ui .au-vn-fill.is-full {
-  background: linear-gradient(90deg, #ff4f1f 0%, #fb7185 100%);
-  box-shadow: 0 0 14px rgba(255, 79, 31, 0.72);
-}
-
-.fridge-ui .au-vn-shots-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.fridge-ui .au-vn-streak {
+.fridge-ui .au-ed-streak {
   padding: 1px 8px;
   border-radius: 999px;
-  background: rgba(102, 232, 169, 0.16);
-  border: 1px solid rgba(102, 232, 169, 0.45);
-  color: var(--mint);
+  background: var(--ed-ink);
+  color: #9bf2c6;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
 }
 
-.fridge-ui .au-vn-chip {
+.fridge-ui .au-ed-tray-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fridge-ui .au-ed-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 9px;
+  padding: 3px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(236, 192, 111, 0.48);
-  background: rgba(236, 192, 111, 0.14);
-  color: #fde7b0;
-  font-family: var(--narrow), var(--cjk);
-  font-size: 10.5px;
-  font-weight: 700;
+  border: 1px solid rgba(21, 18, 16, 0.16);
+  background: #fff;
+  color: var(--ed-ink);
+  font-size: 11px;
+  font-weight: 600;
   cursor: pointer;
-  transition:
-    transform 0.14s ease,
-    background-color 0.14s ease;
 }
 
-.fridge-ui .au-vn-chip:hover {
-  transform: translateY(-1px);
-  background: rgba(236, 192, 111, 0.28);
+.fridge-ui .au-ed-chip:hover {
+  background: var(--ed-ink);
+  color: var(--ed-paper);
 }
 
-.fridge-ui .au-vn-chip.is-accent {
-  border-color: transparent;
-  background: linear-gradient(135deg, #f6cc76 0%, #e09932 100%);
-  color: #190a0e;
+.fridge-ui .au-ed-close {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(21, 18, 16, 0.12);
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--ed-muted);
+  cursor: pointer;
 }
 
-.fridge-ui .au-vn-cups {
+.fridge-ui .au-ed-close:hover {
+  color: var(--ed-ink);
+  border-color: var(--ed-ink);
+}
+
+.fridge-ui .au-ed-track {
+  margin-top: 9px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(21, 18, 16, 0.08);
+  overflow: hidden;
+}
+
+.fridge-ui .au-ed-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #c9566e 0%, #8b1e2f 100%);
+  transition: width 0.28s cubic-bezier(0.22, 1.3, 0.36, 1);
+}
+
+.fridge-ui .au-ed-fill.is-full {
+  background: linear-gradient(90deg, #e11d48 0%, #ff4f1f 100%);
+}
+
+.fridge-ui .au-ed-cups {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
-.fridge-ui .au-vn-cup {
+.fridge-ui .au-ed-cup {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 32px;
-  padding: 0 8px;
-  border-radius: 10px;
-  border: 1px solid rgba(236, 192, 111, 0.36);
-  background: rgba(255, 245, 228, 0.07);
-  color: var(--vn-ivory);
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(21, 18, 16, 0.14);
+  background: #fff;
+  color: var(--ed-ink);
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   transition:
-    transform 0.16s cubic-bezier(0.22, 1.4, 0.36, 1),
+    transform 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.fridge-ui .au-ed-cup:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--ed-wine);
+  background: #fff9f2;
+  color: var(--ed-wine);
+}
+
+.fridge-ui .au-ed-cup[data-tone='fizz'] {
+  background: #e6f9ef;
+  border-color: #2f9e69;
+  color: #15633e;
+  cursor: default;
+}
+
+.fridge-ui .au-ed-cup[data-tone='spicy'] {
+  background: var(--ed-wine);
+  border-color: var(--ed-wine);
+  color: #fff;
+  cursor: default;
+}
+
+/* RIGHT: Airy, unboxed editorial login / register pane */
+.fridge-ui .au-ed-form-pane {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100svh;
+  padding: 86px clamp(32px, 5.2vw, 92px) 44px;
+  background: var(--ed-paper);
+}
+
+.fridge-ui .au-ed-form-inner {
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.fridge-ui .au-ed-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ed-wine);
+  margin-bottom: 12px;
+}
+
+.fridge-ui .au-ed-kicker::before {
+  content: '';
+  width: 18px;
+  height: 1.5px;
+  background: var(--ed-wine);
+}
+
+.fridge-ui .au-ed-h {
+  margin: 0;
+  font-family: var(--cjk), var(--sans, system-ui, sans-serif);
+  font-size: clamp(30px, 2.8vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.14;
+  color: var(--ed-ink);
+}
+
+.fridge-ui .au-ed-sub {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ed-muted);
+}
+
+.fridge-ui .au-ed-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-top: 18px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--ed-line);
+  font-size: 12px;
+  color: var(--ed-muted);
+}
+
+.fridge-ui .au-ed-meta b {
+  color: var(--ed-ink);
+  font-family: var(--mono);
+  font-weight: 700;
+  margin-right: 5px;
+}
+
+.fridge-ui .au-ed-body {
+  margin-top: 22px;
+}
+
+/* Refine inner shadcn / fridge form controls into crisp editorial minimalism */
+.fridge-ui.au-ed-shell .au-form {
+  gap: 15px;
+}
+
+.fridge-ui.au-ed-shell [data-slot='form-item'] {
+  gap: 6px;
+}
+
+.fridge-ui.au-ed-shell label[data-slot='form-label'],
+.fridge-ui.au-ed-shell .fz-field > div > label {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ed-ink);
+  text-transform: none;
+}
+
+.fridge-ui.au-ed-shell .au-mini-link {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ed-muted);
+  text-decoration: none;
+}
+
+.fridge-ui.au-ed-shell .au-mini-link:hover {
+  color: var(--ed-wine);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fridge-ui.au-ed-shell
+  :is(input[data-slot='form-control'], [data-slot='input'], input.fz-mono) {
+  height: 46px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(21, 18, 16, 0.16);
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--ed-ink);
+  box-shadow: none;
+  font-size: 14px;
+  transition:
+    border-color 0.15s ease,
     background-color 0.15s ease,
-    border-color 0.15s ease;
+    box-shadow 0.15s ease;
 }
 
-.fridge-ui .au-vn-cup:hover:not(:disabled) {
+.fridge-ui.au-ed-shell
+  :is(input[data-slot='form-control'], [data-slot='input'])::placeholder {
+  color: #9b9084;
+}
+
+.fridge-ui.au-ed-shell
+  :is(input[data-slot='form-control'], [data-slot='input']):focus,
+.fridge-ui.au-ed-shell
+  :is(input[data-slot='form-control'], [data-slot='input']):focus-visible {
+  background: #fff;
+  border-color: var(--ed-ink);
+  box-shadow: 0 0 0 4px rgba(139, 30, 47, 0.08);
+  outline: none;
+}
+
+/* Legal consent checkbox row: clean inline hairline instead of dashed card */
+.fridge-ui.au-ed-shell .fz-check {
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  gap: 9px;
+}
+
+.fridge-ui.au-ed-shell .fz-check label {
+  font-size: 12.5px;
+  color: var(--ed-muted);
+}
+
+.fridge-ui.au-ed-shell .fz-check a {
+  color: var(--ed-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Primary submit CTA: matte ink pill -> warm wine hover (zero jagged sticker shadow) */
+.fridge-ui.au-ed-shell .fz-sbtn[data-size='lg'] {
+  height: 48px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--ed-ink);
+  color: var(--ed-paper);
+  box-shadow: 0 10px 24px rgba(21, 18, 16, 0.14);
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transform: none;
+  transition:
+    background-color 0.16s ease,
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.fridge-ui.au-ed-shell .fz-sbtn[data-size='lg']:hover:not(:disabled) {
+  background: var(--ed-wine);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(139, 30, 47, 0.22);
+}
+
+.fridge-ui.au-ed-shell .fz-sbtn[data-size='lg']:disabled {
+  background: rgba(21, 18, 16, 0.12);
+  color: rgba(21, 18, 16, 0.42);
+  border: 1px dashed rgba(21, 18, 16, 0.2);
+  box-shadow: none;
+}
+
+/* Secondary code button (email verification) */
+.fridge-ui.au-ed-shell .au-code-row .fz-sbtn {
+  height: 46px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(21, 18, 16, 0.18);
+  background: #fff;
+  color: var(--ed-ink);
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 600;
+  transform: none;
+}
+
+.fridge-ui.au-ed-shell .au-code-row .fz-sbtn:hover:not(:disabled) {
+  background: var(--ed-ink);
+  border-color: var(--ed-ink);
+  color: var(--ed-paper);
+}
+
+/* Alternative OAuth / Passkey row */
+.fridge-ui.au-ed-shell .fz-or {
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  color: var(--ed-muted);
+}
+
+.fridge-ui.au-ed-shell .fz-magnets {
+  justify-content: center;
+  gap: 10px 8px;
+}
+
+.fridge-ui.au-ed-shell .fz-magnet-disc {
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid rgba(21, 18, 16, 0.16);
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 12px rgba(21, 18, 16, 0.06);
+  transform: none;
+}
+
+.fridge-ui.au-ed-shell .fz-magnet:hover:not(:disabled) .fz-magnet-disc {
+  border-color: var(--ed-ink);
+  background: #fff;
   transform: translateY(-2px);
-  border-color: var(--vn-gold);
-  background: rgba(236, 192, 111, 0.22);
-  color: #fff6df;
 }
 
-.fridge-ui .au-vn-cup[data-tone='fizz'] {
-  border-color: rgba(102, 232, 169, 0.65);
-  background: rgba(102, 232, 169, 0.2);
-  color: #b7ffda;
-  cursor: default;
+.fridge-ui.au-ed-shell .au-terms {
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--ed-muted);
+  text-align: center;
 }
 
-.fridge-ui .au-vn-cup[data-tone='spicy'] {
-  border-color: rgba(255, 92, 64, 0.78);
-  background: rgba(224, 52, 42, 0.32);
-  color: #ffd3cc;
-  cursor: default;
+.fridge-ui .au-ed-switch {
+  margin-top: 22px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ed-muted);
 }
 
-/* Compact desktop height (1280x800, 1366x768) */
+.fridge-ui .au-ed-switch a {
+  color: var(--ed-ink);
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 1.5px solid var(--ed-wine);
+  padding-bottom: 1px;
+  margin-left: 4px;
+}
+
+.fridge-ui .au-ed-switch a:hover {
+  color: var(--ed-wine);
+}
+
+/* Sign-up compact vertical rhythm on 1280x800 / 1366x768 */
 @media (min-width: 1024px) and (max-height: 820px) {
-  .fridge-ui .au-door.has-mascot {
+  .fridge-ui .au-ed-form-pane {
     padding-top: 72px;
-    padding-bottom: 16px;
+    padding-bottom: 24px;
   }
-  .fridge-ui .au-vn-stage {
-    min-height: clamp(560px, calc(100svh - 94px), 710px);
+  .fridge-ui .au-ed-h {
+    font-size: 30px;
   }
-  .fridge-ui .au-vn-masthead {
-    max-width: 248px;
-    padding-top: 8px;
-  }
-  .fridge-ui .au-vn-h {
-    font-size: clamp(30px, 2.9vw, 42px);
-  }
-  .fridge-ui .au-vn-figure {
-    bottom: 48px;
-    width: min(70%, 500px);
-  }
-  .fridge-ui .au-vn-box {
-    padding: 15px 16px 12px;
-  }
-  .fridge-ui .au-vn-box-top {
-    margin-top: -28px;
-    margin-bottom: 8px;
-  }
-  .fridge-ui .au-vn-line {
-    min-height: 38px;
-  }
-  .fridge-ui .au-vn-line p {
-    font-size: 14px;
-  }
-}
-
-/* Mobile & Tablet (<1024px): compact hero so login card stays right in view */
-@media (max-width: 1023px) {
-  .fridge-ui .au-door.has-mascot {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-    padding: 86px 16px 36px;
-    min-height: 0;
-  }
-
-  .fridge-ui .au-vn-stage {
-    min-height: 0;
-    max-width: 520px;
-    gap: 0;
-  }
-
-  .fridge-ui .au-vn-masthead {
-    max-width: 62%;
-    padding-top: 4px;
+  .fridge-ui .au-ed-meta {
+    margin-top: 12px;
     padding-bottom: 14px;
   }
-
-  .fridge-ui .au-vn-lat {
-    font-size: 11px;
-  }
-
-  .fridge-ui .au-vn-pill {
-    display: none;
-  }
-
-  .fridge-ui .au-vn-h {
-    margin-top: 6px;
-    font-size: clamp(28px, 7.6vw, 40px);
-  }
-
-  .fridge-ui .au-vn-sub {
-    margin-top: 6px;
-    font-size: 12px;
-    line-height: 1.45;
-  }
-
-  .fridge-ui .au-vn-figure {
-    position: absolute;
-    top: -4px;
-    right: -8px;
-    bottom: auto;
-    width: 168px;
-    height: 224px;
-  }
-
-  .fridge-ui .au-vn-box {
+  .fridge-ui .au-ed-body {
     margin-top: 16px;
-    padding: 14px 14px 12px;
-    border-radius: 16px;
+  }
+  .fridge-ui.au-ed-shell .au-form {
+    gap: 11px;
+  }
+  .fridge-ui.au-ed-shell
+    :is(input[data-slot='form-control'], [data-slot='input'], input.fz-mono) {
+    height: 42px;
+  }
+  .fridge-ui.au-ed-shell .fz-sbtn[data-size='lg'] {
+    height: 44px;
+  }
+  .fridge-ui .au-ed-switch {
+    margin-top: 16px;
+  }
+}
+
+/* Mobile & Tablet (<1024px): clean portrait hero + immediate form access */
+@media (max-width: 1023px) {
+  .fridge-ui .au-ed-topbar {
+    position: sticky;
+    padding: 12px 16px;
+    background: rgba(246, 241, 231, 0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--ed-line);
+    pointer-events: auto;
   }
 
-  .fridge-ui .au-vn-box-top {
-    margin-top: -26px;
-    margin-bottom: 8px;
+  .fridge-ui .au-ed-brand {
+    padding: 4px 10px 4px 5px;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
   }
 
-  .fridge-ui .au-vn-nameplate {
-    font-size: 11px;
-    padding: 3px 10px;
+  .fridge-ui .au-ed-nav {
+    gap: 12px;
+    padding: 0;
+    background: transparent;
+    border: 0;
   }
 
-  .fridge-ui .au-vn-line {
-    min-height: 36px;
-  }
-
-  .fridge-ui .au-vn-line p {
-    font-size: 13px;
-  }
-
-  .fridge-ui .au-vn-controls {
+  .fridge-ui .au-ed-main {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-    margin-top: 10px;
-    padding-top: 10px;
+    min-height: 0;
   }
 
-  .fridge-ui .au-vn-divider {
+  .fridge-ui .au-ed-art {
+    position: relative;
+    height: clamp(235px, 34svh, 300px);
+    border-right: 0;
+    border-bottom: 1px solid var(--ed-line);
+  }
+
+  .fridge-ui .au-ed-wm-num,
+  .fridge-ui .au-ed-wm-vert {
     display: none;
   }
 
-  .fridge-ui .au-door.has-mascot .au-note-wrap {
-    width: 100%;
-    max-width: 520px;
-    justify-self: center;
-    padding-top: 2px;
+  .fridge-ui .au-ed-dock {
+    left: 12px;
+    right: 12px;
+    bottom: 10px;
+  }
+
+  .fridge-ui .au-ed-speech {
+    padding: 9px 12px;
+    border-radius: 14px;
+    gap: 10px;
+  }
+
+  .fridge-ui .au-ed-speech-text {
+    font-size: 12px;
+  }
+
+  .fridge-ui .au-ed-pill {
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+
+  .fridge-ui .au-ed-form-pane {
+    min-height: 0;
+    padding: 24px 20px 40px;
+  }
+
+  .fridge-ui .au-ed-h {
+    font-size: 28px;
+  }
+
+  .fridge-ui .au-ed-meta {
+    margin-top: 14px;
+    padding-bottom: 16px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fridge-ui .au-vn-btn,
-  .fridge-ui .au-vn-sprite.is-bouncing-a,
-  .fridge-ui .au-vn-sprite.is-bouncing-b,
+  .fridge-ui .au-ed-sprite img,
+  .fridge-ui .au-ed-sprite.is-bouncing-a,
+  .fridge-ui .au-ed-sprite.is-bouncing-b,
   .fridge-ui .au-mascot-spark,
-  .fridge-ui .au-vn-cup {
+  .fridge-ui .au-ed-cup {
     animation: none;
     transition: none;
   }

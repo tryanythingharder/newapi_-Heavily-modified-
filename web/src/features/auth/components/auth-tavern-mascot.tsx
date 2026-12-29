@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Flame, RotateCcw, Sparkles, Wine } from 'lucide-react'
+import { Flame, RotateCcw, Sparkles, Wine, X } from 'lucide-react'
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -25,9 +25,9 @@ import { useMediaQuery } from '@/hooks/use-media-query'
 import { useAuthMascot } from './auth-mascot-context'
 
 /**
- * Borderless full-height visual-novel bartender portrait seamlessly emerging
- * from the deep velvet tavern door. Supports 6-expression switching, subtle
- * pointer parallax, elastic bounce, and side-margin comic pop sparks.
+ * Full-bleed razor-sharp editorial portrait stage occupying the entire left
+ * half of the sign-in / sign-up split screen. Supports all 6 reactive poses,
+ * subtle cursor micro-parallax, click spring bounce, and side-margin sparks.
  */
 export function AuthMascotStage() {
   const { t } = useTranslation()
@@ -42,7 +42,7 @@ export function AuthMascotStage() {
     markSpriteBroken,
   } = useAuthMascot()
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
-  const [tiltStyle, setTiltStyle] = useState<CSSProperties>({})
+  const [parallaxStyle, setParallaxStyle] = useState<CSSProperties>({})
   const stageRef = useRef<HTMLButtonElement>(null)
 
   const handlePointerMove = (e: PointerEvent<HTMLButtonElement>) => {
@@ -53,21 +53,21 @@ export function AuthMascotStage() {
     if (!rect.width || !rect.height) return
     const px = (e.clientX - rect.left) / rect.width - 0.5
     const py = (e.clientY - rect.top) / rect.height - 0.5
-    setTiltStyle({
-      transform: `perspective(1200px) rotateX(${(-py * 3.5).toFixed(2)}deg) rotateY(${(px * 4.5).toFixed(2)}deg) translate3d(${(px * 6).toFixed(1)}px, ${(py * 4).toFixed(1)}px, 0)`,
+    setParallaxStyle({
+      transform: `translate3d(${(-px * 8).toFixed(1)}px, ${(-py * 6).toFixed(1)}px, 0) scale(1.018)`,
     })
   }
 
   const handlePointerLeave = () => {
-    setTiltStyle({})
+    setParallaxStyle({})
   }
 
-  let spriteClassName = 'au-vn-sprite'
+  let spriteClassName = 'au-ed-sprite'
   if (bounceTick > 0) {
     spriteClassName =
       bounceTick % 2 === 1
-        ? 'au-vn-sprite is-bouncing-a'
-        : 'au-vn-sprite is-bouncing-b'
+        ? 'au-ed-sprite is-bouncing-a'
+        : 'au-ed-sprite is-bouncing-b'
   }
   if (config.dropShadow === false) {
     spriteClassName += ' no-shadow'
@@ -86,19 +86,14 @@ export function AuthMascotStage() {
   }
 
   return (
-    <div
-      className='au-vn-figure'
-      style={customVars}
-      aria-label={t('Interactive tavern bartender mascot')}
-    >
+    <div className='au-ed-portrait' style={customVars}>
       <button
         ref={stageRef}
         type='button'
-        className='au-vn-btn'
+        className='au-ed-portrait-btn'
         onClick={handlePoke}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        style={tiltStyle}
         aria-label={t('Poke the tavern bartender to change expression')}
       >
         <span className={spriteClassName}>
@@ -106,6 +101,7 @@ export function AuthMascotStage() {
             <img
               src={activeSrc}
               alt={t('Tavern bartender mascot')}
+              style={parallaxStyle}
               draggable={false}
               onError={() => markSpriteBroken(activePose)}
             />
@@ -138,12 +134,13 @@ export function AuthMascotStage() {
 }
 
 /**
- * Integrated Galgame / visual-novel dialogue console docked smoothly along the
- * bottom of the bartender stage: character nameplate, live reactive dialogue,
- * compact Tipsy Meter, and 3-cup Shot Trick mini-game.
+ * Whisper-clean floating frosted speech dock at the bottom of the editorial
+ * art pane. Keeps resting state ultra-minimal (one line + "Try a shot" pill),
+ * with a smooth expandable tray for the Tipsy Meter and 3-cup Shot Trick game.
  */
 export function AuthMascotHud() {
   const { t } = useTranslation()
+  const [trayOpen, setTrayOpen] = useState(false)
   const {
     activeLineKey,
     tipsy,
@@ -156,85 +153,58 @@ export function AuthMascotHud() {
   } = useAuthMascot()
 
   return (
-    <section
-      className='au-vn-box'
-      aria-label={t('Interactive tavern bartender mascot')}
-    >
-      <div className='au-vn-box-top'>
-        <span className='au-vn-nameplate'>
-          <Sparkles className='size-3.5' aria-hidden='true' />
-          <span>{t('Bartender')}</span>
-          <span className='au-vn-nameplate-sep' aria-hidden='true'>
-            ·
-          </span>
-          <span className='au-vn-nameplate-hint'>{t('Tap me!')}</span>
-        </span>
-        <span className='au-vn-pokes'>
-          {t('Pokes {{count}}', { count: pokeCount })}
-        </span>
-      </div>
-
-      {/* Live Reactive Visual-Novel Dialogue */}
-      <div className='au-vn-line' role='status' aria-live='polite'>
-        <p>{t(activeLineKey)}</p>
-      </div>
-
-      {/* Unified Tavern Bar: Tipsy Gauge + 3-Cup Shot Trick */}
-      <div className='au-vn-controls'>
-        <div className='au-vn-tipsy'>
-          <div className='au-vn-ctrl-hd'>
-            <span className='au-vn-ctrl-lab'>
-              {t('Tipsy Meter')}
-              <b>{tipsy}%</b>
-            </span>
-            {tipsy >= 100 && (
-              <button
-                type='button'
-                className='au-vn-chip is-accent'
-                onClick={handleSoberUp}
-              >
-                <RotateCcw className='size-3' aria-hidden='true' />
-                {t('Sober up')}
-              </button>
-            )}
-          </div>
-          <div className='au-vn-track' aria-hidden='true'>
-            <div
-              className={tipsy >= 100 ? 'au-vn-fill is-full' : 'au-vn-fill'}
-              style={{ width: `${tipsy}%` }}
-            />
-          </div>
-        </div>
-
-        <span className='au-vn-divider' aria-hidden='true' />
-
-        <div className='au-vn-shots'>
-          <div className='au-vn-ctrl-hd'>
-            <span className='au-vn-ctrl-lab'>
-              <Wine className='size-3.5' aria-hidden='true' />
-              {t('Shot Trick · Pick 1 of 3')}
-            </span>
-            <div className='au-vn-shots-meta'>
+    <div className='au-ed-dock'>
+      {trayOpen && (
+        <div className='au-ed-tray' aria-label={t('Shot Trick · Pick 1 of 3')}>
+          <div className='au-ed-tray-hd'>
+            <div className='au-ed-tray-meta'>
+              <span className='au-ed-tray-lab'>
+                {t('Tipsy Meter')}
+                <b>{tipsy}%</b>
+              </span>
+              <span className='au-ed-tray-sep' aria-hidden='true'>
+                ·
+              </span>
+              <span className='au-ed-tray-pokes'>
+                {t('Pokes {{count}}', { count: pokeCount })}
+              </span>
               {safeStreak > 0 && (
-                <span className='au-vn-streak'>
+                <span className='au-ed-streak'>
                   {t('Streak {{count}}', { count: safeStreak })}
                 </span>
               )}
+            </div>
+            <div className='au-ed-tray-actions'>
               {round.finished && (
                 <button
                   type='button'
-                  className='au-vn-chip'
+                  className='au-ed-chip'
                   onClick={handleNewRound}
                 >
                   <RotateCcw className='size-3' aria-hidden='true' />
                   {t('New round')}
                 </button>
               )}
+              <button
+                type='button'
+                className='au-ed-close'
+                onClick={() => setTrayOpen(false)}
+                aria-label={t('Close')}
+              >
+                <X className='size-3.5' aria-hidden='true' />
+              </button>
             </div>
           </div>
 
+          <div className='au-ed-track' aria-hidden='true'>
+            <div
+              className={tipsy >= 100 ? 'au-ed-fill is-full' : 'au-ed-fill'}
+              style={{ width: `${tipsy}%` }}
+            />
+          </div>
+
           <div
-            className='au-vn-cups'
+            className='au-ed-cups'
             role='group'
             aria-label={t('Shot Trick · Pick 1 of 3')}
           >
@@ -274,7 +244,7 @@ export function AuthMascotHud() {
                   type='button'
                   disabled={isRevealed || round.finished}
                   data-tone={cupTone}
-                  className='au-vn-cup'
+                  className='au-ed-cup'
                   aria-label={cupAriaLabel}
                   onClick={() => handlePickCup(idx)}
                 >
@@ -284,8 +254,40 @@ export function AuthMascotHud() {
             })}
           </div>
         </div>
+      )}
+
+      <div className='au-ed-speech' role='status' aria-live='polite'>
+        <div className='au-ed-speech-left'>
+          <span
+            className={tipsy >= 100 ? 'au-ed-dot is-hot' : 'au-ed-dot'}
+            aria-hidden='true'
+          />
+          <p className='au-ed-speech-text'>{t(activeLineKey)}</p>
+        </div>
+
+        <div className='au-ed-speech-right'>
+          {tipsy >= 100 && (
+            <button
+              type='button'
+              className='au-ed-pill is-wine'
+              onClick={handleSoberUp}
+            >
+              <RotateCcw className='size-3' aria-hidden='true' />
+              {t('Sober up')}
+            </button>
+          )}
+          <button
+            type='button'
+            className={trayOpen ? 'au-ed-pill is-active' : 'au-ed-pill'}
+            aria-expanded={trayOpen}
+            onClick={() => setTrayOpen((v) => !v)}
+          >
+            <Wine className='size-3.5' aria-hidden='true' />
+            <span>{t('Try a shot')}</span>
+          </button>
+        </div>
       </div>
-    </section>
+    </div>
   )
 }
 

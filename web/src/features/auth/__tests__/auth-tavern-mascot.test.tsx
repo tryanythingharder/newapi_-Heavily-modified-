@@ -35,8 +35,8 @@ function MascotFormHarness() {
   const { setFormSignal } = useAuthMascot()
   return (
     <div>
-      <AuthMascotHud />
       <AuthMascotStage />
+      <AuthMascotHud />
       <input
         aria-label='Username'
         onFocus={() => setFormSignal('username')}
@@ -68,8 +68,8 @@ afterEach(() => {
   delete window.__RELAY_MASCOT_CONFIG__
 })
 
-describe('AuthTavernMascot full-height centerpiece stage', () => {
-  it('renders mode-specific greeting and default idle artwork', () => {
+describe('AuthTavernMascot Tokyo Editorial stage', () => {
+  it('renders mode-specific greeting, clean collapsed dock, and default idle portrait', () => {
     const { unmount } = renderMascot('sign-in')
     expect(
       screen.getByText(
@@ -79,6 +79,10 @@ describe('AuthTavernMascot full-height centerpiece stage', () => {
     expect(screen.getByAltText('Tavern bartender mascot')).toHaveAttribute(
       'src',
       DEFAULT_SPRITES.idle
+    )
+    expect(screen.getByRole('button', { name: 'Try a shot' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
     )
     unmount()
 
@@ -100,9 +104,11 @@ describe('AuthTavernMascot full-height centerpiece stage', () => {
     const img = screen.getByAltText('Tavern bartender mascot')
 
     await user.click(pokeBtn)
+    expect(img).toHaveAttribute('src', DEFAULT_SPRITES.tipsy)
+
+    await user.click(screen.getByRole('button', { name: 'Try a shot' }))
     expect(screen.getByText('27%')).toBeVisible()
     expect(screen.getByText('Pokes 1')).toBeVisible()
-    expect(img).toHaveAttribute('src', DEFAULT_SPRITES.tipsy)
 
     for (let i = 0; i < 7; i++) {
       await user.click(pokeBtn)
@@ -157,15 +163,18 @@ describe('AuthTavernMascot full-height centerpiece stage', () => {
         name: 'Poke the tavern bartender to change expression',
       })
     )
-    expect(screen.getByText('Pokes 1')).toBeVisible()
+    expect(img).toHaveAttribute('src', DEFAULT_SPRITES.tipsy)
   })
 
-  it('plays the 3-cup Shot Trick mini-game for both clean sweep and spicy hit', async () => {
+  it('opens the expandable Shot Trick tray and plays clean sweep & spicy hit rounds', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0)
     const user = userEvent.setup()
     renderMascot('sign-in')
 
     const img = screen.getByAltText('Tavern bartender mascot')
+
+    await user.click(screen.getByRole('button', { name: 'Try a shot' }))
+    expect(screen.getByRole('button', { name: 'Pick glass 2' })).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Pick glass 2' }))
     expect(screen.getByText('Streak 1')).toBeVisible()
@@ -203,8 +212,8 @@ describe('AuthTavernMascot full-height centerpiece stage', () => {
       dropShadow: false,
     }
     const { container } = renderMascot('sign-in')
-    const stage = container.querySelector('.au-vn-figure') as HTMLElement
-    const sprite = container.querySelector('.au-vn-sprite') as HTMLElement
+    const stage = container.querySelector('.au-ed-portrait') as HTMLElement
+    const sprite = container.querySelector('.au-ed-sprite') as HTMLElement
     expect(screen.getByAltText('Tavern bartender mascot')).toHaveAttribute(
       'src',
       'https://cdn.example.com/standee-idle.png'
