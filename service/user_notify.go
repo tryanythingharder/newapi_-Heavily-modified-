@@ -132,7 +132,22 @@ func sendEmailNotify(userEmail string, data dto.Notify) error {
 	for _, value := range data.Values {
 		content = strings.Replace(content, dto.ContentValueParam, fmt.Sprintf("%v", value), 1)
 	}
-	return common.SendEmail(data.Title, userEmail, content)
+	serverURL := strings.TrimRight(strings.TrimSpace(system_setting.ServerAddress), "/")
+	actionURL := ""
+	if serverURL != "" {
+		actionURL = serverURL + "/dashboard"
+	}
+	rendered := common.RenderBrandedEmailHTML(common.BrandedEmailOptions{
+		Lang:        "zh-CN",
+		SystemName:  common.SystemName,
+		ServerURL:   serverURL,
+		Category:    common.EmailCategoryNotification,
+		Title:       data.Title,
+		CalloutHTML: common.FormatPlainTextAsEmailHTML(content),
+		ActionLabel: "前往控制台查看",
+		ActionURL:   actionURL,
+	})
+	return common.SendEmail(data.Title, userEmail, rendered)
 }
 
 func sendBarkNotify(barkURL string, data dto.Notify) error {

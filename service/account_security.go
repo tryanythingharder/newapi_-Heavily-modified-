@@ -1,8 +1,8 @@
 package service
 
 import (
-	"fmt"
 	"html"
+	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/i18n"
@@ -50,8 +50,28 @@ func NotifyAccountSecurityChange(lang, email, eventKey string, eventArgs ...map[
 	}
 	event := html.EscapeString(i18n.Translate(lang, eventKey, eventArgs...))
 	subject := i18n.Translate(lang, i18n.MsgEmailSecurityNoticeSubject, map[string]any{"SystemName": common.SystemName})
-	content := fmt.Sprintf("<p>%s</p><p>%s</p>",
-		i18n.Translate(lang, i18n.MsgEmailSecurityNoticeChanged, map[string]any{"Event": event}),
-		i18n.Translate(lang, i18n.MsgEmailSecurityNoticeAdvice))
+	serverURL := strings.TrimRight(strings.TrimSpace(system_setting.ServerAddress), "/")
+	actionURL := ""
+	if serverURL != "" {
+		actionURL = serverURL + "/security"
+	}
+	actionLabel := "Review security settings"
+	lowerLang := strings.ToLower(strings.TrimSpace(lang))
+	if strings.HasPrefix(lowerLang, "zh-tw") || strings.HasPrefix(lowerLang, "zh-hk") {
+		actionLabel = "前往帳戶安全設定"
+	} else if strings.HasPrefix(lowerLang, "zh") {
+		actionLabel = "前往账户安全设置"
+	}
+	content := common.RenderBrandedEmailHTML(common.BrandedEmailOptions{
+		Lang:         lang,
+		SystemName:   common.SystemName,
+		ServerURL:    serverURL,
+		Category:     common.EmailCategorySecurity,
+		Title:        subject,
+		CalloutHTML:  i18n.Translate(lang, i18n.MsgEmailSecurityNoticeChanged, map[string]any{"Event": event}),
+		ActionLabel:  actionLabel,
+		ActionURL:    actionURL,
+		FootnoteHTML: i18n.Translate(lang, i18n.MsgEmailSecurityNoticeAdvice),
+	})
 	return common.SendEmail(subject, email, content)
 }
