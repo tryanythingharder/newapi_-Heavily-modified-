@@ -11768,5 +11768,276 @@
    "curl --request POST 'https://relaycat.best/v1/images/generations' \\\n  --header 'Authorization: Bearer ***' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\n  \"model\": \"z-image-turbo\",\n  \"prompt\": \"竖版电影海报，雨夜霓虹街道，主角撑伞回望\",\n  \"negative_prompt\": \"模糊，低清晰度，文字水印\",\n  \"size\": \"9:16\"\n}'",
    "{\n  \"created\": 1784300000,\n  \"data\": [\n    {\"url\": \"https://cdn.relaycat.best/relay/.../image.png\"}\n  ]\n}"
   ]
+ },
+ "Midjourney全系列-X": {
+  "id": "Midjourney全系列-X",
+  "title": "Midjourney 全系列 X",
+  "overview": [
+   {
+    "k": "模态",
+    "v": "图片"
+   },
+   {
+    "k": "端点",
+    "v": "POST /v1/images/generations"
+   },
+   {
+    "k": "异步",
+    "v": "自动异步（提交即返回 task_id）"
+   },
+   {
+    "k": "计费",
+    "v": "按次（一次请求 4 张单图 + 1 张封面）"
+   },
+   {
+    "k": "参考图",
+    "v": "image 单张或 images 1–5 张，HTTP(S) 链接或 Data URL"
+   }
+  ],
+  "caps": [
+   "全系列 X 版：可用 version 指定 6 / 6.1 / 7 / 8.1 / 8.2 / 9，默认 8.2",
+   "仅 version 9 支持 resolution=4k（返回一张该分辨率图）；8.1、8.2、9 支持 1k 或 2k",
+   "一次请求返回 4 张单图加 1 张封面，按一次计费",
+   "自动异步：提交后立即返回 202 与 task_id，轮询 GET /v1/images/generations/{task_id} 取结果",
+   "n 只能为 1，不支持 stream:true；后续操作（variation / upscale / reroll）暂未开放"
+  ],
+  "params": [
+   {
+    "name": "model",
+    "label": "模型",
+    "type": "string",
+    "required": "必填",
+    "usage": "固定填写 Midjourney全系列-X（注意不是 Midjourney-全系列，两个是独立模型）。"
+   },
+   {
+    "name": "prompt",
+    "label": "提示词",
+    "type": "string",
+    "required": "必填",
+    "usage": "画面描述，即使带参考图也必须非空。"
+   },
+   {
+    "name": "version",
+    "label": "版本",
+    "type": "string",
+    "required": "可选",
+    "usage": "可选 6、6.1、7、8.1、8.2、9（字符串）；和 niji_version 互斥，默认 8.2。"
+   },
+   {
+    "name": "niji_version",
+    "label": "Niji 版本",
+    "type": "string",
+    "required": "可选",
+    "usage": "可选 5、6、7（字符串）；和 version 互斥。"
+   },
+   {
+    "name": "resolution",
+    "label": "分辨率",
+    "type": "string",
+    "required": "可选",
+    "usage": "1k 或 2k（version 8.1、8.2、9 支持）；4k 仅 version 9 支持且只返回一张图。其他版本与 Niji 请省略。"
+   },
+   {
+    "name": "aspect_ratio",
+    "label": "画面比例",
+    "type": "string",
+    "required": "可选",
+    "usage": "与 size 二选一。可选 auto、1:1、3:2、2:3、4:3、3:4、5:4、4:5、16:9、9:16、21:9。"
+   },
+   {
+    "name": "size",
+    "label": "画面比例别名",
+    "type": "string",
+    "required": "可选",
+    "usage": "和 aspect_ratio 等价，不能同时传。示例：\"16:9\""
+   },
+   {
+    "name": "image",
+    "label": "单张参考图",
+    "type": "string",
+    "required": "可选",
+    "usage": "一张参考图的 HTTP(S) 链接或图片 Data URL；和 images 二选一。"
+   },
+   {
+    "name": "images",
+    "label": "多张参考图",
+    "type": "array",
+    "required": "可选",
+    "usage": "1–5 张参考图，HTTP(S) 链接或 Data URL；和 image 二选一。"
+   },
+   {
+    "name": "cref",
+    "label": "人物参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "仅 version 6、6.1 或 Niji 6 可用。"
+   },
+   {
+    "name": "oref",
+    "label": "物体参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "仅 version 7 可用。"
+   },
+   {
+    "name": "dref",
+    "label": "角色参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "单个链接或链接数组。"
+   },
+   {
+    "name": "quality",
+    "label": "质量",
+    "type": "string",
+    "required": "可选",
+    "usage": "可选 auto、standard、medium、low、high、hd、0.25、0.5、1、2、4。"
+   },
+   {
+    "name": "style",
+    "label": "风格",
+    "type": "string",
+    "required": "可选",
+    "usage": "风格字符串，例如 raw。"
+   },
+   {
+    "name": "sref",
+    "label": "风格参考",
+    "type": "string",
+    "required": "可选",
+    "usage": "风格参考图链接或 Data URL。"
+   },
+   {
+    "name": "personalize",
+    "label": "个性化",
+    "type": "object",
+    "required": "可选",
+    "usage": "个性化配置对象。"
+   },
+   {
+    "name": "raw",
+    "label": "Raw 模式",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "true/false。"
+   },
+   {
+    "name": "hd",
+    "label": "高清",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "true/false。"
+   },
+   {
+    "name": "tile",
+    "label": "无缝平铺",
+    "type": "boolean",
+    "required": "可选",
+    "usage": "true/false。"
+   },
+   {
+    "name": "no",
+    "label": "反向提示词",
+    "type": "string",
+    "required": "可选",
+    "usage": "用字符串指定要排除的内容。"
+   },
+   {
+    "name": "stylize",
+    "label": "风格化",
+    "type": "integer",
+    "required": "可选",
+    "usage": "0–1000。"
+   },
+   {
+    "name": "chaos",
+    "label": "随机性",
+    "type": "integer",
+    "required": "可选",
+    "usage": "0–100。"
+   },
+   {
+    "name": "weird",
+    "label": "怪异度",
+    "type": "integer",
+    "required": "可选",
+    "usage": "0–3000。"
+   },
+   {
+    "name": "stop",
+    "label": "停止位置",
+    "type": "integer",
+    "required": "可选",
+    "usage": "10–100。"
+   },
+   {
+    "name": "sw",
+    "label": "风格权重",
+    "type": "integer",
+    "required": "可选",
+    "usage": "0–1000。"
+   },
+   {
+    "name": "cw",
+    "label": "参考权重",
+    "type": "integer",
+    "required": "可选",
+    "usage": "0–100。"
+   },
+   {
+    "name": "iw",
+    "label": "参考图权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–3。"
+   },
+   {
+    "name": "dw",
+    "label": "反权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–1000。"
+   },
+   {
+    "name": "ow",
+    "label": "省略权重",
+    "type": "number",
+    "required": "可选",
+    "usage": "0–1000。"
+   },
+   {
+    "name": "seed",
+    "label": "随机种子",
+    "type": "integer",
+    "required": "可选",
+    "usage": "非负整数。"
+   },
+   {
+    "name": "output_format",
+    "label": "文件格式",
+    "type": "string",
+    "required": "可选",
+    "usage": "png、webp 或 jpg；本站交付格式由 response_format 单独控制。"
+   },
+   {
+    "name": "response_format",
+    "label": "返回格式",
+    "type": "string",
+    "required": "可选",
+    "usage": "b64_json 或 url，默认 b64_json。"
+   },
+   {
+    "name": "n",
+    "label": "张数",
+    "type": "integer",
+    "required": "可选",
+    "usage": "只能填 1。一次请求固定返回 4 张单图加 1 张封面，按一次计费。"
+   }
+  ],
+  "examples": [
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney全系列-X\",\n    \"prompt\": \"A sailboat at sunrise\",\n    \"version\": \"9\",\n    \"resolution\": \"4k\",\n    \"size\": \"16:9\",\n    \"output_format\": \"png\"\n  }'",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney全系列-X\",\n    \"prompt\": \"A small red cabin beside a quiet lake\",\n    \"version\": \"8.2\",\n    \"aspect_ratio\": \"1:1\",\n    \"quality\": \"hd\",\n    \"response_format\": \"url\"\n  }'\n\n# 202 返回 task_id，轮询 GET /v1/images/generations/{task_id} 取结果",
+   "curl -X POST https://relaycat.best/v1/images/generations \\\n  -H \"Authorization: Bearer ***\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"Midjourney全系列-X\",\n    \"prompt\": \"Paint this scene in watercolor\",\n    \"images\": [\"https://example.com/reference.png\"],\n    \"version\": \"8.2\",\n    \"resolution\": \"2k\",\n    \"response_format\": \"url\"\n  }'"
+  ]
  }
 }
