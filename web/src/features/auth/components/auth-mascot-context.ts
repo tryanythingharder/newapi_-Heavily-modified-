@@ -92,13 +92,15 @@ declare global {
   }
 }
 
+export const MASCOT_SPRITE_VERSION = '20261229'
+
 export const DEFAULT_SPRITES: MascotSpriteMap = {
-  idle: '/mascot/tavern-idle.webp',
-  tipsy: '/mascot/tavern-tipsy.webp',
-  shy: '/mascot/tavern-shy.webp',
-  flustered: '/mascot/tavern-flustered.webp',
-  greet: '/mascot/tavern-greet.webp',
-  peek: '/mascot/tavern-peek.webp',
+  idle: `/mascot/tavern-idle.webp?v=${MASCOT_SPRITE_VERSION}`,
+  tipsy: `/mascot/tavern-tipsy.webp?v=${MASCOT_SPRITE_VERSION}`,
+  shy: `/mascot/tavern-shy.webp?v=${MASCOT_SPRITE_VERSION}`,
+  flustered: `/mascot/tavern-flustered.webp?v=${MASCOT_SPRITE_VERSION}`,
+  greet: `/mascot/tavern-greet.webp?v=${MASCOT_SPRITE_VERSION}`,
+  peek: `/mascot/tavern-peek.webp?v=${MASCOT_SPRITE_VERSION}`,
 }
 
 export function getResolvedSprites(): MascotSpriteMap {

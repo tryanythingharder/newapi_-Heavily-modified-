@@ -414,12 +414,12 @@ For commercial licensing, please contact support@quantumnous.com
 @media (min-width: 1140px) {
   .fridge-ui .au-door.has-mascot {
     grid-template-columns:
-      minmax(296px, 344px)
-      minmax(410px, 1fr)
-      minmax(388px, 438px);
+      minmax(292px, 340px)
+      minmax(430px, 1fr)
+      minmax(386px, 434px);
     align-items: center;
-    gap: clamp(16px, 2vw, 30px);
-    padding: 84px clamp(26px, 3vw, 48px) 26px;
+    gap: clamp(16px, 1.9vw, 28px);
+    padding: 80px clamp(24px, 2.8vw, 46px) 22px;
   }
 
   .fridge-ui .au-door.has-mascot .au-poster {
@@ -493,7 +493,7 @@ For commercial licensing, please contact support@quantumnous.com
 
 .fridge-ui .au-standee-shell {
   position: relative;
-  width: min(100%, calc((100svh - 122px) * 0.75), var(--mascot-max-w, 600px));
+  width: min(100%, calc((100svh - 104px) * 0.75), var(--mascot-max-w, 620px));
   aspect-ratio: 3 / 4;
   transform: rotate(-1deg);
   transition: transform 0.22s cubic-bezier(0.22, 1.4, 0.36, 1);
@@ -506,7 +506,7 @@ For commercial licensing, please contact support@quantumnous.com
 /* Glossy round fridge magnet pinning the giant character poster */
 .fridge-ui .au-standee-pin {
   position: absolute;
-  top: -17px;
+  top: -19px;
   left: 50%;
   z-index: 6;
   width: 38px;

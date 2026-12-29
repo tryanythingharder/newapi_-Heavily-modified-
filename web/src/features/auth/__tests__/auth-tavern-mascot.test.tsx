@@ -21,7 +21,10 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { PasswordInput } from '@/components/password-input'
-import { useAuthMascot } from '@/features/auth/components/auth-mascot-context'
+import {
+  DEFAULT_SPRITES,
+  useAuthMascot,
+} from '@/features/auth/components/auth-mascot-context'
 import { AuthMascotProvider } from '@/features/auth/components/auth-mascot-provider'
 import {
   AuthMascotHud,
@@ -75,7 +78,7 @@ describe('AuthTavernMascot full-height centerpiece stage', () => {
     ).toBeVisible()
     expect(screen.getByAltText('Tavern bartender mascot')).toHaveAttribute(
       'src',
-      '/mascot/tavern-idle.webp'
+      DEFAULT_SPRITES.idle
     )
     unmount()
 
@@ -99,13 +102,13 @@ describe('AuthTavernMascot full-height centerpiece stage', () => {
     await user.click(pokeBtn)
     expect(screen.getByText('27%')).toBeVisible()
     expect(screen.getByText('Pokes 1')).toBeVisible()
-    expect(img).toHaveAttribute('src', '/mascot/tavern-tipsy.webp')
+    expect(img).toHaveAttribute('src', DEFAULT_SPRITES.tipsy)
 
     for (let i = 0; i < 7; i++) {
       await user.click(pokeBtn)
     }
     expect(screen.getByText('100%')).toBeVisible()
-    expect(img).toHaveAttribute('src', '/mascot/tavern-flustered.webp')
+    expect(img).toHaveAttribute('src', DEFAULT_SPRITES.flustered)
     expect(
       screen.getByText(
         'Whoa— room is spinning! Hit sober up before I spill the tokens!'
@@ -114,7 +117,7 @@ describe('AuthTavernMascot full-height centerpiece stage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Sober up' }))
     expect(screen.getByText('10%')).toBeVisible()
-    expect(img).toHaveAttribute('src', '/mascot/tavern-idle.webp')
+    expect(img).toHaveAttribute('src', DEFAULT_SPRITES.idle)
   })
 
   it('reacts to username focus, covers eyes on password focus, and peeks with dedicated default sprites', async () => {
@@ -126,7 +129,7 @@ describe('AuthTavernMascot full-height centerpiece stage', () => {
     const passwordInput = screen.getByLabelText('Password')
 
     await user.click(usernameInput)
-    expect(img).toHaveAttribute('src', '/mascot/tavern-greet.webp')
+    expect(img).toHaveAttribute('src', DEFAULT_SPRITES.greet)
     expect(
       screen.getByText(
         'Tell me your name, and I will pour your API keys right away.'
@@ -134,7 +137,7 @@ describe('AuthTavernMascot full-height centerpiece stage', () => {
     ).toBeVisible()
 
     await user.click(passwordInput)
-    expect(img).toHaveAttribute('src', '/mascot/tavern-shy.webp')
+    expect(img).toHaveAttribute('src', DEFAULT_SPRITES.shy)
     expect(
       screen.getByText(
         "Hands over my eyes! Type your password — I won't peek... maybe."
@@ -142,7 +145,7 @@ describe('AuthTavernMascot full-height centerpiece stage', () => {
     ).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Show password' }))
-    expect(img).toHaveAttribute('src', '/mascot/tavern-peek.webp')
+    expect(img).toHaveAttribute('src', DEFAULT_SPRITES.peek)
     expect(
       screen.getByText(
         'Hey, you clicked show password yourself — not my fault!'
@@ -184,7 +187,7 @@ describe('AuthTavernMascot full-height centerpiece stage', () => {
     ).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Pick glass 2' }))
-    expect(img).toHaveAttribute('src', '/mascot/tavern-flustered.webp')
+    expect(img).toHaveAttribute('src', DEFAULT_SPRITES.flustered)
     expect(screen.queryByText(/Streak/)).toBeNull()
     expect(screen.getByRole('button', { name: 'Spicy Shot' })).toBeDisabled()
   })
