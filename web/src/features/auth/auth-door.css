@@ -406,239 +406,79 @@ For commercial licensing, please contact support@quantumnous.com
   image-rendering: pixelated;
 }
 
-/* ---------- Tokyo Editorial Full-Bleed Split Screen (Sign-In / Sign-Up) ---------- */
-.fridge-ui.au-ed-shell {
-  --ed-paper: #f6f1e7;
-  --ed-ink: #151210;
-  --ed-muted: #6c6258;
-  --ed-wine: #8b1e2f;
-  --ed-line: rgba(21, 18, 16, 0.11);
-  color-scheme: light;
-  position: relative;
-  min-height: 100svh;
-  width: 100%;
-  background: var(--ed-paper);
-  color: var(--ed-ink);
-}
-
-/* Minimal floating editorial topbar */
-.fridge-ui .au-ed-topbar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px clamp(20px, 3vw, 40px);
-  pointer-events: none;
-}
-
-.fridge-ui .au-ed-brand {
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 6px 14px 6px 7px;
-  border-radius: 999px;
-  border: 1px solid rgba(21, 18, 16, 0.09);
-  background: rgba(246, 241, 231, 0.82);
-  backdrop-filter: blur(12px);
-  color: var(--ed-ink);
-  text-decoration: none;
-  font-weight: 800;
-  font-size: 15px;
-  letter-spacing: -0.02em;
-  box-shadow: 0 4px 16px rgba(21, 18, 16, 0.06);
-  transition: background-color 0.15s ease;
-}
-
-.fridge-ui .au-ed-brand:hover {
-  background: rgba(255, 253, 248, 0.96);
-}
-
-.fridge-ui .au-ed-brand-mark {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: var(--ed-ink);
-  color: var(--ed-paper);
+/* ---------- RelayCat Editorial Split on Cream Fridge Door (Sign-In / Sign-Up) ---------- */
+.fridge-ui.au-ed-page .au-ed-door {
   display: grid;
-  place-items: center;
-  font-size: 12.5px;
-  font-weight: 800;
-  overflow: hidden;
-  flex-shrink: 0;
+  grid-template-columns: 52% 48%;
+  min-height: calc(100svh - 20px);
+  padding: 0;
+  overflow: clip;
+  border: 2.5px solid var(--ink);
+  box-shadow: inset 0 0 0 1px rgba(10, 10, 10, 0.08);
 }
 
-.fridge-ui .au-ed-brand-mark img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  background: #fff;
-}
-
-.fridge-ui .au-ed-nav {
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: rgba(246, 241, 231, 0.78);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(21, 18, 16, 0.08);
-}
-
-.fridge-ui .au-ed-nav-link {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ed-muted);
-  text-decoration: none;
-  transition: color 0.15s ease;
-  white-space: nowrap;
-}
-
-.fridge-ui .au-ed-nav-link:hover {
-  color: var(--ed-ink);
-}
-
-.fridge-ui .au-ed-lang-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(21, 18, 16, 0.14);
-  background: rgba(255, 255, 255, 0.7);
-  color: var(--ed-ink);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.fridge-ui .au-ed-lang-btn:hover {
-  background: #fff;
-  border-color: var(--ed-ink);
-}
-
-/* Language dropdown (portaled outside .fridge-ui) */
-.au-ed-menu-pos {
-  z-index: 60;
-}
-
-.au-ed-menu {
-  min-width: 158px;
-  padding: 6px;
-  border-radius: 14px;
-  border: 1px solid rgba(21, 18, 16, 0.12);
-  background: rgba(252, 249, 243, 0.96);
-  backdrop-filter: blur(16px);
-  box-shadow: 0 18px 44px rgba(21, 18, 16, 0.14);
-  color: #151210;
-}
-
-.au-ed-menu-hd {
-  padding: 5px 10px 6px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #7c7166;
-}
-
-.au-ed-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #151210;
-  cursor: pointer;
-  outline: none;
-}
-
-.au-ed-menu-item:hover,
-.au-ed-menu-item[data-highlighted] {
-  background: rgba(139, 30, 47, 0.08);
-}
-
-.au-ed-menu-item[data-checked] {
-  font-weight: 700;
-  color: #8b1e2f;
-}
-
-.au-ed-menu-code {
-  width: 24px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #7c7166;
-}
-
-.au-ed-menu-check {
-  margin-left: auto;
-  color: #8b1e2f;
-}
-
-/* 2-Column Editorial Split Main */
-.fridge-ui .au-ed-main {
-  display: grid;
-  grid-template-columns: 54% 46%;
-  min-height: 100svh;
-  width: 100%;
-}
-
-/* LEFT: Full-bleed crisp magazine cover portrait pane */
+/* LEFT: Full-bleed crisp magazine cover portrait pane inside the cream door */
 .fridge-ui .au-ed-art {
-  position: sticky;
-  top: 0;
-  height: 100svh;
+  position: relative;
+  min-height: calc(100svh - 20px);
   background: radial-gradient(
-    circle at 52% 38%,
-    #fffdf8 0%,
-    #f3eadb 64%,
-    #e7d8c0 100%
+    circle at 52% 40%,
+    #fffdf7 0%,
+    #f3ead9 62%,
+    #e8d8bd 100%
   );
-  border-right: 1px solid var(--ed-line);
+  border-right: 2.5px solid var(--ink);
   overflow: hidden;
   display: flex;
   align-items: flex-end;
   justify-content: center;
 }
 
+/* Subtle RelayCat comic halftone dot patina in upper corner */
+.fridge-ui .au-ed-art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    rgba(10, 10, 10, 0.09) 1.2px,
+    transparent 1.2px
+  );
+  background-size: 14px 14px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, transparent 38%);
+  pointer-events: none;
+  z-index: 1;
+}
+
 .fridge-ui .au-ed-wm-num {
   position: absolute;
-  top: 74px;
-  left: 36px;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(96px, 10vw, 152px);
-  font-weight: 700;
-  line-height: 0.85;
-  letter-spacing: -0.05em;
-  color: rgba(139, 30, 47, 0.065);
+  top: 84px;
+  left: 32px;
+  font-family: var(--narrow), Georgia, serif;
+  font-size: clamp(96px, 9.5vw, 148px);
+  font-weight: 800;
+  line-height: 0.86;
+  letter-spacing: -0.04em;
+  color: rgba(255, 79, 31, 0.11);
   user-select: none;
   pointer-events: none;
   z-index: 1;
 }
 
+.fridge-ui .au-ed-door[data-mode='sign-up'] .au-ed-wm-num {
+  color: rgba(10, 10, 10, 0.08);
+}
+
 .fridge-ui .au-ed-wm-vert {
   position: absolute;
   top: 96px;
-  right: 22px;
+  right: 18px;
   writing-mode: vertical-rl;
   font-family: var(--mono);
   font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.32em;
+  font-weight: 700;
+  letter-spacing: 0.28em;
   text-transform: uppercase;
-  color: rgba(21, 18, 16, 0.28);
+  color: rgba(10, 10, 10, 0.34);
   user-select: none;
   pointer-events: none;
   z-index: 1;
@@ -664,7 +504,7 @@ For commercial licensing, please contact support@quantumnous.com
 }
 
 .fridge-ui .au-ed-portrait-btn:focus-visible {
-  outline: 2px dashed var(--ed-wine);
+  outline: 3px dashed var(--orange);
   outline-offset: -10px;
 }
 
@@ -701,21 +541,21 @@ For commercial licensing, please contact support@quantumnous.com
   place-items: center;
   width: 100%;
   height: 100%;
-  color: var(--ed-wine);
+  color: var(--ink);
 }
 
 .fridge-ui .au-mascot-spark {
   position: absolute;
   z-index: 6;
-  padding: 4px 11px;
+  padding: 3px 10px;
   border-radius: 999px;
-  border: 1.5px solid var(--ed-ink);
-  background: rgba(252, 249, 243, 0.96);
-  color: var(--ed-wine);
+  border: 2px solid var(--ink);
+  background: var(--yellow);
+  color: var(--ink);
   font-family: var(--narrow), var(--cjk);
   font-size: 13px;
   font-weight: 800;
-  box-shadow: 0 8px 20px rgba(21, 18, 16, 0.18);
+  box-shadow: 3px 3px 0 var(--ink);
   pointer-events: none;
   animation: au-mascot-pop 0.76s cubic-bezier(0.18, 0.9, 0.25, 1) forwards;
 }
@@ -765,12 +605,12 @@ For commercial licensing, please contact support@quantumnous.com
   }
 }
 
-/* Whisper-clean floating speech dock + expandable Shot Trick tray */
+/* RelayCat crisp ink-bordered floating speech dock + expandable Shot Trick tray */
 .fridge-ui .au-ed-dock {
   position: absolute;
-  left: clamp(20px, 2.4vw, 34px);
-  right: clamp(20px, 2.4vw, 34px);
-  bottom: clamp(18px, 2.6vh, 28px);
+  left: clamp(18px, 2.2vw, 30px);
+  right: clamp(18px, 2.2vw, 30px);
+  bottom: clamp(18px, 2.4vh, 26px);
   z-index: 8;
   display: flex;
   flex-direction: column;
@@ -782,41 +622,41 @@ For commercial licensing, please contact support@quantumnous.com
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 13px 16px;
-  border-radius: 18px;
-  background: rgba(252, 249, 243, 0.9);
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(21, 18, 16, 0.1);
-  box-shadow: 0 18px 42px rgba(32, 16, 12, 0.14);
+  padding: 12px 15px;
+  border-radius: 16px;
+  background: rgba(246, 243, 234, 0.94);
+  backdrop-filter: blur(14px);
+  border: 2px solid var(--ink);
+  box-shadow: 4px 5px 0 var(--ink);
 }
 
 .fridge-ui .au-ed-speech-left {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   min-width: 0;
 }
 
 .fridge-ui .au-ed-dot {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  background: var(--ed-wine);
-  box-shadow: 0 0 0 4px rgba(139, 30, 47, 0.14);
+  border: 1.5px solid var(--ink);
+  background: var(--orange);
   flex-shrink: 0;
 }
 
 .fridge-ui .au-ed-dot.is-hot {
   background: #e11d48;
-  box-shadow: 0 0 0 5px rgba(225, 29, 72, 0.22);
+  box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.25);
 }
 
 .fridge-ui .au-ed-speech-text {
   margin: 0;
   font-size: 13.5px;
-  font-weight: 500;
-  line-height: 1.48;
-  color: var(--ed-ink);
+  font-weight: 600;
+  line-height: 1.46;
+  color: var(--ink);
 }
 
 .fridge-ui .au-ed-speech-right {
@@ -830,41 +670,45 @@ For commercial licensing, please contact support@quantumnous.com
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 13px;
+  padding: 6px 13px;
   border-radius: 999px;
-  border: 1px solid rgba(21, 18, 16, 0.14);
+  border: 2px solid var(--ink);
   background: #fff;
-  color: var(--ed-ink);
+  color: var(--ink);
+  font-family: var(--narrow), var(--cjk);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
+  box-shadow: 2px 3px 0 var(--ink);
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease;
+    transform 0.14s ease,
+    background-color 0.14s ease,
+    color 0.14s ease;
 }
 
-.fridge-ui .au-ed-pill:hover,
+.fridge-ui .au-ed-pill:hover {
+  transform: translateY(-1px);
+  background: var(--yellow);
+}
+
 .fridge-ui .au-ed-pill.is-active {
-  background: var(--ed-ink);
-  border-color: var(--ed-ink);
-  color: var(--ed-paper);
+  background: var(--ink);
+  color: var(--yellow);
 }
 
 .fridge-ui .au-ed-pill.is-wine {
-  background: var(--ed-wine);
-  border-color: var(--ed-wine);
+  background: var(--orange);
   color: #fff;
 }
 
 .fridge-ui .au-ed-tray {
-  padding: 13px 16px 14px;
-  border-radius: 18px;
-  background: rgba(252, 249, 243, 0.94);
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(21, 18, 16, 0.1);
-  box-shadow: 0 18px 40px rgba(32, 16, 12, 0.15);
+  padding: 12px 15px 14px;
+  border-radius: 16px;
+  background: rgba(246, 243, 234, 0.96);
+  backdrop-filter: blur(14px);
+  border: 2px solid var(--ink);
+  box-shadow: 4px 5px 0 var(--ink);
 }
 
 .fridge-ui .au-ed-tray-hd {
@@ -880,20 +724,21 @@ For commercial licensing, please contact support@quantumnous.com
   flex-wrap: wrap;
   gap: 7px;
   font-size: 12px;
-  color: var(--ed-muted);
+  color: #57534a;
 }
 
 .fridge-ui .au-ed-tray-lab {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-weight: 600;
-  color: var(--ed-ink);
+  font-family: var(--narrow), var(--cjk);
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .fridge-ui .au-ed-tray-lab b {
   font-family: var(--mono);
-  color: var(--ed-wine);
+  color: #d9380a;
 }
 
 .fridge-ui .au-ed-tray-sep {
@@ -903,13 +748,14 @@ For commercial licensing, please contact support@quantumnous.com
 .fridge-ui .au-ed-tray-pokes {
   font-family: var(--mono);
   font-size: 11px;
+  font-weight: 600;
 }
 
 .fridge-ui .au-ed-streak {
   padding: 1px 8px;
   border-radius: 999px;
-  background: var(--ed-ink);
-  color: #9bf2c6;
+  background: var(--ink);
+  color: var(--mint);
   font-family: var(--mono);
   font-size: 10.5px;
   font-weight: 700;
@@ -927,17 +773,17 @@ For commercial licensing, please contact support@quantumnous.com
   gap: 4px;
   padding: 3px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(21, 18, 16, 0.16);
+  border: 1.5px solid var(--ink);
   background: #fff;
-  color: var(--ed-ink);
+  color: var(--ink);
+  font-family: var(--narrow), var(--cjk);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 
 .fridge-ui .au-ed-chip:hover {
-  background: var(--ed-ink);
-  color: var(--ed-paper);
+  background: var(--yellow);
 }
 
 .fridge-ui .au-ed-close {
@@ -946,34 +792,35 @@ For commercial licensing, please contact support@quantumnous.com
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  border: 1px solid rgba(21, 18, 16, 0.12);
-  background: rgba(255, 255, 255, 0.8);
-  color: var(--ed-muted);
+  border: 1.5px solid var(--ink);
+  background: #fff;
+  color: var(--ink);
   cursor: pointer;
 }
 
 .fridge-ui .au-ed-close:hover {
-  color: var(--ed-ink);
-  border-color: var(--ed-ink);
+  background: var(--ink);
+  color: #fff;
 }
 
 .fridge-ui .au-ed-track {
   margin-top: 9px;
-  height: 6px;
+  height: 8px;
   border-radius: 999px;
-  background: rgba(21, 18, 16, 0.08);
+  border: 1.5px solid var(--ink);
+  background: #fff;
   overflow: hidden;
 }
 
 .fridge-ui .au-ed-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #c9566e 0%, #8b1e2f 100%);
+  background: linear-gradient(90deg, var(--yellow) 0%, var(--orange) 100%);
   transition: width 0.28s cubic-bezier(0.22, 1.3, 0.36, 1);
 }
 
 .fridge-ui .au-ed-fill.is-full {
-  background: linear-gradient(90deg, #e11d48 0%, #ff4f1f 100%);
+  background: linear-gradient(90deg, var(--orange) 0%, #e11d48 100%);
 }
 
 .fridge-ui .au-ed-cups {
@@ -990,91 +837,92 @@ For commercial licensing, please contact support@quantumnous.com
   gap: 5px;
   height: 36px;
   padding: 0 10px;
-  border-radius: 11px;
-  border: 1px solid rgba(21, 18, 16, 0.14);
+  border-radius: 10px;
+  border: 2px solid var(--ink);
   background: #fff;
-  color: var(--ed-ink);
+  color: var(--ink);
   font-family: var(--mono);
   font-size: 12px;
   font-weight: 700;
+  box-shadow: 2px 3px 0 var(--ink);
   cursor: pointer;
   transition:
-    transform 0.15s ease,
-    border-color 0.15s ease,
-    background-color 0.15s ease;
+    transform 0.14s ease,
+    background-color 0.14s ease;
 }
 
 .fridge-ui .au-ed-cup:hover:not(:disabled) {
-  transform: translateY(-1px);
-  border-color: var(--ed-wine);
-  background: #fff9f2;
-  color: var(--ed-wine);
+  transform: translateY(-2px);
+  background: var(--yellow);
 }
 
 .fridge-ui .au-ed-cup[data-tone='fizz'] {
-  background: #e6f9ef;
-  border-color: #2f9e69;
-  color: #15633e;
+  background: var(--mint);
+  color: var(--ink);
   cursor: default;
 }
 
 .fridge-ui .au-ed-cup[data-tone='spicy'] {
-  background: var(--ed-wine);
-  border-color: var(--ed-wine);
+  background: var(--orange);
   color: #fff;
   cursor: default;
 }
 
-/* RIGHT: Airy, unboxed editorial login / register pane */
+/* RIGHT: Spacious unboxed RelayCat paper form panel (matching Model Plaza v7) */
 .fridge-ui .au-ed-form-pane {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 100svh;
-  padding: 86px clamp(32px, 5.2vw, 92px) 44px;
-  background: var(--ed-paper);
+  padding: 92px clamp(32px, 4.8vw, 84px) 42px;
+  background: transparent;
 }
 
 .fridge-ui .au-ed-form-inner {
   width: 100%;
-  max-width: 400px;
+  max-width: 410px;
   margin: 0 auto;
 }
 
-.fridge-ui .au-ed-kicker {
-  display: inline-flex;
+.fridge-ui .au-ed-hd-row {
+  display: flex;
   align-items: center;
-  gap: 9px;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--ed-wine);
-  margin-bottom: 12px;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 
-.fridge-ui .au-ed-kicker::before {
-  content: '';
-  width: 18px;
-  height: 1.5px;
-  background: var(--ed-wine);
+.fridge-ui .au-ed-rate-stamp {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: var(--yellow);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  box-shadow: 2px 3px 0 var(--ink);
+  transform: rotate(2deg);
+}
+
+.fridge-ui .au-ed-door[data-mode='sign-up'] .au-ed-rate-stamp {
+  background: var(--orange);
+  color: #fff;
 }
 
 .fridge-ui .au-ed-h {
   margin: 0;
-  font-family: var(--cjk), var(--sans, system-ui, sans-serif);
-  font-size: clamp(30px, 2.8vw, 38px);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.14;
-  color: var(--ed-ink);
+  font-size: clamp(34px, 3.2vw, 46px);
+  line-height: 1.06;
+  color: var(--ink);
 }
 
 .fridge-ui .au-ed-sub {
   margin: 10px 0 0;
   font-size: 13.5px;
-  line-height: 1.6;
-  color: var(--ed-muted);
+  line-height: 1.58;
+  color: #57534a;
 }
 
 .fridge-ui .au-ed-meta {
@@ -1082,87 +930,59 @@ For commercial licensing, please contact support@quantumnous.com
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 18px;
-  margin-top: 18px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--ed-line);
+  margin-top: 16px;
+  padding-bottom: 18px;
+  border-bottom: 2px solid var(--ink);
   font-size: 12px;
-  color: var(--ed-muted);
+  font-weight: 600;
+  color: #57534a;
 }
 
-.fridge-ui .au-ed-meta b {
-  color: var(--ed-ink);
+.fridge-ui .au-ed-stat b {
+  color: var(--ink);
   font-family: var(--mono);
-  font-weight: 700;
+  font-weight: 800;
   margin-right: 5px;
 }
 
 .fridge-ui .au-ed-body {
-  margin-top: 22px;
+  margin-top: 20px;
 }
 
-/* Refine inner shadcn / fridge form controls into crisp editorial minimalism */
-.fridge-ui.au-ed-shell .au-form {
-  gap: 15px;
+/* Crisp RelayCat form controls — unified with Model Plaza v7 (no nested note card) */
+.fridge-ui.au-ed-page .au-form {
+  gap: 14px;
 }
 
-.fridge-ui.au-ed-shell [data-slot='form-item'] {
+.fridge-ui.au-ed-page [data-slot='form-item'] {
   gap: 6px;
 }
 
-.fridge-ui.au-ed-shell label[data-slot='form-label'],
-.fridge-ui.au-ed-shell .fz-field > div > label {
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: var(--ed-ink);
-  text-transform: none;
-}
-
-.fridge-ui.au-ed-shell .au-mini-link {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--ed-muted);
-  text-decoration: none;
-}
-
-.fridge-ui.au-ed-shell .au-mini-link:hover {
-  color: var(--ed-wine);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.fridge-ui.au-ed-shell
+.fridge-ui.au-ed-page
   :is(input[data-slot='form-control'], [data-slot='input'], input.fz-mono) {
   height: 46px;
   border-radius: 12px;
-  border: 1.5px solid rgba(21, 18, 16, 0.16);
-  background: rgba(255, 255, 255, 0.82);
-  color: var(--ed-ink);
-  box-shadow: none;
+  border: 2px solid var(--ink);
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 2px 3px 0 rgba(10, 10, 10, 0.12);
   font-size: 14px;
   transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease,
-    box-shadow 0.15s ease;
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
 }
 
-.fridge-ui.au-ed-shell
-  :is(input[data-slot='form-control'], [data-slot='input'])::placeholder {
-  color: #9b9084;
-}
-
-.fridge-ui.au-ed-shell
+.fridge-ui.au-ed-page
   :is(input[data-slot='form-control'], [data-slot='input']):focus,
-.fridge-ui.au-ed-shell
+.fridge-ui.au-ed-page
   :is(input[data-slot='form-control'], [data-slot='input']):focus-visible {
-  background: #fff;
-  border-color: var(--ed-ink);
-  box-shadow: 0 0 0 4px rgba(139, 30, 47, 0.08);
+  border-color: var(--ink);
+  box-shadow: 3px 4px 0 var(--orange);
   outline: none;
 }
 
-/* Legal consent checkbox row: clean inline hairline instead of dashed card */
-.fridge-ui.au-ed-shell .fz-check {
+/* Legal consent checkbox row: clean inline without bulky dashed frame */
+.fridge-ui.au-ed-page .fz-check {
   padding: 2px 0;
   border: 0;
   border-radius: 0;
@@ -1171,187 +991,104 @@ For commercial licensing, please contact support@quantumnous.com
   gap: 9px;
 }
 
-.fridge-ui.au-ed-shell .fz-check label {
-  font-size: 12.5px;
-  color: var(--ed-muted);
-}
-
-.fridge-ui.au-ed-shell .fz-check a {
-  color: var(--ed-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-/* Primary submit CTA: matte ink pill -> warm wine hover (zero jagged sticker shadow) */
-.fridge-ui.au-ed-shell .fz-sbtn[data-size='lg'] {
+.fridge-ui.au-ed-page .fz-sbtn[data-size='lg'] {
   height: 48px;
   border-radius: 12px;
-  border: 0;
-  background: var(--ed-ink);
-  color: var(--ed-paper);
-  box-shadow: 0 10px 24px rgba(21, 18, 16, 0.14);
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 4px 4px 0 var(--orange);
   font-size: 14.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
   transform: none;
   transition:
-    background-color 0.16s ease,
-    transform 0.16s ease,
-    box-shadow 0.16s ease;
+    transform 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
-.fridge-ui.au-ed-shell .fz-sbtn[data-size='lg']:hover:not(:disabled) {
-  background: var(--ed-wine);
-  transform: translateY(-1px);
-  box-shadow: 0 14px 28px rgba(139, 30, 47, 0.22);
+.fridge-ui.au-ed-page .fz-sbtn[data-size='lg']:hover:not(:disabled) {
+  background: var(--orange);
+  color: #fff;
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: translate(-1px, -1px);
 }
 
-.fridge-ui.au-ed-shell .fz-sbtn[data-size='lg']:disabled {
-  background: rgba(21, 18, 16, 0.12);
-  color: rgba(21, 18, 16, 0.42);
-  border: 1px dashed rgba(21, 18, 16, 0.2);
+.fridge-ui.au-ed-page .fz-sbtn[data-size='lg']:disabled {
+  background: rgba(10, 10, 10, 0.08);
+  color: rgba(10, 10, 10, 0.42);
+  border: 2px dashed rgba(10, 10, 10, 0.25);
   box-shadow: none;
 }
 
-/* Secondary code button (email verification) */
-.fridge-ui.au-ed-shell .au-code-row .fz-sbtn {
-  height: 46px;
-  border-radius: 12px;
-  border: 1.5px solid rgba(21, 18, 16, 0.18);
-  background: #fff;
-  color: var(--ed-ink);
-  box-shadow: none;
-  font-size: 13px;
-  font-weight: 600;
-  transform: none;
-}
-
-.fridge-ui.au-ed-shell .au-code-row .fz-sbtn:hover:not(:disabled) {
-  background: var(--ed-ink);
-  border-color: var(--ed-ink);
-  color: var(--ed-paper);
-}
-
-/* Alternative OAuth / Passkey row */
-.fridge-ui.au-ed-shell .fz-or {
-  font-size: 11.5px;
-  letter-spacing: 0.1em;
-  color: var(--ed-muted);
-}
-
-.fridge-ui.au-ed-shell .fz-magnets {
-  justify-content: center;
-  gap: 10px 8px;
-}
-
-.fridge-ui.au-ed-shell .fz-magnet-disc {
-  width: 44px;
-  height: 44px;
-  border: 1.5px solid rgba(21, 18, 16, 0.16);
-  background: rgba(255, 255, 255, 0.85);
-  box-shadow: 0 4px 12px rgba(21, 18, 16, 0.06);
-  transform: none;
-}
-
-.fridge-ui.au-ed-shell .fz-magnet:hover:not(:disabled) .fz-magnet-disc {
-  border-color: var(--ed-ink);
-  background: #fff;
-  transform: translateY(-2px);
-}
-
-.fridge-ui.au-ed-shell .au-terms {
-  margin-top: 14px;
-  font-size: 12px;
-  color: var(--ed-muted);
-  text-align: center;
-}
-
-.fridge-ui .au-ed-switch {
-  margin-top: 22px;
+.fridge-ui.au-ed-page .au-ed-switch {
+  margin-top: 20px;
   text-align: center;
   font-size: 13px;
-  color: var(--ed-muted);
+  font-weight: 500;
+  color: #57534a;
 }
 
-.fridge-ui .au-ed-switch a {
-  color: var(--ed-ink);
-  font-weight: 700;
+.fridge-ui.au-ed-page .au-ed-switch a {
+  color: var(--ink);
+  font-weight: 800;
   text-decoration: none;
-  border-bottom: 1.5px solid var(--ed-wine);
+  border-bottom: 2px solid var(--orange);
   padding-bottom: 1px;
   margin-left: 4px;
 }
 
-.fridge-ui .au-ed-switch a:hover {
-  color: var(--ed-wine);
+.fridge-ui.au-ed-page .au-ed-switch a:hover {
+  color: var(--orange);
 }
 
-/* Sign-up compact vertical rhythm on 1280x800 / 1366x768 */
+/* Compact desktop height (1280x800 / 1366x768) */
 @media (min-width: 1024px) and (max-height: 820px) {
   .fridge-ui .au-ed-form-pane {
-    padding-top: 72px;
+    padding-top: 76px;
     padding-bottom: 24px;
   }
+  .fridge-ui .au-ed-hd-row {
+    margin-bottom: 10px;
+  }
   .fridge-ui .au-ed-h {
-    font-size: 30px;
+    font-size: 32px;
   }
   .fridge-ui .au-ed-meta {
     margin-top: 12px;
     padding-bottom: 14px;
   }
   .fridge-ui .au-ed-body {
-    margin-top: 16px;
+    margin-top: 14px;
   }
-  .fridge-ui.au-ed-shell .au-form {
+  .fridge-ui.au-ed-page .au-form {
     gap: 11px;
   }
-  .fridge-ui.au-ed-shell
+  .fridge-ui.au-ed-page
     :is(input[data-slot='form-control'], [data-slot='input'], input.fz-mono) {
     height: 42px;
   }
-  .fridge-ui.au-ed-shell .fz-sbtn[data-size='lg'] {
+  .fridge-ui.au-ed-page .fz-sbtn[data-size='lg'] {
     height: 44px;
   }
-  .fridge-ui .au-ed-switch {
-    margin-top: 16px;
+  .fridge-ui.au-ed-page .au-ed-switch {
+    margin-top: 14px;
   }
 }
 
-/* Mobile & Tablet (<1024px): clean portrait hero + immediate form access */
+/* Mobile & Tablet (<1024px): unified FridgeHeader + portrait hero + immediate form */
 @media (max-width: 1023px) {
-  .fridge-ui .au-ed-topbar {
-    position: sticky;
-    padding: 12px 16px;
-    background: rgba(246, 241, 231, 0.9);
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--ed-line);
-    pointer-events: auto;
-  }
-
-  .fridge-ui .au-ed-brand {
-    padding: 4px 10px 4px 5px;
-    background: transparent;
-    border: 0;
-    box-shadow: none;
-  }
-
-  .fridge-ui .au-ed-nav {
-    gap: 12px;
-    padding: 0;
-    background: transparent;
-    border: 0;
-  }
-
-  .fridge-ui .au-ed-main {
+  .fridge-ui.au-ed-page .au-ed-door {
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;
   }
 
   .fridge-ui .au-ed-art {
-    position: relative;
-    height: clamp(235px, 34svh, 300px);
+    min-height: 0;
+    height: clamp(260px, 38svh, 330px);
     border-right: 0;
-    border-bottom: 1px solid var(--ed-line);
+    border-bottom: 2.5px solid var(--ink);
   }
 
   .fridge-ui .au-ed-wm-num,
@@ -1362,13 +1099,14 @@ For commercial licensing, please contact support@quantumnous.com
   .fridge-ui .au-ed-dock {
     left: 12px;
     right: 12px;
-    bottom: 10px;
+    bottom: 12px;
   }
 
   .fridge-ui .au-ed-speech {
     padding: 9px 12px;
     border-radius: 14px;
     gap: 10px;
+    box-shadow: 3px 4px 0 var(--ink);
   }
 
   .fridge-ui .au-ed-speech-text {
@@ -1381,17 +1119,16 @@ For commercial licensing, please contact support@quantumnous.com
   }
 
   .fridge-ui .au-ed-form-pane {
-    min-height: 0;
-    padding: 24px 20px 40px;
+    padding: 24px 20px 36px;
   }
 
   .fridge-ui .au-ed-h {
-    font-size: 28px;
+    font-size: 30px;
   }
 
   .fridge-ui .au-ed-meta {
-    margin-top: 14px;
-    padding-bottom: 16px;
+    margin-top: 12px;
+    padding-bottom: 14px;
   }
 }
 

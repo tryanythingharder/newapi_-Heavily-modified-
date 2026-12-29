@@ -17,11 +17,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import './auth-door.css'
-import { Menu } from '@base-ui/react/menu'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import { Check, Globe } from 'lucide-react'
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -32,12 +29,9 @@ import {
   type DoorTone,
   type PaperTone,
 } from '@/components/fridge'
-import { LANG_SHORT } from '@/components/fridge/chrome'
 import { getPricing } from '@/features/pricing/api'
-import { useInterfaceLanguage } from '@/hooks/use-interface-language'
 import { useStatus } from '@/hooks/use-status'
-import { useSystemConfig } from '@/hooks/use-system-config'
-import { INTERFACE_LANGUAGE_OPTIONS, toIntlLocale } from '@/i18n/languages'
+import { toIntlLocale } from '@/i18n/languages'
 import { formatNumber } from '@/lib/format'
 
 import { AuthMascotProvider } from './components/auth-mascot-provider'
@@ -67,7 +61,7 @@ type AuthLayoutProps = {
   pin?: string
   /** Show the three live service figures on the door (sign in / sign up). */
   figures?: boolean
-  /** Render the Tokyo Editorial full-bleed tavern mascot layout on sign-in / sign-up. */
+  /** Render the full-bleed RelayCat editorial split with interactive bartender portrait. */
   mascot?: 'sign-in' | 'sign-up'
 }
 
@@ -96,20 +90,23 @@ function ServiceFigures({ editorial = false }: { editorial?: boolean }) {
     return (
       <div className='au-ed-meta' aria-label={t('Service figures')}>
         {modelCount > 0 && (
-          <span>
+          <span className='au-ed-stat'>
             <b>{formatNumber(modelCount, locale)}</b>
             {t('Models online')}
           </span>
         )}
         {endpointCount > 0 && (
-          <span>
+          <span className='au-ed-stat'>
             <b>{formatNumber(endpointCount, locale)}</b>
             {t('Endpoints')}
           </span>
         )}
-        <span>
-          <b>¥1 = $1</b>
-        </span>
+        {daysOnline > 0 && (
+          <span className='au-ed-stat'>
+            <b>{formatNumber(daysOnline, locale)}</b>
+            {t('Days running')}
+          </span>
+        )}
       </div>
     )
   }
@@ -146,102 +143,11 @@ function ServiceFigures({ editorial = false }: { editorial?: boolean }) {
   )
 }
 
-function EditorialBrand() {
-  const { systemName, logo, loading, logoLoaded } = useSystemConfig()
-  const [failedLogo, setFailedLogo] = useState<string | null>(null)
-  const showImage = Boolean(
-    logo && !loading && logoLoaded && failedLogo !== logo
-  )
-  const brand = systemName || 'New API'
-  const monogram = brand.slice(0, 1).toUpperCase()
-
-  return (
-    <Link to='/' className='au-ed-brand'>
-      <span className='au-ed-brand-mark' aria-hidden='true'>
-        {showImage ? (
-          <img src={logo} alt='' onError={() => setFailedLogo(logo ?? null)} />
-        ) : (
-          monogram
-        )}
-      </span>
-      <span className='au-ed-brand-name'>{brand}</span>
-    </Link>
-  )
-}
-
-function EditorialLanguageMenu() {
-  const { t } = useTranslation()
-  const { currentLanguage, handleChangeLanguage } = useInterfaceLanguage()
-
-  return (
-    <Menu.Root modal={false}>
-      <Menu.Trigger
-        className='au-ed-lang-btn'
-        aria-label={t('Change language')}
-      >
-        <Globe className='size-3.5' aria-hidden='true' />
-        <span>{LANG_SHORT[currentLanguage] ?? 'EN'}</span>
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner className='au-ed-menu-pos' align='end' sideOffset={8}>
-          <Menu.Popup className='au-ed-menu'>
-            <div className='au-ed-menu-hd'>{t('Language')}</div>
-            {INTERFACE_LANGUAGE_OPTIONS.map((lang) => (
-              <Menu.Item
-                key={lang.code}
-                className='au-ed-menu-item'
-                data-checked={currentLanguage === lang.code || undefined}
-                onClick={() => handleChangeLanguage(lang.code)}
-              >
-                <span className='au-ed-menu-code'>{LANG_SHORT[lang.code]}</span>
-                <span>{lang.label}</span>
-                {currentLanguage === lang.code && (
-                  <Check className='au-ed-menu-check size-3.5' />
-                )}
-              </Menu.Item>
-            ))}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
-  )
-}
-
-function EditorialTopBar() {
-  const { t } = useTranslation()
-  const { status } = useStatus()
-  const docsLink = status?.docs_link || status?.data?.docs_link || ''
-
-  return (
-    <header className='au-ed-topbar'>
-      <EditorialBrand />
-      <nav className='au-ed-nav' aria-label={t('Primary navigation')}>
-        <Link to='/' className='au-ed-nav-link'>
-          {t('Home')}
-        </Link>
-        <Link to='/pricing' className='au-ed-nav-link'>
-          {t('Model Square')}
-        </Link>
-        {docsLink && (
-          <a
-            href={docsLink}
-            target='_blank'
-            rel='noopener noreferrer'
-            className='au-ed-nav-link'
-          >
-            {t('Docs')}
-          </a>
-        )}
-        <EditorialLanguageMenu />
-      </nav>
-    </header>
-  )
-}
-
 /**
- * Auth pages: Tokyo Editorial full-bleed split screen for sign-in / sign-up
- * with interactive bartender portrait, and classic fridge-door card for
- * auxiliary auth flows (forgot/reset password, OTP, OAuth callbacks).
+ * Auth pages: unified RelayCat PageShell + FridgeHeader + warm cream Door.
+ * Sign-in / sign-up render a 2-column full-bleed comic-editorial split on
+ * cream paper (matching Model Plaza v7) with the interactive bartender portrait;
+ * auxiliary auth flows keep the classic pinned paper note on a coloured door.
  */
 export function AuthLayout(props: AuthLayoutProps) {
   const { t } = useTranslation()
@@ -252,9 +158,13 @@ export function AuthLayout(props: AuthLayoutProps) {
 
     return (
       <AuthMascotProvider mode={props.mascot}>
-        <div className='fridge-ui au-ed-shell' data-mode={props.mascot}>
-          <EditorialTopBar />
-          <main className='au-ed-main'>
+        <PageShell className='au-page au-ed-page' broadcast={false}>
+          <Door
+            tone='cream'
+            data-mode={props.mascot}
+            className='au-ed-door'
+            aria-labelledby='auth-door-title'
+          >
             <section
               className='au-ed-art'
               aria-label={t('Interactive tavern bartender mascot')}
@@ -269,17 +179,25 @@ export function AuthLayout(props: AuthLayoutProps) {
               <AuthMascotHud />
             </section>
 
-            <section
-              className='au-ed-form-pane'
-              aria-labelledby='auth-door-title'
-            >
+            <section className='au-ed-form-pane'>
               <div className='au-ed-form-inner'>
-                {props.noteKicker && (
-                  <div className='au-ed-kicker'>{props.noteKicker}</div>
-                )}
+                <div className='au-ed-hd-row'>
+                  {props.noteKicker && (
+                    <StickerTag
+                      tone={props.mascot === 'sign-up' ? 'yellow' : 'ink'}
+                      dot
+                    >
+                      {props.noteKicker}
+                    </StickerTag>
+                  )}
+                  <span className='au-ed-rate-stamp' aria-hidden='true'>
+                    ¥1 = $1
+                  </span>
+                </div>
+
                 <h1
                   id='auth-door-title'
-                  className='au-ed-h'
+                  className='fz-h au-ed-h'
                   data-compact={props.compactTitle || undefined}
                 >
                   {props.title ?? t('Every model, one key')}
@@ -294,8 +212,8 @@ export function AuthLayout(props: AuthLayoutProps) {
                 )}
               </div>
             </section>
-          </main>
-        </div>
+          </Door>
+        </PageShell>
       </AuthMascotProvider>
     )
   }
