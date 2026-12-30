@@ -8474,6 +8474,8 @@
     "Collapse groups": "Свернуть группы",
     "{{count}} total": "всего {{count}}",
     "All {{count}} shown": "Показаны все {{count}}",
-    "Group-adjusted price": "Цена с коэфф. группы"
+    "Group-adjusted price": "Цена с коэфф. группы",
+    "Show {{count}} models": "Показать {{count}} моделей",
+    "Hide models": "Скрыть модели"
   }
 }

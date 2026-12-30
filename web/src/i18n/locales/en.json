@@ -8474,6 +8474,8 @@
     "Collapse groups": "Collapse groups",
     "{{count}} total": "{{count}} total",
     "All {{count}} shown": "All {{count}} shown",
-    "Group-adjusted price": "Group-adjusted price"
+    "Group-adjusted price": "Group-adjusted price",
+    "Show {{count}} models": "Show {{count}} models",
+    "Hide models": "Hide models"
   }
 }

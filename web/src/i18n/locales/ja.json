@@ -8474,6 +8474,8 @@
     "Collapse groups": "グループを折りたたむ",
     "{{count}} total": "全 {{count}} 件",
     "All {{count}} shown": "全 {{count}} 件を表示中",
-    "Group-adjusted price": "グループ倍率適用後"
+    "Group-adjusted price": "グループ倍率適用後",
+    "Show {{count}} models": "{{count}} モデルを表示",
+    "Hide models": "モデル一覧を閉じる"
   }
 }

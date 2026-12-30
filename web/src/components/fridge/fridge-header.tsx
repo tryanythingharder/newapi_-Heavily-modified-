@@ -339,11 +339,16 @@ function NoticeBell({
               {entry.summary ? (
                 <div className='fz-ann-extra'>{entry.summary}</div>
               ) : null}
-              {entry.newPriceText ? (
+              {entry.newPriceText || entry.groupModels?.length ? (
                 <div className='fz-ann-time'>
-                  {entry.oldPriceText
+                  {entry.oldPriceText && entry.newPriceText
                     ? `${entry.oldPriceText} → ${entry.newPriceText}`
                     : entry.newPriceText}
+                  {entry.targetKind === 'group' &&
+                  entry.groupModels &&
+                  entry.groupModels.length > 0
+                    ? `${entry.newPriceText ? ' · ' : ''}${t('{{count}} models', { count: entry.groupModels.length })}`
+                    : null}
                   {entry.targetKind === 'model' &&
                   entry.groupLabel &&
                   typeof entry.appliedGroupRatio === 'number'

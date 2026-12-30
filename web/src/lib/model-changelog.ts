@@ -80,9 +80,21 @@ export interface RawOfficialModelChangelog {
   highlight?: boolean
 }
 
+export interface GroupUpdateModelItem {
+  modelName: string
+  icon?: string
+  vendorName?: string
+  /** Effective price after applying this group's billing multiplier */
+  priceText?: string
+  /** Official 1× base price when the group multiplier is not 1 */
+  basePriceText?: string
+  /** True when this model was newly added to the group in the current diff */
+  newlyAdded?: boolean
+}
+
 export interface ModelChangelogEntry {
   id: string
-  /** Model ID for model changes, or group display/key for group ratio changes */
+  /** Model ID for model changes, or group display/key for group changes */
   modelName: string
   changeType: ModelChangeType
   targetKind: 'model' | 'group'
@@ -93,12 +105,14 @@ export interface ModelChangelogEntry {
   newPriceText?: string
   /** Base 1× official price when a non-1× group multiplier is applied */
   basePriceText?: string
-  /** Applied group billing multiplier for model price display */
+  /** Applied group billing multiplier for model or group display */
   appliedGroupRatio?: number
   /** Count of enabled public groups for this model */
   enabledGroupCount?: number
   deltaPct?: number
   addedGroups?: string[]
+  /** Models enabled in this group (used by expandable group cards in briefing modal) */
+  groupModels?: GroupUpdateModelItem[]
   publishDate?: string
   icon?: string
   vendorName?: string
@@ -451,6 +465,7 @@ export function diffGroupRatioSnapshots(
       targetKind: 'group',
       groupKey,
       groupLabel,
+      appliedGroupRatio: nextRatio,
       oldPriceText: formatRatioMultiplier(prevRatio),
       newPriceText: formatRatioMultiplier(nextRatio),
       deltaPct,
@@ -610,6 +625,41 @@ function normalizeChangeType(raw?: string): ModelChangeType {
   }
 }
 
+function buildGroupModelItems(
+  groupKey: string,
+  ratio: number,
+  currentModels: PricingModel[],
+  newlyAddedModelNames?: Set<string>
+): GroupUpdateModelItem[] {
+  const items: GroupUpdateModelItem[] = []
+  for (const m of currentModels) {
+    if (!m.model_name || !m.enable_groups?.includes(groupKey)) continue
+    const snap = buildModelSnapshot([m])[m.model_name]
+    const priceText = snap ? formatSimpleUsdPrice(snap, ratio) : ''
+    const baseText = snap ? formatSimpleUsdPrice(snap, 1) : ''
+    const hasDiff =
+      Boolean(priceText) &&
+      Boolean(baseText) &&
+      Math.abs(ratio - 1) > 1e-6 &&
+      priceText !== baseText
+    items.push({
+      modelName: m.model_name,
+      icon: m.icon || m.vendor_icon,
+      vendorName: m.vendor_name,
+      ...(priceText ? { priceText } : {}),
+      ...(hasDiff ? { basePriceText: baseText } : {}),
+      ...(newlyAddedModelNames?.has(m.model_name) ? { newlyAdded: true } : {}),
+    })
+  }
+  items.sort((a, b) => {
+    if (Boolean(a.newlyAdded) !== Boolean(b.newlyAdded)) {
+      return a.newlyAdded ? -1 : 1
+    }
+    return a.modelName.localeCompare(b.modelName)
+  })
+  return items
+}
+
 /** Merge official admin changelogs, model/group snapshot diffs, and recently created models. */
 export function mergeModelChangelog(params: {
   officialEntries?: RawOfficialModelChangelog[]
@@ -639,10 +689,15 @@ export function mergeModelChangelog(params: {
     const changeType = normalizeChangeType(raw.change_type)
     const isGroupRatio =
       changeType === 'group_ratio_drop' || changeType === 'group_ratio_up'
+    const isGroupTarget =
+      isGroupRatio ||
+      (changeType === 'group_update' &&
+        Boolean((raw.group_key || raw.group_name || '').trim()) &&
+        !(raw.model_name || '').trim())
 
     const rawGroupKey = (raw.group_key || raw.group_name || '').trim()
     const rawModelName = (raw.model_name || '').trim()
-    const resolvedGroupKey = isGroupRatio
+    const resolvedGroupKey = isGroupTarget
       ? rawGroupKey || rawModelName
       : rawGroupKey || undefined
     const resolvedGroupLabel = resolvedGroupKey
@@ -651,16 +706,16 @@ export function mergeModelChangelog(params: {
           params.usableGroup?.[resolvedGroupKey]?.desc || raw.group_name
         )
       : undefined
-    const displayName = isGroupRatio
+    const displayName = isGroupTarget
       ? resolvedGroupLabel || rawModelName
       : rawModelName
 
     if (!displayName) continue
-    const dedupeKey = `${isGroupRatio ? resolvedGroupKey || displayName : displayName}:${changeType}`
+    const dedupeKey = `${isGroupTarget ? resolvedGroupKey || displayName : displayName}:${changeType}`
     if (seenKeys.has(dedupeKey)) continue
     seenKeys.add(dedupeKey)
 
-    const live = !isGroupRatio ? byName.get(displayName) : undefined
+    const live = !isGroupTarget ? byName.get(displayName) : undefined
     const oldPriceText =
       raw.old_price?.trim() ||
       (typeof raw.old_ratio === 'number' && raw.old_ratio > 0
@@ -676,8 +731,34 @@ export function mergeModelChangelog(params: {
     let enabledGroupCount: number | undefined
     let finalGroupKey = resolvedGroupKey
     let finalGroupLabel = resolvedGroupLabel
+    let groupModels: GroupUpdateModelItem[] | undefined
 
-    if (!isGroupRatio && !newPriceText && live && changeType === 'new') {
+    if (isGroupTarget && resolvedGroupKey) {
+      const liveRatio =
+        (typeof raw.new_ratio === 'number' && raw.new_ratio > 0
+          ? raw.new_ratio
+          : null) ??
+        resolveGroupRatioValue(
+          resolvedGroupKey,
+          params.groupRatio,
+          params.usableGroup
+        )
+      if (liveRatio !== null) {
+        appliedGroupRatio = liveRatio
+        if (!newPriceText) newPriceText = formatRatioMultiplier(liveRatio)
+      }
+      const items = buildGroupModelItems(
+        resolvedGroupKey,
+        liveRatio ?? 1,
+        params.currentModels
+      )
+      if (items.length > 0) groupModels = items
+    } else if (
+      !isGroupTarget &&
+      !newPriceText &&
+      live &&
+      changeType === 'new'
+    ) {
       const liveSnap = buildModelSnapshot([live])[live.model_name]
       if (liveSnap) {
         const effective = buildEffectivePriceFields(
@@ -720,7 +801,7 @@ export function mergeModelChangelog(params: {
       id: `official:${raw.id ?? `${displayName}:${publishDate ?? ''}:${changeType}`}`,
       modelName: displayName,
       changeType,
-      targetKind: isGroupRatio ? 'group' : 'model',
+      targetKind: isGroupTarget ? 'group' : 'model',
       groupKey: finalGroupKey,
       groupLabel: finalGroupLabel,
       summary: raw.summary?.trim() || undefined,
@@ -731,29 +812,124 @@ export function mergeModelChangelog(params: {
       enabledGroupCount,
       deltaPct,
       addedGroups,
+      groupModels,
       publishDate,
       icon: live?.icon || live?.vendor_icon,
       vendorName: live?.vendor_name,
       tags: live?.tags,
       source: 'official',
-      available: isGroupRatio ? true : Boolean(live),
+      available: isGroupTarget ? true : Boolean(live),
     })
   }
 
-  // Priority 2: Client group-ratio snapshot diff entries
+  // Priority 2: Client group-ratio snapshot diff entries (enriched with group models)
   for (const diff of params.groupRatioDiffs || []) {
     const dedupeKey = `${diff.groupKey || diff.modelName}:${diff.changeType}`
     if (seenKeys.has(dedupeKey)) continue
     seenKeys.add(dedupeKey)
-    merged.push(diff)
+    const ratio =
+      diff.appliedGroupRatio ??
+      (diff.groupKey
+        ? resolveGroupRatioValue(
+            diff.groupKey,
+            params.groupRatio,
+            params.usableGroup
+          )
+        : null)
+    const items = diff.groupKey
+      ? buildGroupModelItems(diff.groupKey, ratio ?? 1, params.currentModels)
+      : []
+    merged.push({
+      ...diff,
+      ...(ratio !== null ? { appliedGroupRatio: ratio } : {}),
+      ...(items.length > 0 ? { groupModels: items } : {}),
+    })
   }
 
-  // Priority 3: Client model snapshot diff entries
+  // Priority 3: Client model snapshot diff entries.
+  // Aggregate `group_update` diffs by group key so newly opened groups appear as
+  // group cards (name + multiplier + expandable model list) instead of repeating
+  // one row per model.
+  const addedModelsByGroup = new Map<
+    string,
+    { modelNames: Set<string>; publishDate?: string }
+  >()
   for (const diff of params.snapshotDiffs) {
+    if (
+      diff.changeType === 'group_update' &&
+      diff.addedGroups &&
+      diff.addedGroups.length > 0
+    ) {
+      for (const rawGroup of diff.addedGroups) {
+        const groupKey = rawGroup.trim()
+        if (!groupKey || groupKey === 'auto') continue
+        let bucket = addedModelsByGroup.get(groupKey)
+        if (!bucket) {
+          bucket = { modelNames: new Set(), publishDate: diff.publishDate }
+          addedModelsByGroup.set(groupKey, bucket)
+        }
+        bucket.modelNames.add(diff.modelName)
+      }
+      continue
+    }
     const dedupeKey = `${diff.modelName}:${diff.changeType}`
     if (seenKeys.has(dedupeKey)) continue
     seenKeys.add(dedupeKey)
     merged.push(diff)
+  }
+
+  const aggregatedGroups = [...addedModelsByGroup.entries()]
+    .map(([groupKey, info]) => {
+      const ratio = resolveGroupRatioValue(
+        groupKey,
+        params.groupRatio,
+        params.usableGroup
+      )
+      return { groupKey, ratio, info }
+    })
+    .sort((a, b) => {
+      const ra = a.ratio ?? Number.POSITIVE_INFINITY
+      const rb = b.ratio ?? Number.POSITIVE_INFINITY
+      return ra - rb || a.groupKey.localeCompare(b.groupKey)
+    })
+
+  for (const { groupKey, ratio, info } of aggregatedGroups) {
+    const dedupeKey = `${groupKey}:group_update`
+    if (seenKeys.has(dedupeKey)) continue
+    seenKeys.add(dedupeKey)
+
+    const rawDesc = params.usableGroup?.[groupKey]?.desc?.trim()
+    const groupLabel = formatGroupDisplayLabel(groupKey, rawDesc)
+    const summary = rawDesc && rawDesc !== groupLabel ? rawDesc : undefined
+    const effectiveRatio = ratio ?? 1
+    let groupModels = buildGroupModelItems(
+      groupKey,
+      effectiveRatio,
+      params.currentModels,
+      info.modelNames
+    )
+    if (groupModels.length === 0) {
+      groupModels = [...info.modelNames]
+        .sort((a, b) => a.localeCompare(b))
+        .map((modelName) => ({ modelName, newlyAdded: true }))
+    }
+
+    const sortedAdded = [...info.modelNames].sort((a, b) => a.localeCompare(b))
+    merged.push({
+      id: `snap:group-new:${groupKey}:${sortedAdded.join(',')}`,
+      modelName: groupLabel,
+      changeType: 'group_update',
+      targetKind: 'group',
+      groupKey,
+      groupLabel,
+      summary,
+      newPriceText: ratio !== null ? formatRatioMultiplier(ratio) : undefined,
+      appliedGroupRatio: ratio ?? undefined,
+      groupModels,
+      publishDate: info.publishDate,
+      source: 'snapshot',
+      available: true,
+    })
   }
 
   // Priority 4: Recently created models based on backend created_time

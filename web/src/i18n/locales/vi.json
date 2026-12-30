@@ -8474,6 +8474,8 @@
     "Collapse groups": "Thu gọn nhóm",
     "{{count}} total": "tổng {{count}} nhóm",
     "All {{count}} shown": "Đang hiển thị đủ {{count}} nhóm",
-    "Group-adjusted price": "Giá sau hệ số nhóm"
+    "Group-adjusted price": "Giá sau hệ số nhóm",
+    "Show {{count}} models": "Xem {{count}} mô hình",
+    "Hide models": "Thu gọn danh sách"
   }
 }

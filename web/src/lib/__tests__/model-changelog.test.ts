@@ -316,4 +316,94 @@ describe('model-changelog', () => {
       enabledGroupCount: 2,
     })
   })
+
+  it('aggregates group_update model diffs into group cards with ratios and group-adjusted model lists', () => {
+    const prevModels = [
+      makeModel({
+        model_name: 'gpt-6-astra',
+        model_ratio: 5,
+        completion_ratio: 5,
+        enable_groups: ['default'],
+      }),
+      makeModel({
+        model_name: 'gpt-6-sol',
+        model_ratio: 1,
+        completion_ratio: 5,
+        enable_groups: ['default'],
+      }),
+    ]
+    const prevSnap = buildModelSnapshot(prevModels)
+
+    const nextModels = [
+      makeModel({
+        model_name: 'gpt-6-astra',
+        model_ratio: 5,
+        completion_ratio: 5,
+        enable_groups: ['default', 'GPT-6A系列（免费fast）', 'GPT蒸馏专用'],
+      }),
+      makeModel({
+        model_name: 'gpt-6-sol',
+        model_ratio: 1,
+        completion_ratio: 5,
+        enable_groups: ['default', 'GPT蒸馏专用'],
+      }),
+    ]
+
+    const groupRatio = {
+      default: 1,
+      'GPT-6A系列（免费fast）': 0.08,
+      GPT蒸馏专用: 0.1,
+    }
+    const usableGroup = {
+      default: { desc: '', ratio: 1 },
+      'GPT-6A系列（免费fast）': { desc: '', ratio: 0.08 },
+      GPT蒸馏专用: { desc: '', ratio: 0.1 },
+    }
+
+    const diffs = diffModelSnapshots(
+      prevSnap,
+      nextModels,
+      Date.now(),
+      groupRatio,
+      usableGroup
+    )
+    const { entries } = mergeModelChangelog({
+      officialEntries: [],
+      snapshotDiffs: diffs,
+      currentModels: nextModels,
+      groupRatio,
+      usableGroup,
+    })
+
+    // 2 models gaining 2 new groups should collapse into 2 group cards sorted by ratio
+    expect(entries).toHaveLength(2)
+    expect(entries[0]).toMatchObject({
+      targetKind: 'group',
+      changeType: 'group_update',
+      groupKey: 'GPT-6A系列（免费fast）',
+      modelName: 'GPT-6A系列（免费fast）',
+      appliedGroupRatio: 0.08,
+      newPriceText: '×0.08',
+    })
+    expect(entries[0]?.groupModels).toEqual([
+      expect.objectContaining({
+        modelName: 'gpt-6-astra',
+        priceText: '$0.8 / $4',
+        basePriceText: '$10 / $50',
+        newlyAdded: true,
+      }),
+    ])
+
+    expect(entries[1]).toMatchObject({
+      targetKind: 'group',
+      changeType: 'group_update',
+      groupKey: 'GPT蒸馏专用',
+      appliedGroupRatio: 0.1,
+      newPriceText: '×0.1',
+    })
+    expect(entries[1]?.groupModels?.map((m) => m.modelName)).toEqual([
+      'gpt-6-astra',
+      'gpt-6-sol',
+    ])
+  })
 })

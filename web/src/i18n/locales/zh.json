@@ -8479,6 +8479,8 @@
     "Collapse groups": "收起分组",
     "{{count}} total": "共 {{count}} 组",
     "All {{count}} shown": "已展开全部 {{count}} 组",
-    "Group-adjusted price": "折后参考价"
+    "Group-adjusted price": "折后参考价",
+    "Show {{count}} models": "展开查看 {{count}} 个模型",
+    "Hide models": "收起模型列表"
   }
 }

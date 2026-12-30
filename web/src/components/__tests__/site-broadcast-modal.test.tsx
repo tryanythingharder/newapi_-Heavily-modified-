@@ -263,4 +263,86 @@ describe('SiteBroadcastModal', () => {
     expect(screen.queryByText('New Model Launches')).toBeNull()
     expect(screen.queryByText('Model Price Drops')).toBeNull()
   })
+
+  it('shows newly opened groups with their ratio and expands to list included models with discounted prices', async () => {
+    const user = userEvent.setup()
+    useModelUpdatesStore.setState({
+      lastSnapshot: {
+        'gpt-6-astra': {
+          q: 0,
+          mr: 5,
+          cr: 5,
+          mp: 0,
+          g: ['default'],
+        },
+        'gpt-6-sol': {
+          q: 0,
+          mr: 1,
+          cr: 5,
+          mp: 0,
+          g: ['default'],
+        },
+      },
+      lastGroupRatioSnapshot: { default: 1 },
+      seenFingerprint: '',
+      dismissedUntilDate: null,
+      openModalSignal: 0,
+      requestedTab: null,
+    })
+
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url === '/api/notice') {
+        return { data: { success: true, data: '' } }
+      }
+      if (url === '/api/pricing') {
+        return {
+          data: {
+            success: true,
+            data: [
+              {
+                id: 1,
+                model_name: 'gpt-6-astra',
+                quota_type: 0,
+                model_ratio: 5,
+                completion_ratio: 5,
+                enable_groups: ['default', 'GPT蒸馏专用'],
+              },
+              {
+                id: 2,
+                model_name: 'gpt-6-sol',
+                quota_type: 0,
+                model_ratio: 1,
+                completion_ratio: 5,
+                enable_groups: ['default', 'GPT蒸馏专用'],
+              },
+            ],
+            vendors: [],
+            group_ratio: { default: 1, GPT蒸馏专用: 0.1 },
+            usable_group: {
+              default: { desc: '', ratio: 1 },
+              GPT蒸馏专用: { desc: '', ratio: 0.1 },
+            },
+          },
+        }
+      }
+      return { data: { success: true, data: '' } }
+    })
+
+    renderBroadcast('/dashboard', { announcements_enabled: false })
+
+    expect(await screen.findByText('GPT蒸馏专用')).toBeVisible()
+    expect(screen.getByText('×0.1')).toBeVisible()
+    expect(screen.queryByText('gpt-6-astra')).toBeNull()
+
+    const expandBtn = screen.getByRole('button', { name: /Show 2 models/i })
+    await user.click(expandBtn)
+
+    expect(screen.getByText('gpt-6-astra')).toBeVisible()
+    expect(screen.getByText('$1 / $5')).toBeVisible()
+    expect(screen.getByText('gpt-6-sol')).toBeVisible()
+    expect(screen.getByText('$0.2 / $1')).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: /Hide models/i }))
+    expect(screen.queryByText('gpt-6-astra')).toBeNull()
+  })
 })

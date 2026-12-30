@@ -23,6 +23,8 @@ import {
   ArrowUpRight,
   Bell,
   CheckCheck,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Layers,
   Megaphone,
@@ -310,6 +312,13 @@ export function SiteBroadcastModal() {
   const [selectedSection, setSelectedSection] = useState<
     'all' | ModelChangeSectionKey
   >('all')
+  const [expandedGroupIds, setExpandedGroupIds] = useState<
+    Record<string, boolean>
+  >({})
+
+  const toggleGroupExpand = (id: string) => {
+    setExpandedGroupIds((prev) => ({ ...prev, [id]: !prev[id] }))
+  }
 
   const hasNoticeContent = Boolean(
     notifications.notice || notifications.announcements.length > 0
@@ -413,12 +422,24 @@ export function SiteBroadcastModal() {
   const handleInspectEntry = (entry: ModelChangelogEntry) => {
     handleConfirmAll()
     if (entry.targetKind === 'group') {
-      void navigate({ to: '/pricing' })
+      void navigate({
+        to: '/pricing',
+        search: entry.groupKey ? { group: entry.groupKey } : {},
+      })
       return
     }
     void navigate({
       to: '/pricing/$modelId',
       params: { modelId: encodeURIComponent(entry.modelName) },
+    })
+  }
+
+  const handleInspectGroupModel = (modelName: string, groupKey?: string) => {
+    handleConfirmAll()
+    void navigate({
+      to: '/pricing/$modelId',
+      params: { modelId: encodeURIComponent(modelName) },
+      search: groupKey ? { group: groupKey } : {},
     })
   }
 
@@ -687,11 +708,36 @@ export function SiteBroadcastModal() {
                                 entry.deltaPct,
                                 t
                               )
-                              const isGroupRatio = entry.targetKind === 'group'
+                              const isGroupEntry = entry.targetKind === 'group'
+                              const isNewGroup =
+                                isGroupEntry &&
+                                entry.changeType === 'group_update'
+                              const groupModels = entry.groupModels ?? []
+                              const isGroupExpanded = Boolean(
+                                expandedGroupIds[entry.id]
+                              )
                               const iconNode =
-                                !isGroupRatio && entry.icon
+                                !isGroupEntry && entry.icon
                                   ? getLobeIcon(entry.icon, 18)
                                   : null
+                              let avatarNode: React.ReactNode =
+                                iconNode ??
+                                entry.modelName.charAt(0).toUpperCase()
+                              if (isNewGroup) {
+                                avatarNode = (
+                                  <Layers
+                                    className='size-3.5 text-sky-700 dark:text-sky-300'
+                                    aria-hidden='true'
+                                  />
+                                )
+                              } else if (isGroupEntry) {
+                                avatarNode = (
+                                  <Percent
+                                    className='size-3.5 text-teal-700 dark:text-teal-300'
+                                    aria-hidden='true'
+                                  />
+                                )
+                              }
 
                               const ratioText =
                                 typeof entry.appliedGroupRatio === 'number'
@@ -734,14 +780,20 @@ export function SiteBroadcastModal() {
                                     </span>
                                   </span>
                                 )
-                              } else if (entry.newPriceText) {
+                              } else if (entry.newPriceText && !isNewGroup) {
                                 priceNode = (
                                   <span>
-                                    {isGroupRatio
-                                      ? t('Current ratio')
+                                    {isGroupEntry
+                                      ? t('Group ratio')
                                       : t('Reference price')}
                                     :{' '}
-                                    <strong className='text-foreground'>
+                                    <strong
+                                      className={
+                                        isGroupEntry
+                                          ? 'text-[#ff4f1f] dark:text-[#ff7d57]'
+                                          : 'text-foreground'
+                                      }
+                                    >
                                       {entry.newPriceText}
                                     </strong>
                                   </span>
@@ -751,112 +803,213 @@ export function SiteBroadcastModal() {
                               return (
                                 <div
                                   key={entry.id}
-                                  className='flex flex-col gap-2.5 px-3.5 py-3 transition-colors hover:bg-black/[0.02] sm:flex-row sm:items-center sm:justify-between dark:hover:bg-white/[0.025]'
+                                  className='px-3.5 py-3 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.025]'
                                 >
-                                  <div className='min-w-0 flex-1'>
-                                    <div className='flex flex-wrap items-center gap-2'>
-                                      <span className='inline-flex size-6 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-[#f4f1ea] text-xs font-bold dark:border-white/12 dark:bg-[#141413]'>
-                                        {isGroupRatio ? (
-                                          <Percent
-                                            className='size-3.5 text-teal-700 dark:text-teal-300'
-                                            aria-hidden='true'
-                                          />
-                                        ) : (
-                                          (iconNode ??
-                                          entry.modelName
-                                            .charAt(0)
-                                            .toUpperCase())
-                                        )}
-                                      </span>
-                                      <span className='truncate font-mono text-sm font-bold'>
-                                        {entry.modelName}
-                                      </span>
-                                      {isGroupRatio &&
-                                      entry.groupKey &&
-                                      entry.groupKey !== entry.modelName ? (
-                                        <span className='rounded-md border border-black/10 bg-black/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-neutral-600 dark:border-white/12 dark:bg-white/8 dark:text-neutral-300'>
-                                          {entry.groupKey}
+                                  <div className='flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between'>
+                                    <div className='min-w-0 flex-1'>
+                                      <div className='flex flex-wrap items-center gap-2'>
+                                        <span className='inline-flex size-6 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-[#f4f1ea] text-xs font-bold dark:border-white/12 dark:bg-[#141413]'>
+                                          {avatarNode}
                                         </span>
-                                      ) : null}
-                                      <span
-                                        className={cn(
-                                          'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold',
-                                          badge.className
-                                        )}
-                                      >
-                                        {badge.icon}
-                                        {badge.label}
-                                      </span>
-                                      {!isGroupRatio &&
-                                      entry.groupLabel &&
-                                      ratioText ? (
-                                        <span className='inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-400/20 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-950 dark:border-amber-400/35 dark:bg-amber-400/15 dark:text-amber-200'>
-                                          {entry.enabledGroupCount &&
-                                          entry.enabledGroupCount > 1
-                                            ? `${t('Lowest')} `
-                                            : ''}
-                                          <span>{entry.groupLabel}</span>
-                                          <span className='text-[#c9360c] dark:text-[#ff7d57]'>
+                                        <span className='truncate font-mono text-sm font-bold'>
+                                          {entry.modelName}
+                                        </span>
+                                        {isGroupEntry &&
+                                        entry.groupKey &&
+                                        entry.groupKey !== entry.modelName ? (
+                                          <span className='rounded-md border border-black/10 bg-black/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-neutral-600 dark:border-white/12 dark:bg-white/8 dark:text-neutral-300'>
+                                            {entry.groupKey}
+                                          </span>
+                                        ) : null}
+                                        <span
+                                          className={cn(
+                                            'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold',
+                                            badge.className
+                                          )}
+                                        >
+                                          {badge.icon}
+                                          {badge.label}
+                                        </span>
+                                        {isGroupEntry && ratioText ? (
+                                          <span className='inline-flex items-center rounded-full border border-amber-500/40 bg-[#ffd23f]/45 px-2 py-0.5 font-mono text-[10.5px] font-extrabold text-[#141413] dark:border-amber-400/40 dark:bg-amber-400/20 dark:text-amber-200'>
                                             {ratioText}
                                           </span>
-                                        </span>
+                                        ) : null}
+                                        {!isGroupEntry &&
+                                        entry.groupLabel &&
+                                        ratioText ? (
+                                          <span className='inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-400/20 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-950 dark:border-amber-400/35 dark:bg-amber-400/15 dark:text-amber-200'>
+                                            {entry.enabledGroupCount &&
+                                            entry.enabledGroupCount > 1
+                                              ? `${t('Lowest')} `
+                                              : ''}
+                                            <span>{entry.groupLabel}</span>
+                                            <span className='text-[#c9360c] dark:text-[#ff7d57]'>
+                                              {ratioText}
+                                            </span>
+                                          </span>
+                                        ) : null}
+                                      </div>
+
+                                      {entry.summary ? (
+                                        <p className='mt-1.5 text-xs text-neutral-600 dark:text-neutral-300'>
+                                          {entry.summary}
+                                        </p>
                                       ) : null}
+
+                                      <div className='mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 font-mono text-[11px] text-neutral-500 dark:text-neutral-400'>
+                                        {priceNode}
+                                        {isGroupEntry &&
+                                        groupModels.length > 0 ? (
+                                          <button
+                                            type='button'
+                                            aria-expanded={isGroupExpanded}
+                                            onClick={() =>
+                                              toggleGroupExpand(entry.id)
+                                            }
+                                            className={cn(
+                                              'inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold transition-colors',
+                                              isGroupExpanded
+                                                ? 'border-[#141413] bg-[#141413] text-[#f4f1ea] dark:border-[#ffd23f] dark:bg-[#ffd23f] dark:text-[#141413]'
+                                                : 'border-sky-600/40 bg-sky-500/12 text-sky-900 hover:bg-sky-500/20 dark:border-sky-400/40 dark:bg-sky-400/15 dark:text-sky-200'
+                                            )}
+                                          >
+                                            <span>
+                                              {isGroupExpanded
+                                                ? t('Hide models')
+                                                : t('Show {{count}} models', {
+                                                    count: groupModels.length,
+                                                  })}
+                                            </span>
+                                            {isGroupExpanded ? (
+                                              <ChevronUp
+                                                className='size-3.5'
+                                                aria-hidden='true'
+                                              />
+                                            ) : (
+                                              <ChevronDown
+                                                className='size-3.5'
+                                                aria-hidden='true'
+                                              />
+                                            )}
+                                          </button>
+                                        ) : null}
+                                        {!isGroupEntry &&
+                                        entry.addedGroups &&
+                                        entry.addedGroups.length > 0 ? (
+                                          <span>
+                                            +{entry.addedGroups.join(', ')}
+                                          </span>
+                                        ) : null}
+                                      </div>
                                     </div>
 
-                                    {entry.summary ? (
-                                      <p className='mt-1.5 text-xs text-neutral-600 dark:text-neutral-300'>
-                                        {entry.summary}
-                                      </p>
-                                    ) : null}
-
-                                    <div className='mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-neutral-500 dark:text-neutral-400'>
-                                      {priceNode}
-                                      {entry.addedGroups &&
-                                      entry.addedGroups.length > 0 ? (
-                                        <span>
-                                          +{entry.addedGroups.join(', ')}
-                                        </span>
-                                      ) : null}
-                                    </div>
-                                  </div>
-
-                                  <div className='flex shrink-0 items-center gap-1.5'>
-                                    <CopyButton
-                                      value={
-                                        isGroupRatio && entry.groupKey
-                                          ? entry.groupKey
-                                          : entry.modelName
-                                      }
-                                      variant='outline'
-                                      size='sm'
-                                      tooltip={
-                                        isGroupRatio
-                                          ? t('Copy group name')
-                                          : t('Copy model name')
-                                      }
-                                      aria-label={`${isGroupRatio ? t('Copy group name') : t('Copy model name')}: ${entry.modelName}`}
-                                      className='h-7 px-2 text-xs'
-                                    />
-                                    {entry.available && (
-                                      <button
-                                        type='button'
-                                        onClick={() =>
-                                          handleInspectEntry(entry)
+                                    <div className='flex shrink-0 items-center gap-1.5'>
+                                      <CopyButton
+                                        value={
+                                          isGroupEntry && entry.groupKey
+                                            ? entry.groupKey
+                                            : entry.modelName
                                         }
-                                        className='inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg bg-[#141413] px-2.5 font-mono text-[11px] font-semibold text-[#f4f1ea] transition-colors hover:bg-[#ff4f1f] hover:text-white dark:bg-[#ff4f1f] dark:hover:bg-[#e54014]'
-                                      >
-                                        <span>
-                                          {isGroupRatio
-                                            ? t('View Group Rates')
-                                            : t('View Model')}
-                                        </span>
-                                        <ArrowUpRight
-                                          className='size-3.5'
-                                          aria-hidden='true'
-                                        />
-                                      </button>
-                                    )}
+                                        variant='outline'
+                                        size='sm'
+                                        tooltip={
+                                          isGroupEntry
+                                            ? t('Copy group name')
+                                            : t('Copy model name')
+                                        }
+                                        aria-label={`${isGroupEntry ? t('Copy group name') : t('Copy model name')}: ${entry.modelName}`}
+                                        className='h-7 px-2 text-xs'
+                                      />
+                                      {entry.available && (
+                                        <button
+                                          type='button'
+                                          onClick={() =>
+                                            handleInspectEntry(entry)
+                                          }
+                                          className='inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg bg-[#141413] px-2.5 font-mono text-[11px] font-semibold text-[#f4f1ea] transition-colors hover:bg-[#ff4f1f] hover:text-white dark:bg-[#ff4f1f] dark:hover:bg-[#e54014]'
+                                        >
+                                          <span>
+                                            {isGroupEntry
+                                              ? t('View Group Rates')
+                                              : t('View Model')}
+                                          </span>
+                                          <ArrowUpRight
+                                            className='size-3.5'
+                                            aria-hidden='true'
+                                          />
+                                        </button>
+                                      )}
+                                    </div>
                                   </div>
+
+                                  {isGroupEntry &&
+                                  isGroupExpanded &&
+                                  groupModels.length > 0 ? (
+                                    <div className='mt-2.5 overflow-hidden rounded-xl border border-black/12 bg-[#f4f1ea]/85 dark:border-white/12 dark:bg-[#161615]'>
+                                      <div className='divide-y divide-black/6 dark:divide-white/8'>
+                                        {groupModels.map((item) => {
+                                          const mIcon = item.icon
+                                            ? getLobeIcon(item.icon, 15)
+                                            : null
+                                          return (
+                                            <div
+                                              key={item.modelName}
+                                              className='flex flex-wrap items-center justify-between gap-2 px-3 py-2'
+                                            >
+                                              <div className='flex min-w-0 flex-1 flex-wrap items-center gap-2'>
+                                                <span className='inline-flex size-5 shrink-0 items-center justify-center rounded-md border border-black/10 bg-white text-[10px] font-bold dark:border-white/12 dark:bg-[#222220]'>
+                                                  {mIcon ??
+                                                    item.modelName
+                                                      .charAt(0)
+                                                      .toUpperCase()}
+                                                </span>
+                                                <span className='truncate font-mono text-xs font-semibold'>
+                                                  {item.modelName}
+                                                </span>
+                                                {item.priceText ? (
+                                                  <span className='font-mono text-[11px] font-bold text-[#ff4f1f] dark:text-[#ff7d57]'>
+                                                    {item.priceText}
+                                                  </span>
+                                                ) : null}
+                                                {item.basePriceText ? (
+                                                  <span className='font-mono text-[10.5px] text-neutral-400'>
+                                                    <s>{item.basePriceText}</s>
+                                                  </span>
+                                                ) : null}
+                                              </div>
+                                              <div className='flex shrink-0 items-center gap-1'>
+                                                <CopyButton
+                                                  value={item.modelName}
+                                                  variant='outline'
+                                                  size='sm'
+                                                  tooltip={t('Copy model name')}
+                                                  aria-label={`${t('Copy model name')}: ${item.modelName}`}
+                                                  className='h-6 px-1.5 text-[11px]'
+                                                />
+                                                <button
+                                                  type='button'
+                                                  onClick={() =>
+                                                    handleInspectGroupModel(
+                                                      item.modelName,
+                                                      entry.groupKey
+                                                    )
+                                                  }
+                                                  className='inline-flex h-6 cursor-pointer items-center gap-0.5 rounded-md border border-black/15 bg-white px-2 font-mono text-[10.5px] font-semibold text-neutral-800 transition-colors hover:border-[#ff4f1f] hover:bg-[#ff4f1f] hover:text-white dark:border-white/15 dark:bg-[#222220] dark:text-neutral-100'
+                                                >
+                                                  <span>{t('View Model')}</span>
+                                                  <ArrowUpRight
+                                                    className='size-3'
+                                                    aria-hidden='true'
+                                                  />
+                                                </button>
+                                              </div>
+                                            </div>
+                                          )
+                                        })}
+                                      </div>
+                                    </div>
+                                  ) : null}
                                 </div>
                               )
                             })}

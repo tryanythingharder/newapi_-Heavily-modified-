@@ -8474,6 +8474,8 @@
     "Collapse groups": "Réduire les groupes",
     "{{count}} total": "{{count}} au total",
     "All {{count}} shown": "Tous les {{count}} affichés",
-    "Group-adjusted price": "Prix après ratio de groupe"
+    "Group-adjusted price": "Prix après ratio de groupe",
+    "Show {{count}} models": "Afficher {{count}} modèles",
+    "Hide models": "Masquer les modèles"
   }
 }
