@@ -64,8 +64,12 @@ describe('SiteBroadcastModal', () => {
       lastSnapshot: null,
       lastGroupRatioSnapshot: null,
       seenFingerprint: '',
+      seenEntrySignatures: [],
       dismissedUntilDate: null,
       openModalSignal: 0,
+      dismissedModalSignal: 0,
+      sessionClosed: false,
+      pendingAcknowledge: false,
       requestedTab: null,
     })
   })
@@ -285,8 +289,12 @@ describe('SiteBroadcastModal', () => {
       },
       lastGroupRatioSnapshot: { default: 1 },
       seenFingerprint: '',
+      seenEntrySignatures: [],
       dismissedUntilDate: null,
       openModalSignal: 0,
+      dismissedModalSignal: 0,
+      sessionClosed: false,
+      pendingAcknowledge: false,
       requestedTab: null,
     })
 
@@ -344,5 +352,184 @@ describe('SiteBroadcastModal', () => {
 
     await user.click(screen.getByRole('button', { name: /Hide models/i }))
     expect(screen.queryByText('gpt-6-astra')).toBeNull()
+  })
+
+  it('stays closed across route remounts after confirming mixed snapshot diffs + created_time launches and after bell reopen', async () => {
+    const user = userEvent.setup()
+    const recentCreatedTime = Math.floor(Date.now() / 1000) - 3600
+
+    useModelUpdatesStore.setState({
+      lastSnapshot: {
+        'gpt-6-astra': {
+          q: 0,
+          mr: 5,
+          cr: 5,
+          mp: 0,
+          g: ['default'],
+        },
+      },
+      lastGroupRatioSnapshot: { default: 1 },
+      seenFingerprint: '',
+      seenEntrySignatures: [],
+      dismissedUntilDate: null,
+      openModalSignal: 0,
+      dismissedModalSignal: 0,
+      sessionClosed: false,
+      pendingAcknowledge: false,
+      requestedTab: null,
+    })
+
+    const statusPayload = {
+      announcements_enabled: true,
+      announcements: [
+        {
+          id: 3,
+          content: 'Bind your email soon.',
+          type: 'warning',
+          publishDate: '2026-12-30T01:53:20Z',
+        },
+      ],
+    }
+
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url === '/api/notice') {
+        return { data: { success: true, data: 'System notice v1' } }
+      }
+      if (url === '/api/pricing') {
+        return {
+          data: {
+            success: true,
+            data: [
+              {
+                id: 1,
+                model_name: 'gpt-6-astra',
+                quota_type: 0,
+                model_ratio: 5,
+                completion_ratio: 5,
+                enable_groups: ['default', 'GPT蒸馏专用'],
+                created_time: recentCreatedTime,
+              },
+            ],
+            vendors: [],
+            group_ratio: { default: 1, GPT蒸馏专用: 0.1 },
+            usable_group: {
+              default: { desc: '', ratio: 1 },
+              GPT蒸馏专用: { desc: '', ratio: 0.1 },
+            },
+          },
+        }
+      }
+      return { data: { success: true, data: '' } }
+    })
+
+    const first = renderBroadcast('/', statusPayload)
+    expect(await screen.findByText('System notice v1')).toBeVisible()
+
+    // Confirm all (snapshot diff + created_time + notice + announcement)
+    await user.click(
+      screen.getByRole('button', { name: /I have read and confirm/i })
+    )
+    await waitFor(() => {
+      expect(
+        screen.queryByText('Platform Announcements & Model Updates')
+      ).toBeNull()
+    })
+    first.unmount()
+
+    // Switch to another route (/pricing) — must NOT re-open even though snapshot diffs vanished
+    const second = renderBroadcast('/pricing', statusPayload)
+    await new Promise((r) => setTimeout(r, 80))
+    expect(
+      screen.queryByText('Platform Announcements & Model Updates')
+    ).toBeNull()
+
+    // Manually open from top-right bell, then confirm again
+    useModelUpdatesStore.getState().requestOpenModal('notice')
+    expect(await screen.findByText('System notice v1')).toBeVisible()
+    await user.click(
+      screen.getByRole('button', { name: /I have read and confirm/i })
+    )
+    await waitFor(() => {
+      expect(
+        screen.queryByText('Platform Announcements & Model Updates')
+      ).toBeNull()
+    })
+    second.unmount()
+
+    // Switch to /dashboard — must STILL stay closed even though openModalSignal === 1
+    const third = renderBroadcast('/dashboard', statusPayload)
+    await new Promise((r) => setTimeout(r, 80))
+    expect(
+      screen.queryByText('Platform Announcements & Model Updates')
+    ).toBeNull()
+    third.unmount()
+  })
+
+  it('commits model acknowledgment when user confirms before /api/pricing finishes loading', async () => {
+    const user = userEvent.setup()
+    let resolvePricing!: (val: unknown) => void
+    const pricingPromise = new Promise((resolve) => {
+      resolvePricing = resolve
+    })
+
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url === '/api/notice') {
+        return { data: { success: true, data: 'Fast notice' } }
+      }
+      if (url === '/api/pricing') {
+        return pricingPromise
+      }
+      return { data: { success: true, data: '' } }
+    })
+
+    const first = renderBroadcast('/', { announcements_enabled: false })
+    expect(await screen.findByText('Fast notice')).toBeVisible()
+
+    // Confirm while /api/pricing is still pending
+    await user.click(
+      screen.getByRole('button', { name: /I have read and confirm/i })
+    )
+    await waitFor(() => {
+      expect(
+        screen.queryByText('Platform Announcements & Model Updates')
+      ).toBeNull()
+    })
+
+    // Pricing finishes loading afterwards with a recent model
+    resolvePricing({
+      data: {
+        success: true,
+        data: [
+          {
+            id: 1,
+            model_name: 'claude-sonnet-4.5',
+            quota_type: 0,
+            model_ratio: 1.5,
+            completion_ratio: 5,
+            enable_groups: ['default'],
+            created_time: Math.floor(Date.now() / 1000) - 3600,
+          },
+        ],
+        vendors: [],
+        group_ratio: { default: 1 },
+        usable_group: { default: { desc: '', ratio: 1 } },
+      },
+    })
+
+    await waitFor(() => {
+      expect(useModelUpdatesStore.getState().pendingAcknowledge).toBe(false)
+      expect(
+        useModelUpdatesStore.getState().seenEntrySignatures.length
+      ).toBeGreaterThan(0)
+    })
+    first.unmount()
+
+    // Mounting on another route must NOT pop up
+    const second = renderBroadcast('/pricing', { announcements_enabled: false })
+    await new Promise((r) => setTimeout(r, 80))
+    expect(
+      screen.queryByText('Platform Announcements & Model Updates')
+    ).toBeNull()
+    second.unmount()
   })
 })

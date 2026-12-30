@@ -35,7 +35,6 @@ import { Trans, useTranslation } from 'react-i18next'
 
 import { FridgeFooter } from '@/components/fridge/fridge-footer'
 import { FridgeHeader } from '@/components/fridge/fridge-header'
-import { SiteBroadcastModal } from '@/components/site-broadcast-modal'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { useStatus } from '@/hooks/use-status'
@@ -623,7 +622,6 @@ export function FridgeHome() {
         />
       </main>
       <FridgeFooter />
-      <SiteBroadcastModal />
     </div>
   )
 }

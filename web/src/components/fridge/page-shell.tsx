@@ -21,7 +21,6 @@ import './fridge-chrome.css'
 import './fridge-ui.css'
 import { useEffect, type ReactNode } from 'react'
 
-import { SiteBroadcastModal } from '@/components/site-broadcast-modal'
 import { cn } from '@/lib/utils'
 
 import { FridgeFooter } from './fridge-footer'
@@ -71,7 +70,6 @@ export function PageShell(props: PageShellProps) {
       )}
       <main className='fz-shell-main'>{props.children}</main>
       {props.footer !== false && <FridgeFooter />}
-      {props.broadcast !== false && <SiteBroadcastModal />}
     </div>
   )
 }

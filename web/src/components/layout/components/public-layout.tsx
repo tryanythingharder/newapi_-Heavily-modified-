@@ -20,7 +20,6 @@ import '@/components/fridge/fridge-chrome.css'
 import '@/components/fridge/fridge-ui.css'
 import { FridgeFooter } from '@/components/fridge/fridge-footer'
 import { FridgeHeader } from '@/components/fridge/fridge-header'
-import { SiteBroadcastModal } from '@/components/site-broadcast-modal'
 
 import type { TopNavLink } from '../types'
 import type { PublicHeaderProps } from './public-header'
@@ -56,7 +55,6 @@ export function PublicLayout(props: PublicLayoutProps) {
       <div className='fridge-ui mt-auto border-t border-black/15 bg-[#141413] text-[#f4f1ea]'>
         <FridgeFooter />
       </div>
-      <SiteBroadcastModal />
     </div>
   )
 }

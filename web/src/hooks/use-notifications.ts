@@ -94,14 +94,15 @@ export function useNotifications() {
   // Notification store
   const {
     lastReadNotice,
+    readAnnouncementKeys,
+    closedUntilDate,
     markNoticeRead,
     markAnnouncementsRead,
     setClosedUntilDate,
-    isAnnouncementRead,
     isNoticeClosed: checkNoticeClosed,
   } = useNotificationStore()
 
-  const isNoticeClosed = checkNoticeClosed()
+  const isNoticeClosed = Boolean(closedUntilDate) && checkNoticeClosed()
 
   // Extract notice content
   const noticeContent = noticeResponse?.success
@@ -113,10 +114,11 @@ export function useNotifications() {
     const noticeUnread =
       noticeContent && noticeContent !== lastReadNotice ? 1 : 0
 
+    const readKeySet = new Set(readAnnouncementKeys)
     const announcementsUnread = announcements.filter(
       (item: Record<string, unknown>) => {
         const key = getAnnouncementKey(item)
-        return !isAnnouncementRead(key)
+        return !readKeySet.has(key)
       }
     ).length
 
@@ -125,7 +127,7 @@ export function useNotifications() {
       announcements: announcementsUnread,
       total: noticeUnread + announcementsUnread,
     }
-  }, [noticeContent, lastReadNotice, announcements, isAnnouncementRead])
+  }, [noticeContent, lastReadNotice, announcements, readAnnouncementKeys])
 
   const markAnnouncementsAsRead = () => {
     if (announcements.length > 0) {

@@ -661,6 +661,12 @@ function buildGroupModelItems(
 }
 
 /** Merge official admin changelogs, model/group snapshot diffs, and recently created models. */
+export function getModelChangelogEntrySignature(
+  entry: Pick<ModelChangelogEntry, 'id' | 'summary' | 'newPriceText'>
+): string {
+  return `${entry.id}|${entry.summary ?? ''}|${entry.newPriceText ?? ''}`
+}
+
 export function mergeModelChangelog(params: {
   officialEntries?: RawOfficialModelChangelog[]
   snapshotDiffs: ModelChangelogEntry[]
@@ -969,7 +975,7 @@ export function mergeModelChangelog(params: {
   }
 
   const fingerprint = merged
-    .map((e) => `${e.id}|${e.summary ?? ''}|${e.newPriceText ?? ''}`)
+    .map((e) => getModelChangelogEntrySignature(e))
     .join(';')
 
   return { entries: merged, fingerprint }

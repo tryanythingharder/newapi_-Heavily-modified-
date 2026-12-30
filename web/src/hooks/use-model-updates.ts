@@ -27,6 +27,7 @@ import {
   buildModelSnapshot,
   diffGroupRatioSnapshots,
   diffModelSnapshots,
+  getModelChangelogEntrySignature,
   mergeModelChangelog,
   type RawOfficialModelChangelog,
   type UsableGroupInfoMap,
@@ -46,10 +47,13 @@ export function useModelUpdates(enabled = true) {
     lastSnapshot,
     lastGroupRatioSnapshot,
     seenFingerprint,
+    seenEntrySignatures,
     dismissedUntilDate,
+    pendingAcknowledge,
     isDismissedToday: checkDismissedToday,
     seedSnapshotIfEmpty,
     acknowledgeUpdates,
+    markPendingAcknowledge,
     dismissForToday,
     requestOpenModal,
   } = useModelUpdatesStore()
@@ -150,15 +154,88 @@ export function useModelUpdates(enabled = true) {
     rawPricing?.usable_group,
   ])
 
-  const hasUnread = Boolean(
-    fingerprint && entries.length > 0 && fingerprint !== seenFingerprint
+  const currentEntrySignatures = useMemo(
+    () => entries.map((e) => getModelChangelogEntrySignature(e)),
+    [entries]
   )
-  const unreadCount = hasUnread ? entries.length : 0
+
+  const seenSignatureSet = useMemo(() => {
+    const set = new Set<string>(
+      Array.isArray(seenEntrySignatures) ? seenEntrySignatures : []
+    )
+    if (seenFingerprint) {
+      for (const part of seenFingerprint.split(';')) {
+        if (part) set.add(part)
+      }
+    }
+    return set
+  }, [seenEntrySignatures, seenFingerprint])
+
+  // If the user clicked "I have read and confirm" before /api/pricing finished
+  // loading, commit the snapshot & seen signatures automatically as soon as data arrives.
+  useEffect(() => {
+    if (!enabled || !pendingAcknowledge || isLoading || models.length === 0) {
+      return
+    }
+    acknowledgeUpdates(
+      currentSnapshot,
+      fingerprint,
+      currentGroupRatios,
+      currentEntrySignatures
+    )
+  }, [
+    enabled,
+    pendingAcknowledge,
+    isLoading,
+    models.length,
+    acknowledgeUpdates,
+    currentSnapshot,
+    fingerprint,
+    currentGroupRatios,
+    currentEntrySignatures,
+  ])
+
+  const unreadCount = useMemo(() => {
+    if (pendingAcknowledge) return 0
+    let count = 0
+    for (const sig of currentEntrySignatures) {
+      if (!seenSignatureSet.has(sig)) count += 1
+    }
+    return count
+  }, [pendingAcknowledge, currentEntrySignatures, seenSignatureSet])
+
+  const hasUnread = unreadCount > 0
   const isDismissedToday = Boolean(dismissedUntilDate) && checkDismissedToday()
 
   const acknowledge = useCallback(() => {
-    acknowledgeUpdates(currentSnapshot, fingerprint, currentGroupRatios)
-  }, [acknowledgeUpdates, currentSnapshot, fingerprint, currentGroupRatios])
+    if (isLoading || models.length === 0) {
+      markPendingAcknowledge()
+      if (currentEntrySignatures.length > 0 || fingerprint) {
+        acknowledgeUpdates(
+          currentSnapshot,
+          fingerprint,
+          currentGroupRatios,
+          currentEntrySignatures
+        )
+      }
+      return
+    }
+    acknowledgeUpdates(
+      currentSnapshot,
+      fingerprint,
+      currentGroupRatios,
+      currentEntrySignatures
+    )
+  }, [
+    isLoading,
+    models.length,
+    markPendingAcknowledge,
+    acknowledgeUpdates,
+    currentSnapshot,
+    fingerprint,
+    currentGroupRatios,
+    currentEntrySignatures,
+  ])
 
   return {
     entries,

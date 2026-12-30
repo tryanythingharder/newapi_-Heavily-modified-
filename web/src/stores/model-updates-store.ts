@@ -24,17 +24,27 @@ import type {
   ModelSnapshotMap,
 } from '@/lib/model-changelog'
 
+const MAX_SEEN_SIGNATURES = 500
+
 interface ModelUpdatesState {
   /** Last acknowledged pricing catalog snapshot for diff detection */
   lastSnapshot: ModelSnapshotMap | null
   /** Last acknowledged group ratio map for detecting group multiplier drops */
   lastGroupRatioSnapshot: GroupRatioSnapshotMap | null
-  /** Fingerprint of the last acknowledged model changelog payload */
+  /** Legacy fingerprint of the last acknowledged model changelog payload */
   seenFingerprint: string
+  /** Acknowledged individual entry signatures (immune to snapshot diffs vanishing after ack) */
+  seenEntrySignatures: string[]
   /** "Remind me tomorrow" date string (toDateString) */
   dismissedUntilDate: string | null
   /** Monotonic counter to explicitly open the broadcast modal from any trigger */
   openModalSignal: number
+  /** Latest openModalSignal that the user closed or confirmed (shared across routes) */
+  dismissedModalSignal: number
+  /** Whether the user manually closed the modal (X / backdrop) for this tab session */
+  sessionClosed: boolean
+  /** Set when user confirms before /api/pricing finishes loading; flushed on load */
+  pendingAcknowledge: boolean
   /** Optional tab requested when opening modal manually */
   requestedTab: 'notice' | 'models' | null
 
@@ -45,11 +55,29 @@ interface ModelUpdatesState {
   acknowledgeUpdates: (
     snapshot: ModelSnapshotMap,
     fingerprint: string,
-    groupRatios?: GroupRatioSnapshotMap
+    groupRatios?: GroupRatioSnapshotMap,
+    entrySignatures?: string[]
   ) => void
+  markPendingAcknowledge: () => void
   dismissForToday: () => void
   isDismissedToday: () => boolean
   requestOpenModal: (tab?: 'notice' | 'models') => void
+  closeModal: (options?: { markSessionClosed?: boolean }) => void
+}
+
+function mergeSeenSignatures(
+  existing: string[],
+  incoming?: string[]
+): string[] {
+  if (!incoming || incoming.length === 0) return existing
+  const merged = new Set(existing)
+  for (const sig of incoming) {
+    if (sig) merged.add(sig)
+  }
+  const list = [...merged]
+  return list.length > MAX_SEEN_SIGNATURES
+    ? list.slice(list.length - MAX_SEEN_SIGNATURES)
+    : list
 }
 
 export const useModelUpdatesStore = create<ModelUpdatesState>()(
@@ -58,8 +86,12 @@ export const useModelUpdatesStore = create<ModelUpdatesState>()(
       lastSnapshot: null,
       lastGroupRatioSnapshot: null,
       seenFingerprint: '',
+      seenEntrySignatures: [],
       dismissedUntilDate: null,
       openModalSignal: 0,
+      dismissedModalSignal: 0,
+      sessionClosed: false,
+      pendingAcknowledge: false,
       requestedTab: null,
 
       seedSnapshotIfEmpty: (snapshot, groupRatios) => {
@@ -80,18 +112,38 @@ export const useModelUpdatesStore = create<ModelUpdatesState>()(
         }
       },
 
-      acknowledgeUpdates: (snapshot, fingerprint, groupRatios) => {
+      acknowledgeUpdates: (
+        snapshot,
+        fingerprint,
+        groupRatios,
+        entrySignatures
+      ) => {
         const cur = get()
+        const hasSnapshot = Object.keys(snapshot).length > 0
+        const hasRatios = Boolean(
+          groupRatios && Object.keys(groupRatios).length > 0
+        )
+        const legacyParts = cur.seenFingerprint
+          ? cur.seenFingerprint.split(';').filter(Boolean)
+          : []
+        const nextSignatures = mergeSeenSignatures(
+          mergeSeenSignatures(cur.seenEntrySignatures, legacyParts),
+          entrySignatures
+        )
         set({
-          lastSnapshot:
-            Object.keys(snapshot).length > 0 ? snapshot : cur.lastSnapshot,
-          lastGroupRatioSnapshot:
-            groupRatios && Object.keys(groupRatios).length > 0
-              ? groupRatios
-              : cur.lastGroupRatioSnapshot,
-          seenFingerprint: fingerprint,
+          lastSnapshot: hasSnapshot ? snapshot : cur.lastSnapshot,
+          lastGroupRatioSnapshot: hasRatios
+            ? groupRatios
+            : cur.lastGroupRatioSnapshot,
+          seenFingerprint: fingerprint || cur.seenFingerprint,
+          seenEntrySignatures: nextSignatures,
           dismissedUntilDate: null,
+          pendingAcknowledge: !hasSnapshot,
         })
+      },
+
+      markPendingAcknowledge: () => {
+        set({ pendingAcknowledge: true })
       },
 
       dismissForToday: () => {
@@ -110,6 +162,15 @@ export const useModelUpdatesStore = create<ModelUpdatesState>()(
           requestedTab: tab ?? null,
         }))
       },
+
+      closeModal: (options) => {
+        set((state) => ({
+          dismissedModalSignal: state.openModalSignal,
+          sessionClosed: options?.markSessionClosed
+            ? true
+            : state.sessionClosed,
+        }))
+      },
     }),
     {
       name: 'model-updates-storage',
@@ -117,6 +178,7 @@ export const useModelUpdatesStore = create<ModelUpdatesState>()(
         lastSnapshot: state.lastSnapshot,
         lastGroupRatioSnapshot: state.lastGroupRatioSnapshot,
         seenFingerprint: state.seenFingerprint,
+        seenEntrySignatures: state.seenEntrySignatures,
         dismissedUntilDate: state.dismissedUntilDate,
       }),
     }

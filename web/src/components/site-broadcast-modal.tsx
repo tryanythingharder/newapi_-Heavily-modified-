@@ -61,11 +61,16 @@ import { useModelUpdatesStore } from '@/stores/model-updates-store'
 const SUPPRESSED_PATH_PREFIXES = [
   '/sign-in',
   '/sign-up',
+  '/register',
   '/forgot-password',
   '/reset-password',
+  '/reset',
+  '/user/reset',
   '/oauth',
   '/2fa',
   '/otp',
+  '/setup',
+  '/errors',
   '/401',
   '/403',
   '/404',
@@ -301,10 +306,13 @@ export function SiteBroadcastModal() {
   const notifications = useNotifications()
   const modelUpdates = useModelUpdates(!suppressed)
   const openModalSignal = useModelUpdatesStore((s) => s.openModalSignal)
+  const dismissedModalSignal = useModelUpdatesStore(
+    (s) => s.dismissedModalSignal
+  )
+  const sessionClosed = useModelUpdatesStore((s) => s.sessionClosed)
   const requestedTab = useModelUpdatesStore((s) => s.requestedTab)
+  const closeModal = useModelUpdatesStore((s) => s.closeModal)
 
-  const [dismissedSignal, setDismissedSignal] = useState(0)
-  const [sessionClosed, setSessionClosed] = useState(false)
   const [tabSelection, setTabSelection] = useState<{
     signal: number
     tab: 'notice' | 'models'
@@ -335,7 +343,7 @@ export function SiteBroadcastModal() {
     hasUnreadNotice
   )
 
-  const manualOpen = openModalSignal > dismissedSignal
+  const manualOpen = openModalSignal > dismissedModalSignal
 
   const shouldAutoOpen =
     !suppressed &&
@@ -394,8 +402,7 @@ export function SiteBroadcastModal() {
   const handleConfirmAll = () => {
     notifications.acknowledgeAll()
     modelUpdates.acknowledge()
-    setDismissedSignal(openModalSignal)
-    setSessionClosed(true)
+    closeModal()
     setTabSelection(null)
     setSelectedSection('all')
   }
@@ -404,8 +411,7 @@ export function SiteBroadcastModal() {
     if (noticeForceConfirm) return
     notifications.dismissNoticeForToday()
     modelUpdates.dismissForToday()
-    setDismissedSignal(openModalSignal)
-    setSessionClosed(true)
+    closeModal({ markSessionClosed: true })
     setTabSelection(null)
     setSelectedSection('all')
   }
@@ -413,8 +419,7 @@ export function SiteBroadcastModal() {
   const handleOpenChange = (nextOpen: boolean) => {
     if (nextOpen) return
     if (noticeForceConfirm) return
-    setDismissedSignal(openModalSignal)
-    setSessionClosed(true)
+    closeModal({ markSessionClosed: true })
     setTabSelection(null)
     setSelectedSection('all')
   }
