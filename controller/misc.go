@@ -50,6 +50,14 @@ func GetStatus(c *gin.Context) {
 
 	legalSetting := system_setting.GetLegalSettings()
 
+	infiniteCanvasURL := strings.TrimSpace(operation_setting.GetGeneralSetting().InfiniteCanvasURL)
+	if infiniteCanvasURL == "" {
+		infiniteCanvasURL = common.GetInfiniteCanvasExternalURL()
+	}
+	if !strings.HasPrefix(infiniteCanvasURL, "http://") && !strings.HasPrefix(infiniteCanvasURL, "https://") {
+		infiniteCanvasURL = ""
+	}
+
 	data := gin.H{
 		"version":                     common.Version,
 		"start_time":                  common.StartTime,
@@ -113,7 +121,8 @@ func GetStatus(c *gin.Context) {
 		"SidebarModulesAdmin": common.OptionMap["SidebarModulesAdmin"],
 
 		"image_playground_enabled": common.ImagePlaygroundEnabled(),
-		"infinite_canvas_enabled":  common.InfiniteCanvasEnabled(),
+		"infinite_canvas_enabled":  common.InfiniteCanvasEnabled() || infiniteCanvasURL != "",
+		"infinite_canvas_url":      infiniteCanvasURL,
 
 		"oidc_enabled":                system_setting.GetOIDCSettings().Enabled,
 		"oidc_client_id":              system_setting.GetOIDCSettings().ClientId,

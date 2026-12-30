@@ -8489,6 +8489,8 @@
     "Your account is in a custom group and will not be overwritten automatically.": "Your account is in a custom group and will not be overwritten automatically.",
     "Once all thresholds are met, your account will be upgraded automatically and notified.": "Once all thresholds are met, your account will be upgraded automatically and notified.",
     "Auto-claimed special group {{group}}": "Auto-claimed special group {{group}}",
-    "Your account is already assigned to a custom group": "Your account is already assigned to a custom group"
+    "Your account is already assigned to a custom group": "Your account is already assigned to a custom group",
+    "Open AI Studio in New Tab": "Open AI Studio in New Tab",
+    "AI Studio has moved to a dedicated standalone workspace connected directly to your relay account.": "AI Studio has moved to a dedicated standalone workspace connected directly to your relay account."
   }
 }

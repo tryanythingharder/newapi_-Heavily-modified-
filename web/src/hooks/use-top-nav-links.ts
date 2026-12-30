@@ -57,6 +57,13 @@ export function useTopNavLinks(): TopNavLink[] {
 
   // Documentation link (may be external)
   const docsLink: string | undefined = status?.docs_link as string | undefined
+  const rawCanvasUrl =
+    typeof status?.infinite_canvas_url === 'string'
+      ? status.infinite_canvas_url.trim()
+      : ''
+  const externalCanvasUrl = /^https?:\/\//i.test(rawCanvasUrl)
+    ? rawCanvasUrl
+    : ''
 
   const isAuthed = !!auth?.user
 
@@ -103,11 +110,19 @@ export function useTopNavLinks(): TopNavLink[] {
   }
 
   if (modules.infiniteCanvas.enabled) {
-    links.push({
-      title: t('AI Studio'),
-      href: '/infinite-canvas',
-      requiresAuth: modules.infiniteCanvas.requireAuth && !isAuthed,
-    })
+    if (externalCanvasUrl) {
+      links.push({
+        title: t('AI Studio'),
+        href: externalCanvasUrl,
+        external: true,
+      })
+    } else {
+      links.push({
+        title: t('AI Studio'),
+        href: '/infinite-canvas',
+        requiresAuth: modules.infiniteCanvas.requireAuth && !isAuthed,
+      })
+    }
   } else if (modules.imagePlayground.enabled) {
     links.push({
       title: t('Image Playground'),

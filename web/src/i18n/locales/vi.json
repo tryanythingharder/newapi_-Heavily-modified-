@@ -8489,6 +8489,8 @@
     "Your account is in a custom group and will not be overwritten automatically.": "Tài khoản của bạn đang ở nhóm tùy chỉnh nên sẽ không bị ghi đè tự động.",
     "Once all thresholds are met, your account will be upgraded automatically and notified.": "Khi đạt đủ mọi điều kiện, hệ thống sẽ tự động nâng cấp nhóm và hiển thị thông báo.",
     "Auto-claimed special group {{group}}": "Đã tự động cấp nhóm đặc biệt {{group}}",
-    "Your account is already assigned to a custom group": "Tài khoản của bạn đã được gán vào nhóm tùy chỉnh"
+    "Your account is already assigned to a custom group": "Tài khoản của bạn đã được gán vào nhóm tùy chỉnh",
+    "Open AI Studio in New Tab": "Mở AI Studio trong tab mới",
+    "AI Studio has moved to a dedicated standalone workspace connected directly to your relay account.": "AI Studio đã chuyển sang không gian làm việc độc lập kết nối trực tiếp với tài khoản trung chuyển của bạn."
   }
 }

@@ -8489,6 +8489,8 @@
     "Your account is in a custom group and will not be overwritten automatically.": "お客様のアカウントはカスタムグループに割り当てられているため、自動上書きされません。",
     "Once all thresholds are met, your account will be upgraded automatically and notified.": "すべての条件を達成すると自動的にグループがアップグレードされ、ポップアップでお知らせします。",
     "Auto-claimed special group {{group}}": "専用グループ {{group}} を自動付与しました",
-    "Your account is already assigned to a custom group": "アカウントには既にカスタムグループが割り当てられています"
+    "Your account is already assigned to a custom group": "アカウントには既にカスタムグループが割り当てられています",
+    "Open AI Studio in New Tab": "新しいタブで AI スタジオを開く",
+    "AI Studio has moved to a dedicated standalone workspace connected directly to your relay account.": "AI スタジオはリレーアカウントと直接連携する専用の独立ワークスペースへ移行しました。"
   }
 }

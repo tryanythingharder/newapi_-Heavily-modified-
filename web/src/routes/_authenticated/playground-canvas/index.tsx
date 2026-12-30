@@ -19,7 +19,9 @@ For commercial licensing, please contact support@quantumnous.com
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
 import { Main } from '@/components/layout'
+import { ExternalStudioHandoff } from '@/features/infinite-canvas'
 import { InfiniteCanvasFrame } from '@/features/infinite-canvas/infinite-canvas-frame'
+import { useExternalStudioUrl } from '@/features/infinite-canvas/lib/external-studio-url'
 import { getModuleAccessForGuard } from '@/lib/nav-modules'
 
 export const Route = createFileRoute('/_authenticated/playground-canvas/')({
@@ -38,6 +40,14 @@ export const Route = createFileRoute('/_authenticated/playground-canvas/')({
 // Console-embedded variant: same canvas app as the public /infinite-canvas
 // page, but inside the authenticated layout so the sidebar stays around it.
 function InfiniteCanvasPage() {
+  const externalUrl = useExternalStudioUrl()
+  if (externalUrl) {
+    return (
+      <Main className='p-0'>
+        <ExternalStudioHandoff url={externalUrl} />
+      </Main>
+    )
+  }
   return (
     <Main className='p-0'>
       <InfiniteCanvasFrame />

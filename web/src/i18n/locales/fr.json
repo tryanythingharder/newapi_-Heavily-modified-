@@ -8489,6 +8489,8 @@
     "Your account is in a custom group and will not be overwritten automatically.": "Votre compte appartient à un groupe personnalisé et ne sera pas écrasé automatiquement.",
     "Once all thresholds are met, your account will be upgraded automatically and notified.": "Une fois tous les seuils atteints, votre compte sera automatiquement promu et vous en serez informé.",
     "Auto-claimed special group {{group}}": "Groupe spécial {{group}} attribué automatiquement",
-    "Your account is already assigned to a custom group": "Votre compte est déjà assigné à un groupe personnalisé"
+    "Your account is already assigned to a custom group": "Votre compte est déjà assigné à un groupe personnalisé",
+    "Open AI Studio in New Tab": "Ouvrir l'Atelier IA dans un nouvel onglet",
+    "AI Studio has moved to a dedicated standalone workspace connected directly to your relay account.": "L'Atelier IA dispose désormais d'un espace dédié connecté directement à votre compte relais."
   }
 }

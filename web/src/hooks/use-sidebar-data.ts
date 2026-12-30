@@ -62,6 +62,13 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
 
   const modules = parseHeaderNavModulesFromStatus(status)
   const detectionEnabled = Boolean(status?.detection_enabled)
+  const rawCanvasUrl =
+    typeof status?.infinite_canvas_url === 'string'
+      ? status.infinite_canvas_url.trim()
+      : ''
+  const externalCanvasUrl = /^https?:\/\//i.test(rawCanvasUrl)
+    ? rawCanvasUrl
+    : ''
 
   return {
     navGroups: [
@@ -85,12 +92,19 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             : []),
           ...(modules.infiniteCanvas.enabled
             ? [
-                {
-                  title: t('AI Studio'),
-                  url: '/playground-canvas',
-                  activeUrls: ['/playground-image'],
-                  icon: Frame,
-                },
+                externalCanvasUrl
+                  ? {
+                      title: t('AI Studio'),
+                      url: externalCanvasUrl,
+                      external: true,
+                      icon: Frame,
+                    }
+                  : {
+                      title: t('AI Studio'),
+                      url: '/playground-canvas',
+                      activeUrls: ['/playground-image'],
+                      icon: Frame,
+                    },
               ]
             : []),
           {

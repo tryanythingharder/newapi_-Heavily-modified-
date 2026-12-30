@@ -30,16 +30,26 @@ func SignInfiniteCanvasIdentity(secret string, fields ...string) string {
 // of the embedded infinite canvas (无限画布) upstream.
 const InfiniteCanvasUpstreamEnv = "INFINITE_CANVAS_UPSTREAM"
 
+// InfiniteCanvasExternalURLEnv names an optional standalone public URL for the
+// redesigned AI Creative Studio opened in a new browser tab.
+const InfiniteCanvasExternalURLEnv = "INFINITE_CANVAS_EXTERNAL_URL"
+
 // GetInfiniteCanvasUpstream returns the configured infinite canvas upstream base
 // URL, or an empty string when the integration is not deployed.
 func GetInfiniteCanvasUpstream() string {
 	return strings.TrimSpace(os.Getenv(InfiniteCanvasUpstreamEnv))
 }
 
-// InfiniteCanvasEnabled reports whether the infinite canvas upstream is
-// configured, deciding the visibility of the header nav entry.
+// GetInfiniteCanvasExternalURL returns the configured standalone studio URL
+// from environment, or empty when unset.
+func GetInfiniteCanvasExternalURL() string {
+	return strings.TrimSpace(os.Getenv(InfiniteCanvasExternalURLEnv))
+}
+
+// InfiniteCanvasEnabled reports whether the infinite canvas upstream or
+// external studio URL is configured, deciding the visibility of the nav entry.
 func InfiniteCanvasEnabled() bool {
-	return GetInfiniteCanvasUpstream() != ""
+	return GetInfiniteCanvasUpstream() != "" || GetInfiniteCanvasExternalURL() != ""
 }
 
 // InfiniteCanvasGatewaySecretEnv names the environment variable holding the

@@ -8489,6 +8489,8 @@
     "Your account is in a custom group and will not be overwritten automatically.": "Ваш аккаунт находится в особой группе и не будет перезаписан автоматически.",
     "Once all thresholds are met, your account will be upgraded automatically and notified.": "После выполнения всех условий группа будет повышена автоматически с уведомлением.",
     "Auto-claimed special group {{group}}": "Автоматически выдана особая группа {{group}}",
-    "Your account is already assigned to a custom group": "Вашему аккаунту уже назначена особая группа"
+    "Your account is already assigned to a custom group": "Вашему аккаунту уже назначена особая группа",
+    "Open AI Studio in New Tab": "Открыть AI-студию в новой вкладке",
+    "AI Studio has moved to a dedicated standalone workspace connected directly to your relay account.": "AI-студия перенесена в отдельное рабочее пространство, напрямую связанное с вашим аккаунтом ретранслятора."
   }
 }

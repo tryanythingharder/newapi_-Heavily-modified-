@@ -32,34 +32,106 @@ describe('creative navigation', () => {
     { canvas: true, image: true, modules: {}, entry: 'studio' },
     { canvas: true, image: false, modules: {}, entry: 'studio' },
     { canvas: false, image: true, modules: {}, entry: 'image' },
-    { canvas: true, image: true, modules: { infiniteCanvas: false }, entry: 'image' },
-    { canvas: false, image: true, modules: { imagePlayground: false }, entry: 'none' },
+    {
+      canvas: true,
+      image: true,
+      modules: { infiniteCanvas: false },
+      entry: 'image',
+    },
+    {
+      canvas: false,
+      image: true,
+      modules: { imagePlayground: false },
+      entry: 'none',
+    },
     { canvas: false, image: false, modules: {}, entry: 'none' },
-  ])('offers $entry for canvas=$canvas, image=$image, overrides=$modules', async ({ canvas, image, modules, entry }) => {
+  ])(
+    'offers $entry for canvas=$canvas, image=$image, overrides=$modules',
+    async ({ canvas, image, modules, entry }) => {
+      const client = new QueryClient()
+      client.setQueryData(STATUS_QUERY_KEY, {
+        infinite_canvas_enabled: canvas,
+        image_playground_enabled: image,
+        HeaderNavModules: JSON.stringify({
+          infiniteCanvas: { enabled: true, requireAuth: true },
+          ...modules,
+        }),
+      })
+      const { result } = renderHook(
+        () => ({ top: useTopNavLinks(), side: useSidebarData() }),
+        {
+          wrapper: ({ children }) => (
+            <QueryClientProvider client={client}>
+              {children}
+            </QueryClientProvider>
+          ),
+        }
+      )
+      const top = result.current.top.filter((link) =>
+        ['/infinite-canvas', '/image-playground'].includes(link.href)
+      )
+      const side = result.current.side.navGroups
+        .flatMap((group) => group.items)
+        .filter((item) => item.url?.startsWith('/playground-'))
+      if (entry === 'none') {
+        expect(top).toEqual([])
+        expect(side).toEqual([])
+        return
+      }
+      const studio = entry === 'studio'
+      const title = studio ? 'AI Studio' : 'Image Playground'
+      expect(top).toEqual([
+        {
+          title,
+          href: studio ? '/infinite-canvas' : '/image-playground',
+          requiresAuth: studio,
+        },
+      ])
+      expect(side).toMatchObject([
+        { title, url: studio ? '/playground-canvas' : '/playground-image' },
+      ])
+      expect(
+        (await getModuleAccessForGuard(client, 'imagePlayground')).enabled
+      ).toBe(image)
+      expect(
+        (await getModuleAccessForGuard(client, 'infiniteCanvas')).enabled
+      ).toBe(studio)
+    }
+  )
+
+  it('opens AI Studio in a new tab when infinite_canvas_url is configured', () => {
     const client = new QueryClient()
     client.setQueryData(STATUS_QUERY_KEY, {
-      infinite_canvas_enabled: canvas,
-      image_playground_enabled: image,
+      infinite_canvas_enabled: true,
+      infinite_canvas_url: 'https://studio.relaycat.best',
       HeaderNavModules: JSON.stringify({
-        infiniteCanvas: { enabled: true, requireAuth: true },
-        ...modules,
+        infiniteCanvas: { enabled: true, requireAuth: false },
       }),
     })
-    const { result } = renderHook(() => ({ top: useTopNavLinks(), side: useSidebarData() }), {
-      wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    const { result } = renderHook(
+      () => ({ top: useTopNavLinks(), side: useSidebarData() }),
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        ),
+      }
+    )
+    const topStudio = result.current.top.find(
+      (link) => link.href === 'https://studio.relaycat.best'
+    )
+    const sideStudio = result.current.side.navGroups
+      .flatMap((group) => group.items)
+      .find((item) => item.url === 'https://studio.relaycat.best')
+
+    expect(topStudio).toEqual({
+      title: 'AI Studio',
+      href: 'https://studio.relaycat.best',
+      external: true,
     })
-    const top = result.current.top.filter(link => ['/infinite-canvas', '/image-playground'].includes(link.href))
-    const side = result.current.side.navGroups.flatMap(group => group.items).filter(item => item.url?.startsWith('/playground-'))
-    if (entry === 'none') {
-      expect(top).toEqual([])
-      expect(side).toEqual([])
-      return
-    }
-    const studio = entry === 'studio'
-    const title = studio ? 'AI Studio' : 'Image Playground'
-    expect(top).toEqual([{ title, href: studio ? '/infinite-canvas' : '/image-playground', requiresAuth: studio }])
-    expect(side).toMatchObject([{ title, url: studio ? '/playground-canvas' : '/playground-image' }])
-    expect((await getModuleAccessForGuard(client, 'imagePlayground')).enabled).toBe(image)
-    expect((await getModuleAccessForGuard(client, 'infiniteCanvas')).enabled).toBe(studio)
+    expect(sideStudio).toMatchObject({
+      title: 'AI Studio',
+      url: 'https://studio.relaycat.best',
+      external: true,
+    })
   })
 })

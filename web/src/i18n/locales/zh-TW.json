@@ -8489,6 +8489,8 @@
     "Your account is in a custom group and will not be overwritten automatically.": "您目前處於專屬客製分組，自動升級不會覆蓋您的現有分組。",
     "Once all thresholds are met, your account will be upgraded automatically and notified.": "全部門檻達標後系統將自動為您升級分組，並彈出升級通知。",
     "Auto-claimed special group {{group}}": "達標自動升級至專屬分組 {{group}}",
-    "Your account is already assigned to a custom group": "您的帳戶已分配專屬客製分組，無需重複領取"
+    "Your account is already assigned to a custom group": "您的帳戶已分配專屬客製分組，無需重複領取",
+    "Open AI Studio in New Tab": "在新分頁開啟 AI 創作中心",
+    "AI Studio has moved to a dedicated standalone workspace connected directly to your relay account.": "AI 創作中心已升級為獨立工作台，直接連通您的中轉站帳號與餘額。"
   }
 }
