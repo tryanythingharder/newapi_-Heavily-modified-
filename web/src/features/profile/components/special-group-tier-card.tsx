@@ -260,6 +260,8 @@ export function SpecialGroupTierCard({
   const hasConsumeGoal = minConsume > 0
   const consumeOk =
     groupClaim.consume_ok ?? (minConsume <= 0 || totalConsumed >= minConsume)
+  const isAutoGrant = Boolean(groupClaim.auto_grant)
+  const isProtectedGroup = Boolean(groupClaim.protected_group)
 
   let statusPill: React.ReactNode
   if (groupClaim.claimed) {
@@ -267,6 +269,13 @@ export function SpecialGroupTierCard({
       <span className='inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-mono text-[10.5px] font-bold text-emerald-300'>
         <CheckCircle2 className='size-3' aria-hidden='true' />
         {t('Unlocked')}
+      </span>
+    )
+  } else if (isProtectedGroup) {
+    statusPill = (
+      <span className='inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-amber-200'>
+        <Award className='size-3' aria-hidden='true' />
+        {t('Custom group preserved')}
       </span>
     )
   } else if (groupClaim.eligible) {
@@ -280,7 +289,7 @@ export function SpecialGroupTierCard({
     statusPill = (
       <span className='inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#f4f1ea]/80'>
         <Lock className='size-3' aria-hidden='true' />
-        {t('In progress')}
+        {isAutoGrant ? t('Auto-unlocks on milestone') : t('In progress')}
       </span>
     )
   }
@@ -466,9 +475,13 @@ export function SpecialGroupTierCard({
               {t('Unlock Exclusive Group Pricing')}
             </h3>
             <p className='mt-1 text-xs leading-relaxed text-[#f4f1ea]/70'>
-              {t(
-                'Reach the cumulative top-up or consumption milestone configured by the administrator to claim your special user group permanently.'
-              )}
+              {isAutoGrant
+                ? t(
+                    'Reach the cumulative top-up and consumption milestone configured by the administrator to automatically unlock your special user group permanently.'
+                  )
+                : t(
+                    'Reach the cumulative top-up or consumption milestone configured by the administrator to claim your special user group permanently.'
+                  )}
             </p>
           </div>
 
@@ -594,63 +607,98 @@ export function SpecialGroupTierCard({
           </div>
 
           <div className='flex flex-wrap items-center justify-between gap-2.5 border-t border-black/8 pt-3.5 dark:border-white/10'>
-            {groupClaim.claimed ? (
-              <span className='inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400'>
-                <CheckCircle2 className='size-4' aria-hidden='true' />
-                {t('You have unlocked this special user group')}
-              </span>
-            ) : (
-              <span className='text-xs text-neutral-600 dark:text-neutral-400'>
-                {groupClaim.eligible
-                  ? t(
-                      'All thresholds met! Click to switch to your exclusive group.'
-                    )
-                  : t(
-                      'Top up or consume quota to reach the target milestone automatically.'
+            {(() => {
+              if (groupClaim.claimed) {
+                return (
+                  <span className='inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400'>
+                    <CheckCircle2 className='size-4' aria-hidden='true' />
+                    {t('You have unlocked this special user group')}
+                  </span>
+                )
+              }
+              if (isProtectedGroup) {
+                return (
+                  <span className='text-xs text-amber-800 dark:text-amber-300'>
+                    {t(
+                      'Your account is in a custom group ({{group}}) and will not be overwritten automatically.',
+                      { group: currentGroup }
                     )}
-              </span>
-            )}
+                  </span>
+                )
+              }
+              if (groupClaim.eligible) {
+                return (
+                  <span className='text-xs text-neutral-600 dark:text-neutral-400'>
+                    {t(
+                      'All thresholds met! Click to switch to your exclusive group.'
+                    )}
+                  </span>
+                )
+              }
+              return (
+                <span className='text-xs text-neutral-600 dark:text-neutral-400'>
+                  {isAutoGrant
+                    ? t(
+                        'Once all thresholds are met, your account will be upgraded automatically and notified.'
+                      )
+                    : t(
+                        'Top up or consume quota to reach the target milestone automatically.'
+                      )}
+                </span>
+              )
+            })()}
 
             <div className='flex flex-wrap items-center gap-2'>
-              {!groupClaim.claimed && !groupClaim.topup_ok && onTopupClick && (
-                <button
-                  type='button'
-                  onClick={onTopupClick}
-                  className='inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-black/14 bg-white px-3.5 text-xs font-semibold text-[#141413] transition-colors hover:bg-neutral-100 dark:border-white/16 dark:bg-white/10 dark:text-[#f4f1ea] dark:hover:bg-white/16'
-                >
-                  <span>{t('Top up now')}</span>
-                </button>
-              )}
+              {!groupClaim.claimed &&
+                !isProtectedGroup &&
+                !groupClaim.topup_ok &&
+                onTopupClick && (
+                  <button
+                    type='button'
+                    onClick={onTopupClick}
+                    className='inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-black/14 bg-white px-3.5 text-xs font-semibold text-[#141413] transition-colors hover:bg-neutral-100 dark:border-white/16 dark:bg-white/10 dark:text-[#f4f1ea] dark:hover:bg-white/16'
+                  >
+                    <span>{t('Top up now')}</span>
+                  </button>
+                )}
 
-              <button
-                type='button'
-                disabled={
-                  claimMutation.isPending ||
-                  groupClaim.claimed ||
-                  !groupClaim.eligible
+              {(() => {
+                let btnLabel: string
+                if (groupClaim.claimed) {
+                  btnLabel = t('Claimed')
+                } else if (isProtectedGroup) {
+                  btnLabel = t('Custom group preserved')
+                } else if (claimMutation.isPending) {
+                  btnLabel = t('Claiming...')
+                } else if (isAutoGrant && !groupClaim.eligible) {
+                  btnLabel = t('Auto-unlocks on milestone')
+                } else {
+                  btnLabel = t('Claim Special Group')
                 }
-                onClick={() => claimMutation.mutate()}
-                className={cn(
-                  'inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold transition-colors',
-                  claimButtonClass
-                )}
-              >
-                {groupClaim.claimed ? (
-                  <>
-                    <CheckCircle2 className='size-4' aria-hidden='true' />
-                    <span>{t('Claimed')}</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className='size-3.5' aria-hidden='true' />
-                    <span>
-                      {claimMutation.isPending
-                        ? t('Claiming...')
-                        : t('Claim Special Group')}
-                    </span>
-                  </>
-                )}
-              </button>
+                return (
+                  <button
+                    type='button'
+                    disabled={
+                      claimMutation.isPending ||
+                      groupClaim.claimed ||
+                      isProtectedGroup ||
+                      !groupClaim.eligible
+                    }
+                    onClick={() => claimMutation.mutate()}
+                    className={cn(
+                      'inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold transition-colors',
+                      claimButtonClass
+                    )}
+                  >
+                    {groupClaim.claimed ? (
+                      <CheckCircle2 className='size-4' aria-hidden='true' />
+                    ) : (
+                      <Sparkles className='size-3.5' aria-hidden='true' />
+                    )}
+                    <span>{btnLabel}</span>
+                  </button>
+                )
+              })()}
             </div>
           </div>
         </div>

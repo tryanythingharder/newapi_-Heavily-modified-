@@ -8476,6 +8476,19 @@
     "All {{count}} shown": "Đang hiển thị đủ {{count}} nhóm",
     "Group-adjusted price": "Giá sau hệ số nhóm",
     "Show {{count}} models": "Xem {{count}} mô hình",
-    "Hide models": "Thu gọn danh sách"
+    "Hide models": "Thu gọn danh sách",
+    "Auto-upgraded": "Đã tự động nâng cấp",
+    "Congratulations! Upgraded to {{group}}": "Chúc mừng! Đã nâng cấp lên nhóm {{group}}",
+    "Your account has reached the milestone and has been automatically upgraded to the {{group}} user group permanently.": "Tài khoản của bạn đã đạt mốc yêu cầu và được tự động nâng cấp vĩnh viễn lên nhóm {{group}}.",
+    "All existing API keys and Playground calls automatically enjoy the new group pricing immediately — no need to recreate keys.": "Tất cả API key hiện có và lượt gọi Playground đều tự động áp dụng mức giá ưu đãi mới ngay lập tức — không cần tạo lại key.",
+    "Explore Model Plaza": "Khám phá Chợ Mô Hình",
+    "Custom group preserved": "Đã giữ nguyên nhóm tùy chỉnh",
+    "Auto-unlocks on milestone": "Tự mở khóa khi đạt mốc",
+    "Reach the cumulative top-up and consumption milestone configured by the administrator to automatically unlock your special user group permanently.": "Đạt mốc nạp tích lũy và tiêu thụ tích lũy do quản trị viên thiết lập để hệ thống tự động nâng cấp vĩnh viễn lên nhóm đặc biệt.",
+    "Your account is in a custom group ({{group}}) and will not be overwritten automatically.": "Tài khoản của bạn đang ở nhóm tùy chỉnh ({{group}}) nên sẽ không bị ghi đè tự động.",
+    "Your account is in a custom group and will not be overwritten automatically.": "Tài khoản của bạn đang ở nhóm tùy chỉnh nên sẽ không bị ghi đè tự động.",
+    "Once all thresholds are met, your account will be upgraded automatically and notified.": "Khi đạt đủ mọi điều kiện, hệ thống sẽ tự động nâng cấp nhóm và hiển thị thông báo.",
+    "Auto-claimed special group {{group}}": "Đã tự động cấp nhóm đặc biệt {{group}}",
+    "Your account is already assigned to a custom group": "Tài khoản của bạn đã được gán vào nhóm tùy chỉnh"
   }
 }

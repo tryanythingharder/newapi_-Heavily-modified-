@@ -383,3 +383,122 @@ func TestClaimSpecialGroupRejectsUnconfigured(t *testing.T) {
 	_, err := ClaimSpecialGroup(user.Id)
 	require.Error(t, err)
 }
+
+func TestTryAutoClaimSpecialGroupDualThresholdAndAck(t *testing.T) {
+	useBenefitTestDB(t)
+	withExchangeRate(t, 1)
+	withCheckinSetting(t, func(s *operation_setting.CheckinSetting) {
+		s.GroupClaimEnabled = true
+		s.GroupClaimMinTopup = 100
+		s.GroupClaimMinConsume = 100
+		s.GroupClaimTargetGroup = "vip"
+	})
+
+	user := createBenefitUser(t, "auto-claim-dual")
+	// 仅满足累充 ¥100，但累消仅 ¥28 -> 不应自动升级
+	redeemedCode(t, "auto-key-1", 100*500000, user.Id)
+	require.NoError(t, DB.Model(&User{}).Where("id = ?", user.Id).Update("used_quota", 28*500000).Error)
+
+	claim, granted, err := TryAutoClaimSpecialGroup(user.Id)
+	require.NoError(t, err)
+	assert.False(t, granted)
+	assert.Nil(t, claim)
+
+	// 补足累消到 ¥100 -> 双门槛满足，自动升级并标记 unnotified=true
+	require.NoError(t, DB.Model(&User{}).Where("id = ?", user.Id).Update("used_quota", 100*500000).Error)
+
+	claim, granted, err = TryAutoClaimSpecialGroup(user.Id)
+	require.NoError(t, err)
+	require.True(t, granted)
+	require.NotNil(t, claim)
+	assert.Equal(t, "vip", claim.TargetGroup)
+	assert.EqualValues(t, 0, claim.NotifiedAt)
+
+	var updated User
+	require.NoError(t, DB.First(&updated, user.Id).Error)
+	assert.Equal(t, "vip", updated.Group)
+
+	status, err := GetUserBenefitStatus(user.Id)
+	require.NoError(t, err)
+	assert.True(t, status.GroupClaim.Claimed)
+	assert.True(t, status.GroupClaim.Unnotified)
+	assert.True(t, status.GroupClaim.AutoGrant)
+
+	// 再次触发保持幂等，不重复发放
+	_, grantedAgain, err := TryAutoClaimSpecialGroup(user.Id)
+	require.NoError(t, err)
+	assert.False(t, grantedAgain)
+
+	// 用户确认弹窗后 unnotified 永久置 false
+	notifiedAt, err := AcknowledgeSpecialGroupNotification(user.Id)
+	require.NoError(t, err)
+	assert.Greater(t, notifiedAt, int64(0))
+
+	statusAfterAck, err := GetUserBenefitStatus(user.Id)
+	require.NoError(t, err)
+	assert.True(t, statusAfterAck.GroupClaim.Claimed)
+	assert.False(t, statusAfterAck.GroupClaim.Unnotified)
+}
+
+func TestTryAutoClaimSpecialGroupProtectsCustomAndAdminGroups(t *testing.T) {
+	useBenefitTestDB(t)
+	withExchangeRate(t, 1)
+	withCheckinSetting(t, func(s *operation_setting.CheckinSetting) {
+		s.GroupClaimEnabled = true
+		s.GroupClaimMinTopup = 100
+		s.GroupClaimMinConsume = 100
+		s.GroupClaimTargetGroup = "vip"
+	})
+
+	// 1. 定制特殊分组用户（如 独享用户）绝不被覆盖
+	customUser := createBenefitUser(t, "custom-group-user")
+	require.NoError(t, DB.Model(&User{}).Where("id = ?", customUser.Id).Updates(map[string]any{
+		"group":      "exclusive_custom",
+		"used_quota": 200 * 500000,
+	}).Error)
+	redeemedCode(t, "auto-key-custom", 200*500000, customUser.Id)
+
+	_, granted, err := TryAutoClaimSpecialGroup(customUser.Id)
+	require.NoError(t, err)
+	assert.False(t, granted)
+
+	var afterCustom User
+	require.NoError(t, DB.First(&afterCustom, customUser.Id).Error)
+	assert.Equal(t, "exclusive_custom", afterCustom.Group)
+
+	customStatus, err := GetUserBenefitStatus(customUser.Id)
+	require.NoError(t, err)
+	assert.True(t, customStatus.GroupClaim.ProtectedGroup)
+	assert.False(t, customStatus.GroupClaim.Eligible)
+
+	// 2. 管理员账户不自动改组
+	adminUser := createBenefitUser(t, "admin-auto-skip")
+	require.NoError(t, DB.Model(&User{}).Where("id = ?", adminUser.Id).Updates(map[string]any{
+		"role":       common.RoleAdminUser,
+		"used_quota": 200 * 500000,
+	}).Error)
+	redeemedCode(t, "auto-key-admin", 200*500000, adminUser.Id)
+
+	_, grantedAdmin, err := TryAutoClaimSpecialGroup(adminUser.Id)
+	require.NoError(t, err)
+	assert.False(t, grantedAdmin)
+
+	// 3. 已在目标分组的用户静默补写记录（NotifiedAt > 0），不弹重复祝贺窗
+	alreadyTarget := createBenefitUser(t, "already-vip-user")
+	require.NoError(t, DB.Model(&User{}).Where("id = ?", alreadyTarget.Id).Updates(map[string]any{
+		"group":      "vip",
+		"used_quota": 150 * 500000,
+	}).Error)
+	redeemedCode(t, "auto-key-vip", 150*500000, alreadyTarget.Id)
+
+	silentClaim, grantedSilent, err := TryAutoClaimSpecialGroup(alreadyTarget.Id)
+	require.NoError(t, err)
+	assert.False(t, grantedSilent)
+	require.NotNil(t, silentClaim)
+	assert.Greater(t, silentClaim.NotifiedAt, int64(0))
+
+	vipStatus, err := GetUserBenefitStatus(alreadyTarget.Id)
+	require.NoError(t, err)
+	assert.True(t, vipStatus.GroupClaim.Claimed)
+	assert.False(t, vipStatus.GroupClaim.Unnotified)
+}

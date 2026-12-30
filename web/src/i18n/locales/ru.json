@@ -8476,6 +8476,19 @@
     "All {{count}} shown": "Показаны все {{count}}",
     "Group-adjusted price": "Цена с коэфф. группы",
     "Show {{count}} models": "Показать {{count}} моделей",
-    "Hide models": "Скрыть модели"
+    "Hide models": "Скрыть модели",
+    "Auto-upgraded": "Автоповышение",
+    "Congratulations! Upgraded to {{group}}": "Поздравляем! Вы переведены в группу {{group}}",
+    "Your account has reached the milestone and has been automatically upgraded to the {{group}} user group permanently.": "Ваш аккаунт достиг порога и был автоматически и навсегда переведён в группу {{group}}.",
+    "All existing API keys and Playground calls automatically enjoy the new group pricing immediately — no need to recreate keys.": "Все существующие API-ключи и запросы в Playground сразу переходят на новые льготные тарифы — перевыпускать ключи не нужно.",
+    "Explore Model Plaza": "Перейти в каталог моделей",
+    "Custom group preserved": "Особая группа сохранена",
+    "Auto-unlocks on milestone": "Авторазблокировка при достижении",
+    "Reach the cumulative top-up and consumption milestone configured by the administrator to automatically unlock your special user group permanently.": "Достигните установленных администратором порогов пополнения и расхода, чтобы автоматически и навсегда получить особую группу.",
+    "Your account is in a custom group ({{group}}) and will not be overwritten automatically.": "Ваш аккаунт находится в особой группе ({{group}}) и не будет перезаписан автоматически.",
+    "Your account is in a custom group and will not be overwritten automatically.": "Ваш аккаунт находится в особой группе и не будет перезаписан автоматически.",
+    "Once all thresholds are met, your account will be upgraded automatically and notified.": "После выполнения всех условий группа будет повышена автоматически с уведомлением.",
+    "Auto-claimed special group {{group}}": "Автоматически выдана особая группа {{group}}",
+    "Your account is already assigned to a custom group": "Вашему аккаунту уже назначена особая группа"
   }
 }

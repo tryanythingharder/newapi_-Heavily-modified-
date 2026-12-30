@@ -8476,6 +8476,19 @@
     "All {{count}} shown": "全 {{count}} 件を表示中",
     "Group-adjusted price": "グループ倍率適用後",
     "Show {{count}} models": "{{count}} モデルを表示",
-    "Hide models": "モデル一覧を閉じる"
+    "Hide models": "モデル一覧を閉じる",
+    "Auto-upgraded": "自動アップグレード済み",
+    "Congratulations! Upgraded to {{group}}": "おめでとうございます！{{group}} にアップグレードされました",
+    "Your account has reached the milestone and has been automatically upgraded to the {{group}} user group permanently.": "アカウントが達成条件を満たしたため、専用ユーザーグループ「{{group}}」へ自動的に永久アップグレードされました。",
+    "All existing API keys and Playground calls automatically enjoy the new group pricing immediately — no need to recreate keys.": "既存のすべての API キーおよびプレイグラウンド呼び出しに新グループの特別倍率が即時適用されます。キーの再作成は不要です。",
+    "Explore Model Plaza": "モデル広場を見る",
+    "Custom group preserved": "カスタムグループを維持",
+    "Auto-unlocks on milestone": "条件達成で自動アップグレード",
+    "Reach the cumulative top-up and consumption milestone configured by the administrator to automatically unlock your special user group permanently.": "管理者が設定した累計チャージ・累計消費条件を達成すると、専用ユーザーグループへ自動的に永久アップグレードされます。",
+    "Your account is in a custom group ({{group}}) and will not be overwritten automatically.": "お客様のアカウントはカスタムグループ（{{group}}）に割り当てられているため、自動上書きされません。",
+    "Your account is in a custom group and will not be overwritten automatically.": "お客様のアカウントはカスタムグループに割り当てられているため、自動上書きされません。",
+    "Once all thresholds are met, your account will be upgraded automatically and notified.": "すべての条件を達成すると自動的にグループがアップグレードされ、ポップアップでお知らせします。",
+    "Auto-claimed special group {{group}}": "専用グループ {{group}} を自動付与しました",
+    "Your account is already assigned to a custom group": "アカウントには既にカスタムグループが割り当てられています"
   }
 }

@@ -8476,6 +8476,19 @@
     "All {{count}} shown": "已展開全部 {{count}} 組",
     "Group-adjusted price": "折後參考價",
     "Show {{count}} models": "展開查看 {{count}} 個模型",
-    "Hide models": "收起模型列表"
+    "Hide models": "收起模型列表",
+    "Auto-upgraded": "已自動升級",
+    "Congratulations! Upgraded to {{group}}": "恭喜解鎖專屬分組 {{group}}",
+    "Your account has reached the milestone and has been automatically upgraded to the {{group}} user group permanently.": "您的帳戶已達成累充與累消門檻，系統已自動為您永久升級至 {{group}} 專屬用戶分組。",
+    "All existing API keys and Playground calls automatically enjoy the new group pricing immediately — no need to recreate keys.": "您現有的全部 API 金鑰與遊樂場調用已立即生效新分組折扣倍率，無需重新建立金鑰。",
+    "Explore Model Plaza": "前往模型廣場體驗",
+    "Custom group preserved": "目前客製分組已保留",
+    "Auto-unlocks on milestone": "達標後自動升級",
+    "Reach the cumulative top-up and consumption milestone configured by the administrator to automatically unlock your special user group permanently.": "達到管理員設定的累計儲值與累計消費門檻後，系統將自動為您永久升級至專屬用戶分組並彈窗通知。",
+    "Your account is in a custom group ({{group}}) and will not be overwritten automatically.": "您目前處於專屬客製分組（{{group}}），自動升級不會覆蓋您的現有分組。",
+    "Your account is in a custom group and will not be overwritten automatically.": "您目前處於專屬客製分組，自動升級不會覆蓋您的現有分組。",
+    "Once all thresholds are met, your account will be upgraded automatically and notified.": "全部門檻達標後系統將自動為您升級分組，並彈出升級通知。",
+    "Auto-claimed special group {{group}}": "達標自動升級至專屬分組 {{group}}",
+    "Your account is already assigned to a custom group": "您的帳戶已分配專屬客製分組，無需重複領取"
   }
 }

@@ -8476,6 +8476,19 @@
     "All {{count}} shown": "All {{count}} shown",
     "Group-adjusted price": "Group-adjusted price",
     "Show {{count}} models": "Show {{count}} models",
-    "Hide models": "Hide models"
+    "Hide models": "Hide models",
+    "Auto-upgraded": "Auto-upgraded",
+    "Congratulations! Upgraded to {{group}}": "Congratulations! Upgraded to {{group}}",
+    "Your account has reached the milestone and has been automatically upgraded to the {{group}} user group permanently.": "Your account has reached the milestone and has been automatically upgraded to the {{group}} user group permanently.",
+    "All existing API keys and Playground calls automatically enjoy the new group pricing immediately — no need to recreate keys.": "All existing API keys and Playground calls automatically enjoy the new group pricing immediately — no need to recreate keys.",
+    "Explore Model Plaza": "Explore Model Plaza",
+    "Custom group preserved": "Custom group preserved",
+    "Auto-unlocks on milestone": "Auto-unlocks on milestone",
+    "Reach the cumulative top-up and consumption milestone configured by the administrator to automatically unlock your special user group permanently.": "Reach the cumulative top-up and consumption milestone configured by the administrator to automatically unlock your special user group permanently.",
+    "Your account is in a custom group ({{group}}) and will not be overwritten automatically.": "Your account is in a custom group ({{group}}) and will not be overwritten automatically.",
+    "Your account is in a custom group and will not be overwritten automatically.": "Your account is in a custom group and will not be overwritten automatically.",
+    "Once all thresholds are met, your account will be upgraded automatically and notified.": "Once all thresholds are met, your account will be upgraded automatically and notified.",
+    "Auto-claimed special group {{group}}": "Auto-claimed special group {{group}}",
+    "Your account is already assigned to a custom group": "Your account is already assigned to a custom group"
   }
 }

@@ -278,7 +278,11 @@ export interface BenefitGroupRateItem {
 /** Special group claim eligibility */
 export interface BenefitGroupStatus {
   enabled: boolean
+  auto_grant?: boolean
   claimed: boolean
+  claimed_at?: number
+  unnotified?: boolean
+  protected_group?: boolean
   target_group: string
   target_ratio: number
   target_group_rates?: BenefitGroupRateItem[]
@@ -304,4 +308,9 @@ export interface BenefitGroupClaimResponse {
   target_group: string
   target_ratio: number
   claimed_at: number
+}
+
+/** Result of acknowledging the auto-upgrade notification popup */
+export interface BenefitGroupAckResponse {
+  notified_at: number
 }

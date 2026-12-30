@@ -31,6 +31,7 @@ import type {
   CheckinResponse,
   BenefitStatus,
   BenefitGroupClaimResponse,
+  BenefitGroupAckResponse,
   AccountSecurityResult,
   EmailBindingFlow,
 } from './types'
@@ -327,5 +328,15 @@ export async function claimBenefitGroup(): Promise<
   ApiResponse<BenefitGroupClaimResponse>
 > {
   const res = await api.post('/api/user/benefit/group')
+  return res.data
+}
+
+/**
+ * Mark the automatic special group upgrade popup as acknowledged
+ */
+export async function acknowledgeBenefitGroupNotification(): Promise<
+  ApiResponse<BenefitGroupAckResponse>
+> {
+  const res = await api.post('/api/user/benefit/group/ack')
   return res.data
 }

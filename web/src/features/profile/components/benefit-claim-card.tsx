@@ -293,11 +293,11 @@ export function BenefitClaimCard({
                 size='sm'
                 className='w-full sm:w-auto'
               >
-                {checkinLoading
-                  ? t('Checking in...')
-                  : checkin.checked_in_today
-                    ? t('Checked in')
-                    : t('Check in now')}
+                {(() => {
+                  if (checkinLoading) return t('Checking in...')
+                  if (checkin.checked_in_today) return t('Checked in')
+                  return t('Check in now')
+                })()}
               </Button>
             </div>
           )}
@@ -365,21 +365,36 @@ export function BenefitClaimCard({
                 </p>
               )}
 
+              {groupClaim.protected_group && (
+                <p className='text-muted-foreground text-[11px]'>
+                  {t(
+                    'Your account is in a custom group and will not be overwritten automatically.'
+                  )}
+                </p>
+              )}
+
               <Button
                 onClick={() => claimMutation.mutate()}
                 disabled={
                   claimMutation.isPending ||
                   groupClaim.claimed ||
+                  Boolean(groupClaim.protected_group) ||
                   !groupClaim.eligible
                 }
                 size='sm'
                 className='w-full sm:w-auto'
               >
-                {groupClaim.claimed
-                  ? t('Claimed')
-                  : claimMutation.isPending
-                    ? t('Claiming...')
-                    : t('Claim group')}
+                {(() => {
+                  if (groupClaim.claimed) return t('Claimed')
+                  if (groupClaim.protected_group) {
+                    return t('Custom group preserved')
+                  }
+                  if (claimMutation.isPending) return t('Claiming...')
+                  if (groupClaim.auto_grant && !groupClaim.eligible) {
+                    return t('Auto-unlocks on milestone')
+                  }
+                  return t('Claim group')
+                })()}
               </Button>
             </div>
           )}

@@ -6,12 +6,14 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	appSetting "github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
+	"github.com/bytedance/gopkg/util/gopool"
 	"gorm.io/gorm"
 )
 
@@ -31,6 +33,7 @@ type BenefitClaim struct {
 	BenefitType string `json:"benefit_type" gorm:"type:varchar(32);not null;uniqueIndex:idx_user_benefit"`
 	TargetGroup string `json:"target_group" gorm:"type:varchar(64);not null"`
 	CreatedAt   int64  `json:"created_at" gorm:"bigint"`
+	NotifiedAt  int64  `json:"notified_at" gorm:"bigint;default:0"`
 }
 
 func (BenefitClaim) TableName() string {
@@ -69,7 +72,11 @@ type BenefitGroupRateItem struct {
 // BenefitGroupClaimStatus 特殊分组权益状态
 type BenefitGroupClaimStatus struct {
 	Enabled               bool                   `json:"enabled"`
+	AutoGrant             bool                   `json:"auto_grant"`
 	Claimed               bool                   `json:"claimed"`
+	ClaimedAt             int64                  `json:"claimed_at,omitempty"`
+	Unnotified            bool                   `json:"unnotified"`
+	ProtectedGroup        bool                   `json:"protected_group,omitempty"`
 	TargetGroup           string                 `json:"target_group"`
 	TargetRatio           float64                `json:"target_ratio"`
 	TargetGroupRates      []BenefitGroupRateItem `json:"target_group_rates,omitempty"`
@@ -258,16 +265,52 @@ func HasActiveSubscriptionWithUpgradeGroup(userId int) (bool, error) {
 	return count > 0, nil
 }
 
-// IsGroupClaimed 用户是否已领取特殊分组
-func IsGroupClaimed(userId int) (bool, error) {
-	var count int64
+// GetSpecialGroupClaim 获取用户的特殊分组领取记录（未领取返回 nil, nil）
+func GetSpecialGroupClaim(userId int) (*BenefitClaim, error) {
+	if userId <= 0 {
+		return nil, errors.New("invalid user id")
+	}
+	var claim BenefitClaim
 	err := DB.Model(&BenefitClaim{}).
 		Where("user_id = ? AND benefit_type = ?", userId, BenefitTypeSpecialGroup).
-		Count(&count).Error
+		First(&claim).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &claim, nil
+}
+
+// IsGroupClaimed 用户是否已领取特殊分组
+func IsGroupClaimed(userId int) (bool, error) {
+	claim, err := GetSpecialGroupClaim(userId)
 	if err != nil {
 		return false, err
 	}
-	return count > 0, nil
+	return claim != nil, nil
+}
+
+// isDefaultUserGroup 判断分组是否为可安全自动升级的默认分组
+func isDefaultUserGroup(group string) bool {
+	trimmed := strings.TrimSpace(group)
+	return trimmed == "" || trimmed == "default"
+}
+
+// AcknowledgeSpecialGroupNotification 标记特殊分组自动升级弹窗为已读
+func AcknowledgeSpecialGroupNotification(userId int) (int64, error) {
+	if userId <= 0 {
+		return 0, errors.New("invalid user id")
+	}
+	now := common.GetTimestamp()
+	err := DB.Model(&BenefitClaim{}).
+		Where("user_id = ? AND benefit_type = ? AND notified_at = 0", userId, BenefitTypeSpecialGroup).
+		Update("notified_at", now).Error
+	if err != nil {
+		return 0, err
+	}
+	return now, nil
 }
 
 // buildTargetGroupRates 汇总目标用户分组在 GroupGroupRatio 与 GroupSpecialUsableGroup
@@ -425,6 +468,7 @@ func GetUserBenefitStatus(userId int) (*BenefitStatus, error) {
 	// 分组领取权益
 	groupClaim := BenefitGroupClaimStatus{
 		Enabled:       operation_setting.IsGroupClaimAvailable(),
+		AutoGrant:     operation_setting.IsGroupClaimAvailable(),
 		TargetGroup:   operation_setting.GetGroupClaimTargetGroup(),
 		MinTopupCNY:   setting.GroupClaimMinTopup,
 		MinConsumeCNY: setting.GroupClaimMinConsume,
@@ -441,11 +485,24 @@ func GetUserBenefitStatus(userId int) (*BenefitStatus, error) {
 	}
 	groupClaim.TotalConsumedCNY = roundCNY(totalConsumed)
 
-	claimed, err := IsGroupClaimed(userId)
+	claimRecord, err := GetSpecialGroupClaim(userId)
 	if err != nil {
 		return nil, err
 	}
+	currentGroup, err := GetUserGroup(userId, true)
+	if err != nil {
+		return nil, err
+	}
+	alreadyInTarget := groupClaim.TargetGroup != "" && currentGroup == groupClaim.TargetGroup
+	claimed := claimRecord != nil || alreadyInTarget
 	groupClaim.Claimed = claimed
+	if claimRecord != nil {
+		groupClaim.ClaimedAt = claimRecord.CreatedAt
+		groupClaim.Unnotified = claimRecord.NotifiedAt == 0
+	}
+	if !claimed && !isDefaultUserGroup(currentGroup) {
+		groupClaim.ProtectedGroup = true
+	}
 
 	blocked, err := HasActiveSubscriptionWithUpgradeGroup(userId)
 	if err != nil {
@@ -455,7 +512,7 @@ func GetUserBenefitStatus(userId int) (*BenefitStatus, error) {
 
 	groupClaim.TopupOK = setting.GroupClaimMinTopup <= 0 || totalTopup >= setting.GroupClaimMinTopup
 	groupClaim.ConsumeOK = setting.GroupClaimMinConsume <= 0 || totalConsumed >= setting.GroupClaimMinConsume
-	groupClaim.Eligible = groupClaim.Enabled && !claimed && !blocked && groupClaim.TopupOK && groupClaim.ConsumeOK
+	groupClaim.Eligible = groupClaim.Enabled && !claimed && !groupClaim.ProtectedGroup && !blocked && groupClaim.TopupOK && groupClaim.ConsumeOK
 	status.GroupClaim = groupClaim
 
 	return status, nil
@@ -556,11 +613,13 @@ func ClaimSpecialGroup(userId int) (*BenefitClaim, error) {
 		}
 	}
 
+	now := common.GetTimestamp()
 	claim := &BenefitClaim{
 		UserId:      userId,
 		BenefitType: BenefitTypeSpecialGroup,
 		TargetGroup: target,
-		CreatedAt:   common.GetTimestamp(),
+		CreatedAt:   now,
+		NotifiedAt:  now,
 	}
 
 	// 用户已在目标分组（例如管理员手工设置过）：补写领取记录，视为已领取成功
@@ -577,12 +636,25 @@ func ClaimSpecialGroup(userId int) (*BenefitClaim, error) {
 		}
 		return claim, nil
 	}
+	if !isDefaultUserGroup(currentGroup) {
+		return nil, common.NewMessage("Your account is already assigned to a custom group")
+	}
 
 	err = DB.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(claim).Error; err != nil {
 			return err
 		}
-		return tx.Model(&User{}).Where("id = ?", userId).Update("group", target).Error
+		res := tx.Model(&User{}).
+			Where("id = ?", userId).
+			Where(map[string]any{"group": []string{"", "default"}}).
+			Update("group", target)
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return common.NewMessage("Your account is already assigned to a custom group")
+		}
+		return nil
 	})
 	if err != nil {
 		// 并发下唯一索引冲突：视为已领取
@@ -597,4 +669,170 @@ func ClaimSpecialGroup(userId int) (*BenefitClaim, error) {
 	}
 
 	return claim, nil
+}
+
+// TryAutoClaimSpecialGroup 在用户满足特殊分组门槛时自动升级其分组（仅针对 default 分组的普通用户）。
+// 严格保护管理员账户以及已分配定制分组（如 烙铁生图、独享用户、VIP 等）的用户不被覆盖。
+// 返回值 granted=true 表示本次调用实际触发了自动升级（notified_at=0，供前端弹窗提示用户）。
+func TryAutoClaimSpecialGroup(userId int) (claim *BenefitClaim, granted bool, err error) {
+	if userId <= 0 || DB == nil {
+		return nil, false, nil
+	}
+	if !operation_setting.IsGroupClaimAvailable() {
+		return nil, false, nil
+	}
+	target := operation_setting.GetGroupClaimTargetGroup()
+	if target == "" || !ratio_setting.ContainsGroupRatio(target) {
+		return nil, false, nil
+	}
+
+	existing, err := GetSpecialGroupClaim(userId)
+	if err != nil {
+		return nil, false, err
+	}
+	if existing != nil {
+		return existing, false, nil
+	}
+
+	var userRow struct {
+		Role  int
+		Group string
+	}
+	if err := DB.Model(&User{}).Select("role", "group").Where("id = ?", userId).First(&userRow).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, false, nil
+		}
+		return nil, false, err
+	}
+	// 不自动改动管理员账户
+	if userRow.Role >= common.RoleAdminUser {
+		return nil, false, nil
+	}
+	// 严禁覆盖非默认定制分组（如 烙铁生图、独享用户、码少分组、VIP 等）
+	if userRow.Group != target && !isDefaultUserGroup(userRow.Group) {
+		return nil, false, nil
+	}
+
+	blocked, err := HasActiveSubscriptionWithUpgradeGroup(userId)
+	if err != nil || blocked {
+		return nil, false, err
+	}
+
+	setting := operation_setting.GetCheckinSetting()
+	if setting.GroupClaimMinTopup > 0 {
+		totalTopup, err := GetUserTotalTopupCNY(userId)
+		if err != nil {
+			return nil, false, err
+		}
+		if totalTopup < setting.GroupClaimMinTopup {
+			return nil, false, nil
+		}
+	}
+	if setting.GroupClaimMinConsume > 0 {
+		totalConsumed, err := GetUserTotalConsumedCNY(userId)
+		if err != nil {
+			return nil, false, err
+		}
+		if totalConsumed < setting.GroupClaimMinConsume {
+			return nil, false, nil
+		}
+	}
+
+	now := common.GetTimestamp()
+
+	// 用户已在目标分组（例如之前由管理员手工设为 SVIP）：静默补齐领取记录，不弹重复祝贺窗
+	if userRow.Group == target {
+		silentClaim := &BenefitClaim{
+			UserId:      userId,
+			BenefitType: BenefitTypeSpecialGroup,
+			TargetGroup: target,
+			CreatedAt:   now,
+			NotifiedAt:  now,
+		}
+		if err := DB.Create(silentClaim).Error; err != nil {
+			if again, checkErr := GetSpecialGroupClaim(userId); checkErr == nil && again != nil {
+				return again, false, nil
+			}
+			return nil, false, err
+		}
+		return silentClaim, false, nil
+	}
+
+	autoClaim := &BenefitClaim{
+		UserId:      userId,
+		BenefitType: BenefitTypeSpecialGroup,
+		TargetGroup: target,
+		CreatedAt:   now,
+		NotifiedAt:  0,
+	}
+
+	updatedRows := int64(0)
+	err = DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(autoClaim).Error; err != nil {
+			return err
+		}
+		res := tx.Model(&User{}).
+			Where("id = ?", userId).
+			Where(map[string]any{"group": []string{"", "default"}}).
+			Update("group", target)
+		if res.Error != nil {
+			return res.Error
+		}
+		updatedRows = res.RowsAffected
+		if updatedRows == 0 {
+			return errors.New("user group changed concurrently")
+		}
+		return nil
+	})
+	if err != nil {
+		if again, checkErr := GetSpecialGroupClaim(userId); checkErr == nil && again != nil {
+			return again, false, nil
+		}
+		if updatedRows == 0 {
+			return nil, false, nil
+		}
+		return nil, false, err
+	}
+
+	if err := RefreshUserGroupCache(userId); err != nil {
+		common.SysError(common.LogText("failed to refresh user group cache after auto group claim for user %d: %v", userId, err))
+	}
+	RecordLog(userId, LogTypeSystem, common.NewMessage(
+		"Auto-claimed special group {{group}}",
+		map[string]any{"group": target},
+	))
+
+	return autoClaim, true, nil
+}
+
+const autoClaimCheckCooldownSeconds = 60
+
+var autoClaimLastCheck sync.Map // map[int]int64
+
+// MaybeAutoClaimSpecialGroupAsync 在充值或消费记账后异步检查是否达到特殊分组门槛并自动发放。
+// force=false 时按用户 60 秒节流且先读分组缓存，对非 default 用户几乎零开销。
+func MaybeAutoClaimSpecialGroupAsync(userId int, force bool) {
+	if userId <= 0 || DB == nil || !operation_setting.IsGroupClaimAvailable() {
+		return
+	}
+	now := time.Now().Unix()
+	if !force {
+		if lastRaw, ok := autoClaimLastCheck.Load(userId); ok {
+			if lastTs, ok := lastRaw.(int64); ok && now-lastTs < autoClaimCheckCooldownSeconds {
+				return
+			}
+		}
+	}
+	autoClaimLastCheck.Store(userId, now)
+
+	gopool.Go(func() {
+		if !force {
+			if grp, err := GetUserGroup(userId, false); err == nil && !isDefaultUserGroup(grp) {
+				return
+			}
+		}
+		if _, _, err := TryAutoClaimSpecialGroup(userId); err != nil {
+			common.SysError(common.LogText("auto-claim special group check failed for user %d: %v", userId, err))
+		}
+	})
 }

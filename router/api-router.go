@@ -158,6 +158,7 @@ func SetApiRouter(router *gin.Engine) {
 				// Benefit claim routes
 				selfRoute.GET("/benefit", controller.GetBenefitStatus)
 				selfRoute.POST("/benefit/group", middleware.CriticalRateLimit(), controller.ClaimBenefitGroup)
+				selfRoute.POST("/benefit/group/ack", controller.AcknowledgeBenefitGroupNotification)
 
 				// Custom OAuth bindings
 				selfRoute.GET("/oauth/bindings", controller.GetUserOAuthBindings)

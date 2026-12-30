@@ -8476,6 +8476,19 @@
     "All {{count}} shown": "Tous les {{count}} affichés",
     "Group-adjusted price": "Prix après ratio de groupe",
     "Show {{count}} models": "Afficher {{count}} modèles",
-    "Hide models": "Masquer les modèles"
+    "Hide models": "Masquer les modèles",
+    "Auto-upgraded": "Mise à niveau auto",
+    "Congratulations! Upgraded to {{group}}": "Félicitations ! Passé au groupe {{group}}",
+    "Your account has reached the milestone and has been automatically upgraded to the {{group}} user group permanently.": "Votre compte a atteint le palier requis et a été automatiquement et définitivement promu dans le groupe {{group}}.",
+    "All existing API keys and Playground calls automatically enjoy the new group pricing immediately — no need to recreate keys.": "Toutes vos clés API existantes et appels Playground bénéficient immédiatement des nouveaux tarifs — inutile de recréer vos clés.",
+    "Explore Model Plaza": "Explorer la Place des Modèles",
+    "Custom group preserved": "Groupe personnalisé conservé",
+    "Auto-unlocks on milestone": "Déblocage auto au palier",
+    "Reach the cumulative top-up and consumption milestone configured by the administrator to automatically unlock your special user group permanently.": "Atteignez les seuils cumulés de recharge et de consommation définis par l'administrateur pour débloquer automatiquement et définitivement votre groupe spécial.",
+    "Your account is in a custom group ({{group}}) and will not be overwritten automatically.": "Votre compte appartient à un groupe personnalisé ({{group}}) et ne sera pas écrasé automatiquement.",
+    "Your account is in a custom group and will not be overwritten automatically.": "Votre compte appartient à un groupe personnalisé et ne sera pas écrasé automatiquement.",
+    "Once all thresholds are met, your account will be upgraded automatically and notified.": "Une fois tous les seuils atteints, votre compte sera automatiquement promu et vous en serez informé.",
+    "Auto-claimed special group {{group}}": "Groupe spécial {{group}} attribué automatiquement",
+    "Your account is already assigned to a custom group": "Votre compte est déjà assigné à un groupe personnalisé"
   }
 }
